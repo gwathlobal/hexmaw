@@ -4,7 +4,7 @@
 ;;; level is one with the level's *ELITE-CHANCE* (*RUN-LEVELS*' :ELITE-CHANCE), drawn from
 ;;; *ELITE-RANDOM* (ELITE-ROLL, from PLACE-BLOCK), so a seed always has the same ones. An elite
 ;;; has *ELITE-HEALTH-SCALE* times its kind's health, is drawn a little bigger, glows round its
-;;; rim (RIM-GLOW, boss.lisp) in its trait's colour, never the boss's orange, and has one trait:
+;;; rim (RIM-GLOW, monster.lisp) in its trait's colour, never the boss's orange, and has one trait:
 ;;;
 ;;; - :HASTE, walks and attacks *ELITE-HASTE* times as fast;
 ;;; - :WARDED, its front turns spells back, as the knight's shield does (so not the knight);

@@ -274,7 +274,7 @@ thread. Check the game's output, then restart `./run.sh`.
 - Tuning values go in `defparameter` so a reload picks up the new value. `defvar` is
   for state that must survive reloads (`*player*`, `*solids*`, the error log).
 - `defconstant` can't be redefined. Don't use it for anything you might change.
-- Changes to `build-level`, `setup-scene` or an entity's initforms only affect objects
+- Changes to `build-level`, `setup-scene`, a monster's template or an entity's initforms only affect objects
   created afterwards. Run `tools/hd reset` to see them.
 - A slot added to a live class gets its `:initform`, but `initialize-instance :after`
   doesn't run again, so slots it fills stay unbound on existing objects (expect
@@ -291,10 +291,10 @@ thread. Check the game's output, then restart `./run.sh`.
 - Changing a macro or an inline function: run `tools/hd reload-system` so callers
   recompile.
 - Shader code (`define-class-shader`) refreshes automatically on reload.
-- Reloading a file that contains `define-asset` makes Trial reload those assets, which
-  stops entities already using them from drawing. The reload tool rebuilds the scene
-  automatically for such files and says so ("Scene reloaded because this file defines
-  assets"); creatures reset with it. `reload-system` always rebuilds it, since ASDF
+- Reloading a file that contains `define-asset` (or `define-monster`, which makes some) makes
+  Trial reload those assets, which stops entities already using them from drawing. The reload
+  tool rebuilds the scene automatically for such files and says so ("Scene reloaded because
+  this file defines assets"); creatures reset with it, so a monster's new numbers show at once. `reload-system` always rebuilds it, since ASDF
   reloads every file after the first changed one. Anything else that loads such a file
   (an editor's compile-file over Swank) leaves the HUD, weapons and creatures invisible
   until `tools/hd reset`. Only a definition at the start of a line counts.
@@ -516,19 +516,40 @@ real time instead.
   `note-impacts` after each move (walls not while grounded on ice). Running (7 m/s) stays under
   it. A whole tornado hold costs a creature about 12 in the wind, up to 20 from a wall and 5 to 10
   landing.
+- `src/monster.lisp` (after sound.lisp, before the monsters): what a monster is, as weapons.lisp
+  has what a weapon is. A **template** (`monster-template`, `define-monster`, registered by name in
+  `*monster-templates*`, a `defvar` plist: `find-monster`, `monster-of-kind`) is a kind of creature,
+  named as its class; in lower case that is what a spawn calls it. It holds `:sprites` (the turnaround
+  and every strip: each a `define-fx-animation` `<prefix>-<file>` sized by its `:cell` over the
+  turnaround's `:px`, filling the slot named with it), `:stats` (a slot and a form each), `:abilities`
+  (with their `:first` cooldown and wind-up `:sound`), `:sounds`, `:resists`, `:teaches`, `:gold`,
+  `:elite` (the class to make for its elite, and `:elite-denies`) and `:boss` (that class, its title,
+  scale, traits, extra superclasses, power strip and gold). A kind's class holds only the state its
+  behaviour needs, and its behaviour is that class's methods. A creature is filled from its template
+  as it is made (`shared-initialize :before`, the stats' forms evaluated then, as initforms are):
+  what can change on one creature is its own slot, initargs still win, and a slot the template
+  doesn't name keeps the class's initform (the defaults of `creature`, `flyer` and `townsfolk`). It
+  keeps the template itself (`creature-template`), which a redefinition changes in place, so nothing
+  is looked up a tick. The file also has what every kind's file needs first: `ability` and
+  `ability-user` (a creature with several attacks, listed before `creature` or a subclass in its
+  superclasses: its attack readers answer for the current ability, so `attack` runs any of them, and
+  `release-attack`, `face-attack-target` and `hunt-from-range` are generics with the caster's
+  behaviour as the default) and the `rim-glow`, `ward-arc-mixin`, `elite` and `boss` classes.
+  **Adding a monster** is a file in `hexmaw.asd` after monster.lisp and the mixins it uses: its
+  tuning `defparameter`s, its class with only its own state (`(define-shader-entity wolf (creature)
+  ((howl-timer ...)))`), one `(define-monster wolf ...)` after it, and methods for what it does
+  (`special-attack`, `hunt-from-range`, `release-attack`, `show-own-pose`). Its strips' staging,
+  sounds, resistances, glyph, gold, elite, boss and their titles follow from the template. Beyond it:
+  its weight in the pools (`*spawn-pool*`, `*run-levels*`) and, if it can be a boss, its place in
+  `*boss-kinds*`, both lists a seed draws from by position, so adding to one changes seeds' levels;
+  `saved-slots` for new state; the debug level's spawn. Renaming a class breaks saves.
 - `src/flyer.lisp`: `flyer`, a creature that keeps to the air, and the `harpy`. See "Flyers"
   under "Creature movement" below. Creature code reaches it through generics with a
   walker's default: `keep-height` (settle, or hover, dive and fall), `move-lift`,
   `ranged-p` (hunt from range) and `attack-step` (the blow, or the dive).
 - `src/necromancer.lisp`: the `necromancer` and the skeletons it raises (`skeleton-warrior`:
   Trial already has a `skeleton`, for skeletal animation). See "The necromancer" under
-  "Creature movement" below. A creature with several attacks is an `ability-user`, listed before
-  `creature` or a subclass of it in its superclasses, with `ability` objects (frame
-  times, hit frame, animation, spell, pause, cooldown); its attack readers
-  (`attack-frame-times`, `attack-animation` and the rest) are methods answering for the
-  current one, so `attack` runs any of them, and `release-attack` (what lands on the hit
-  frame), `face-attack-target` (what it turns to through the wind-up) and `hunt-from-range`
-  are generics with the caster's behaviour as the default.
+  "Creature movement" below.
 - `src/ogre.lisp`: the `ogre`, the big one (2.7 m, `body-radius` 1.0), which leaps and pushes
   the player around. See "The ogre" under "Creature movement" below.
 - `src/imp.lisp`: the `imp`, a `leaper` that pounces, leaps round the player when its pack holds
@@ -1019,7 +1040,7 @@ real time instead.
   `*vortex-deflect-margin*` of its wall, any caster's, is turned `*vortex-deflect*` (9 rad/s) the way
   it spins (`wind-turn`), so a Fire Bolt crossing it goes off about 45 degrees. To look at
   one: `tools/hd '(game (cast-spell (find-spell (quote tempest)) (vec 0 0.5 1) (vec 0 0 1) (scene +main+)))'`.
-- `src/wraith.lisp`: the `gale-wraith`, a `flyer` and an `ability-user` (necromancer.lisp) that
+- `src/wraith.lisp`: the `gale-wraith`, a `flyer` and an `ability-user` (monster.lisp) that
   floats `*wraith-hover*` off the floor, in sword reach. Its tornado takes a `*tempest-cast-time*`
   (1.5 s) cast: `begin-tempest` lays a `gale-sign` (`sign-frame`, a lamp, a thin funnel and, round
   its rim, the necromancer's `aurora` in `*sign-aurora-colors*`, its streaks leaning and running
@@ -1066,7 +1087,7 @@ real time instead.
   tick, `*evade-look-ahead*` ahead, spells.lisp). Moving goes through `teleport-actor` (the
   player's is `teleport-player`, player.lisp: stopped, out of a vortex, the eye snapped, the view
   flashing `*rift-flash-color*`) and `rift-move`, a `rift-flash` at both ends. Rolls use
-  `*roll-random*`. As a boss it is the Rift Lord (`riftwalker-boss`, defined here), denied the
+  `*roll-random*`. As a boss it is the Rift Lord (`riftwalker-boss`), denied the
   boss's `:blink`, and an elite as `elite-riftwalker`. It spawns from level 2 of a run on (weight 1,
   then 2 on level 3). On the test level it stands by the hall's west wall. To try it:
   `(setf (alert riftwalker) 30.0)` with the player 6 to 16 m off for a pull, and `(cooldowns
@@ -1080,8 +1101,9 @@ real time instead.
   rooted heart-bulb whose roots spread over the floor and walls; see "The bloodroot" under "Creature
   movement" below. Also the `root-floor` that draws every carpet, and its elite and boss.
 - `src/boss.lisp`: the boss at the end of a run, in the `arena` block the run's last level ends in. It is an
-  empowered form of one of the nine monsters (`*boss-kinds*`: kind, class such as `imp-boss`
-  `(boss leaper imp)`, base class, title such as "Imp Overlord", scale, traits), every kind as
+  empowered form of one of the monsters in `*boss-kinds*` (the kinds only, in the order a seed
+  draws them; each one's class such as `imp-boss` `(boss imp)`, title such as "Imp Overlord",
+  scale and traits are its template's `:boss`, monster.lisp), every kind as
   likely, with three powers (`boss-powers`): two from the start, the third when it enrages at
   `*boss-enrage-at*` (half) health (`active-powers`). `make-boss`, from a `spawn boss` in a
   blueprint, draws the kind and powers (`pick-boss-powers`, at most one passive) from
@@ -1092,7 +1114,7 @@ real time instead.
   `*boss-pain-chance*` (1, the weapon's bonus still added), melee × `*boss-damage-scale*`, knockback at most `*boss-max-knockback*`,
   never gibbed, flyers hovering `*boss-hover*` so the sword reaches them, step `*nav-tall-lift*`
   since it is taller than `*nav-clearance-height*`. No vortex pulls or catches it (`vortex-proof-p`).
-  It glows: `rim-glow`, a shader mixin the boss and elites (`src/elite.lisp`) share, multiplies it
+  It glows: `rim-glow` (monster.lisp), a shader mixin the boss and elites (`src/elite.lisp`) share, multiplies it
   by its `rim-shade` (the boss's `*boss-shade*`) and draws a pulsing rim on every opaque texel
   beside a see-through one (on that class's program only), in `*boss-glow-color*`, with a lamp of
   its own (`light-rim`). Warded shows as an arc of violet `aurora` on the floor round its
@@ -1101,7 +1123,7 @@ real time instead.
   with its facing (`ward-arc-mixin`, which a warded elite has too: `ward-up-p` says whether it
   shows, `ward-hum-p` whether it hums). Powers are
   `boss-power`s (`define-boss-power`: cooldown, frame times on the kind's `power-animation`, the
-  4-frame attack or cast strip, `usable`, `start`, `release`, and `deny`, the kinds and traits that
+  4-frame attack or cast strip (its template's boss `:strip`, else its attack's), `usable`, `start`, `release`, and `deny`, the kinds and traits that
   never get it). `special-attack` starts the first ready, usable one, then waits `*boss-power-gap*`
   so its own attacks get a turn; while `boss-power` names one, the attack readers and
   `release-attack` answer for it. Haste and enrage speed its attacks by running `attack-step` on a
@@ -1161,8 +1183,8 @@ real time instead.
   blow after the shield, `absorb-ward`). One of each kind; a second keeps the stronger and the longer.
   `update-statuses` runs in each actor's tick and allocates nothing. A creature takes on its
   status's element colour (`status-tint`, `*element-tints*`). Elements: frost also chills
-  (`*frost-chill*`), shock adds `*shock-pain-bonus*`; `*element-resistances*` takes a share of an element off
-  a class (acolyte fire, skeleton frost, gale wraith shock: half; the rime hag's frost and the arc votary's
+  (`*frost-chill*`), shock adds `*shock-pain-bonus*`; a template's `:resists` takes a share of an element off
+  its kind (acolyte fire, skeleton frost, gale wraith shock: half; the rime hag's frost and the arc votary's
   shock: three quarters; the bloodroot's drain, treated as an element, half and its frost a quarter), and a
   negative share adds to it (the rime hag and the bloodroot take half again of fire); the forge says who
   takes less and who more (`resisters`). Drain heals its caster `drain-share` of what its target lost
@@ -1269,7 +1291,7 @@ real time instead.
   from the hover's orange), the work on the right, its sliders `forge-slider`s (a
   `menu-slider` with its own range and value text), under the effects one explanation (`effect-about`,
   built from the parameters: the kind's rule, the element's quirk, who resists it from
-  `*element-resistances*`, what time and area change; a `forge-about`, smaller and dimmer) of the
+  the templates, what time and area change; a `forge-about`, smaller and dimmer) of the
   effect in hand, `*forge-about-index*`: the one whose controls last had the focus (each is an
   `effect-control`, and a hover gives the focus) or that was last added or changed, its Effect button
   drawn chosen (`forge-effect-button`). Three effects with an explanation under each didn't fit a
@@ -1285,11 +1307,11 @@ real time instead.
   one with the level's `*elite-chance*` (`:elite-chance` in `*run-levels*`): `elite-roll`, from
   `place-block`, draws from `*elite-random*`, a state of its own seeded from the level's, twice for
   every spawn whatever it decides, so elites never move the layout or another spawn. An elite is
-  its kind's class with the `elite` mixin first (`elite-imp` .. `elite-wraith`, `elite-riftwalker`
-  in riftwalker.lisp, `elite-hag` in hag.lisp, `elite-votary` in votary.lisp, `*elite-kinds*`):
+  its kind's class with the `elite` mixin first (`elite-imp`, `elite-wraith`, `elite-hag` ...: the
+  class its template's `:elite` names and makes, monster.lisp, and its `:elite-denies` the traits it never gets):
   `*elite-health-scale*` (1.75) its health, drawn `*elite-size-scale*` (1.15) bigger but never past
   `*nav-clearance-height*` (the ogre not at all), its body as its kind's, so it goes wherever its
-  kind goes, and a rim and lamp (`rim-glow`, boss.lisp) in its trait's colour, `*elite-glow-colors*`,
+  kind goes, and a rim and lamp (`rim-glow`, monster.lisp) in its trait's colour, `*elite-glow-colors*`,
   none of them the boss's orange. Its one trait (`elite-trait`): `:haste` (cyan, walk and attacks ×
   `*elite-haste*`), `:warded` (violet, its front turns spells back, `shield-views`; never the
   knight's) or `:tough` (bone-white, half the pain chance and the knockback). Summoned and raised
@@ -1305,7 +1327,7 @@ real time instead.
   and its trait's name under it in the glow's colour (`*elite-trait-labels*`: Haste, Warded, Tough). It stays `*elite-bar-linger*` (0.25 s) after the
   crosshair leaves it, goes when the elite dies, and covers the boss's bar while shown (`shown-foe`, `shown-elite`,
   hud.lisp; the half mark is a `boss-only-element`). A warded elite also shows the boss's
-  violet arc round its front (`ward-arc-mixin`, boss.lisp), humming only within
+  violet arc round its front (`ward-arc-mixin`, monster.lisp), humming only within
   `*elite-ward-hum-range*` (12 m) of the player, since a sound gets no quieter past 50 m.
   `*elite-override*` (`:all`, or a trait) makes every block spawn an elite, on any level (on the test
   level, the blocks attached to it: the shrine and the pool). `tools/hd status` shows `elite:<trait>`.
@@ -1341,7 +1363,7 @@ real time instead.
   boss full of potions. Mana doesn't regenerate, so they are its only source in a run. A new kind of pickup is a
   method on `collect-pickup`. To try one: `(setf (health *player*) 50)` and
   stand on `(location (aref *pickups* 0))`.
-  **An elemental foe teaches its element**: a creature whose `taught-effect` (creature.lisp; the rime
+  **An elemental foe teaches its element**: a creature whose `taught-effect` (its template's `:teaches`; the rime
   hag's `:frost`) the player doesn't know, killed by them on a generated or the test level, drops that
   glyph where it fell (`drop-taught-glyph`, from `creature-died`), once a level per glyph; the run's
   placed glyphs stay as they are, and a save keeps the drop (`:drops`). Every kind that can drop in
@@ -1393,7 +1415,7 @@ real time instead.
   into the bag on the next free key with "Found a sword: Frost Edge, on key 4." Its sprite is
   its template's `:loot-strip` (`loot-sword`, `loot-spear`, `loot-maul`) or `loot-rune-<look>` by its spell's look (`tools/draw_loot.py
   data/sprites/pickups`). An enchanted weapon's pickup has the outline it has in hand: `loot-pickup` is a `rim-glow`
-  (boss.lisp), its rim in the enchantment's colour, pulsing as the weapon's in hand (never dimmed). A
+  (monster.lisp), its rim in the enchantment's colour, pulsing as the weapon's in hand (never dimmed). A
   rune's stone shows its look, not its first effect as its icon does. The debug level has
   a spear, an enchanted sword and two runes east of the dust (`place-test-loot`, from seed 7 and the
   last level's `:loot`). `tools/hd status` shows an enchanted weapon as `sword[frost-edge]`. A
@@ -1685,7 +1707,7 @@ real time instead.
   full volume further out (`*clip-min-distances*`: the tornado and the ogre's leap roar 12 m, its
   landing and the firestorm's roar 10, the ogre's footsteps and the blizzard 8). `tune-voice` sets them on a voice as it connects;
   `(game (retune-sounds))` re-tunes those connected already after a change.
-  A creature's clips are `define-creature-sounds` (creature.lisp; `creature-noise` plays one),
+  A creature's clips are its template's `:sounds` and its abilities' `:sound` (monster.lisp; `creature-noise` plays one),
   a spell's `*spell-sounds*` (spells.lisp), a weapon's its template's `:sounds` and its blows' `:sound` (`weapon-sound`, sword.lisp).
   `hold-loop`, called every tick, keeps a holder's loop in a slot while it is wanted (the
   player's slide on ice, the water and the wind, a creature floundering, the boss's ward).
@@ -1763,7 +1785,7 @@ real time instead.
   of the spell's power, `spell-power`) out of the pool; with too little left the blow is plain, and a miss costs
   nothing. Its self effects land on the player. The weapon's border on the hotbar and in the bag takes
   the spell's colour, dimmed while mana can't pay (`weapon-enchantment`, `spell-tint`), and so does its
-  sprite on screen: `weapon-sprite` (and so the shield's) is a `rim-glow` (boss.lisp), whose rim
+  sprite on screen: `weapon-sprite` (and so the shield's) is a `rim-glow` (monster.lisp), whose rim
   `rim-weapon`'s enchantment colours each tick, pulsing on `*light-clock*` (`*weapon-rim-strength*`,
   `*weapon-rim-pulse*`) and dimmed by `*enchant-dim*`; `*weapon-rim-width*` (2 texels, `rim-width`)
   since the weapons' art is fine-grained. The shield's rim is the shield's own enchantment.
@@ -2241,7 +2263,7 @@ The `acolyte` (acolyte.lisp) hunts from range: it backs off within `keep-away` (
 mana, a lone acolyte was a mana spring: the player stood holding Absorb and swallowed its cinders
 without end. So, from the second level of a run on (`:abilities` in `*run-levels*`,
 `level-ability-p`, run.lisp: never on level 1; always off a generated level, the debug level
-included), it also calls down a **firestorm**, an ability (`:firestorm`, necromancer.lisp's
+included), it also calls down a **firestorm**, an ability (`:firestorm`, monster.lisp's
 `ability`) on `*firestorm-cooldown*` (16 s × `(depth-scale :cooldown)`, starting at
 `*firestorm-first*`, 4 s). Its `hunt-from-range` takes it when it is ready, none of its own is up
 (`acolyte-storm`), the target is within `*firestorm-range*` (10 m), in sight, on a floor and
@@ -2438,8 +2460,8 @@ time `hunt` asks.
   it): crouched behind its shield, the shield's foot on the floor and only its horns and eyes over
   the rim (`show-own-pose`, `charge-frame`: the `knight-charge` strip's frame 0; see "Monster
   sprites"), scraping grit
-  (`kick-grit`) every `*charge-paw-interval*`, the bellow (`knight-alert`, its `:windup` while the
-  charge is its ability). It turns to its target at its `turn-speed` (3 rad/s).
+  (`kick-grit`) every `*charge-paw-interval*`, the bellow (`knight-alert`, the charge
+  ability's wind-up `:sound`). It turns to its target at its `turn-speed` (3 rad/s).
 - **The run** (`charge-step`, `run-charge`): along the way it faced as the tell ended, at
   `*charge-speed*` (7.5 m/s), turning at most `*charge-turn*` (0.3 rad/s), to `*charge-overshoot*`
   (3 m) past where its target stood, at most `*charge-max-run*` (14 m), still crouched, pushing
@@ -2905,7 +2927,7 @@ her shards' flight one shard every 10 s.
 Her rime is ice underfoot for the player and every creature but her (`slips-on-rime-p`), so imps
 skid on it and are knocked into walls; fire melts it (`strike-skins`: the Fire Bolt's impact, a
 fire burst or nova, the firestorm). No rime lies on lava, water or shallows; a swimming target gets
-shards only. She takes a quarter of frost and half again of fire (`*element-resistances*`), and
+shards only. She takes a quarter of frost and half again of fire (her template's `:resists`), and
 killed by a player who doesn't know frost she drops its glyph (`taught-effect`). Her pools: levels 1
 and 2 of a run (`("rime-hag" 1)`), and the ice caves name her on any level (`frost-shrine`'s
 `acolyte|!rime-hag`, a `spawn !rime-hag south 30` in `ice-cavern` and `ice-grotto`). Kill gold 9. As
@@ -2990,7 +3012,8 @@ sprites, each asset on colours of its own. The before and after shots are in
 `../hexmaw-art-attic/consistency/`.
 
 - **Density.** World art is 64 art pixels a metre (`*texels-per-metre*`), 48 to 96 at most: a
-  strip's `define-fx-animation :size` is its cell height over 64. The torch (135) and the grave
+  strip's `define-fx-animation :size` is its cell height over 64 (a monster's comes from its
+  template's `:cell` and `:px`). The torch (135) and the grave
   skull's flight (100) are the accepted exceptions (`tools/art_audit_allow.txt`). An effect that
   grows (an area burst, an aura on a boss) adds copies at its own size rather than scaling one
   (`burst-shells`, filling the burst's ball, and the aura's copies).
@@ -3768,7 +3791,7 @@ python3 tools/slice_frames.py art/ogre/death.png data/sprites/ogre --pixel 2.6 -
 python3 tools/slice_frames.py art/ogre/dust.png data/sprites/ogre --pixel 4.3 --anchor bottom --filter box dust:6
 ```
 
-Its `define-fx-animation` sizes are the strips' cell heights over the turnaround's 173 px.
+Its template's `:cell`s are the strips' cell heights, over the turnaround's `:px`, 173.
 
 The gale wraith (a hood with no face, two pale violet eyes, long wind-swept strips of storm grey,
 slate and dusty violet rag with nothing behind them, bandaged arms, no legs) is
@@ -3877,7 +3900,7 @@ for s in turnaround walk cast hurt death; do tools/yellow_sparks.py data/sprites
 
 The bloodroot (a heart-bulb of knotted root and wet flesh, split by a thorn-ringed maw, ember-red
 veins, roots splaying into the floor) is one view: near-symmetric, so its atlas has `:views
-(:front)` (`bloodroot-atlas`) and it looks the same from every side. Its design is
+(:front)` (its template's `:sprites`) and it looks the same from every side. Its design is
 `art/bloodroot/design-2.png` (`art/prompts/bloodroot-design.txt`, the anchor, the imp's and the
 necromancer's turnarounds as references), and every sheet is drawn from it
 (`art/bloodroot/gen-strips.sh`: `bloodroot-<sheet>.txt` plus `bloodroot-common.txt` and
@@ -3933,7 +3956,8 @@ frame 7's ground instead of the pool's edge:
 python3 tools/slice_frames.py art/imp/death.webp data/sprites/imp --pixel 3.64 --anchor bottom --ground-like 8:7 death:8
 ```
 
-Hook a strip up with `define-fx-animation` (fps, loop, height in metres) and name it in
+Hook a monster's strip up in its template's `:sprites` (monster.lisp) and an effect's with
+`define-fx-animation` (fps, loop, height in metres), naming it in
 a spell's `:projectile-animation` / `:impact-animation`.
 
 The shard and health potion come from one generated sheet, `art/pickups/sheet-2.png`
@@ -4688,7 +4712,8 @@ from the pool in the streets and loot on the town's four `pickup` spots (`place-
 and quest-giver) are one front-facing picture each: a billboard whose atlas has one view
 shows it from every side. Those who walk about or fight, the guard, the commoners (a `townsman` and a
 `townswoman`) and the trainer, have a monster's full set (`define-townsfolk-set`, `*townsfolk-sets*`, by sprite
-name): a turnaround, a walk, a flinch, a death to a corpse and, for the guard, a spear thrust, for the
+name; the roles' numbers and step sounds are their templates', `define-monster`, over the
+`townsfolk` class's initforms): a turnaround, a walk, a flinch, a death to a corpse and, for the guard, a spear thrust, for the
 trainer a two-handed chop with its wooden sword, the
 guard's one set recoloured per faction (`guard-<faction>`). Guards step in armour, commoners and the trainer lightly;
 none of them has a voice. They keep to their posts (`wander-radius` 0; a commoner 3 m, a guard 1.5)
@@ -4736,7 +4761,7 @@ for its coins, or is refused). It comes from `:gold` pickups, which
 on at most `*gold-spot-share*` of them but one at least, since arcane dust comes after and its piles
 grow to fill fewer spots), in piles of `*gold-pile*` coins (`pickup-count`, as dust's; bigger where its
 share of spots is too few, so a level gets its whole budget: 200 to 370; `gold-coins` scales a
-pile as it is placed), and from kills (`*kill-gold*` by class, straight into the bag through
+pile as it is placed), and from kills (each template's `:gold`, else `*kill-gold-default*`; straight into the bag through
 `creature-died`), both `*gold-depth-step*` more per depth (`gold-scale`). A pile (gold's or dust's)
 the bag can't hold all of leaves a pile of the rest, and kill gold that doesn't fit falls where the
 monster died (`drop-loot`, kept in a save's `:drops` with its count). An older save's purse, a

@@ -1991,8 +1991,8 @@ frozen too.")
   (update-creature-look creature)
   (update-death-glow creature))
 
-;;; The acolyte, the ranged caster, is in acolyte.lisp: it needs the abilities (necromancer.lisp)
+;;; The acolyte, the ranged caster, is in acolyte.lisp: it needs the abilities (monster.lisp)
 ;;; and the circle its firestorm is drawn as (spells.lisp).
 
-;;; The knight, the shield monster, is in knight.lisp: it is an ABILITY-USER (necromancer.lisp),
+;;; The knight, the shield monster, is in knight.lisp: it is an ABILITY-USER (monster.lisp),
 ;;; its second ability the shield charge.

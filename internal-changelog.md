@@ -7,6 +7,15 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Monsters are templates, as the weapons are (`src/monster.lisp`, `define-monster`). What a kind is
+  (turnaround and strips, stats, abilities and their first cooldowns, sounds, resistances, what it
+  teaches, kill gold, its elite and its boss) is one definition in its file, and its class keeps only
+  its behaviour's state. `define-creature-sounds`, the `<kind>-abilities` functions, the per-kind
+  `stage` and wind-up methods, `*element-resistances*`, `*kill-gold*`, `*elite-kinds*` and
+  `*elite-trait-denied*` are gone; `*boss-kinds*` is the kinds alone, in the seed's draw order. The
+  art audit reads the strips' sizes from the templates. Nothing changes in play: levels, numbers and
+  fights came out the same, and class and saved-slot names are kept, so saves load as before.
+
 ## November 21, 2026 v0.1.2
 
 - Killing a rime hag (or an arc votary, a bloodroot) before you know its element no longer freezes

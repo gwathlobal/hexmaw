@@ -648,7 +648,7 @@ the first weapon whose guard it is: it sinks with that one's strip."))
   (let ((template (find-weapon (weapon *player*) NIL)))
     (and template (eq (weapon-guard-name template) (sprite-guard sprite)))))
 
-;;; An enchanted weapon on screen glows at its rim in its spell's colour (RIM-GLOW, boss.lisp),
+;;; An enchanted weapon on screen glows at its rim in its spell's colour (RIM-GLOW, monster.lisp),
 ;;; as its hotbar slot's border does: pulsing, and dim while mana can't pay a blow.
 
 (defparameter *weapon-rim-strength* 0.85 "How strongly an enchanted weapon's rim shows its colour, at the pulse's top.")
