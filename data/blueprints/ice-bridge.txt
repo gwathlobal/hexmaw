@@ -7,7 +7,7 @@ cells 3 3
 legend
   _ floor ice
   ~ lava
-  i floor ice, spawn any south
+  i floor ice, spawn any-rime-hag south
 
 plan 0
 #########nnnnnn#########
