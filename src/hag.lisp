@@ -144,7 +144,9 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
   :sounds (:alert :hag-alert :pain :hag-pain :death :hag-death :step :step-light)
   :resists (:frost 0.75 :fire -0.5)
   :teaches :frost
-  :gold 9)
+  :gold 9
+  :elite elite-hag
+  :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)))
 
 (defmethod slips-on-rime-p ((hag rime-hag)) NIL)
 
@@ -469,11 +471,3 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
   "Load what a rime hag throws mid-game: the frost look's flight and burst."
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-flight)) scene)
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-burst)) scene))
-
-;;; As a boss (boss.lisp): the Winter Crone, her nova reaching 7 m. Its powers' attacks show her
-;;; cast. And as an elite (elite.lisp).
-
-(define-shader-entity hag-boss (boss rime-hag) ())
-(define-shader-entity elite-hag (elite rime-hag) ())
-
-(defmethod power-animation ((boss hag-boss)) 'hag-cast)

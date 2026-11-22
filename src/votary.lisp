@@ -163,7 +163,9 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   :sounds (:alert :votary-alert :pain :votary-pain :death :votary-death :windup :votary-charge :step :step-light)
   :resists (:shock 0.75)
   :teaches :shock
-  :gold 10)
+  :gold 10
+  :elite elite-votary
+  :boss (votary-boss :title "Arc Hierophant" :scale 1.6 :traits (:caster)))
 
 (defgeneric votary-beam-spell (votary)
   (:documentation "The name of the spell VOTARY's beam strikes with.")
@@ -958,10 +960,7 @@ what shows of it: the sparks drawn in, and the whine."
   (douse-votary votary))
 
 ;;; As a boss (boss.lisp): the Arc Hierophant, its beam stronger and its jump longer. Its powers'
-;;; attacks show its cast. And as an elite (elite.lisp).
-
-(define-shader-entity votary-boss (boss arc-votary) ())
-(define-shader-entity elite-votary (elite arc-votary) ())
+;;; attacks show its cast.
 
 (defmethod votary-beam-spell ((boss votary-boss)) 'hierophant-beam)
 (defmethod floor-reach ((boss votary-boss)) 5.0)

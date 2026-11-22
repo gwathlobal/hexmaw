@@ -73,7 +73,9 @@
   ;; Its casts sound from the sign and the gust (spells.lisp's *SPELL-SOUNDS*).
   :sounds (:alert :wraith-alert :pain :wraith-pain :death :wraith-death)
   :resists (:shock 0.5)
-  :gold 12)
+  :gold 12
+  :elite elite-wraith
+  :boss (wraith-boss :title "Storm Wraith" :scale 1.7 :traits (:flyer :caster) :strip wraith-cast))
 
 ;; A cast, not a flyer's dive; it hangs where it is meanwhile.
 (defmethod attack-step ((wraith gale-wraith) dt)

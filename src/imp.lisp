@@ -156,11 +156,16 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
   ;; shriek are its alert cry.
   :sounds (:alert :imp-alert :pain :imp-pain :death :imp-death :windup :imp-claw :leap :imp-claw
            :vault :imp-alert :shriek :imp-alert :step :step-light)
-  :gold 4)
+  :gold 4
+  :elite elite-imp
+  :boss (imp-boss :title "Imp Overlord" :scale 2.0))
 
 (defgeneric skittish-p (imp)
   (:documentation "True if IMP breaks, runs, springs back and steals: an imp, but not a boss of its kind.")
   (:method ((imp imp)) T))
+
+;; The Imp Overlord pounces as an imp does, but doesn't run, spring back or steal.
+(defmethod skittish-p ((boss imp-boss)) NIL)
 
 ;;; The pounce: the ogre's leap, its own size.
 

@@ -122,7 +122,9 @@ SUMMONER hunts (or the player). Returns it."
                      :frame-times '(0.3 0.25 0.25 0.35) :hit-frame 2 :pause 1.0 :cooldown 14.0 :first 0.0))
   ;; Its casts sound from the abilities (RELEASE-ATTACK), not a wind-up.
   :sounds (:alert :necro-alert :pain :necro-pain :death :necro-death :step :step-light)
-  :gold 14)
+  :gold 14
+  :elite elite-necromancer
+  :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast))
 
 (defmethod spares-p ((n necromancer) target) (undead target))
 

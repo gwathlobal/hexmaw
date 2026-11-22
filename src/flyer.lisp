@@ -306,4 +306,6 @@ length, against a wall or a body, or on the strike."
           gib-scale 1.1)
   :sounds (:alert :harpy-alert :pain :harpy-pain :death :harpy-death
            :flap :harpy-flap :dive :harpy-dive :crash :harpy-crash)
-  :gold 7)
+  :gold 7
+  :elite elite-harpy
+  :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap))

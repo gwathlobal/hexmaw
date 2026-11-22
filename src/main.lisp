@@ -151,7 +151,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   ;; A boss's summons are spawned mid-game, and its kind may be nowhere else in the level.
   (let ((boss (and *arena* (arena-boss *arena*))))
     (when boss
-      (preload (make-instance (third (boss-kind-entry (boss-kind boss)))) scene)
+      (preload (make-instance (monster-name (creature-template boss))) scene)
       ;; And the sigils they rise from.
       (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation 'summon-sigil)) scene)))
   (add-blood-pool scene)

@@ -187,7 +187,12 @@ many tufts it has sent up; or NIL.")
   ;; Its drain is resisted too, as a pseudo-element.
   :resists (:drain 0.5 :frost 0.25 :fire -0.5)
   :teaches :drain
-  :gold 18)
+  :gold 18
+  :elite elite-bloodroot
+  ;; It always faces the player.
+  :elite-denies (:warded)
+  ;; Rooted: no power that moves it; it hunts from range as a caster does.
+  :boss (bloodroot-boss :title "Mother Root" :scale 1.7 :traits (:caster :rooted)))
 
 (defmethod rooted-p ((bloodroot bloodroot)) T)
 (defmethod vortex-proof-p ((bloodroot bloodroot)) T)
@@ -1846,17 +1851,12 @@ void main(){
 
 ;;; Elites and the Mother Root.
 
-(define-shader-entity elite-bloodroot (elite bloodroot) ())
-
 (defmethod root-speed ((elite elite-bloodroot))
   (* (call-next-method) (if (eq (elite-trait elite) :haste) *elite-haste* 1.0)))
 
 (defparameter *mother-root-reach* 20.0 "Metres the Mother Root's roots reach: the whole arena.")
 
-(define-shader-entity bloodroot-boss (boss bloodroot) ())
-
 (defmethod root-reach ((boss bloodroot-boss)) *mother-root-reach*)
-(defmethod power-animation ((boss bloodroot-boss)) 'bloodroot-spit)
 
 ;;; Preloading what appears mid-game.
 

@@ -119,7 +119,9 @@ far they lean. Read when a storm is lit.")
                           :hit-frame 2 :pause 1.2 :cooldown *firestorm-cooldown* :first *firestorm-first*))
   :sounds (:alert :acolyte-alert :pain :acolyte-pain :death :acolyte-death :windup :acolyte-cast)
   :resists (:fire 0.5)
-  :gold 7)
+  :gold 7
+  :elite elite-acolyte
+  :boss (acolyte-boss :title "High Acolyte" :scale 1.7 :traits (:caster)))
 
 (defmethod note-absorbed ((acolyte acolyte) projectile)
   (incf (swallowed acolyte)))

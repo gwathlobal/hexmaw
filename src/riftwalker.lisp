@@ -120,7 +120,9 @@
               (:call :animation 'riftwalker-cast
                      :frame-times (list 0.3 (- *call-cast-time* 0.3) 0.25 0.35)
                      :hit-frame 2 :pause 0.6 :cooldown 14.0 :first 0.0))
-  :sounds (:alert :riftwalker-alert :pain :riftwalker-pain :death :riftwalker-death :step :step-light))
+  :sounds (:alert :riftwalker-alert :pain :riftwalker-pain :death :riftwalker-death :step :step-light)
+  :elite elite-riftwalker
+  :boss (riftwalker-boss :title "Rift Lord" :scale 1.6 :strip riftwalker-cast :gold 120))
 
 ;; A melee hunter, but its casts turn after the player until they leave, as a caster's do.
 (defmethod ranged-p ((riftwalker riftwalker))
@@ -491,11 +493,3 @@ shield; or throw a pull or a swap at one in range. True if it started one."
   "Load what a riftwalker spawns mid-game: the flash of a rift and the call's sign."
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'rift-flash)) scene)
   (preload (make-instance 'rift-sign :centre (vec 0 0 0) :animation (find-fx-animation 'rift-sign)) scene))
-
-;;; As a boss (boss.lisp): the Rift Lord. Its powers' attacks show its cast. And as an elite
-;;; (elite.lisp).
-
-(define-shader-entity riftwalker-boss (boss riftwalker) ())
-(define-shader-entity elite-riftwalker (elite riftwalker) ())
-
-(defmethod power-animation ((boss riftwalker-boss)) 'riftwalker-cast)

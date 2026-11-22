@@ -143,7 +143,9 @@ List it before CREATURE or a subclass in the superclasses."))
           gib-overkill 0.12)
   ;; Its slam sounds where the maul lands (RELEASE-ATTACK), its landing as it quakes (LAND-LEAP).
   :sounds (:alert :ogre-alert :pain :ogre-pain :death :ogre-death :leap :ogre-leap :step :step-heavy)
-  :gold 16)
+  :gold 16
+  :elite elite-ogre
+  :boss (ogre-boss :title "Ogre Warlord" :scale 1.3))
 
 ;;; What a leaper's leap is like: the ogre's, unless its class says otherwise.
 

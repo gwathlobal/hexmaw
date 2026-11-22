@@ -158,7 +158,12 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
   ;; The charge's blow and its crash are a shield bash's and a guard knocked aside.
   :sounds (:alert :knight-alert :pain :knight-pain :death :knight-death :step :step-armour
            :ram :bash-hit :crash :maul-guard-break)
-  :gold 10)
+  :gold 10
+  :elite elite-knight
+  ;; Its front turns spells back already.
+  :elite-denies (:warded)
+  ;; It leaps as a boss, so LEAPER is mixed in.
+  :boss (knight-boss :title "Black Knight" :scale 1.6 :supers (leaper)))
 
 ;; An ABILITY-USER is a caster by default; the knight closes in for every attack.
 (defmethod ranged-p ((knight knight)) NIL)

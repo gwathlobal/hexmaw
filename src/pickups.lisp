@@ -82,10 +82,9 @@ run's first levels had neither.")
 (defparameter *gold-per-monster* 6
   "Gold a generated level's gold pickups hold, per monster in it, at the first depth (GOLD-SCALE).
 Placed after the health and mana, on the spots they leave.")
-(defparameter *kill-gold* '((skeleton-warrior 3) (acolyte 7) (harpy 7) (knight 10) (necromancer 14)
-                            (gale-wraith 12) (ogre 16) (rime-hag 9) (arc-votary 10) (bloodroot 18) (boss 120))
-  "Coin a monster the player kills drops straight into the bag, by class (the first that it is
-of), at the first depth (GOLD-SCALE). One that is no class here drops 5.")
+(defparameter *kill-gold-default* 5
+  "Coin a kill drops straight into the bag, at the first depth (GOLD-SCALE), whose template gives
+none (DEFINE-MONSTER's :GOLD, or its :BOSS's, monster.lisp).")
 (defparameter *gold-depth-step* 0.3 "How much more gold each depth past the first is worth.")
 
 (defun gold-scale (&optional (depth *run-depth*))
@@ -593,9 +592,9 @@ GUARDS are the stranded ogres, each of which gets a hoard (PLACE-HOARDS, loot.li
 (defun kill-gold (creature)
   "Coin CREATURE drops, killed by the player, at this depth."
   (let* ((template (creature-template creature))
-         (coins (or (and template (monster-gold template))
-                    (second (find-if (lambda (e) (typep creature (first e))) *kill-gold*)))))
-    (round (* (or coins 5) (gold-scale)))))
+         (coins (and template (or (and (typep creature 'boss) (monster-boss-gold template))
+                                  (monster-gold template)))))
+    (round (* (or coins *kill-gold-default*) (gold-scale)))))
 
 (defun glyph-kind-teaching (effect)
   "The pickup kind of the glyph that teaches EFFECT, or NIL."
