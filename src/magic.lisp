@@ -123,9 +123,12 @@ Damage over time shows as its aura (STATUS-AURA) instead: a tint drowned a burni
 
 (defun resisted (target element amount)
   "AMOUNT of ELEMENT's damage, less what TARGET resists of it."
-  (let ((entry (find-if (lambda (e) (and (eq element (second e)) (typep target (first e))))
-                        *element-resistances*)))
-    (if entry (max 1 (round (* amount (- 1 (third entry))))) amount)))
+  (let* ((template (and (typep target 'creature) (creature-template target)))
+         (fraction (if template
+                       (getf (monster-resists template) element)
+                       (third (find-if (lambda (e) (and (eq element (second e)) (typep target (first e))))
+                                       *element-resistances*)))))
+    (if fraction (max 1 (round (* amount (- 1 fraction)))) amount)))
 
 (defmethod status-blow ((creature creature) (kind (eql :damage)) amount status)
   (burn creature (resisted creature (status-element status) amount) :by (status-caster status)))

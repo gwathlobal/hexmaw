@@ -24,6 +24,7 @@
                (:file "sprite")
                (:file "creature")
                (:file "sound")
+               (:file "monster")
                (:file "flyer")
                (:file "necromancer")
                (:file "ogre")

@@ -10,10 +10,6 @@
 (define-asset (hexmaw billboard-quad) mesh
     (make-rectangle-mesh 1 1 :y 0.5))
 
-(define-asset (hexmaw imp-turnaround) image
-    #p"sprites/imp/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
 (defun read-atlas (file)
   "Read an atlas index written by tools/slice_turnaround.py, FILE under data/: a plist."
   (with-open-file (in (data-path file))

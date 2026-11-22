@@ -194,13 +194,6 @@ or NIL if it isn't an item: ITEM-PROPERTY reads it."))
 loot draws from them in that order.")
 (defvar *guards* () "Every guard (DEFINE-GUARD), a plist by name.")
 
-(defun register-named (place name value)
-  "PLACE, a plist, with NAME's value VALUE: in place if it has one, else at the end."
-  (let ((cell (member name place)))
-    (if cell
-        (progn (setf (second cell) value) place)
-        (append place (list name value)))))
-
 (defun find-weapon (name &optional (errorp T))
   "The weapon template named NAME, or NIL (with ERRORP NIL, else an error) if there is none."
   (or (and name (getf *weapon-templates* name))

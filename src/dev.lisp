@@ -260,12 +260,15 @@ with the runtime errors if the game starts failing once it is loaded."
 
 (defun defines-assets-p (source)
   "True if SOURCE has a top-level asset definition: one that starts a line, so a mention
-in a string or comment (as in this file) doesn't count."
+in a string or comment (as in this file) doesn't count. A monster's is one (DEFINE-MONSTER), and
+the rebuilt scene's creatures are made from its new template."
   (let ((text (uiop:read-file-string source))
         (nl (string #\Newline)))
     (or (search (concatenate 'string nl "(define-asset ") text :test #'char-equal)
         ;; Defines an image asset (creature.lisp, spells.lisp).
-        (search (concatenate 'string nl "(define-fx-animation ") text :test #'char-equal))))
+        (search (concatenate 'string nl "(define-fx-animation ") text :test #'char-equal)
+        ;; Defines a turnaround and strips (monster.lisp).
+        (search (concatenate 'string nl "(define-monster ") text :test #'char-equal))))
 
 (defun reload-system ()
   "Reload the whole system through ASDF, for changes that affect other files (macros, the .asd).

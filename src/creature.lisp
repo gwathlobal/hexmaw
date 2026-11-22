@@ -202,7 +202,10 @@ this DT-second tick: a wall or body it hit fast enough hurts it, and the body to
       (strike-body actor speed hit-x hit-z (* speed dt) :by by))))
 
 (define-shader-entity creature (billboard whirlable afflicted)
-  ((max-health :initarg :max-health :initform 30 :accessor max-health)
+  ((template :initform NIL :reader creature-template
+             :documentation "Its kind's MONSTER-TEMPLATE (monster.lisp), which filled its slots as it
+was made, or NIL for a base class's.")
+   (max-health :initarg :max-health :initform 30 :accessor max-health)
    (health :accessor health)
    (body-radius :initarg :body-radius :initform 0.35 :accessor body-radius
                 :documentation "Half-width of the hit and collision box, in metres.")
@@ -391,17 +394,6 @@ times (NOTE-GRUDGE): the two are hostile until one dies or it gives up the hunt.
   (setf (slot-value creature 'body-texture) (texture creature))
   (setf (slot-value creature 'base-scaling) (vcopy (scaling creature))))
 
-;; Only the current texture gets loaded with the scene; the other strips have to be too, and
-;; so does the standing picture: a creature restored from a save mid-walk is staged showing its
-;; walk, and its turnaround, left out of the scene's area, was unloaded (render errors once it
-;; stood still).
-(defmethod stage :after ((creature creature) (area staging-area))
-  (stage (body-texture creature) area)
-  (dolist (name (list (death-animation creature) (walk-animation creature) (attack-animation creature)
-                    (hurt-animation creature) (block-animation creature)))
-    (when name
-      (stage (animation-texture (find-fx-animation name)) area))))
-
 (defun wander-pause ()
   (destructuring-bind (lo hi) *wander-pause*
     (+ lo (random (float (- hi lo) 0f0)))))
@@ -521,10 +513,7 @@ summoned mid-game, or a boss (boss.lisp).")
   (:documentation "The clip (sound.lisp) CREATURE plays for EVENT: :ALERT on noticing the
 player, :PAIN on a flinch, :DEATH, :WINDUP as an attack starts and :RELEASE on its hit frame;
 a flyer's :FLAP, :DIVE and :CRASH (flyer.lisp), a leaper's :LEAP (ogre.lisp). NIL for none.
-DEFINE-CREATURE-SOUNDS gives a class its own.")
-  (:method ((creature creature) event)
-    (declare (ignore event))
-    NIL))
+Its template's SOUNDS (monster.lisp), or a method of its class's."))
 
 (defmacro define-creature-sounds (class &rest clips)
   "CLASS's clips by event, a plist (see CREATURE-SOUND); its subclasses (its boss) share them."
@@ -810,8 +799,8 @@ CREATURE's footing too; NIL for one at home on it (the rime hag on her own ice).
 
 (defgeneric taught-effect (creature)
   (:documentation "The effect (a glyph's :TEACHES, pickups.lisp) CREATURE drops the glyph of when
-the player kills it not knowing it, or NIL: an elemental foe teaches its element.")
-  (:method ((creature creature)) NIL))
+the player kills it not knowing it, or NIL: an elemental foe teaches its element. Its template's
+TEACHES (monster.lisp)."))
 
 (defun update-footing (creature)
   "Find the footing CREATURE stands on: a skin's, if it slips on one (SLIPS-ON-RIME-P), else its
