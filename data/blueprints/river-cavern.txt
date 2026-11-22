@@ -15,10 +15,10 @@ legend
   ) diagonal \ floor -0.4 0, lava
   R door river                       ; a wide river's doorway: bank
   = door river, lava                 ; and lava
-  i spawn any east
-  j spawn any west
-  m spawn any east 30
-  M spawn any west 30
+  i spawn any-rime-hag east
+  j spawn any-rime-hag west
+  m spawn any-rime-hag east 30
+  M spawn any-rime-hag west 30
 
 plan 0
 #########RRRR======RRRR#

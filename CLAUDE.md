@@ -2907,12 +2907,17 @@ skid on it and are knocked into walls; fire melts it (`strike-skins`: the Fire B
 fire burst or nova, the firestorm). No rime lies on lava, water or shallows; a swimming target gets
 shards only. She takes a quarter of frost and half again of fire (`*element-resistances*`), and
 killed by a player who doesn't know frost she drops its glyph (`taught-effect`). Her pools: levels 1
-and 2 of a run (`("rime-hag" 1)`), and the ice caves name her on any level (`frost-shrine`'s
-`acolyte|!rime-hag`, a `spawn !rime-hag south 30` in `ice-cavern` and `ice-grotto`). Kill gold 9. As
+and 2 of a run (weight 1.7 and 1.5), and the ice caves name her on any level (`frost-shrine`'s
+`acolyte|!rime-hag`, a `spawn !rime-hag south 30` in `ice-cavern` and `ice-grotto`). **No block with
+lava spawns her**: the eight that have lava and monsters (`cave`, `forge`, `ice-bridge`, `lava-chasm`,
+`lava-lake`, `lava-spring`, `magma-pool`, `river-cavern`) spawn `any-rime-hag`, and her weights make up
+for the spawns that costs her. The rule is the block's, so she can still start in a room next door to
+a river or stream (a `grotto`'s spawn can be 2 m from one). Kill gold 9. As
 an elite, `elite-hag`; as a boss, the Winter Crone (scale 1.7, traits `(:caster)`), her nova
-`hag-nova-boss`, 7 m. Over run seeds 1 to 60 (`tools/levelcheck --runs 1-60`), 1.85 a level on the
-first level (52 of 60 had one), 2.3 to 2.7 on the second, 9 on the 60 last levels (the ice caves'),
-8 in the 60 settlements (which take the second level's pool), none stranded. A rime patch filling
+`hag-nova-boss`, 7 m. Over run seeds 1 to 60 (`tools/levelcheck --runs 1-60`), 1.78 a level on the
+first level (51 of 60 had one), 1.8 to 2.2 on the second, 17 on the 60 last levels (the ice caves'),
+14 in the 33 settlements at depth 2 (none at depth 3, which takes the last level's pool), elites
+counted and bosses not, none in a block with lava, none stranded. A rime patch filling
 half the view cost about 0.9 ms of GPU a frame in the test hall (2.5 to 2.9 ms without, vsync off,
 world frozen), her nova over it 0.6 more. On the debug level she stands by the north wall between the necromancer and the
 wraith (`(setf *debug-level-monsters* (list 'rime-hag))`). To try her:
@@ -4159,7 +4164,8 @@ choice marked `!`, `acolyte|!rime-hag`, is the block's own, placed whatever the 
 barring the block, `native-kind-p`: the ice caves' rime hags), or `any`
 (one of `*spawn-pool*` by weight: imp 3, acolyte, knight, harpy, necromancer, ogre, gale wraith,
 riftwalker, rime hag and arc votary 1 each, though each level of a run has its own pool, its `:pool`), or `any-ogre` (the pool without those after the dash, `|` between them: a block too
-tight for them, as the `cavern` and `balcony` are for the ogre), or `boss` (`make-boss`, boss.lisp), picked as the
+tight for them, as the `cavern` and `balcony` are for the ogre; **a block with lava always spawns
+`any-rime-hag`**, never plain `any`), or `boss` (`make-boss`, boss.lisp), picked as the
 block is placed (`spawn-choice`, from `*block-random*`, which the generator binds to its
 own state; one float draw whatever the weights, so changing a pool's weights never changes the layout,
 though adding or removing a kind some block names does). They combine with commas: `I box 0 0.8 dais, spawn acolyte south` stands the

@@ -8,14 +8,14 @@
 
 (defparameter *run-levels*
   '((:rooms 16 :exit "descent" :altar-chance 1.0
-     :pool (("imp" 5) ("acolyte" 2) ("knight" 2) ("harpy" 1) ("necromancer" 1) ("rime-hag" 1))
+     :pool (("imp" 5) ("acolyte" 2) ("knight" 2) ("harpy" 1) ("necromancer" 1) ("rime-hag" 1.7))
      :loot (:weapons 1 :first-weapon :spear :enchant-chance 0.0
             :runes 1 :rune-power (10 18) :rune-effects 1 :area-chance 0.0 :authored-chance 0.0)
      :skip-scale 1.0 :elite-chance 0.0 :abilities ()
      :sight 1.0 :hearing 1.0 :alert 1.0 :pause 1.0 :cooldown 1.0)
     (:rooms 19 :exit "descent" :altar-chance 0.4
      :pool (("imp" 3) ("acolyte" 1) ("knight" 1) ("harpy" 1) ("necromancer" 1) ("ogre" 1) ("gale-wraith" 1)
-            ("riftwalker" 1) ("rime-hag" 1) ("arc-votary" 1))
+            ("riftwalker" 1) ("rime-hag" 1.5) ("arc-votary" 1))
      :loot (:weapons 1 :enchant-chance 0.5 :enchant-cost (2 3) :enchant-effects 1
             :runes 2 :rune-power (16 28) :rune-effects 2 :area-chance 0.3 :authored-chance 0.35)
      :skip-scale 0.75 :elite-chance 0.12 :abilities (:firestorm :flank-leap :rime-field :shield-charge)

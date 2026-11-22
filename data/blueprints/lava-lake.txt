@@ -17,8 +17,8 @@ legend
   ( diagonal / floor -0.4 0, lava    ; the causeway's edge: floor on one half, lava on the other
   ) diagonal \ floor -0.4 0, lava
   v box 3 top rock
-  i spawn any west
-  m spawn any west 30
+  i spawn any-rime-hag west
+  m spawn any-rime-hag west 30
   $ pickup floor
   & pickup reward
 

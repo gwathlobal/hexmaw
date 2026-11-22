@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Rime hags no longer spawn in a room with lava: the eight blocks with lava and monsters spawn
+  `any-rime-hag`. Her weight in the pool goes from 1 to 1.7 on level 1 and 1.5 on level 2, which keeps
+  her as common as before (1.78 and 2.0 a level over run seeds 1 to 60); layouts are unchanged.
+  **The next release is a minor version**: a save keeps its pool's weights but not its blocks, so one
+  from before this on level 1 or 2 mostly builds other monsters or pickups (105 of 120 levels swept)
+  and starts that level over with a fresh player (`save-matches-level-p`; `*save-version*` isn't
+  bumped for it). The player changelog must say those saves won't load.
+
 ## November 21, 2026 v0.1.2
 
 - Killing a rime hag (or an arc votary, a bloodroot) before you know its element no longer freezes

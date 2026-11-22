@@ -6,8 +6,8 @@ tags room
 weight 1
 legend
   ~ lava
-  i spawn any south
-  m spawn any south 30
+  i spawn any-rime-hag south
+  m spawn any-rime-hag south 30
   $ pickup floor
 
 plan 0
