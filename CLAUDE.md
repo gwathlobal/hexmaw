@@ -247,8 +247,8 @@ next edit's reload tells you whether the whole change works.
 | `tools/hd status` | Game state (menu, paused, playing), player position and view, runtime errors firing now |
 | `tools/hd screenshot` | Saves the current frame, prints the PNG path. Read it to check visual changes |
 | `tools/hd errors` | Recent runtime errors with backtraces |
-| `tools/hd reset` | Rebuilds the scene from `setup-scene` and waits until it has drawn; the player keeps position and view |
-| `tools/hd reload-system` | Reloads everything through ASDF (after changing a macro or the .asd), then rebuilds the scene |
+| `tools/hd reset` | Rebuilds the scene from `setup-scene` and waits until it has drawn: the level afresh, the player keeps only position and view |
+| `tools/hd reload-system` | Reloads everything through ASDF (after changing a macro or the .asd), then rebuilds the scene, the run carried over |
 | `tools/hd '(form)'` | Evaluates a form in package `hexmaw` on the server thread |
 
 Wrap anything that changes the scene, entities or GL state in `(game ...)` so it
@@ -294,10 +294,13 @@ thread. Check the game's output, then restart `./run.sh`.
 - Reloading a file that contains `define-asset` (or `define-monster`, which makes some) makes
   Trial reload those assets, which stops entities already using them from drawing. The reload
   tool rebuilds the scene automatically for such files and says so ("Scene reloaded because
-  this file defines assets"); the level starts over with a fresh player (the run's gold, bag and health
-  go; place and view stay), so a monster's new numbers show at once. To keep a run, quicksave before
-  and quickload after, which works unless the change moves the pickups, as one to a monster's
-  `max-health` does (their budget is by health). `reload-system` always rebuilds it, since ASDF
+  this file defines assets"), so a monster's new numbers show at once, and it carries the run over
+  ("; the run carried over"): `kept-run` (save.lisp) records it as a save would, in memory, before
+  the file loads, and the rebuild loads that. Play goes on (an open screen becomes the pause menu), a
+  wounded monster keeps its share of a changed `max-health`, and the level keeps the pool and
+  settings it was built with. It starts over, saying why, when it is rebuilt with other blocks,
+  creatures or pickups (Boss fight always is), and as ever off a generated level and with
+  `tools/hd reset`, the way to a fresh level. `reload-system` always rebuilds it, since ASDF
   reloads every file after the first changed one. Anything else that loads such a file
   (an editor's compile-file over Swank) leaves the HUD, weapons and creatures invisible
   until `tools/hd reset`. Only a definition at the start of a line counts.
@@ -579,7 +582,10 @@ real time instead.
   (`level-layout`) to check that the rebuild is the same level; one built from changed blocks
   isn't, and its save then starts fresh, with a warning. So does one whose pickups were scattered
   another way (`:pickup-kinds`, `built-pickup-kinds`: the taken ones are named by index), and one
-  older than that key. What it stores is everything that
+  older than that key. A changed `max-health` does neither: a save keeps what the pickups were
+  budgeted by (`:monster-health`) and each creature's most (`:max-health`), for its share of it.
+  What the level is built with (pickups, torches, altars' sigils) is never among the effects
+  saved: `level-effects` must leave out a new such `fx-sprite`. What it stores is everything that
   changes in play, so a load is the moment of the save, nothing in flight lost: the player,
   every creature by its index in `*creatures*` (raised skeletons recreated), every effect in
   the scene (projectiles, circles, impacts, with their glows), the blood pool's arrays, the skins

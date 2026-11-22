@@ -106,6 +106,10 @@ as raised. What its health and mana pickups answer."
   (loop for creature across *creatures*
         when (monster-p creature) sum (max-health creature)))
 
+(defvar *built-monster-health* NIL
+  "The monster health the level's pickups were budgeted by, which a save keeps so that a monster's
+health can change without moving them.")
+
 (defparameter *jump-reach* 1.0 "Metres above a floor the player can jump to get onto: a reward spot's limit.")
 
 (defun pickup-property (kind key)
@@ -388,8 +392,9 @@ with any at all. NIL if there are none."
       (or (try (lambda (spot) (not (member (getf spot :block) used))))
           (and (not fresh) (try (constantly T)))))))
 
-(defun scatter-pickups (container &key (reserve 0))
-  "Fill a generated level's spots until its pickups restore what its monsters call for, but
+(defun scatter-pickups (container &key (reserve 0) budget-health)
+  "Fill a generated level's spots until its pickups restore what its monsters call for (or
+BUDGET-HEALTH of them, a loaded level's as it was built), but
 leave RESERVE of them free, for what can't be had anywhere else (the glyphs, the relic). Drawn
 from a random state of their own, so the level and its monsters don't change."
   (let* ((random (sb-ext:seed-random-state *last-level-seed*))
@@ -403,7 +408,7 @@ from a random state of their own, so the level and its monsters don't change."
                         when (and (not (eq start (getf spot :block))) (spot-reached-p spot seen))
                           collect spot)))
          (monsters (count-if #'monster-p *creatures*))
-         (strength (monster-health))
+         (strength (setf *built-monster-health* (or budget-health (monster-health))))
          (health-owed (* strength *health-per-monster-health*))
          (mana-owed (* strength *mana-per-monster-health*))
          (health-count 0) (mana-count 0)
@@ -562,15 +567,17 @@ placed before it moves: a save's taken pickups name their places."
       (when (< 0 left)
         (v:warn :hexmaw "No spot for ~d of the level's arcane dust." left)))))
 
-(defun place-pickups (container &key guards)
+(defun place-pickups (container &key guards budget-health)
   "Put the level's pickups in. Last in BUILD-LEVEL: it asks the nav grid who can reach what.
-GUARDS are the stranded ogres, each of which gets a hoard (PLACE-HOARDS, loot.lisp)."
+GUARDS are the stranded ogres, each of which gets a hoard (PLACE-HOARDS, loot.lisp).
+BUDGET-HEALTH is the monster health to budget by, if not the level's own (SCATTER-PICKUPS)."
   (case *level*
     ;; The settlement's relic before the glyphs, which would take its wing's last spots.
     ;; Leaving spots for the glyphs, which no other level has, the loot, the settlement's relic
     ;; and a sacked town's loot (the settlement's small wing ran out of spots and lost a glyph
     ;; for the run), and for gold and dust.
-    (:generated (scatter-pickups container :reserve (+ (length (run-glyphs *run-depth*)) (loot-count)
+    (:generated (scatter-pickups container :budget-health budget-health
+                                           :reserve (+ (length (run-glyphs *run-depth*)) (loot-count)
                                                        (if *settlement* 1 0)
                                                        (if (and *settlement* (eq (built-condition *settlement*) :sacked))
                                                            (length *sacked-town-loot*)

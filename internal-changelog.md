@@ -18,6 +18,17 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 - The riftwalker drops 12 gold when killed, as much as the gale wraith (40 health to its 45, both from
   level 2 on). It had no amount of its own and dropped the default 5, less than a harpy. Its elite
   drops 12 too and the Rift Lord still 120. Saves load as before.
+- Reloading a file that defines assets, and `reload-system`, carry the run over where they used to
+  start the level over with a fresh player: the run is recorded in memory before the file loads and
+  the rebuilt scene loads it (`kept-run`, save.lisp), writing no file. `tools/hd reset` still starts
+  the level over. `reload-system` waits up to 180 s for the compile: past 30 it gave up and never
+  rebuilt the scene.
+- A save outlives a change to a monster's `max-health`: it keeps what the level's pickups were
+  budgeted by and each creature's most health, so the pickups don't move and a wound keeps its
+  share. One its kind lost an ability of, or gained one with a first cooldown, loads too. Saves from
+  before have neither key and load as before, without that protection; no version bump.
+- A load no longer adds a second sigil over each altar (one more with every save and load): the
+  sigils were saved among the effects in flight. Saves that hold them load without them.
 
 ## November 21, 2026 v0.1.2
 
