@@ -15,8 +15,8 @@ legend
   ) diagonal \ floor -0.4 0, lava
   < diagonal /, lava                 ; 45-degree rock standing in lava
   > diagonal \, lava
-  i spawn any north
-  m spawn any north 30
+  i spawn any-rime-hag north
+  m spawn any-rime-hag north 30
   $ pickup floor
   & pickup reward
 

@@ -243,6 +243,8 @@ closed."
   :help "Open the window, show the main menu, play a generated level for a moment, take a screenshot and quit, saying whether all of that worked."
   (let ((directory (or directory (user-directory))))
     (setf *exit-code* 1
+          ;; Its level is no run of the player's: no save, or it would be what Continue takes up.
+          *autosave* NIL
           *selftest-lines* (list (build-description)))
     (bt:make-thread (lambda ()
                       (sleep *selftest-timeout*)

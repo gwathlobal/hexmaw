@@ -210,8 +210,10 @@ whose boss is only a try."
     (and boss (dead boss) T)))
 
 (defun win-run ()
-  "The boss is dead: the run is over, won. The world freezes and the victory screen comes up."
+  "The boss is dead: the run is over, won, and its save goes. The world freezes and the victory
+screen comes up."
   (when (eq *game-state* :playing)
+    (delete-run-save)
     (setf *game-state* :victory)
     (when *player* (release-mouse *player*))))
 
@@ -801,8 +803,8 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
 
 (defmethod ward-up-p ((boss boss)) (and (has-power-p boss :warded) T))
 
-;; Not while it sleeps: past *SOUND-MAX-DISTANCE* a sound gets no quieter, so a sleeping
-;; boss's hum was heard all over its level.
+;; Not while it sleeps: a sound carries up to *HEARING-REACH* through the doorways, so a
+;; sleeping boss's hum would be heard well before its arena.
 (defmethod ward-hum-p ((boss boss)) (not (dormant-p boss)))
 
 (define-handler (boss tick :after) (dt)

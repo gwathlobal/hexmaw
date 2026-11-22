@@ -7,7 +7,8 @@ clip's prompt is `audio/prompts/sfx-<clip>.txt`; generate its takes with
 tools/gen_sfx.py audio/sfx/<clip>.wav -f audio/prompts/sfx-<clip>.txt -d <s> -n <takes> [--loop]
 ```
 
-**Pos**: P is positional, at a point in the world: it plays on Harmony's `:effect` space
+**Pos**: P is positional, at a point in the world, heard by the way to it through the doorways
+("Through walls" below): it plays on Harmony's `:effect` space
 mixer, which takes only **mono** (a stereo voice there hangs the mixing thread), so the
 chosen take is downmixed. 1P is first-person or UI, not placed, stereo on `:speech`.
 **L** is a loop (`--loop`). **s** is the `--duration` to ask for, **takes** the `-n`:
@@ -232,7 +233,8 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 
 ## World ambience
 
-Loops on many sources: play only the nearest few of each kind.
+Loops on many sources: play only the nearest few of each kind, nearest by the way to them
+through the doorways (`update-ambience`, liquids.lisp).
 
 | Clip | Tier | Pos | s | Takes | Hook |
 |---|---|---|---|---|---|
@@ -264,14 +266,24 @@ Death and victory screens have their music; F12 needs nothing.
 |---|---|---|---|---|---|
 | menu-hover | 3 | 1P | 0.5 | 2 | `(setf alloy:hovered-p) :after` menu.lisp:97 |
 | menu-select | 3 | 1P | 0.5 | 2 | `queue-menu-action` menu.lisp:335 |
-| menu-back | 3 | 1P | 0.5 | 2 | `close-settings` menu.lisp:611, `close-slot-menu` 622, `resume-game` 594 |
+| menu-back | 3 | 1P | 0.5 | 2 | `close-settings`, `close-load-menu`, `keep-save`, `cancel-delete`, `resume-game` (menu.lisp) |
 | menu-slider | 3 | 1P | 0.5 | 2 | slider setter menu.lisp:330 |
-| game-saved | 3 | 1P | 1 | 2 | `save-game` save.lisp:288 returns T |
-| refused | 3 | 1P | 0.5 | 2 | a refused save, load or quickslot |
+| game-saved | 3 | 1P | 1 | 2 | `save-and-exit` menu.lisp, saved (the autosaves are silent) |
+| refused | 3 | 1P | 0.5 | 2 | a refused save, load, delete or quickslot |
 | map-open | 3 | 1P | 0.8 | 2 | `open-map` map-view.lisp:253 |
 | map-close | 3 | 1P | 0.6 | 2 | `close-map` map-view.lisp:259 |
 | map-storey | 3 | 1P | 0.5 | 2 | `step-map-storey` map-view.lisp:243, the storey changes |
 | level-gong | 3 | 1P | 3 | 2 | the level banner, main.lisp:31 |
+
+## Through walls
+
+A P clip doesn't carry through walls (src/hearing.lisp): its loudness is the length of the way to
+it through the doorways, its side the doorway's, and it is muffled (a low-pass down to 600 Hz) the
+more of a detour that way is. Past 36 m of way it fades, and from 50 m it is silent. An ambient
+loop's reach is a way too: torches 12 m, lava 18, water 14, a waterfall's foot 24, the last quarter
+fading. So choose and level a take as heard in the open: the game dulls it. A take with nothing
+below 1 kHz nearly vanishes round a corner, which is right for a tick or a tinkle and wrong for
+anything the player must hear coming. 1P clips are untouched.
 
 ## In the game
 

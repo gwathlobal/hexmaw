@@ -18,6 +18,10 @@
 ;;; would fill it in a busy frame. And an error in the mixing thread stops all sound for good,
 ;;; so SOUND-FRAME keeps its errors in *SOUND-ERROR* instead.) A loop is connected the first
 ;;; time it plays and from then on only paused and unpaused, as the music is.
+;;;
+;;; A positional sound is heard by its way through the doorways (hearing.lisp): HEAR-VOICE
+;;; works out where from, how much of its volume and how muffled, as a one-shot starts and for
+;;; each held loop every tick, and each positional voice has a low-pass for the muffling.
 
 (defparameter *sfx-voices* 3 "Voices for each file of a one-shot: how many copies may overlap.")
 (defparameter *loop-voices* 6 "Voices for each loop clip: how many may sound at once.")
@@ -52,9 +56,21 @@ Read as a voice is connected (RETUNE-SOUNDS for those connected already).")
    (seconds :initarg :seconds :reader voice-seconds :documentation "How long its file plays.")
    (busy-until :initform 0.0 :accessor busy-until
                :documentation "Game seconds (SOUND-CLOCK) until a one-shot has played out.")
+   (source :initform (vec3) :reader voice-source :documentation "Where its sound is made.")
    (location :initform (make-array 3 :element-type 'single-float :initial-element 0f0)
-             :reader voice-location)
-   (volume :initform 1.0 :accessor voice-volume)
+             :reader voice-location
+             :documentation "Where it is heard from (HEAR-VOICE), as the space mixer counts.")
+   (volume :initform 1.0 :accessor voice-volume :documentation "How loud its holder wants it.")
+   (gain :initform 1.0 :accessor voice-gain :documentation "What its way leaves of that.")
+   (reach :initform NIL :accessor voice-reach
+          :documentation "An ambient loop's: the way it is faded out by (*AMBIENCE-FADE-FROM*).")
+   (cutoff :initform 0.0 :accessor voice-cutoff :documentation "Its low-pass in Hz; 0 for none.")
+   (filter :initform NIL :initarg :filter :accessor voice-filter
+           :documentation "A positional voice's low-pass segment.")
+   (filter-cutoff :initform 0.0 :accessor voice-filter-cutoff
+                  :documentation "The low-pass its filter has, in the mixing thread.")
+   (filter-resting :initform T :accessor voice-filter-resting
+                   :documentation "T while its filter is bypassed, in the mixing thread.")
    (held :initform NIL :accessor voice-held
          :documentation "A loop's: T while a caller holds it (START-LOOP to STOP-LOOP).")
    (connected :initform NIL :accessor voice-connected
@@ -100,12 +116,20 @@ For finding which sound misbehaves (MUTE).")
         (loop for entry = (read in NIL) while entry collect entry)))))
 
 (defun make-sound-voice (sfx file seconds)
-  (make-instance 'sfx-voice
-                 :sfx sfx :seconds seconds
-                 :voice (harmony:create (data-path (format NIL "sfx/~a" file))
-                                        :mixer (if (sfx-space-p sfx) :effect :speech)
-                                        :repeat (sfx-loop-p sfx)
-                                        :on-end :disconnect)))
+  (let* ((space (sfx-space-p sfx))
+         (rate (mixed:samplerate harmony:*server*))
+         (hvoice (harmony:create (data-path (format NIL "sfx/~a" file))
+                                 :mixer (if space :effect :speech)
+                                 :repeat (sfx-loop-p sfx)
+                                 :on-end :disconnect
+                                 :effects (when space
+                                            `((mixed:biquad-filter :filter :lowpass :samplerate ,rate
+                                                                   :frequency ,(/ rate 2.0) :q -3.0)))))
+         (end (harmony::voice-end hvoice)))
+    (make-instance 'sfx-voice
+                   :sfx sfx :seconds seconds :voice hvoice
+                   ;; A stereo file's would be a bundle: that one is never muffled.
+                   :filter (when (typep end 'mixed:biquad-filter) end))))
 
 (defun add-sounds (scene)
   "Make the voices of every clip in the index not made yet, set up the space mixer, and
@@ -184,6 +208,8 @@ Returns the new clip, or NIL if the index no longer has it."
 for SECONDS, even while the game is paused. Run it in the game thread."
   (let* ((sfx (find-sound (sound-key name)))
          (player *player*)
+         ;; Whatever wall is in front of the player.
+         (*hearing* NIL)
          (at (if player
                  (let ((yaw (vy (rotation player))) (eye (location player)))
                    (vec (+ (vx eye) (* 3 (sin yaw))) (vy eye) (- (vz eye) (* 3 (cos yaw)))))
@@ -224,6 +250,61 @@ sound on the player's left came out on the right), so Z is mirrored."
         (aref array 1) (float (vy vec) 0f0)
         (aref array 2) (float (- (vz vec)) 0f0))
   array)
+
+(defvar *heard* (vec3) "Scratch: where HEAR-VOICE hears a sound from.")
+
+(defparameter *ambience-fade-from* 0.75
+  "The share of an ambient loop's reach from which it fades out to nothing at the reach.")
+
+(defparameter *hearing-ease* 0.1
+  "Seconds over which a held loop swings round to another side: where two ways round a ring are
+as long, the side it is heard from would jump.")
+
+(defun swing-heard (voice heard ease)
+  "Turn HEARD, how far off it is kept, EASE of the way from the side VOICE was heard from."
+  (let* ((ear *listener-location*) (last (voice-location voice))
+         ;; As the space mixer counts, Z mirrored.
+         (ex (aref ear 0)) (ey (aref ear 1)) (ez (- (aref ear 2)))
+         (nx (- (vx heard) ex)) (ny (- (vy heard) ey)) (nz (- (vz heard) ez))
+         (ox (- (aref last 0) ex)) (oy (- (aref last 1) ey)) (oz (- (- (aref last 2)) ez))
+         (new (span nx ny nz)) (old (span ox oy oz)))
+    (declare (single-float ex ey ez nx ny nz ox oy oz new old))
+    (when (and (< 1e-3 new) (< 1e-3 old))
+      (let* ((keep (/ (- 1.0 ease) old)) (turn (/ ease new))
+             (dx (+ (* keep ox) (* turn nx))) (dy (+ (* keep oy) (* turn ny))) (dz (+ (* keep oz) (* turn nz)))
+             (d (span (float dx 0f0) (float dy 0f0) (float dz 0f0))))
+        (when (< 1e-3 d)
+          (setf (vx heard) (+ ex (* new (/ dx d)))
+                (vy heard) (+ ey (* new (/ dy d)))
+                (vz heard) (+ ez (* new (/ dz d)))))))))
+
+(defun hear-voice (voice &optional ease)
+  "Set positional VOICE's heard place, gain and cutoff from its source, as the ear is now
+(HEAR-FROM); with EASE, one whose way bends makes only that share of the turn from where it
+was heard (SWING-HEARD): one in plain view is where it is.
+Returns the length of its way. Allocates nothing."
+  (let ((source (voice-source voice)) (heard *heard*))
+    (multiple-value-bind (way straight)
+        (if (voice-auditioning voice)
+            (progn (v<- heard source) (values 0.0 0.0))
+            (heard-place (vx source) (vy source) (vz source) heard))
+      (let ((reach (voice-reach voice)))
+        (when (and ease (< 0.01 (- way straight)))
+          (swing-heard voice heard ease))
+        (copy-into (voice-location voice) heard)
+        (setf (voice-gain voice) (if (and reach *hearing*)
+                                     (min (heard-gain way) (fade-out way (* *ambience-fade-from* reach) reach))
+                                     (heard-gain way))
+              (voice-cutoff voice) (heard-cutoff way straight))
+        way))))
+
+(defun heard-at (x y z)
+  "How a sound at X Y Z reaches the player now, for checking from the REPL."
+  (hear-from (location *player*))
+  (let ((from (vec3)))
+    (multiple-value-bind (way straight) (heard-place x y z from)
+      (list :way way :straight straight :gain (heard-gain way) :cutoff (heard-cutoff way straight)
+            :from (list (vx from) (vy from) (vz from))))))
 
 (defun voice-distance-squared (voice)
   "How far VOICE sounds from the listener, squared (both as the space mixer counts)."
@@ -267,19 +348,25 @@ holder's slot."
 (defun play-sound (name &optional at (volume 1.0))
   "Play the one-shot NAME (a keyword from the index). A positional clip plays at AT, a vec,
 or at the listener without one; a first-person clip ignores AT. Does nothing for a clip not
-made yet, or without a sound server. A positional one beyond *SOUND-MAX-DISTANCE* plays
-nothing, and with all its voices busy it cuts short the furthest, or doesn't play if it is
-the furthest itself."
+made yet, or without a sound server. A positional one is heard by its way through the
+doorways, as it is when it starts (HEAR-VOICE): with none under *HEARING-REACH*, or one over
+*SOUND-MAX-DISTANCE*, it plays nothing, and with all its voices busy it cuts short the
+furthest, or doesn't play if it is the furthest itself."
   (let ((sfx (find-sound name)))
     (when (and sfx (not (sfx-loop-p sfx)) (not (member name *muted*)))
-      (let* ((d2 (if (and at (sfx-space-p sfx) *player*)
-                     (let ((ear (location *player*)))
-                       (+ (expt (- (vx at) (vx ear)) 2) (expt (- (vy at) (vy ear)) 2) (expt (- (vz at) (vz ear)) 2)))
-                     0.0))
-             (voice (and (< d2 (expt *sound-max-distance* 2)) (take-voice sfx d2))))
+      (let* ((placed (and at (sfx-space-p sfx) *player*))
+             (way (cond (placed (hear-from (location *player*))
+                                (values (heard-place (vx at) (vy at) (vz at))))
+                        (T 0.0)))
+             (voice (and (< way *sound-max-distance*)
+                         (< 0.0 (heard-gain way))
+                         (take-voice sfx (* way way)))))
         (when voice
-          (copy-into (voice-location voice) (listener-or at))
+          (v<- (voice-source voice) (listener-or at))
           (setf (voice-volume voice) (float volume 0f0))
+          (cond (placed (hear-voice voice))
+                (T (copy-into (voice-location voice) (voice-source voice))
+                   (setf (voice-gain voice) 1.0 (voice-cutoff voice) 0.0)))
           ;; A voice asked for twice before it starts starts once.
           (unless (< *sound-clock* (- (busy-until voice) (voice-seconds voice)))
             (sb-ext:atomic-push voice (symbol-value '*sound-requests*)))
@@ -294,14 +381,20 @@ it (MOVE-LOOP) and to give it back (STOP-LOOP)."
       (let ((voice (find NIL (sfx-voices sfx) :key #'voice-held)))
         (when voice
           (setf (voice-held voice) T
+                (voice-reach voice) NIL
                 (voice-volume voice) (float volume 0f0))
-          (copy-into (voice-location voice) (listener-or at))
+          (v<- (voice-source voice) (listener-or at))
+          (copy-into (voice-location voice) (voice-source voice))
+          (when (and *player* (sfx-space-p sfx))
+            (hear-from (location *player*))
+            (hear-voice voice))
           voice)))))
 
 (defun move-loop (voice at &optional volume)
-  "Put a held loop at AT (a vec), and at VOLUME if given. Allocates nothing."
+  "Put a held loop at AT (a vec), and at VOLUME if given: where it is heard from follows in
+the director's tick (HEAR-VOICE). Allocates nothing."
   (when voice
-    (copy-into (voice-location voice) at)
+    (v<- (voice-source voice) at)
     (when volume (setf (voice-volume voice) (float volume 0f0))))
   voice)
 
@@ -350,12 +443,14 @@ next. Allocates nothing."
 ;;; UPDATE-AMBIENCE (liquids.lisp) picks a few times a second. ADD-SOUNDS forgets them with
 ;;; the scene, since what held them went with it.
 
-(defun ambient-voice (name i at volume)
-  "Hold the Ith loop of ambient clip NAME at AT, VOLUME loud."
+(defun ambient-voice (name i at volume &optional reach)
+  "Hold the Ith loop of ambient clip NAME at AT, VOLUME loud, faded out by a way of REACH."
   (let ((voices (or (gethash name *ambient-voices*)
                     (setf (gethash name *ambient-voices*) (make-array 8 :initial-element NIL)))))
     (when (< i (length voices))
-      (setf (aref voices i) (hold-loop (aref voices i) name at volume)))))
+      (let ((voice (hold-loop (aref voices i) name at volume)))
+        (when voice (setf (voice-reach voice) reach))
+        (setf (aref voices i) voice)))))
 
 (defun drop-ambient-voices (name from)
   "Give back ambient clip NAME's loops from the FROMth on."
@@ -369,6 +464,54 @@ next. Allocates nothing."
 (defun place-voice (voice)
   (when (sfx-space-p (voice-sfx voice))
     (setf (mixed:location (sfx-voice-voice voice)) (voice-location voice))))
+
+;;; libmixed's low-pass, as it is (cl-mixed's lib/src/biquad.c):
+;;; - it filters at twice the frequency it is given;
+;;; - given from a quarter of the sample rate to under a half it is unstable, and the float
+;;;   overflow would end the mixing thread for good; given a half it passes all through;
+;;; - it glides to a new frequency over about a second, and from silence, until started
+;;;   (MIXED:START, which jumps to it and wants the voice connected);
+;;; - on silence it decays into denormal numbers and stays there, so it is bypassed while its
+;;;   voice is silent.
+
+(defparameter *silent-volume* 1e-4
+  "The least volume given a voice, -80 dB. libmixed takes a new volume where the output
+crosses zero (lib/src/transfer.c), so a resampled voice given exactly 0 stayed silent for good.")
+
+(defun sent-volume (voice)
+  "What VOICE's volume is to be in the mixer: its holder's by what its way leaves."
+  (max *silent-volume* (* (voice-volume voice) (voice-gain voice))))
+
+(defun filter-frequency (cutoff rate)
+  "What to give the low-pass for CUTOFF Hz (0: none) at sample RATE."
+  (if (< 0.0 cutoff)
+      (max 10.0 (min (* 0.5 cutoff) (* 0.22 rate)))
+      (* 0.5 rate)))
+
+(defun tone-voice (voice &optional restart)
+  "Give VOICE's filter its cutoff, gliding to it, or at once with RESTART or if it was resting.
+In the mixing thread, once the voice is connected."
+  (let ((filter (voice-filter voice)))
+    (when filter
+      (let* ((cutoff (voice-cutoff voice))
+             (set (voice-filter-cutoff voice))
+             (jump (or restart (voice-filter-resting voice))))
+        (when (or jump
+                  (< (* 0.02 set) (abs (- cutoff set)))
+                  (and (= 0.0 cutoff) (< 0.0 set)))
+          (setf (mixed:frequency filter) (float (filter-frequency cutoff (mixed:samplerate harmony:*server*)) 0f0)
+                (voice-filter-cutoff voice) cutoff))
+        (when jump
+          (setf (mixed:bypass filter) NIL)
+          (mixed:start filter)
+          (setf (voice-filter-resting voice) NIL))))))
+
+(defun rest-filter (voice)
+  "Bypass a silent VOICE's filter. In the mixing thread."
+  (let ((filter (voice-filter voice)))
+    (when (and filter (not (voice-filter-resting voice)))
+      (setf (mixed:bypass filter) T
+            (voice-filter-resting voice) T))))
 
 (defun connect-voice (voice)
   (let ((hvoice (sfx-voice-voice voice)))
@@ -427,13 +570,15 @@ asked for, and every loop's state."
                    (when (harmony:paused-p hvoice)
                      (setf (harmony:paused-p hvoice) NIL))
                    (connect-voice voice)
-                   (setf (mixed:volume hvoice) (voice-volume voice))
+                   (setf (mixed:volume hvoice) (sent-volume voice))
+                   (tone-voice voice T)
                    (place-voice voice)))
         ;; A cut one stays connected, paused, until it is next played.
         (loop for voice = (sb-ext:atomic-pop (symbol-value '*sound-cuts*))
               while voice
               unless (or (sfx-freed (voice-sfx voice)) (null (harmony:chain (sfx-voice-voice voice))))
-                do (setf (harmony:paused-p (sfx-voice-voice voice)) T))
+                do (setf (harmony:paused-p (sfx-voice-voice voice)) T)
+                   (rest-filter voice))
         (dolist (voice *loop-voice-list*)
           (let ((hvoice (sfx-voice-voice voice))
                 (on (and (voice-held voice)
@@ -443,11 +588,14 @@ asked for, and every loop's state."
                    (unless (voice-connected voice)
                      (connect-voice voice)
                      (setf (voice-connected voice) T))
-                   (setf (mixed:volume hvoice) (voice-volume voice))
+                   (let ((volume (sent-volume voice)))
+                     (setf (mixed:volume hvoice) volume)
+                     (if (< *silent-volume* volume) (tone-voice voice) (rest-filter voice)))
                    (place-voice voice)
                    (when (harmony:paused-p hvoice) (setf (harmony:paused-p hvoice) NIL)))
                   ((and (voice-connected voice) (not (harmony:paused-p hvoice)))
-                   (setf (harmony:paused-p hvoice) T))))))
+                   (setf (harmony:paused-p hvoice) T)
+                   (rest-filter voice))))))
     (error (e) (setf *sound-error* e))))
 
 ;;; The director
@@ -470,6 +618,16 @@ asked for, and every loop's state."
               (aref direction 2) (float (* flat (cos yaw)) 0f0)
               (aref *listener-up* 1) 1f0)))))
 
+(defun hear-loops (dt)
+  "Work out afresh how each held positional loop is heard: the ear moves and so do their
+sources."
+  (when *player*
+    (hear-from (location *player*))
+    (let ((ease (float (- 1 (exp (- (/ dt *hearing-ease*)))) 0f0)))
+      (dolist (voice *loop-voice-list*)
+        (when (and (voice-held voice) (sfx-space-p (voice-sfx voice)))
+          (hear-voice voice ease))))))
+
 (define-handler (sound-director tick) (dt)
   (when harmony:*server*
     (incf *sound-clock* dt)
@@ -477,6 +635,7 @@ asked for, and every loop's state."
     (update-listener)
     ;; In liquids.lisp, which knows the torches, lava and water.
     (update-ambience dt)
+    (hear-loops dt)
     ;; Loops stop with the world, but not for a hit-stop's blink.
     (setf *loops-paused* (not (eq *game-state* :playing)))
     ;; One waiting frame does all the next would: after a level build Trial runs a burst of

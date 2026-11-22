@@ -8,14 +8,14 @@
 
 (defparameter *run-levels*
   '((:rooms 16 :exit "descent" :altar-chance 1.0
-     :pool (("imp" 5) ("acolyte" 2) ("knight" 2) ("harpy" 1) ("necromancer" 1) ("rime-hag" 1))
+     :pool (("imp" 5) ("acolyte" 2) ("knight" 2) ("harpy" 1) ("necromancer" 1) ("rime-hag" 1.7))
      :loot (:weapons 1 :first-weapon :spear :enchant-chance 0.0
             :runes 1 :rune-power (10 18) :rune-effects 1 :area-chance 0.0 :authored-chance 0.0)
      :skip-scale 1.0 :elite-chance 0.0 :abilities ()
      :sight 1.0 :hearing 1.0 :alert 1.0 :pause 1.0 :cooldown 1.0)
     (:rooms 19 :exit "descent" :altar-chance 0.4
      :pool (("imp" 3) ("acolyte" 1) ("knight" 1) ("harpy" 1) ("necromancer" 1) ("ogre" 1) ("gale-wraith" 1)
-            ("riftwalker" 1) ("rime-hag" 1) ("arc-votary" 1))
+            ("riftwalker" 1) ("rime-hag" 1.5) ("arc-votary" 1))
      :loot (:weapons 1 :enchant-chance 0.5 :enchant-cost (2 3) :enchant-effects 1
             :runes 2 :rune-power (16 28) :rune-effects 2 :area-chance 0.3 :authored-chance 0.35)
      :skip-scale 0.75 :elite-chance 0.12 :abilities (:firestorm :flank-leap :rime-field :shield-charge)
@@ -84,6 +84,9 @@ from there on is one deeper.")
 
 (defvar *run-depth* 1 "Which of *RUN-LEVELS* the player is on, from 1.")
 (defvar *run-seed* NIL "The run's seed, or NIL until a level needs one.")
+(defvar *run-save* NIL
+  "Where the run in play saves itself (save.lisp), or NIL for one that doesn't: the test level, Boss
+fight, the self-test, and any run that is over.")
 (defparameter *level-seed* NIL "Fixes the run's seed, and so its first level's, or NIL for a new one every run.")
 (defvar *last-level-seed* NIL "The seed of the last generated level, to build it again.")
 
@@ -166,8 +169,11 @@ always but on a generated level, so the debug level has them all."
       (and (member name (getf (current-level-entry) :abilities)) T)))
 
 (defun current-run-seed ()
-  "The seed this run's levels come from, picked when first asked for; *LEVEL-SEED* fixes it for testing."
-  (cond (*level-seed* (setf *run-seed* *level-seed*))
+  "The seed this run's levels come from, picked when first asked for; *LEVEL-SEED* fixes it for
+testing, but never changes that of a run with a save (*RUN-SAVE*): written there, it would name
+other levels and pickups than the run's, and the save would no longer restore."
+  (cond ((and *run-save* *run-seed*) *run-seed*)
+        (*level-seed* (setf *run-seed* *level-seed*))
         (*run-seed*)
         (T (setf *run-seed* (random most-positive-fixnum (make-random-state T))))))
 

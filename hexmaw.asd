@@ -19,6 +19,7 @@
                (:file "greybox")
                (:file "automap")
                (:file "rooms")
+               (:file "hearing")
                (:file "nav")
                (:file "footing")
                (:file "sprite")

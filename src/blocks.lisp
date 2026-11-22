@@ -716,11 +716,16 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
   "A flat portal filling the doorway of a connector at POSITION facing DIRECTION. If
 nothing is attached there, LINK-ROOMS finds no room beyond and drops it."
   (multiple-value-bind (width height) (connector-size kind)
-    (let ((x (vx position)) (y (vy position)) (z (vz position))
-          (half (/ width 2)))
-      (if (member direction '(:north :south))
-          (add-portal (- x half) y z (+ x half) (+ y height) z)
-          (add-portal x y (- z half) x (+ y height) (+ z half))))))
+    (let* ((x (vx position)) (y (vy position)) (z (vz position))
+           (half (/ width 2))
+           (across (member direction '(:north :south)))
+           (hx (if across half 0)) (hz (if across 0 half))
+           (portal (add-portal (- x hx) y (- z hz) (+ x hx) (+ y height) (+ z hz))))
+      ;; A swimmer, and sound, go on under the doorway by its channel.
+      (when (eq :water (hexmaw.blueprint:kind-liquid kind))
+        (setf (sound-box portal) (make-solid (- x hx) (- y hexmaw.blueprint:*storey-height*) (- z hz)
+                                             (+ x hx) (+ y height) (+ z hz))))
+      portal)))
 
 (defun drop-portal (connector)
   "Take CONNECTOR's portal out of *PORTALS*: its doorway is shut, or another doorway's

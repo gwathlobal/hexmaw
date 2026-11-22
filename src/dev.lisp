@@ -23,7 +23,8 @@ commit, fixed when a build is made (Trial's build hook)."
   (version :app))
 
 (defun user-directory ()
-  "Where the game writes on the player's machine: saves, reports, screenshots and the log.
+  "Where the game writes on the player's machine: settings, saves, reports, screenshots and the
+log (in development saves and screenshots stay in the checkout).
 ~/.local/share/hexmaw/ on Linux and macOS, %LOCALAPPDATA%\\hexmaw\\ on Windows."
   (uiop:xdg-data-home "hexmaw/"))
 

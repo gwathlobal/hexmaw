@@ -16,10 +16,11 @@ Opens the game window and an eval server on `127.0.0.1:7171` (`HEXMAW_EVAL_PORT`
 change it). `HEXMAW_SWANK_PORT=4005 ./run.sh` also starts Swank for an editor.
 The game opens in a 1280×720 window, or fullscreen when Settings says so;
 `HEXMAW_FULLSCREEN=1 ./run.sh` starts it fullscreen. The settings (and so the key bindings)
-are read from `settings.lisp` beside the saves (`src/settings.lisp`), which a run of
+are read from `settings.lisp` in the user directory (`src/settings.lisp`), which a run of
 `./run.sh` shares with every checkout and the build; `XDG_DATA_HOME=/some/dir ./run.sh`
-gives it settings and saves of its own, for tests that change them.
-It starts on the main menu with the world frozen, the test level behind it. Start game
+gives it settings of its own, for tests that change them. Saves aren't shared: in development
+they are the checkout's own `saves/` (gitignored; see `src/save.lisp`).
+It starts on the main menu with the world frozen, the test level behind it. New game
 starts a run of generated levels (`start-game`; see "A run" below); Debug level plays the greybox test level, where the
 creatures in development live (`start-debug-level`). `HEXMAW_SKIP_MENU=1 ./run.sh` starts
 straight in play on the test level, or run `tools/hd '(game (start-game))'` after launching.
@@ -92,7 +93,7 @@ starts one, so `tools/hd` (given the same `HEXMAW_EVAL_PORT`) can drive a build.
 instead (`command-line-toplevel`): `hexmaw version` (`0.1.0-<commit>`, `game-version`),
 `hexmaw check` (the critical files under `data/` and every library the build ships can be
 opened; `installation-problems`), `hexmaw selftest [--directory DIR]` (the window, the main
-menu, a generated level on seed `*selftest-seed*`, a screenshot into DIR, a clean quit; exit
+menu, a generated level on seed `*selftest-seed*`, never saved, a screenshot into DIR, a clean quit; exit
 1 on a failure, 2 after `*selftest-timeout*`), and Trial's own `system` and `paths`. `check`
 and `selftest` print and save their report as `check.txt` and `selftest.txt` in the user
 directory, since `hexmaw.exe` has no console. Trial's own `help` errors in this version
@@ -102,7 +103,8 @@ The user directory (`user-directory`, dev.lisp) is `~/.local/share/hexmaw/` on L
 macOS and `%LOCALAPPDATA%\hexmaw\` on Windows (`uiop:xdg-data-home`). A build keeps
 everything it writes there: saves (`saves/`), F12 screenshots (`screenshots/`), the reports
 and `trial.log` (the boot hook sets `TRIAL_LOGFILE`; Trial would write it beside the
-executable, where a player may not be allowed to). In development they stay in the project.
+executable, where a player may not be allowed to). In development saves and screenshots
+stay in the project; the settings are in the user directory either way.
 The boot hook works these out on the player's machine, since `*save-directory*` was set on
 the build machine. When running a build to test it, set `XDG_DATA_HOME` to a temporary
 folder (on Windows too, where uiop reads it first) so it doesn't touch the real one, and start
@@ -299,8 +301,9 @@ thread. Check the game's output, then restart `./run.sh`.
   the file loads, and the rebuild loads that. Play goes on (an open screen becomes the pause menu), a
   wounded monster keeps its share of a changed `max-health`, and the level keeps the pool and
   settings it was built with. It starts over, saying why, when it is rebuilt with other blocks,
-  creatures or pickups (Boss fight always is), and as ever off a generated level and with
-  `tools/hd reset`, the way to a fresh level. `reload-system` always rebuilds it, since ASDF
+  creatures or pickups (Boss fight always is): no load, so never refused (`build-kept-level`), and
+  the run saves apart from there, its file left as it was. It starts over as ever off a generated
+  level and with `tools/hd reset`, the way to a fresh level. `reload-system` always rebuilds it, since ASDF
   reloads every file after the first changed one. Anything else that loads such a file
   (an editor's compile-file over Swank) leaves the HUD, weapons and creatures invisible
   until `tools/hd reset`. Only a definition at the start of a line counts.
@@ -374,8 +377,8 @@ real time instead.
   action's input in `*bindings*` (a `defvar`, so a reload keeps a rebinding; the defaults and
   each action's label and contexts are `*actions*`). An input is a key's keyword as Trial
   names it, or `:mouse-left`, `:mouse-right`, `:mouse-middle`, `:mouse-4` and on. Handlers
-  ask `(input-action key :play)` (or `:map`, or `:global` for quicksave, quickload and the
-  screenshot) what a press means, and ticks ask `(held-p :forward)`. What is held is
+  ask `(input-action key :play)` (or `:map`, or `:global` for the screenshot) what a press
+  means, and ticks ask `(held-p :forward)`. What is held is
   `*held*`, kept by a Trial mapping function (`note-input`) from every event, not Trial's
   `retained`, which files the arrow key `:left` and the mouse button `:left` together.
   `rebind` binds an action to one input and takes it from any action in an overlapping
@@ -453,7 +456,7 @@ real time instead.
   `map-storey-range`), Space re-centres on the player. The hint line says when there's more
   above or below. To drive it:
   `(game (open-map))`, then `(map-camera *map-view*)`'s accessors and `*map-focus-storey*`.
-- `src/rooms.lisp`: rooms and portals, so light stays in its room. A room (`add-room`) is a
+- `src/rooms.lisp`: rooms and portals, so light stays in its room (and sound: `src/hearing.lisp`). A room (`add-room`) is a
   box of air, its walls, floor and ceiling outside it; a portal (`add-portal`) is a box
   joining two rooms, a doorway through a wall's thickness or a flat opening. `build-level`
   empties `*rooms*` and `*portals*` and ends with `link-rooms`, which finds the room on each
@@ -473,6 +476,23 @@ real time instead.
   (`(add-lamp (vec x y z) (vec 4 0 0) 6.0)`) and look from the next; turning rooms off
   (`(setf (fill-pointer *rooms*) 0)` and `(setf (located lamp) nil)` on every lamp) shows
   what it would leak. `tools/hd reset` restores them.
+- `src/hearing.lisp`: sound goes round walls through the rooms and portals, so what is heard is what
+  could be reached. `hear-from` (the ear, the player's eye) finds the ways to every portal within
+  `*hearing-reach*` (50 m), a plain Dijkstra redone when the eye has moved 2 cm or `link-rooms` has
+  run (`*ways-stale*`). `heard-place` gives a source's way: straight in the ear's own room (or both
+  rooms of the portal it stands in) and with either in no room, as light; else through the best
+  portal of the source's room, pulled taut through the openings (`trace-way`, so a source in view
+  through doorways is heard straight and crossing a doorway doesn't jump), and the point it is
+  heard from, that far off toward the point `*hearing-look-ahead*` (3 m) along the way: so the pan
+  is the doorway's. `heard-gain` fades it out from `*hearing-fade-start*` (36 m) of way to the
+  reach, since the space mixer stops fading at 50 m. `heard-cutoff` muffles by the detour, the share
+  of the way over the straight line: none to `*muffle-from*` (2%), `*muffle-cutoff*` (600 Hz) from
+  `*muffle-full*` (half). A water doorway's `sound-box` (`add-doorway-portal`) reaches down through
+  the channel under it, where a swimmer passes and light doesn't. A block is one room, so inside one
+  (a doubling-back cave, the town, the reliquary's screen) sound goes straight through, as light
+  does. `*hearing*` NIL hears straight through walls, to compare; `(game (heard-at x y z))` says how
+  a point is heard now. On a level of 60 portals the ways take 7 to 11 µs, a held loop 1.5 to 2.5
+  µs a tick, nothing allocated.
 - `src/nav.lisp`: the nav grid, where creatures can stand and how they get around; see
   "Creature movement" below.
 - `src/sprite.lisp`: Doom-style `billboard` sprites (view by angle, mirroring, tint, lit), and
@@ -573,16 +593,47 @@ real time instead.
 - `src/levelcheck.lisp`: building levels and blocks with no window, for `tools/levelcheck`
   (`build-level-alone`, `sweep-levels`, `kit-report`); see "Level sweeps" under "Generated levels".
 - `src/run.lisp`: a run's levels and what carries between them; see "A run" below.
-- `src/save.lisp`: saving and loading generated runs, one file per slot in `*save-directory*`
-  (`$XDG_DATA_HOME/hexmaw/saves/`, usually `~/.local/share/hexmaw/saves/`:
-  `slot-1.sav` .. `slot-3.sav`, `quick.sav`). A save doesn't store the level: it keeps the
+- `src/save.lisp`: saving and loading generated runs, as a roguelike: **a run has one save, the
+  game writes it, and the end of the run deletes it.** New game gives the run its own file
+  (`begin-run-save`: `*run-save*`, `run-<n>.sav` in `*save-directory*`, n one past the highest
+  there), so a run left and another started are two saves. There is no saving or loading by hand.
+  `save-run` writes it as each level is reached, the first and the settlement too (`setup-scene`
+  sets `*autosave-due*`, and the new scene's menu controller saves on its first tick: `(scene
+  +main+)` is still the old scene during setup), on Save and exit (`save-and-exit`, menu.lisp), and
+  however the game is quit (`stop :after` on `main`, main.lisp: Trial calls `stop` from `finalize`,
+  when the game thread has ended and the scene is still whole). `can-save-p` says when: a run with a
+  save, the player alive, in play or on a screen over it, so not on the main menu, the loading
+  screen, after death or victory. A crash or kill, or a quit on the loading screen before its build
+  has begun, leaves the last one written; a quit during the build waits for it (`stop :around`,
+  `*quit-patience*`: Trial alone gave up on the game thread after a second, with an error) and
+  saves the new level. `player-dies` deletes it at the moment of death (quitting during the fall brings
+  nothing back) and `win-run` at victory (`delete-run-save`), and the player from Load game
+  (`delete-save`, asked first). Delete files with `delete-if-there`, never
+  `uiop:delete-file-if-exists`, which swallows a failure. Continue takes the save written last of
+  those that can be loaded (`newest-loadable-save`); Load game lists every one (`run-saves`, as
+  `saved-run`s), **those that can't be loaded too, with why, so the player can delete them** (as in
+  Malgorod; see "Unloadable saves" below). The test level, Boss fight and the self-test (`*autosave*` NIL) have
+  none. `*save-directory*` is the checkout's `saves/` in development (`default-save-directory`), so
+  a test game never touches the player's runs, and the user directory's `saves/` in a build.
+  `remove-old-saves`, at launch, deletes the `slot-1.sav` .. `slot-3.sav` and `quick.sav` of 0.1.x
+  there. A file is two plists: `run-header`, which is all the menus read, then `run-record`.
+  **Unloadable saves**: `save-problem` is the one test for the list, Continue and `load-game`
+  (`*save-problems*` has each reason's row text and sentence, the sentence short enough for a
+  question's column). The header tells `:version` (any other, older or newer: so keep `:version`
+  and `:saved` in every future header) and `:unreadable` as it is listed. Reading the whole file
+  when picked tells `:damaged` (`valid-record-p`), and only building it tells `:changed`,
+  `:unbuildable` (both `build-scene-level`) and `:broken` (`restore-run`): `refuse-load` then drops
+  the load, clearing `*run-save*` first so nothing writes over the file, and `setup-scene` returns
+  to the main menu with the refusal (`show-refusal`) over the test level, as at launch. Those last
+  four are remembered for the session (`*refused-saves*`). Nothing but the player deletes one.
+  A save doesn't store the level: it keeps the
   seed, the generator's settings the level was built with (`*saved-generator-settings*`, as
   `*level-generator-settings*` holds them) and its entry in the run (`:level`, `*level-entry*`,
   which a load builds from), and the level's cells
   (`level-layout`) to check that the rebuild is the same level; one built from changed blocks
-  isn't, and its save then starts fresh, with a warning. So does one whose pickups were scattered
+  isn't, and its save is refused as `:changed`. So is one whose pickups were scattered
   another way (`:pickup-kinds`, `built-pickup-kinds`: the taken ones are named by index), and one
-  older than that key. A changed `max-health` does neither: a save keeps what the pickups were
+  older than that key. A changed `max-health` changes neither: a save keeps what the pickups were
   budgeted by (`:monster-health`) and each creature's most (`:max-health`), for its share of it.
   What the level is built with (pickups, torches, altars' sigils) is never among the effects
   saved: `level-effects` must leave out a new such `fx-sprite`. What it stores is everything that
@@ -601,8 +652,8 @@ real time instead.
   `(:weapon-item kind enchantment)`, anything else an error that
   stops the save. `load-game` starts a run as `start-level` does with `*pending-load*` set;
   `build-level` builds the saved seed and `setup-scene` ends with `restore-run`, which leaves
-  the game paused. Reloading save.lisp resets `*save-directory*`; to test without touching
-  real saves, `(setf *save-directory* #p"/some/dir/")` after each reload.
+  the game paused. Reloading save.lisp resets `*save-directory*`; to test apart from the
+  checkout's own saves, `(setf *save-directory* #p"/some/dir/")` after each reload.
 - `src/liquids.lisp`: liquids, lava and water. A liquid is a box of volume in `*liquids*`
   (`build-level` empties it), never a solid. Lava fills a sunken pit
   whose floor is an ordinary solid `*lava-depth*` (0.4 m, under a step) below the floor
@@ -664,7 +715,8 @@ real time instead.
   two meet without a seam. Water's look (a `water-surface`), no `:swim`, no damage: the nav grid
   takes it for floor, so walkers cross a creek there and nowhere else, and the player wades at
   its `:speed`. A kind's `:step-sound` is what the player's step into it plays (lava's
-  `:lava-step`, the shallows' `:splash-out`). The ambient loops (`*ambient-sources*`) take a
+  `:lava-step`, the shallows' `:splash-out`). The ambient loops (`*ambient-sources*`, their reach a way through the doorways, not a straight
+  line: `src/hearing.lisp`) take a
   liquid kind or a list of them (`water-lap` sounds over water and shallows), and `:falls`, the
   waterfalls' feet (`*falls-points*`, which `clear-level` empties).
 - `src/waterfall.lisp`: waterfalls, where a creek drops a storey (a blueprint's `falls Y0 Y1`,
@@ -1173,8 +1225,8 @@ real time instead.
   `tools/hd status` shows the arena and boss. The debug level has an arena of its own down a
   corridor south of the hall (see `src/level.lisp`). `(start-boss-fight)` (the main menu's Boss fight in a
   debug version) starts a run on its last level with the player outside the arena's doorway and every
-  other monster taken out of the level; a save made there doesn't load (its monsters don't match),
-  so test saves on `(progn (start-level :generated) (setf *run-depth* (run-length)))`. To enrage it,
+  other monster taken out of the level; it has no save (its monsters wouldn't match the rebuild),
+  so test saves on `(progn (start-game) (setf *run-depth* (run-length)))`. To enrage it,
   `(game (hurt (arena-boss *arena*) 255))`.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
   below): the `settlement` class (`*settlement*`, defined in run.lisp, NIL on any other level),
@@ -1337,7 +1389,7 @@ real time instead.
   crosshair leaves it, goes when the elite dies, and covers the boss's bar while shown (`shown-foe`, `shown-elite`,
   hud.lisp; the half mark is a `boss-only-element`). A warded elite also shows the boss's
   violet arc round its front (`ward-arc-mixin`, monster.lisp), humming only within
-  `*elite-ward-hum-range*` (12 m) of the player, since a sound gets no quieter past 50 m.
+  `*elite-ward-hum-range*` (12 m) of the player, or every warded elite within the 50 m a sound carries would hum at once.
   `*elite-override*` (`:all`, or a trait) makes every block spawn an elite, on any level (on the test
   level, the blocks attached to it: the shrine and the pool). `tools/hd status` shows `elite:<trait>`.
 - `src/pickups.lisp`: pickups, which the player takes by touching them. `*pickup-kinds*` has the
@@ -1362,7 +1414,7 @@ real time instead.
   blocks run out, and likes rooms `*pickup-room-weight*` times as much as corridors. It draws from
   a random state of its own seeded with the level's, so a seed always places the same ones. A save
   names the taken ones by place, so changing how they're scattered would make an older save mark the
-  wrong ones taken; it starts its level fresh instead (`save-matches-level-p`). Over run seeds 1 to 30
+  wrong ones taken; it is refused instead (`save-matches-level-p`). Over run seeds 1 to 30
   (`tools/levelcheck --runs 1-30`), 45 monsters on a run's first level (34 to 60), about half of them
   imps (imp packs, imp.lisp), 54 on the second and third and 64 on the last, and 17 in the settlement:
   15 health and mana pickups on the first (4.6 potions, 152 health, 296 mana), 22 on the second and
@@ -1558,33 +1610,33 @@ real time instead.
   `*loading-frames*` ticks, then rebuild the scene; `*new-run*` tells `setup-scene` to put
   the new player at the spawn point, fresh, and start play), `descend` (the next level of the run:
   the same loading screen and rebuild, by `load-level`, see "A run"), `pause-game`, `resume-game`, `show-title`,
-  `exit-to-title` (the pause menu's and death screen's exit: back to the main menu, with the
-  level put back in place by `reset-run`, no scene rebuild)
-  and `exit-game` (quits; main menu only).
+  `exit-to-title` (back to the main menu saving nothing, with the level put back in place by
+  `reset-run`, no scene rebuild: the death and victory screens' exit, and the pause menu's where
+  the run has no save), `save-and-exit` (the pause menu's Save and exit: `save-run`, then
+  `exit-to-title`; if saving fails it stays paused, titled "Saving failed", with Exit without
+  saving offered), `continue-game` and `load-run` (`load-game`, save.lisp) and `exit-game` (quits;
+  main menu only).
   Zero health on a generated level sets `:dead` (`player-dies`, player.lisp; every other level
   still queues `reset-run`): the world freezes, the pain flash holds, and `fall-dead` drops the
   eye to `*death-eye-height*`, rolls the view (`*death-roll*`, the player's `project-view`) and
   sinks the weapons. After `*death-panel-delay*` the `death-screen` comes up with the mouse
   released: `death-stats` (killed by, time survived, monsters slain, areas explored, damage
-  taken, the seed), then Quickload (F9) while a quicksave exists, Load game while any slot holds a
-  save (the load panel over the death screen, its splash `death`, Back or Esc returning to it), and
-  a button back to the main menu; with no save, only that button: death ends the run. F9
-  quickloads from the moment of death, the fall too; F5 and Esc do nothing. A load rebuilds the
-  scene with a fresh player (`load-game`, `setup-scene`), so the roll, the sunk weapons, the pain,
-  `killed-by` and `death-time` go with the dead one, and it ends paused as any load does.
+  taken, the seed) and one button, back to the main menu: death ends the run, and its save went
+  with the killing blow (`delete-run-save`). Esc does nothing there.
   `hurt-player`'s `:by` says what killed the player (a creature, `:lava`,
   `:drowning`, `:tornado`): a new source of damage passes it. `run-time` and `damage-taken` are saved.
   Killing the boss sets `:victory` (`win-run`, boss.lisp) and the `victory-screen` comes up:
   `victory-stats` (the boss slain, then `run-stat-lines`, the rows it shares with the death
-  screen) over the `victory` splash, and the same button back. Esc and F5 do nothing there.
+  screen) over the `victory` splash, and the same button back. Esc does nothing there.
   A new menu is a `menu-panel` subclass with `panel-title` and `panel-buttons` (the
   loading screen is one with no buttons). A `panel-buttons` row is `(label action)`, a
   button, `(label :toggle variable)`, a checkbox (`menu-toggle`) that sets that special
   variable, or `(label :slider variable)`, a slider from 0 to 1 (`menu-slider`: the whole row,
   filled from the left, the percentage at its right, `*menu-slider-step*` a key or wheel notch);
-  an action may also be a closure. Hovering a row gives it the keyboard focus, so
-  one row is lit at a time. `panel-width` is the column's width (`*menu-width*`; the slot
-  panels' is wider, for their labels). `panel-lines` adds `(label value)` rows of text
+  an action may also be a closure. `(:pair (label action [class]) (label action [class]))` is a
+  button with a narrow one at its right (`panel-pair`, `*menu-side-button-width*`). Hovering a row gives it the keyboard focus, so
+  one row is lit at a time. `panel-width` is the column's width (`*menu-width*`; Load
+  game's is wider, for its labels). `panel-lines` adds `(label value)` rows of text
   between the title and the buttons (`menu-stat`, `*menu-stat-height*`; the death screen's stats).
   **A panel's column is never sized from its rows.** Alloy sends a pointer event only to the
   children of a layout that contains it, so a row hanging out of its column is drawn but can't be
@@ -1607,7 +1659,9 @@ real time instead.
   the arrow elsewhere, only when that changes; hiding the last panel puts the arrow back. The third
   check, `tools/hd '(game (menu-cursor-problems))'`, moves the pointer over the same grid and off
   the rows after each, records every cursor set (`*cursor-trace*`), and lists the moves that set it
-  other than once on entering or leaving a row; NIL when it is right.
+  other than once on entering or leaving a row; NIL when it is right. All three look at boxes, not
+  text: a label too long for its row or a stat's two ends overlapping passes them, so look at a
+  screenshot with the longest text too.
   Settings (`open-settings`, on both menus) covers the menu it came from while
   `*settings-open*` is true; Back or Esc (`close-settings`, which writes the settings file)
   returns to it. It has Fullscreen (`*fullscreen*`), Render scale (`*render-scale-setting*`: the
@@ -1620,20 +1674,27 @@ real time instead.
   `setting-changed` with its variable after each change (Fullscreen's method switches the
   window), and a slider row's optional fourth element is a function writing its value
   (`describe`; a percentage without). The main menu's Debug level and Boss fight are also debug-version only.
-  Load game (both menus, and the death screen) and Save game (the pause menu, on a generated level only) cover it
-  the same way while `*slot-menu*` is `:load` or `:save`: a row per slot in `*save-slots*`
-  (1 to 3, then the quicksave), labelled by `slot-info`, and Back (`close-slot-menu`). After
-  a save the pause menu's title says where it went (`*save-note*`). F5 quicksaves and F9
-  quickloads (`quicksave`, `quickload`, from the menu controller). See `src/save.lisp`.
+  The main menu is Continue (the run played last, while any can be loaded) and Load game while any
+  run has a save, New game always, Settings and Exit game; the pause menu Resume game, Settings and Save and exit (Exit to main
+  menu for a run with no save). Load game covers the main menu while `*load-menu-open*`: a row per
+  save (`save-label`) with Delete at its right, greyed (`menu-muted-button`) if it can't be loaded,
+  the one played last first, `*load-page-rows*` (6) a page with Previous and
+  Next (`*load-page*`, `show-load-page`), and Back or Esc (`close-load-menu`). Two `save-question`s
+  cover it: `refused-menu` while `*load-refused*` (why it can't be loaded: Keep it, Delete save) and
+  `delete-menu` while `*delete-target*` (Delete run, Cancel; titled Deleting failed if it did), Esc
+  keeping or cancelling. **No double click deletes**: a question's column stays clear of the list's
+  Deletes (so under 480 wide), and both questions about a save have as many lines, so Cancel is
+  where Delete save was; keep it so. The panels read the
+  saves as they are made, so after changing the files set `*menu-refresh*`. See `src/save.lisp`.
   `panel-splash` names a picture in `data/splash/` to cover the screen with (the main
   menu's `title`, the loading screen's `loading`, the death screen's `death`, the victory screen's `victory`, and Settings' over the main menu; see
   "Splash screens" below); NIL, the pause menu's, dims the game behind it instead. `panel-top` places the menu from the top
   of the screen (T, the default, centres it; the main menu's `*title-menu-top*` puts it
   in the maw's throat, under the upper fangs of its splash).
 - `src/settings.lisp` (after forge.lisp, whose row helpers it uses): the settings file and the
-  Controls screen. **The settings file** is `settings.lisp` in the folder above
-  `*save-directory*` (`settings-file`: `$XDG_DATA_HOME/hexmaw/`, `%LOCALAPPDATA%\hexmaw\` on
-  Windows; it follows `*save-directory*`, so the build's boot hook covers it), a plist written
+  Controls screen. **The settings file** is `settings.lisp` in the user directory
+  (`settings-file`: `$XDG_DATA_HOME/hexmaw/`, `%LOCALAPPDATA%\hexmaw\` on Windows; every
+  checkout and the build share it, unlike the saves), a plist written
   by `save-settings-file` (on closing Settings or Controls, after each rebinding or reset) and
   read by `load-settings-file`, which `launch` (main.lisp) calls before the window opens. It
   keeps `*settings-variables*` (fullscreen, mouse sensitivity, the volumes, screen shake, Show FPS; a new
@@ -1716,6 +1777,22 @@ real time instead.
   full volume further out (`*clip-min-distances*`: the tornado and the ogre's leap roar 12 m, its
   landing and the firestorm's roar 10, the ogre's footsteps and the blizzard 8). `tune-voice` sets them on a voice as it connects;
   `(game (retune-sounds))` re-tunes those connected already after a change.
+  **That distance is the way to the sound through the doorways** (`src/hearing.lisp`): a voice
+  keeps its `source` and is placed where it is heard from (`hear-voice`: `location`, `gain`,
+  `cutoff`), a one-shot once as it starts (nothing plays with no way under 50 m), a held loop every
+  tick (`hear-loops`; round a corner its side eased over `*hearing-ease*`, since two ways round a
+  ring as long flip it). Ambient loops pick their nearest sources by the way and fade out over the last quarter
+  of their reach (`*ambience-fade-from*`). Each positional voice is made with a low-pass for the
+  muffling (`tone-voice`, in the mixing thread), and libmixed has traps there: its biquad filters
+  at twice the frequency given; given from a quarter to under a half of the sample rate it is
+  unstable, and the float overflow would end the mixing thread (`filter-frequency` keeps out of
+  it); it glides to a new cutoff over about a second and from silence until `mixed:start`; and on
+  silence it sticks in denormals, so it is bypassed while its voice is silent (`rest-filter`).
+  **Never give a voice a volume of exactly 0**: libmixed takes a new volume where the output
+  crosses zero, so a resampled (44.1 kHz) voice at 0 stays silent for good (`sent-volume` floors
+  it at `*silent-volume*`, -80 dB; the room tone died so after a dive). A source behind the
+  listener has its right channel inverted by the space mixer: sum left and right as power, not as
+  samples, when measuring a recording.
   A creature's clips are its template's `:sounds` and its abilities' `:sound` (monster.lisp; `creature-noise` plays one),
   a spell's `*spell-sounds*` (spells.lisp), a weapon's its template's `:sounds` and its blows' `:sound` (`weapon-sound`, sword.lisp).
   `hold-loop`, called every tick, keeps a holder's loop in a slot while it is wanted (the
@@ -2596,7 +2673,7 @@ pounce.
   thumps (`step-light`). It claims the spot it lands on (`slot-yaw`), stands `*flank-leap-recover*`
   (0.25 s), and within `*flank-leap-strike-reach*` (1.8 m between bodies) goes straight into its
   claw, lunging in: about 0.6 s from landing to the blow. `flank-leaping` is the landing's yaw from
-  the crouch, `:landed` until it sets off again, and is saved: a quicksave with an imp 2.2 m up
+  the crouch, `:landed` until it sets off again, and is saved: a save with an imp 2.2 m up
   over the player's head (run seed 6, level 2) loaded with it at the same point of its arc, and it
   landed and clawed as the unsaved game went on to, blow for blow. The spear's counter and any blow in
   the air knock it down as they do a pounce; over the head nothing reaches it.
@@ -2938,12 +3015,17 @@ skid on it and are knocked into walls; fire melts it (`strike-skins`: the Fire B
 fire burst or nova, the firestorm). No rime lies on lava, water or shallows; a swimming target gets
 shards only. She takes a quarter of frost and half again of fire (her template's `:resists`), and
 killed by a player who doesn't know frost she drops its glyph (`taught-effect`). Her pools: levels 1
-and 2 of a run (`("rime-hag" 1)`), and the ice caves name her on any level (`frost-shrine`'s
-`acolyte|!rime-hag`, a `spawn !rime-hag south 30` in `ice-cavern` and `ice-grotto`). Kill gold 9. As
+and 2 of a run (weight 1.7 and 1.5), and the ice caves name her on any level (`frost-shrine`'s
+`acolyte|!rime-hag`, a `spawn !rime-hag south 30` in `ice-cavern` and `ice-grotto`). **No block with
+lava spawns her**: the eight that have lava and monsters (`cave`, `forge`, `ice-bridge`, `lava-chasm`,
+`lava-lake`, `lava-spring`, `magma-pool`, `river-cavern`) spawn `any-rime-hag`, and her weights make up
+for the spawns that costs her. The rule is the block's, so she can still start in a room next door to
+a river or stream (a `grotto`'s spawn can be 2 m from one). Kill gold 9. As
 an elite, `elite-hag`; as a boss, the Winter Crone (scale 1.7, traits `(:caster)`), her nova
-`hag-nova-boss`, 7 m. Over run seeds 1 to 60 (`tools/levelcheck --runs 1-60`), 1.85 a level on the
-first level (52 of 60 had one), 2.3 to 2.7 on the second, 9 on the 60 last levels (the ice caves'),
-8 in the 60 settlements (which take the second level's pool), none stranded. A rime patch filling
+`hag-nova-boss`, 7 m. Over run seeds 1 to 60 (`tools/levelcheck --runs 1-60`), 1.78 a level on the
+first level (51 of 60 had one), 1.8 to 2.2 on the second, 17 on the 60 last levels (the ice caves'),
+14 in the 33 settlements at depth 2 (none at depth 3, which takes the last level's pool), elites
+counted and bosses not, none in a block with lava, none stranded. A rime patch filling
 half the view cost about 0.9 ms of GPU a frame in the test hall (2.5 to 2.9 ms without, vsync off,
 world frozen), her nova over it 0.6 more. On the debug level she stands by the north wall between the necromancer and the
 wraith (`(setf *debug-level-monsters* (list 'rime-hag))`). To try her:
@@ -4192,7 +4274,8 @@ choice marked `!`, `acolyte|!rime-hag`, is the block's own, placed whatever the 
 barring the block, `native-kind-p`: the ice caves' rime hags), or `any`
 (one of `*spawn-pool*` by weight: imp 3, acolyte, knight, harpy, necromancer, ogre, gale wraith,
 riftwalker, rime hag and arc votary 1 each, though each level of a run has its own pool, its `:pool`), or `any-ogre` (the pool without those after the dash, `|` between them: a block too
-tight for them, as the `cavern` and `balcony` are for the ogre), or `boss` (`make-boss`, boss.lisp), picked as the
+tight for them, as the `cavern` and `balcony` are for the ogre; **a block with lava always spawns
+`any-rime-hag`**, never plain `any`), or `boss` (`make-boss`, boss.lisp), picked as the
 block is placed (`spawn-choice`, from `*block-random*`, which the generator binds to its
 own state; one float draw whatever the weights, so changing a pool's weights never changes the layout,
 though adding or removing a kind some block names does). They combine with commas: `I box 0 0.8 dais, spawn acolyte south` stands the
@@ -4375,7 +4458,7 @@ in the gallery, to look them over.
 
 ## Generated levels
 
-The main menu's Start game builds the first of a run (see "A run" below);
+The main menu's New game builds the first of a run (see "A run" below);
 `(setf *level* :generated)` and a reset do too (`generate-level`):
 it starts in a block tagged `start` (the player and `*spawn-point*` at its centre, and no
 monster spawns within `*start-clearance*`, 16 m, of it: a neighbour's monster looking
@@ -4577,7 +4660,8 @@ budgeted per monster, so more monsters bring more, and an elite counts as one. `
 and `*run-seed*` the run's seed: `(level-seed run-seed depth attempt)` gives each level's, the first
 try at level 1 being the run seed itself, so `*level-seed*` still reproduces a level 1 and a whole
 run. A reset on a generated level rebuilds the same level, since the run keeps its seed; a new one
-needs `(setf *run-seed* NIL)` first.
+needs `(setf *run-seed* NIL)` first, and a run with a save (`*run-save*`) keeps its seed whatever
+`*level-seed*` says (`current-run-seed`), or its save would stop restoring: start another with New game.
 
 The way down is the `descent` block (1 × 2 cells, two storeys: a doorway at the top, a flight down,
 a landing in front of a painted arch, its stair going on into the dark; see "Level textures"). It is tagged only `descent`, so growth never picks it; `generate-level`
@@ -4641,8 +4725,8 @@ held to raise the shield (a left click while it's up bashes) or, with the spear,
 with the haft (the spear's thrust counters a leap or dive it meets) or, with the maul, pressed to
 shake the floor (its left button held charges the blow, let go strikes), Q to drink from the
 quickslot, I for the inventory (everything lives in the bag; drag a weapon or rune onto 1-9, a rune onto
-a rune slot's corner for its off hand, or a potion onto Q, to bind a key; see `src/inventory.lisp`), M for the automap (see `src/map-view.lisp`), F5 to
-quicksave and F9 to quickload (generated levels only; F9 also after death), F12 for a screenshot, and E to talk to the
+a rune slot's corner for its off hand, or a potion onto Q, to bind a key; see `src/inventory.lisp`), M for the automap (see `src/map-view.lisp`), F12 for a screenshot (there is no key to save or
+load: a run saves itself, see `src/save.lisp`), and E to talk to the
 townsperson looked at (see "The settlement") or, at an altar, to open the spellforge (see
 `src/forge.lisp`).
 

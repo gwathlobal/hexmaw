@@ -1,13 +1,12 @@
 (in-package #:hexmaw)
 
 ;;; The player's settings: fullscreen, mouse sensitivity, the volumes, Show FPS and the key
-;;; bindings (input.lisp), kept in one file beside the saves, and the Controls screen that
+;;; bindings (input.lisp), kept in one file in the user directory, and the Controls screen that
 ;;; rebinds the keys. Trial's own settings file is shared by every Trial game and lives
 ;;; elsewhere on Windows, so the game writes its own: SETTINGS-FILE, read by LAUNCH
 ;;; (main.lisp) before the window opens and written when Settings or Controls closes and
 ;;; after each rebinding.
 
-(defvar *save-directory*)               ; save.lisp
 
 ;;; Fullscreen.
 
@@ -109,10 +108,10 @@ screen.")
 value, :BOOLEAN or :FRACTION (a number from 0 to 1).")
 
 (defun settings-file ()
-  "settings.lisp beside the saves' folder: $XDG_DATA_HOME/hexmaw/ (on Windows
-%LOCALAPPDATA%\\hexmaw\\). It follows *SAVE-DIRECTORY*, which a standalone build sets as it
-starts (dist.lisp)."
-  (merge-pathnames "settings.lisp" (uiop:pathname-parent-directory-pathname *save-directory*)))
+  "settings.lisp in the user directory: $XDG_DATA_HOME/hexmaw/ (on Windows
+%LOCALAPPDATA%\\hexmaw\\). Every checkout and the build share it, unlike the saves
+\(DEFAULT-SAVE-DIRECTORY, save.lisp)."
+  (merge-pathnames "settings.lisp" (user-directory)))
 
 (defun setting-value (kind value)
   "VALUE read from the file as a setting of KIND, or :INVALID."
@@ -175,7 +174,7 @@ warning. True if it was read."
 (defparameter *controls-pages*
   '(("Play"
      ("Movement" :forward :back :strafe-left :strafe-right :run :jump :crouch)
-     ("Actions" :attack :block :interact :drink :inventory :map :quicksave :quickload :screenshot))
+     ("Actions" :attack :block :interact :drink :inventory :map :screenshot))
     ("Hotbar & map"
      ("Hotbar" :hot-1 :hot-2 :hot-3 :hot-4 :hot-5 :hot-6 :hot-7 :hot-8 :hot-9)
      ("Automap" :map-turn-left :map-turn-right :map-tilt-up :map-tilt-down :map-zoom-in
