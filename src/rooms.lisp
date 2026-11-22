@@ -1,7 +1,7 @@
 (in-package #:hexmaw)
 
-;;; Rooms and portals, which keep light in the room it is in. A room is a box of air:
-;;; its walls, floor and ceiling lie outside it. A portal is a box joining two rooms,
+;;; Rooms and portals, which keep light, and sound (hearing.lisp), in the room it is in. A room
+;;; is a box of air: its walls, floor and ceiling lie outside it. A portal is a box joining two rooms,
 ;;; a doorway through a wall's thickness or a flat opening where two rooms touch. A
 ;;; lamp lights the rooms it stands in, and the rooms beyond their portals only along
 ;;; lines that pass through the opening (LIGHT_AT in greybox.lisp; GATHER-LIGHTS sends
@@ -29,11 +29,17 @@
    (axis :initform 0 :accessor axis
          :documentation "The axis light crosses it along, 0 to 2 for X to Z: its thinnest.")
    (rooms :initform () :accessor rooms :documentation "The two rooms it joins.")
+   (sound-box :initform NIL :accessor sound-box
+              :documentation "The opening sound goes through, where it isn't BOX: a water doorway's
+reaches down through the channel under it, which light doesn't.")
+   (index :initform -1 :accessor portal-index
+          :documentation "Its place in *PORTALS*, once LINK-ROOMS has run.")
    (buffer-index :initform -1 :accessor buffer-index
                  :documentation "Its index in LAMP-BLOCK's portals this frame, or -1.")))
 
 (defvar *rooms* (make-array 0 :adjustable T :fill-pointer T) "The level's rooms. BUILD-LEVEL empties it.")
 (defvar *portals* (make-array 0 :adjustable T :fill-pointer T) "The level's portals. BUILD-LEVEL empties it.")
+(defvar *ways-stale*) ; hearing.lisp's
 
 (defun add-room (x0 y0 z0 x1 y1 z1)
   "Add a room, the box of air between the two corners, in metres."
@@ -46,6 +52,10 @@
   (let ((portal (make-instance 'portal :box (make-solid x0 y0 z0 x1 y1 z1))))
     (vector-push-extend portal *portals*)
     portal))
+
+(defun heard-box (portal)
+  "The box sound crosses PORTAL through."
+  (or (sound-box portal) (box portal)))
 
 (declaim (inline box-contains-p))
 (defun box-contains-p (box x y z)
@@ -92,9 +102,11 @@ is in."
              (when (and (first sides) (second sides) (not (eq (first sides) (second sides))))
                (setf (rooms portal) sides)
                (dolist (room sides) (push portal (portals room)))
-               (setf (aref *portals* j) portal)
+               (setf (aref *portals* j) portal
+                     (portal-index portal) j)
                (incf j)))
-    (setf (fill-pointer *portals*) j)))
+    (setf (fill-pointer *portals*) j
+          *ways-stale* T)))
 
 (defun box-distance (box point)
   "Metres from POINT to the nearest point of BOX; 0 inside it."

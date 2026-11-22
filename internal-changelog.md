@@ -14,6 +14,19 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   from before this on level 1 or 2 mostly builds other monsters or pickups (105 of 120 levels swept)
   and starts that level over with a fresh player (`save-matches-level-p`; `*save-version*` isn't
   bumped for it). The player changelog must say those saves won't load.
+- Sound no longer carries through walls (`src/hearing.lisp`). A positional sound is heard by the way
+  to it through the rooms' portals: as loud as that way is long (faded out from 36 to 50 m of it,
+  where it used to stay at -16 dB however far), from the side of the doorway it comes through, and
+  low-passed by how much of a detour the way is. Ambient loops pick their sources by the way and
+  fade over the last quarter of their reach. On run seed 41's level 3 a waterfall 7 m behind a wall,
+  142 m of walk away, was recorded at -15 to -17 dBFS before and is silent now; one 6 m off round
+  a corner (10 m of way) is 3.5 dB quieter with 26 dB less of its share above 4 kHz. A water
+  doorway's portal reaches down through its channel for sound, so swimming under one doesn't jump.
+  A level of 60 portals costs 10 to 50 µs a tick, nothing allocated, no measurable change in frame
+  time.
+- A looping sound turned down to exactly 0 no longer stays silent for good (the room tone, after
+  the first dive): libmixed takes a new volume only at a zero crossing of its output, so voices
+  are given at least -80 dB (`*silent-volume*`).
 
 ## November 21, 2026 v0.1.2
 

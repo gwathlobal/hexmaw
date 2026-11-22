@@ -447,7 +447,7 @@ real time instead.
   `map-storey-range`), Space re-centres on the player. The hint line says when there's more
   above or below. To drive it:
   `(game (open-map))`, then `(map-camera *map-view*)`'s accessors and `*map-focus-storey*`.
-- `src/rooms.lisp`: rooms and portals, so light stays in its room. A room (`add-room`) is a
+- `src/rooms.lisp`: rooms and portals, so light stays in its room (and sound: `src/hearing.lisp`). A room (`add-room`) is a
   box of air, its walls, floor and ceiling outside it; a portal (`add-portal`) is a box
   joining two rooms, a doorway through a wall's thickness or a flat opening. `build-level`
   empties `*rooms*` and `*portals*` and ends with `link-rooms`, which finds the room on each
@@ -467,6 +467,23 @@ real time instead.
   (`(add-lamp (vec x y z) (vec 4 0 0) 6.0)`) and look from the next; turning rooms off
   (`(setf (fill-pointer *rooms*) 0)` and `(setf (located lamp) nil)` on every lamp) shows
   what it would leak. `tools/hd reset` restores them.
+- `src/hearing.lisp`: sound goes round walls through the rooms and portals, so what is heard is what
+  could be reached. `hear-from` (the ear, the player's eye) finds the ways to every portal within
+  `*hearing-reach*` (50 m), a plain Dijkstra redone when the eye has moved 2 cm or `link-rooms` has
+  run (`*ways-stale*`). `heard-place` gives a source's way: straight in the ear's own room (or both
+  rooms of the portal it stands in) and with either in no room, as light; else through the best
+  portal of the source's room, pulled taut through the openings (`trace-way`, so a source in view
+  through doorways is heard straight and crossing a doorway doesn't jump), and the point it is
+  heard from, that far off toward the point `*hearing-look-ahead*` (3 m) along the way: so the pan
+  is the doorway's. `heard-gain` fades it out from `*hearing-fade-start*` (36 m) of way to the
+  reach, since the space mixer stops fading at 50 m. `heard-cutoff` muffles by the detour, the share
+  of the way over the straight line: none to `*muffle-from*` (2%), `*muffle-cutoff*` (600 Hz) from
+  `*muffle-full*` (half). A water doorway's `sound-box` (`add-doorway-portal`) reaches down through
+  the channel under it, where a swimmer passes and light doesn't. A block is one room, so inside one
+  (a doubling-back cave, the town, the reliquary's screen) sound goes straight through, as light
+  does. `*hearing*` NIL hears straight through walls, to compare; `(game (heard-at x y z))` says how
+  a point is heard now. On a level of 60 portals the ways take 7 to 11 µs, a held loop 1.5 to 2.5
+  µs a tick, nothing allocated.
 - `src/nav.lisp`: the nav grid, where creatures can stand and how they get around; see
   "Creature movement" below.
 - `src/sprite.lisp`: Doom-style `billboard` sprites (view by angle, mirroring, tint, lit), and
@@ -634,7 +651,8 @@ real time instead.
   two meet without a seam. Water's look (a `water-surface`), no `:swim`, no damage: the nav grid
   takes it for floor, so walkers cross a creek there and nowhere else, and the player wades at
   its `:speed`. A kind's `:step-sound` is what the player's step into it plays (lava's
-  `:lava-step`, the shallows' `:splash-out`). The ambient loops (`*ambient-sources*`) take a
+  `:lava-step`, the shallows' `:splash-out`). The ambient loops (`*ambient-sources*`, their reach a way through the doorways, not a straight
+  line: `src/hearing.lisp`) take a
   liquid kind or a list of them (`water-lap` sounds over water and shallows), and `:falls`, the
   waterfalls' feet (`*falls-points*`, which `clear-level` empties).
 - `src/waterfall.lisp`: waterfalls, where a creek drops a storey (a blueprint's `falls Y0 Y1`,
@@ -1306,7 +1324,7 @@ real time instead.
   crosshair leaves it, goes when the elite dies, and covers the boss's bar while shown (`shown-foe`, `shown-elite`,
   hud.lisp; the half mark is a `boss-only-element`). A warded elite also shows the boss's
   violet arc round its front (`ward-arc-mixin`, boss.lisp), humming only within
-  `*elite-ward-hum-range*` (12 m) of the player, since a sound gets no quieter past 50 m.
+  `*elite-ward-hum-range*` (12 m) of the player, or every warded elite within the 50 m a sound carries would hum at once.
   `*elite-override*` (`:all`, or a trait) makes every block spawn an elite, on any level (on the test
   level, the blocks attached to it: the shrine and the pool). `tools/hd status` shows `elite:<trait>`.
 - `src/pickups.lisp`: pickups, which the player takes by touching them. `*pickup-kinds*` has the
@@ -1685,6 +1703,22 @@ real time instead.
   full volume further out (`*clip-min-distances*`: the tornado and the ogre's leap roar 12 m, its
   landing and the firestorm's roar 10, the ogre's footsteps and the blizzard 8). `tune-voice` sets them on a voice as it connects;
   `(game (retune-sounds))` re-tunes those connected already after a change.
+  **That distance is the way to the sound through the doorways** (`src/hearing.lisp`): a voice
+  keeps its `source` and is placed where it is heard from (`hear-voice`: `location`, `gain`,
+  `cutoff`), a one-shot once as it starts (nothing plays with no way under 50 m), a held loop every
+  tick (`hear-loops`; round a corner its side eased over `*hearing-ease*`, since two ways round a
+  ring as long flip it). Ambient loops pick their nearest sources by the way and fade out over the last quarter
+  of their reach (`*ambience-fade-from*`). Each positional voice is made with a low-pass for the
+  muffling (`tone-voice`, in the mixing thread), and libmixed has traps there: its biquad filters
+  at twice the frequency given; given from a quarter to under a half of the sample rate it is
+  unstable, and the float overflow would end the mixing thread (`filter-frequency` keeps out of
+  it); it glides to a new cutoff over about a second and from silence until `mixed:start`; and on
+  silence it sticks in denormals, so it is bypassed while its voice is silent (`rest-filter`).
+  **Never give a voice a volume of exactly 0**: libmixed takes a new volume where the output
+  crosses zero, so a resampled (44.1 kHz) voice at 0 stays silent for good (`sent-volume` floors
+  it at `*silent-volume*`, -80 dB; the room tone died so after a dive). A source behind the
+  listener has its right channel inverted by the space mixer: sum left and right as power, not as
+  samples, when measuring a recording.
   A creature's clips are `define-creature-sounds` (creature.lisp; `creature-noise` plays one),
   a spell's `*spell-sounds*` (spells.lisp), a weapon's its template's `:sounds` and its blows' `:sound` (`weapon-sound`, sword.lisp).
   `hold-loop`, called every tick, keeps a holder's loop in a slot while it is wanted (the
