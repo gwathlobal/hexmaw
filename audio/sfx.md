@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-156 clips; tier 1: 96 clips, 341 s of takes, tier 2: 34 clips, 94 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 506 s, about 5,060 credits for everything.
+160 clips; tier 1: 99 clips, 350 s of takes, tier 2: 35 clips, 97 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 518 s, about 5,180 credits for everything.
 
 ## Player: weapons and shield
 
@@ -225,6 +225,10 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 | gate-drop | 1 | P | 1.5 | 3 | `seal-arena` boss.lisp:150 (silent with `:instant`) |
 | gate-rise | 2 | P | 2 | 2 | `unseal-arena` boss.lisp:165, after the boss dies (not on a reset) |
 | boss-enrage | 1 | P | 1.8 | 3 | `enrage` boss.lisp:694 |
+| boss-gather-move | 1 | P | 1 | 3 | `note-move-start` omens.lisp, a wind-up whose omen is Move (cut if the move breaks); take 6 is take 2 reversed |
+| boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; take 6 is take 1 reversed |
+| boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; take 6 is take 2 reversed |
+| boss-spent | 2 | P | 1 | 3 | `end-move` omens.lisp, its window begins |
 | summon-sigil | 2 | P L | 1.5 | 2 | sigil tick boss.lisp:400-404 (stops when the cast breaks, 416) |
 | summon-burst | 2 | P | 1 | 3 | `summon-minions` boss.lisp:335 |
 | blink-out | 2 | P | 1.2 | 2 | `blink` boss.lisp:464 |

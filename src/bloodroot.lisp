@@ -191,6 +191,8 @@ many tufts it has sent up; or NIL.")
   :elite elite-bloodroot
   ;; It always faces the player.
   :elite-denies (:warded)
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:bloom "Bloom" :strike :area 0) (:burrow "Burrowing root" :move))
   ;; Rooted: no power that moves it; it hunts from range as a caster does.
   :boss (bloodroot-boss :title "Mother Root" :scale 1.7 :traits (:caster :rooted)))
 

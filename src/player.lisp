@@ -1287,6 +1287,7 @@ again for SECONDS."
   "PLAYER's health ran out, to BY. On a generated level the run is over: the world freezes,
 PLAYER falls (FALL-DEAD) and the death screen comes up. Elsewhere the run starts over."
   (play-sound :player-death)
+  (end-fight-log :died by)
   (cond ((not (eq *level* :generated))
          ;; Not now: this runs inside a creature's tick, and RESET-RUN despawns entities.
          (queue-menu-action 'reset-run))
@@ -1349,6 +1350,7 @@ Returns true if the shield took the blow."
                (play-sound :player-burn))
               ((eq by :drowning)
                (play-sound :drowning))))
+      (note-fight-taken (min amount (max 0 (health player))) by)
       (incf (damage-taken player) (min amount (health player)))
       (decf (health player) amount)
       (when (< 0 amount)

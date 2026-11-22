@@ -123,6 +123,9 @@
   :sounds (:alert :riftwalker-alert :pain :riftwalker-pain :death :riftwalker-death :step :step-light)
   :gold 12
   :elite elite-riftwalker
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:pull "Rift pull" :guard) (:swap "Rift swap" :guard) (:push "Rift push" :guard)
+          (:call "Call" :strike))
   :boss (riftwalker-boss :title "Rift Lord" :scale 1.6 :strip riftwalker-cast :gold 120))
 
 ;; A melee hunter, but its casts turn after the player until they leave, as a caster's do.
@@ -256,6 +259,8 @@ is a creature that nothing moves (a sleeping boss)."
 
 (defun can-blink-p (riftwalker)
   (and (not (dead riftwalker))
+       ;; Not out of a boss's window after a move (omens.lisp).
+       (not (and (typep riftwalker 'boss) (< 0 (spent riftwalker))))
        (not (dormant-p riftwalker))
        (<= (blink-cooldown riftwalker) 0)
        (not (whirl riftwalker))
@@ -312,6 +317,13 @@ whatever it was doing. True if it went."
   (when (and (can-blink-p riftwalker) (< (random 100 *roll-random*) *blink-evade-chance*))
     (setf (alert riftwalker) (max (alert riftwalker) (alert-time)))
     (blink riftwalker)))
+
+;; As a boss, the Rift Lord reacts to where the player stands, never to a press (omens.lisp): no
+;; blink when hit, no evading a projectile.
+(defmethod react-to-hit ((boss riftwalker-boss)) NIL)
+(defmethod evade-projectile ((boss riftwalker-boss) projectile)
+  (declare (ignore projectile))
+  NIL)
 
 ;;; The call.
 
@@ -476,7 +488,7 @@ shield; or throw a pull or a swap at one in range. True if it started one."
       (setf (sign-lamp rift-sign)
             (add-lamp (vec (vx c) (+ (vy c) 0.6) (vz c)) (vec 0 0 0) *call-light-radius* :flicker 0.2))))
   (unless (frozen-p)
-    (incf (age rift-sign) dt)
+    (incf (age rift-sign) (* dt (cast-pace (caster rift-sign))))
     (unless (calling-p (caster rift-sign))
       (despawn rift-sign)))
   (let* ((atlas (animation-atlas (sprite-animation rift-sign)))

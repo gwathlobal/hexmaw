@@ -46,7 +46,11 @@ negative fraction, more (RESISTED, magic.lisp).")
                 :documentation "What denies its boss powers (POWER-ALLOWED-P): :FLYER, :CASTER, :ROOTED.")
    (boss-strip :initarg :boss-strip :reader monster-boss-strip
                :documentation "The strip its boss's powers show (POWER-ANIMATION), or NIL for its attack's.")
-   (boss-gold :initarg :boss-gold :reader monster-boss-gold :documentation "Coin its boss drops, or NIL for as much as it does."))
+   (boss-gold :initarg :boss-gold :reader monster-boss-gold :documentation "Coin its boss drops, or NIL for as much as it does.")
+   (tells :initarg :tells :initform () :reader monster-tells
+          :documentation "Its announced moves (omens.lisp), each (MOVE LABEL OMEN &key AREA FIELD): the name
+STARTING-MOVE gives it, what the boss bar calls it, its omen (:MOVE, :GUARD, :STRIKE or NIL), the seconds
+its strike stays pending on the floor after the release, and whether it is a standing field."))
   (:documentation "A kind of creature (DEFINE-MONSTER)."))
 
 (defvar *monster-templates* ()
@@ -162,7 +166,10 @@ the superclasses, so that its methods here come before the slot readers there.")
 (defmethod ranged-p ((user ability-user)) T)
 
 (defun ready-p (user name)
-  (<= (getf (cooldowns user) name) 0))
+  "True if USER's ability NAME is off its cooldown and nothing holds it back (SPECIAL-READY-P: a boss
+in its window, a minion while its boss winds up)."
+  (and (<= (getf (cooldowns user) name) 0)
+       (special-ready-p user name)))
 
 (defun start-ability (user name)
   (setf (current-ability user) (find-ability user name))
@@ -171,6 +178,9 @@ the superclasses, so that its methods here come before the slot readers there.")
 (defun run-cooldowns (user dt)
   (loop for (name left) on (cooldowns user) by #'cddr
         do (setf (getf (cooldowns user) name) (max 0.0 (- left dt)))))
+
+(defmethod starting-move ((user ability-user))
+  (ability-name (current-ability user)))
 
 (defmethod creature-sound ((user ability-user) (event (eql :windup)))
   (or (ability-sound (current-ability user)) (call-next-method)))
@@ -253,7 +263,23 @@ void main(){
    (power-cooldowns :initform () :accessor power-cooldowns :documentation "Seconds left on each power, by name.")
    (power-gap :initform 0.0 :accessor power-gap :documentation "Seconds before it may start another power.")
    (power-point :initform (vec 0 0 0) :reader power-point :documentation "Where its tornado will form.")
-   (roar :initform 0.0 :accessor roar :documentation "Seconds left of its enraged roar."))
+   (roar :initform 0.0 :accessor roar :documentation "Seconds left of its enraged roar.")
+   ;; The grammar of its fight (omens.lisp): which power comes next, the move it is making, and the
+   ;; window after it.
+   (rotation-index :initform 0 :accessor rotation-index :documentation "How many powers it has started or skipped.")
+   (rotation-wait :initform 0.0 :accessor rotation-wait
+                  :documentation "Seconds the next power has been ready but unusable (out of its band).")
+   (seen-powers :initform () :accessor seen-powers :documentation "The moves it has made once, by name.")
+   (move :initform NIL :accessor move :documentation "The announced move it is making, by name, or NIL.")
+   (move-released :initform NIL :accessor move-released :documentation "True once that move has struck or left.")
+   (move-first :initform NIL :accessor move-first :documentation "True if it is that move's first use.")
+   (move-window :initform 0.0 :accessor move-window :documentation "Seconds it will stand spent after that move.")
+   (spent :initform 0.0 :accessor spent :documentation "Seconds left of its window after a move.")
+   (area-left :initform 0.0 :accessor area-left
+              :documentation "Seconds its last area strike stays pending on the floor (a grave circle).")
+   (mark :initform NIL :accessor mark :documentation "What marks the ground its move will strike, or NIL.")
+   (mark-kind :initform NIL :accessor mark-kind)
+   (cue :initform NIL :accessor cue :documentation "The voice of its move's gathering cue, until the release."))
   (:documentation "The run's boss: an empowered monster. List it first in the superclasses."))
 
 (defun grow-creature (creature k)
@@ -315,7 +341,7 @@ and the cooldowns of those with a :FIRST."
                                   (when first-cooldowns (list 'cooldowns `(list ,@first-cooldowns))))))))
 
 (defmacro define-monster (name &key title sprites stats abilities sounds resists teaches gold
-                                    elite elite-denies boss)
+                                    elite elite-denies boss tells)
   "Define the monster template NAME, the symbol of its creatures' class, which comes before it.
 Redefining one changes it in place.
 
@@ -330,7 +356,7 @@ on, evaluated as the stats are. :FIRST is the seconds before it may first be use
 asks of needs it.
 :SOUNDS: clips by event (CREATURE-SOUND). :RESISTS: elements and fractions (RESISTED). :TEACHES: an
 effect. :GOLD: a kill's coin. :TITLE: by default NAME's words.
-:ELITE: the class to make for its elite. :ELITE-DENIES: the traits that elite never gets.
+:TELLS: its announced moves, as MONSTER-TELLS has them. :ELITE: the class to make for its elite. :ELITE-DENIES: the traits that elite never gets.
 :BOSS (CLASS :TITLE :SCALE :TRAITS :SUPERS :STRIP :GOLD): the class to make for its boss, SUPERS mixed
 in ahead of its own class, and that boss's template values. A kind that can be one is in
 *BOSS-KINDS* (boss.lisp) too, which is the order a seed draws from."
@@ -358,7 +384,8 @@ in ahead of its own class, and that boss's template values. A kind that can be o
                              :boss-scale ',scale
                              :boss-traits ',traits
                              :boss-strip ',strip
-                             :boss-gold ',boss-gold)
+                             :boss-gold ',boss-gold
+                             :tells ',tells)
            (defmethod kind-template ((creature ,name)) (find-monster ',name))
            ,@(when elite
                `((define-shader-entity ,elite (elite ,name) ())))

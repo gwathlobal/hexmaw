@@ -165,6 +165,8 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   :teaches :shock
   :gold 10
   :elite elite-votary
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:arc-beam "Arc beam" :guard :field T) (:static-recoil "Static recoil" :move :area 0))
   :boss (votary-boss :title "Arc Hierophant" :scale 1.6 :traits (:caster)))
 
 (defgeneric votary-beam-spell (votary)
@@ -220,8 +222,15 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
     (cond ((and (< distance (keep-away votary)) (retreat votary)))
           ((and (< distance (attack-range votary))
                 (clear-path-p (location votary) (body-feet target) (cast-height votary)))
-           (start-ability votary :arc-beam))
+           ;; A boss with a standing field up (a tornado) holds its beam, and stands (omens.lisp).
+           (if (budget-allows-p votary :arc-beam)
+               (start-ability votary :arc-beam)
+               (stop-walking votary *chase-replan*)))
           (T (chase votary)))))
+
+;; Holding its beam is a standing field (omens.lisp).
+(defmethod standing-field-p ((votary arc-votary))
+  (or (holding-beam-p votary) (call-next-method)))
 
 (defmethod release-attack ((votary arc-votary))
   ;; The beam leaves: it strikes at once, then every *BEAM-PULSE* while it is held.
@@ -808,19 +817,42 @@ side."
       1.0
       (min 1.0 (/ (static-charge votary) *recoil-charge*))))
 
+(defgeneric recoil-beat (votary)
+  (:documentation "Seconds VOTARY stands dark between its charge filling and the burst.")
+  (:method ((votary arc-votary)) *recoil-beat*))
+
+(defgeneric recoil-allowed-p (votary)
+  (:documentation "True if VOTARY's full charge may burst now: a boss waits until its wind-up and its
+window are over (omens.lisp), and holds it till then.")
+  (:method ((votary arc-votary)) T))
+
 (defmethod harmed :after ((votary arc-votary) amount by)
   (declare (ignore by))
   (when (recoil-ready-p votary)
     (setf (charge-idle votary) 0.0)
-    (when (<= *recoil-charge* (incf (static-charge votary) amount))
+    (when (and (<= *recoil-charge* (incf (static-charge votary) amount))
+               (recoil-allowed-p votary))
       (begin-recoil votary))))
+
+;; Its recoil as a move (omens.lisp): the beat is its wind-up, the burst its release.
+(defmethod move-in-progress-p ((votary arc-votary))
+  (or (< 0.0 (recoil votary)) (call-next-method)))
+
+(defmethod move-windup ((votary arc-votary) name)
+  (if (eq name :static-recoil) *recoil-beat* (call-next-method)))
+
+(defmethod move-progress ((votary arc-votary) name)
+  (if (eq name :static-recoil)
+      (max 0.0 (min 1.0 (- 1.0 (/ (recoil votary) (max 1f-3 (recoil-beat votary))))))
+      (call-next-method)))
 
 (defun begin-recoil (votary)
   "VOTARY's charge is full: it lets go of whatever it was doing and stands dark for the beat."
+  (note-move-start votary :static-recoil)
   (setf (static-charge votary) *recoil-charge*
-        (recoil votary) *recoil-beat*
+        (recoil votary) (recoil-beat votary)
         (stagger votary) 0.0)
-  (stop-walking votary (+ *recoil-beat* 0.2))
+  (stop-walking votary (+ (recoil-beat votary) 0.2))
   (release-beam votary)
   (setf (whine-sound votary) (stop-loop (whine-sound votary))))
 
@@ -863,6 +895,7 @@ first, in sight of it, with a clear line from where it stands; or NIL."
 (defun discharge-static (votary)
   "The beat is over: VOTARY bursts in its nova, a flash and a kick of the view, and blinks away along
 a bolt (not a boss, which keeps to its place in the arena)."
+  (note-move-release votary)
   (let ((chest (votary-chest votary))
         (container (container votary)))
     (setf (static-charge votary) 0.0
@@ -944,6 +977,10 @@ what shows of it: the sparks drawn in, and the whine."
                  (whine-sound arc-votary) (stop-loop (whine-sound arc-votary)))
            (douse-votary arc-votary))
           (T
+           ;; A full charge a boss held back bursts once its move and window are over.
+           (when (and (<= *recoil-charge* (static-charge arc-votary)) (recoil-ready-p arc-votary)
+                      (recoil-allowed-p arc-votary))
+             (begin-recoil arc-votary))
            (update-recoil arc-votary dt)
            (cond ((< 0.0 (recoil arc-votary))
                   (votary-aim arc-votary)
@@ -965,3 +1002,11 @@ what shows of it: the sparks drawn in, and the whine."
 (defmethod votary-beam-spell ((boss votary-boss)) 'hierophant-beam)
 (defmethod floor-reach ((boss votary-boss)) 5.0)
 (defmethod recoil-spell ((boss votary-boss)) 'hierophant-recoil)
+
+;;; As a boss (omens.lisp): its beat at the grammar's pace, its burst never in a wind-up or window.
+
+(defmethod recoil-beat ((boss votary-boss))
+  (if (eq (move boss) :static-recoil) (move-seconds boss *recoil-beat*) (call-next-method)))
+
+(defmethod recoil-allowed-p ((boss votary-boss))
+  (not (or (winding-p boss) (< 0 (spent boss)))))

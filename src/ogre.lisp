@@ -145,6 +145,8 @@ List it before CREATURE or a subclass in the superclasses."))
   :sounds (:alert :ogre-alert :pain :ogre-pain :death :ogre-death :leap :ogre-leap :step :step-heavy)
   :gold 16
   :elite elite-ogre
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:leap "Leap" :move :area 0))
   :boss (ogre-boss :title "Ogre Warlord" :scale 1.3))
 
 ;;; What a leaper's leap is like: the ogre's, unless its class says otherwise.
@@ -162,6 +164,20 @@ List it before CREATURE or a subclass in the superclasses."))
 (defgeneric leap-windup (leaper) (:method ((leaper leaper)) *leap-windup*))
 (defgeneric leap-recover-time (leaper) (:method ((leaper leaper)) *leap-recover*))
 (defgeneric leap-cooldown-time (leaper) (:method ((leaper leaper)) *leap-cooldown*))
+(defgeneric leap-move-name (leaper)
+  (:documentation "What its leap is called as a move (omens.lisp): the ogre's leap, the imp's pounce.")
+  (:method ((leaper leaper)) :leap))
+
+;; Its leap as a move (omens.lisp): the crouch is its wind-up, the take-off its release, and it is
+;; under way until it lands.
+(defmethod starting-move ((leaper leaper))
+  (if (eq (attack-kind leaper) :leap) (leap-move-name leaper) (call-next-method)))
+
+(defmethod move-windup ((leaper leaper) name)
+  (if (eq name (leap-move-name leaper)) (leap-windup leaper) (call-next-method)))
+
+(defmethod move-in-progress-p ((leaper leaper))
+  (or (airborne leaper) (falling leaper) (call-next-method)))
 
 (defmethod attack-frame-times ((leaper leaper))
   ;; A leap's only timed part is the crouch; the flight doesn't run on the attack's clock.
@@ -290,6 +306,7 @@ true if there is a landing cell and an arc OGRE's body fits."
 function of LEAPER, by default PLAN-LEAP at what it hunts) lays one out: true if it did. Its NOISE
 event sounds as it crouches."
   (when (and (<= (leap-cooldown leaper) 0) (not (airborne leaper)) (not (falling leaper))
+             (special-ready-p leaper (leap-move-name leaper))
              (<= min (target-distance leaper) max)
              (funcall plan leaper))
     (setf (attack-kind leaper) :leap)
@@ -314,6 +331,7 @@ event sounds as it crouches."
           (leap-duration ogre) (float (arc-time (vy from) (vy to) (leap-apex ogre) (leap-gravity ogre)) 0f0))
     (turn-to ogre (atan (- (vx to) (vx from)) (- (vz from) (vz to))) 100.0)
     (setf *leap-peak* (vy from))
+    (note-move-release ogre)
     (let ((*leaper* ogre))
       (leap-log "leaps from ~,2f ~,2f ~,2f to ~,2f ~,2f ~,2f, apex ~,2f, ~,2f s"
                 (vx from) (vy from) (vz from) (vx to) (vy to) (vz to) (leap-apex ogre) (leap-duration ogre)))))

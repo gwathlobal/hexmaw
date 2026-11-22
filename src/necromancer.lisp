@@ -124,6 +124,8 @@ SUMMONER hunts (or the player). Returns it."
   :sounds (:alert :necro-alert :pain :necro-pain :death :necro-death :step :step-light)
   :gold 14
   :elite elite-necromancer
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5))
   :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast))
 
 (defmethod spares-p ((n necromancer) target) (undead target))

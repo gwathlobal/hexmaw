@@ -158,6 +158,8 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
            :vault :imp-alert :shriek :imp-alert :step :step-light)
   :gold 4
   :elite elite-imp
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:pounce "Pounce" :guard))
   :boss (imp-boss :title "Imp Overlord" :scale 2.0))
 
 (defgeneric skittish-p (imp)
@@ -180,6 +182,8 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
 (defmethod leap-windup ((imp imp)) (if (realp (flank-leaping imp)) *flank-leap-windup* *pounce-windup*))
 (defmethod leap-recover-time ((imp imp)) *pounce-recover*)
 (defmethod leap-cooldown-time ((imp imp)) *pounce-cooldown*)
+
+(defmethod leap-move-name ((imp imp)) :pounce)
 
 (defun start-pounce (imp)
   "Start a pounce at what IMP hunts if it may: true if it did."

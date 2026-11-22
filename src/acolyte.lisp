@@ -121,6 +121,8 @@ far they lean. Read when a storm is lit.")
   :resists (:fire 0.5)
   :gold 7
   :elite elite-acolyte
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:firestorm "Firestorm" :move :area 0 :field T))
   :boss (acolyte-boss :title "High Acolyte" :scale 1.7 :traits (:caster)))
 
 (defmethod note-absorbed ((acolyte acolyte) projectile)
@@ -210,6 +212,12 @@ may and wants to, else throw a cinder; or close in."
        (setf (swallowed acolyte) 0
              (getf (cooldowns acolyte) :firestorm) (* (ability-cooldown ability) (depth-scale :cooldown)))))))
 
+;; A burning storm is a standing field: a boss holds one at a time (omens.lisp).
+(defmethod standing-field-p ((acolyte acolyte))
+  (let ((storm (acolyte-storm acolyte)))
+    (or (and storm (container storm) (burning storm) (not (fading storm)) T)
+        (call-next-method))))
+
 (define-handler (acolyte tick :after) (dt)
   (unless (frozen-p)
     (run-cooldowns acolyte dt)))
@@ -294,6 +302,7 @@ may and wants to, else throw a cinder; or close in."
     ;; Fire melts what rime lies in it (skins.lisp).
     (strike-skins :fire (centre storm) (effect-area (first (spell-effects (spell storm)))) caster)
     (destructuring-bind (rate time) *firestorm-afterburn*
+     (let ((*damage-source* (spell storm)))
       (loop for c across *creatures*
             when (and (not (dead c)) (not (eq c caster)) (in-circle-p storm (location c) (body-radius c)))
               do (burn c (resisted c :fire (roll damage)) :by caster)
@@ -304,7 +313,7 @@ may and wants to, else throw a cinder; or close in."
           (play-sound :player-burn)
           (hurt-player player (roll damage) (centre storm) :shove NIL :unblockable T :by caster)
           (when (< 0 (health player))
-            (afflict player :damage rate time :element :fire :caster caster)))))))
+            (afflict player :damage rate time :element :fire :caster caster))))))))
 
 (defun drift-storm (storm dt)
   "Move STORM's centre toward its target's feet, along the floor: not up or down a ledge, onto
@@ -464,7 +473,8 @@ deep water or into a solid."
     (when (and caster (null (acolyte-storm caster)) (null (fading firestorm)) (container firestorm))
       (setf (acolyte-storm caster) firestorm))
     (unless (frozen-p)
-      (incf (age firestorm) dt)
+      ;; At its caster's pace, so it is drawn in as the cast comes down (a boss's, omens.lisp).
+      (incf (age firestorm) (* dt (cast-pace caster)))
       (cond ((fading firestorm)
              (when (< *firestorm-fade* (incf (fading firestorm) dt))
                (despawn firestorm)))

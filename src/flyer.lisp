@@ -227,6 +227,7 @@ of something shorter)."
              (nv/ dir length)
              (setf (dive-left flyer) (+ length (dive-overshoot flyer))))))
     (face-target flyer)
+    (note-move-release flyer)
     (creature-noise flyer :dive)))
 
 (defun end-dive (flyer)
@@ -253,6 +254,12 @@ length, against a wall or a body, or on the strike."
              (end-dive flyer))
             ((or x-blocked z-blocked (<= (dive-left flyer) 0))
              (end-dive flyer))))))
+
+;; Its dive as a move (omens.lisp): the hang is its wind-up, the dive's start its release.
+(defmethod starting-move ((flyer flyer)) :dive)
+
+(defmethod move-windup ((flyer flyer) name)
+  (if (eq name :dive) (dive-windup flyer) (call-next-method)))
 
 (defmethod attack-step ((flyer flyer) dt)
   (cond ((< (incf (attack-time flyer) dt) (dive-windup flyer))
@@ -308,4 +315,6 @@ length, against a wall or a body, or on the strike."
            :flap :harpy-flap :dive :harpy-dive :crash :harpy-crash)
   :gold 7
   :elite elite-harpy
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:dive "Dive" :move))
   :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap))

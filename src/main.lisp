@@ -176,7 +176,9 @@ RGBA-ICON would put them. An icon that won't load only logs."
     (when boss
       (preload (make-instance (monster-name (creature-template boss))) scene)
       ;; And the sigils they rise from.
-      (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation 'summon-sigil)) scene)))
+      (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation 'summon-sigil)) scene)
+      ;; And its moves' marks on the floor (omens.lisp).
+      (preload-boss-marks scene)))
   (add-blood-pool scene)
   ;; Blood for the debug level's bloodroot to drink (bloodroot.lisp).
   (when (and (eq *level* :test) (not *pending-load*))
@@ -448,9 +450,14 @@ frame rate.")
       (let ((door (connector-location (arena-door arena))))
         (format NIL "arena door at (~,2f ~,2f ~,2f) ~:[open~;sealed~]~@[, boss ~a~]"
                 (vx door) (vy door) (vz door) (sealed arena)
-                (and boss (format NIL "~(~a~) ~a ~d/~d hp~:[~; dormant~]~:[~; enraged~] powers ~(~{~a~^ ~}~)~@[ using ~(~a~)~]"
+                (and boss (format NIL "~(~a~) ~a ~d/~d hp~:[~; dormant~]~:[~; enraged~] powers ~(~{~a~^ ~}~)~@[ using ~(~a~)~]~
+                                       ~@[, move ~(~a~)~]~:[~; released~]~:[~; first~] spent ~,2f gap ~,2f area ~,2f~
+                                       , next ~(~a~) #~d waited ~,1f, seen ~(~{~a~^ ~}~)"
                                   (boss-kind boss) (boss-title boss) (max 0 (health boss)) (max-health boss)
-                                  (dormant boss) (enraged boss) (boss-powers boss) (boss-power boss))))))))
+                                  (dormant boss) (enraged boss) (boss-powers boss) (boss-power boss)
+                                  (move boss) (move-released boss) (move-first boss) (spent boss) (power-gap boss)
+                                  (area-left boss) (next-power boss) (rotation-index boss) (rotation-wait boss)
+                                  (seen-powers boss))))))))
 
 (defgeneric brain-label (creature)
   (:documentation "What STATUS shows CREATURE doing: its BRAIN, and a knight's charge.")

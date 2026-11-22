@@ -615,7 +615,10 @@ for *ARRIVAL-MESSAGE-TIME*; on any other level, clear what the level before left
   (and (eq *game-state* :playing) *interact-prompt* T))
 
 ;;; The boss bar: the boss's title, its health and its powers, across the top of the screen
-;;; from the moment the arena's gate drops until it dies (boss.lisp). An elite the player aims at
+;;; from the moment the arena's gate drops until it dies (boss.lisp), and before, while the player
+;;; stands at the arena's doorway. Its powers are a row in the order they come (omens.lisp), the
+;;; next in gold with its band, one winding up in its omen's colour; a line under them names the
+;;; announced move winding up, over a bar that fills to its release. An elite the player aims at
 ;;; (AIMED-ELITE, elite.lisp) takes its place while aimed at and *ELITE-BAR-LINGER* after: its
 ;;; name over a bar half as wide, and its trait's name under it in its glow's colour.
 
@@ -624,6 +627,16 @@ for *ARRIVAL-MESSAGE-TIME*; on any other level, clear what the level before left
 (defparameter *boss-bar-color* (vec4 0.62 0.10 0.06 1))
 (defparameter *boss-bar-top* 28 "Pixels from the top of the screen to the top of the title.")
 (defparameter *elite-bar-width* 80 "Art pixels across an aimed elite's bar: half the boss's.")
+(defparameter *boss-next-color* (vec4 0.95 0.78 0.3 1) "The next power's colour on the bar.")
+(defparameter *boss-cast-bar-width* 60 "Art pixels across the bar under a move winding up.")
+(defparameter *boss-cast-bar-height* 3)
+(defparameter *boss-foretell-reach* 6.0
+  "Metres outside the arena's doorway within which the sleeping boss's bar shows.")
+(defparameter *band-words* '(:near "near" :far "far"))
+(defparameter *omen-hud-colors*
+  (loop for (omen c) on *omen-colors* by #'cddr
+        append (list omen (vec4 (vx c) (vy c) (vz c) 1)))
+  "Each omen's colour, for HUD text (omens.lisp's *OMEN-COLORS*).")
 (defparameter *elite-aim-step* 0.1 "Seconds between looks for the elite under the aim.")
 (defparameter *elite-bar-linger* 0.25
   "Seconds an elite's bar stays after the crosshair leaves it, so a glance off its edge doesn't
@@ -652,9 +665,25 @@ make it flicker.")
 
 (define-shader-entity boss-element () ())
 
+(defun foretold-p (arena)
+  "True while the player stands just outside ARENA's doorway, facing in or not, its boss asleep."
+  (let ((boss (arena-boss arena)))
+    (and boss *player* (dormant boss)
+         (let* ((door (arena-door arena))
+                (p (connector-location door))
+                (feet (feet *player*))
+                (dx (- (vx feet) (vx p)))
+                (dz (- (vz feet) (vz p))))
+           (multiple-value-bind (ox oz) (direction-step (connector-direction door))
+             (and (< (abs (- (vy feet) (vy p))) 2.0)
+                  (< (+ (* dx dx) (* dz dz)) (expt *boss-foretell-reach* 2))
+                  ;; Out through the doorway, not beside it in the arena.
+                  (<= 0.0 (+ (* dx ox) (* dz oz)))))))))
+
 (defun shown-boss ()
   "The boss the bar is for, or NIL when the bar is down."
-  (let ((boss (and *arena* (sealed *arena*) (arena-boss *arena*))))
+  (let* ((arena *arena*)
+         (boss (and arena (or (sealed arena) (foretold-p arena)) (arena-boss arena))))
     (and boss (not (dead boss)) boss)))
 
 (defun shown-foe ()
@@ -673,9 +702,31 @@ make it flicker.")
 (define-shader-entity boss-bar (boss-element hud-bar) ())
 (define-shader-entity boss-text (boss-element hud-text) ())
 (define-shader-entity boss-half-mark (boss-only-element hud-bar) ())
+(define-shader-entity boss-row-text (boss-only-element hud-text) ()
+  (:documentation "One of the boss's powers on its bar."))
+(define-shader-entity boss-cast-text (boss-only-element hud-text) ()
+  (:documentation "The announced move the boss is winding up, under its powers."))
+(define-shader-entity boss-cast-bar (boss-only-element hud-bar) ()
+  (:documentation "How far the boss's announced move is through its wind-up."))
+
+(defmethod hud-shown-p ((element boss-cast-bar))
+  (and (call-next-method) (shown-boss) (winding-p (shown-boss))))
 
 (defun boss-powers-text (boss)
   (format NIL "~{~a~^  ~}" (mapcar (lambda (name) (power-label (find-power name))) (active-powers boss))))
+
+(defun boss-row-entry (boss name)
+  "What BOSS's bar says of its power NAME, and its colour: the next to come in gold with its band,
+one winding up in its omen's colour."
+  (let* ((power (find-power name))
+         (label (power-label power)))
+    (cond ((and (eq name (move boss)) (winding-p boss))
+           (values label (getf *omen-hud-colors* (power-omen power) *hud-text-color*)))
+          ((eq name (next-power boss))
+           (let ((band (power-band-of boss name)))
+             (values (if band (format NIL "~a (~a)" label (getf *band-words* (first band))) label)
+                     *boss-next-color*)))
+          (T (values label *hud-text-color*)))))
 
 ;;; The HUD: owns the elements, keeps them in place and in sync with the player.
 
@@ -708,7 +759,13 @@ make it flicker.")
    (boss-bar :initform (make-instance 'boss-bar :fill-color *boss-bar-color*) :reader boss-bar)
    (boss-half :initform (make-instance 'boss-half-mark :fill-color (vec4 0 0 0 1)) :reader boss-half
               :documentation "A mark on the bar at half health, where the boss enrages.")
-   (boss-powers :initform (make-hud-text "" 'boss-text) :reader boss-powers-line)
+   (boss-powers :initform (make-hud-text "" 'boss-text) :reader boss-powers-line
+                :documentation "An aimed elite's trait; the boss's powers are its row.")
+   (boss-row :initform (loop repeat 3 collect (make-hud-text "" 'boss-row-text)) :reader boss-row)
+   (boss-cast :initform (make-hud-text "" 'boss-cast-text) :reader boss-cast)
+   (boss-cast-bar :initform (make-instance 'boss-cast-bar :fill-color (vec4 1 1 1 1)) :reader boss-cast-bar)
+   (shown-row-state :initform (list NIL NIL NIL NIL) :reader shown-row-state
+                    :documentation "The boss, its rotation's place, its move and whether released, as the row shows them.")
    (shown-boss-text :initform NIL :accessor shown-boss-text :documentation "The foe the bar's text is for.")
    (shown-foe-state :initform NIL :accessor shown-foe-state
                     :documentation "Whether that boss is enraged, or that elite's trait, as the text shows it.")
@@ -726,7 +783,9 @@ make it flicker.")
         (breath-label hud) (breath-bar hud)
         (level-banner hud) (message-banner hud) (pickup-banner hud) (prompt-line hud)
         (boss-bar hud) (boss-half hud) (boss-name hud) (boss-powers-line hud)
-        (fps-display hud)))))
+        (boss-cast hud) (boss-cast-bar hud)
+        (fps-display hud))
+                 (boss-row hud))))
 
 (defun add-hud (container)
   (setf *aimed-elite* NIL *aimed-left* 0.0)
@@ -786,7 +845,26 @@ numbers; breath has none."
     (flet ((centre (text y)
              (place text (round (- (/ w 2) (/ (text-width (text text)) 2))) y)))
       (centre (boss-name hud) title-y)
-      (centre (boss-powers-line hud) (- bar-y 4 *glyph-height*)))
+      (centre (boss-powers-line hud) (- bar-y 4 *glyph-height*))
+      ;; The row of powers in the line under the bar, centred as one, two spaces apart.
+      (let* ((gap (text-width "  "))
+             (row (boss-row hud))
+             (total (- (loop for text in row
+                             for w = (text-width (text text))
+                             when (< 0 w) sum (+ w gap))
+                       gap))
+             (x (round (- (/ w 2) (/ total 2))))
+             (y (- bar-y 4 *glyph-height*)))
+        (dolist (text row)
+          (let ((tw (text-width (text text))))
+            (when (< 0 tw)
+              (place text x y)
+              (incf x (+ tw gap))))))
+      (centre (boss-cast hud) (- bar-y 8 (* 2 *glyph-height*))))
+    (let ((cast-w (* k *boss-cast-bar-width*)))
+      (place (boss-cast-bar hud) (round (- (/ w 2) (/ cast-w 2)))
+             (- bar-y 12 (* 2 *glyph-height*) (* k *boss-cast-bar-height*)) -0.1)
+      (size-bar (boss-cast-bar hud) *boss-cast-bar-width* *boss-cast-bar-height*))
     (place (boss-bar hud) bar-x bar-y -0.1)
     (size-bar (boss-bar hud) width *boss-bar-height*)
     ;; In front of the bar, at the middle: one art pixel of the frame's colour.
@@ -818,6 +896,38 @@ heals."
                             (T 1.0))))
             (:heal (if (status-of *player* :heal) 1.0 0.0))))))
 
+(defun update-boss-row (hud)
+  "Keep the boss's row of powers and its winding move in step with it: the texts change only when
+what they say does (another boss, the next power, a move starting or released, enraged)."
+  (let ((boss (shown-boss))
+        (state (shown-row-state hud)))
+    (when boss
+      (let ((index (rotation-index boss))
+            (move (move boss))
+            (released (or (move-released boss) (and (enraged boss) :enraged))))
+        (unless (and (eq boss (first state)) (eql index (second state)) (eq move (third state))
+                     (eq released (fourth state)))
+          (setf (first state) boss (second state) index (third state) move (fourth state) released)
+          (let ((names (active-powers boss)))
+            (loop for text in (boss-row hud)
+                  for i from 0
+                  for name = (nth i names)
+                  do (if name
+                         (multiple-value-bind (label color) (boss-row-entry boss name)
+                           (setf (text text) label (foreground text) color))
+                         (setf (text text) ""))))
+          (let ((cast (boss-cast hud)))
+            (if (winding-p boss)
+                (let ((omen (move-omen boss move)))
+                  (setf (text cast) (format NIL "~a~@[: ~a~]" (move-label boss move) (getf *omen-labels* omen))
+                        (foreground cast) (getf *omen-hud-colors* omen *hud-text-color*))
+                  (let ((c (getf *omen-colors* omen *boss-glow-color*))
+                        (fill (fill-color (boss-cast-bar hud))))
+                    (setf (vx fill) (vx c) (vy fill) (vy c) (vz fill) (vz c))))
+                (setf (text cast) ""))))
+        (when (winding-p boss)
+          (setf (fill-fraction (boss-cast-bar hud)) (float (move-progress boss move) 0f0)))))))
+
 (define-handler (hud tick) (dt)
   (when (eq *game-state* :playing)
     (setf *level-banner-left* (max 0.0 (- *level-banner-left* dt))
@@ -844,13 +954,14 @@ heals."
                 (shown-foe-state hud) state)
           (cond ((typep foe 'boss)
                  (setf (text (boss-name hud)) (boss-title foe)
-                       (text (boss-powers-line hud)) (boss-powers-text foe)
+                       (text (boss-powers-line hud)) ""
                        (foreground (boss-powers-line hud)) *hud-text-color*))
                 (T
                  (let ((c (getf *elite-glow-colors* (elite-trait foe))))
                    (setf (text (boss-name hud)) (elite-title foe)
                          (text (boss-powers-line hud)) (elite-trait-label foe)
                          (foreground (boss-powers-line hud)) (vec4 (vx c) (vy c) (vz c) 1)))))))))
+  (update-boss-row hud)
   (when (eq *game-state* :playing)
     (loop for (kind left) on *veil-flares* by #'cddr
           do (setf (getf *veil-flares* kind) (max 0.0 (- left dt)))))

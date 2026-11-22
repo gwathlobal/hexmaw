@@ -75,6 +75,8 @@
   :resists (:shock 0.5)
   :gold 12
   :elite elite-wraith
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:tempest "Tempest" :move :area 0 :field T))
   :boss (wraith-boss :title "Storm Wraith" :scale 1.7 :traits (:flyer :caster) :strip wraith-cast))
 
 ;; A cast, not a flyer's dive; it hangs where it is meanwhile.
@@ -83,6 +85,10 @@
 
 (defun own-vortex (wraith)
   (find wraith *vortices* :key #'caster))
+
+;; Its tornado up is a standing field (omens.lisp).
+(defmethod standing-field-p ((wraith gale-wraith))
+  (or (and (own-vortex wraith) T) (call-next-method)))
 
 (defun begin-tempest (wraith)
   "Start casting the tornado at the floor under what WRAITH hunts, marked there by a sign."
@@ -176,7 +182,8 @@ end that by stopping the attack.")
   (when (and (null (sign-lamp gale-sign)) (container gale-sign))
     (light-sign gale-sign))
   (unless (frozen-p)
-    (incf (age gale-sign) dt)
+    ;; At its caster's pace, so it is drawn in as the cast's release comes (omens.lisp).
+    (incf (age gale-sign) (* dt (cast-pace (caster gale-sign))))
     (unless (casting-tempest-p (caster gale-sign))
       (despawn gale-sign)))
   (let* ((atlas (animation-atlas (sprite-animation gale-sign)))

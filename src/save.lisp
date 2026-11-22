@@ -149,7 +149,8 @@ settlement's), else their values."
   '(caster centre burst))
 
 (defmethod saved-slots append ((boss boss))
-  '(powers dormant enraged boss-power power-cooldowns power-gap power-point roar))
+  '(powers dormant enraged boss-power power-cooldowns power-gap power-point roar
+    rotation-index rotation-wait seen-powers move move-released move-first move-window spent area-left))
 
 (defmethod saved-slots append ((imp imp))
   '(downed knocked pounce-struck flank-leaping shriek shrieked fleeing cornered stolen))
@@ -215,7 +216,7 @@ settlement's), else their values."
                (list :forged (spell-spec value))))
     (status (list :status (status-kind value) (status-element value) (status-magnitude value)
                   (status-left value) (status-timer value) (status-owed value)
-                  (encode-value (status-caster value)) (status-duration value)))
+                  (encode-value (status-caster value)) (status-duration value) (status-origin value)))
     (ability (list :ability (ability-name value)))
     ;; A weapon the player owns (weapons.lisp), by its template's name.
     (weapon-item (list :weapon-item (weapon-item-kind value) (encode-value (weapon-item-enchantment value))))
@@ -234,9 +235,9 @@ references that are relative to it (an ability)."
         (:spell (find-spell (second data)))
         (:forged (spec-spell (second data)))
         ;; A save from before statuses kept their duration has none: LEFT stands in.
-        (:status (destructuring-bind (kind element magnitude left timer owed caster &optional duration) (rest data)
+        (:status (destructuring-bind (kind element magnitude left timer owed caster &optional duration origin) (rest data)
                    (make-instance 'status :kind kind :element element :magnitude magnitude :left left
-                                          :duration (or duration left)
+                                          :duration (or duration left) :origin origin
                                           :timer timer :owed owed :caster (decode-value caster owner))))
         ;; One its template has lost since (an edit, a newer version): the kind's first.
         (:ability (or (find-ability owner (second data)) (first (abilities owner))))
@@ -305,7 +306,7 @@ altars' sigils, which the level is built with, or status auras, which come back 
       (for:for ((entity over (scene +main+)))
         (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup altar-sigil status-aura
                                                                        carried-loot storm-flame falling-cinder
-                                                                       snare-sprite burrow-root)))
+                                                                       snare-sprite burrow-root blink-sign)))
                    (container entity))
           (push entity effects))))
     (nreverse effects)))
@@ -375,7 +376,7 @@ altars' sigils, which the level is built with, or status auras, which come back 
         ;; What imps dropped (imp.lisp), which the seed doesn't place.
         :drops (dropped-pickups)
         ;; Whether the gate has dropped behind the player (boss.lisp).
-        :arena (when *arena* (list :sealed (sealed *arena*)))
+        :arena (when *arena* (list :sealed (sealed *arena*) :fight (encode-value (arena-fight *arena*))))
         ;; What the settlement was built as, so the load places the same townsfolk, and what
         ;; has happened to it since (settlement.lisp).
         :settlement (when *settlement* (settlement-record *settlement*))))
@@ -831,7 +832,12 @@ REFUSE-LOAD or RESTART-KEPT-RUN."
   (let ((save *pending-load*))
     (handler-case (progn (restore-saved-objects save scene)
                          (when (getf (getf save :arena) :sealed)
-                           (seal-arena :instant T)))
+                           (seal-arena :instant T)
+                           ;; Its fight's tally (fight-log.lisp); a save made before tallies a fresh one.
+                           (let ((fight (getf (getf save :arena) :fight)))
+                             (if fight
+                                 (setf (arena-fight *arena*) (decode-value fight NIL))
+                                 (start-fight-log *arena* :resumed T)))))
       ((or error storage-condition) (e)
         (setf *kept-run-note* (format NIL "the level started over, since the run couldn't be restored: ~a" e))
         (v:warn :hexmaw "Restoring the save failed: ~a" e)

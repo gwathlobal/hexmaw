@@ -35,7 +35,9 @@ HUD's time bar (status-icons.lisp); NIL until set, when LEFT stands in.")
    (owed :initarg :owed :initform 0.0 :accessor status-owed
          :documentation "The part of a point of damage or healing not yet dealt.")
    (caster :initarg :caster :initform NIL :accessor status-caster
-           :documentation "Who put it on: the death screen's killer, a drain's beneficiary.")))
+           :documentation "Who put it on: the death screen's killer, a drain's beneficiary.")
+   (origin :initarg :origin :initform NIL :accessor status-origin
+           :documentation "What put it on, as a boss fight's log calls it (fight-log.lisp), or NIL.")))
 
 (defun status-of (actor kind)
   (find kind (statuses actor) :key #'status-kind))
@@ -53,10 +55,12 @@ HUD's time bar (status-icons.lisp); NIL until set, when LEFT stands in.")
            (when element
              (setf (status-element status) element))
            (when caster
-             (setf (status-caster status) caster)))
+             (setf (status-caster status) caster
+                   (status-origin status) (source-label *damage-source*))))
           (T
            (push (make-instance 'status :kind kind :magnitude magnitude :left duration :duration duration
-                                        :element element :caster caster)
+                                        :element element :caster caster
+                                        :origin (source-label *damage-source*))
                  (statuses actor))))))
 
 (defgeneric status-blow (actor kind amount status)
@@ -120,13 +124,15 @@ Damage over time shows as its aura (STATUS-AURA) instead: a tint drowned a burni
     (if fraction (max 1 (round (* amount (- 1 fraction)))) amount)))
 
 (defmethod status-blow ((creature creature) (kind (eql :damage)) amount status)
-  (burn creature (resisted creature (status-element status) amount) :by (status-caster status)))
+  (let ((*damage-source* (status-origin status)))
+    (burn creature (resisted creature (status-element status) amount) :by (status-caster status))))
 
 (defmethod status-blow ((creature creature) (kind (eql :heal)) amount status)
   (setf (health creature) (min (max-health creature) (+ (health creature) amount))))
 
 (defmethod status-blow ((player player) (kind (eql :damage)) amount status)
-  (hurt-player player amount (feet player) :shove NIL :by (status-caster status)))
+  (let ((*damage-source* (status-origin status)))
+    (hurt-player player amount (feet player) :shove NIL :by (status-caster status))))
 
 (defmethod status-blow ((player player) (kind (eql :heal)) amount status)
   (flare-veil :heal)

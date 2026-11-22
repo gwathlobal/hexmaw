@@ -1,0 +1,5 @@
+{
+  "made_from": "audio/sfx/boss-gather-move-2.wav",
+  "how": "Take 2 reversed, with a 20 ms fade-in: the generator gave only falling takes (an impact and its decay) when asked for a 1 s swell, so the decay played backwards is the rise, ending at its peak as the move releases.",
+  "script": "import sys, wave, json, numpy as np\nsrc, dst = sys.argv[1], sys.argv[2]\nw = wave.open(src); p = w.getparams(); n = w.getnframes()\na = np.frombuffer(w.readframes(n), dtype=np.int16).reshape(-1, p.nchannels)[::-1]\n# A 20 ms fade-in at the (formerly last) quiet start, so the reversed tail starts clean.\nfade = int(0.02 * p.framerate)\na = a.astype(float); a[:fade] *= np.linspace(0, 1, fade)[:, None]\nout = wave.open(dst, 'wb'); out.setparams(p); out.writeframes(np.clip(a, -32768, 32767).astype(np.int16).tobytes()); out.close()"
+}

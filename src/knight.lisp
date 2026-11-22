@@ -162,6 +162,8 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
   :elite elite-knight
   ;; Its front turns spells back already.
   :elite-denies (:warded)
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:shield-charge "Shield charge" :move))
   ;; It leaps as a boss, so LEAPER is mixed in.
   :boss (knight-boss :title "Black Knight" :scale 1.6 :supers (leaper)))
 
@@ -265,6 +267,7 @@ carries on as its momentum, so it skids."
           (charge-paw knight) 0.0
           (charge-left knight) (float (min *charge-max-run* (+ (max 0.0 along) *charge-overshoot*)) 0f0)
           (getf (cooldowns knight) :shield-charge) (* *charge-cooldown* (depth-scale :cooldown)))
+    (note-move-release knight)
     (charge-log knight "charges, ~,1f m to run" (charge-left knight))))
 
 (defun steer-charge (knight target dt)

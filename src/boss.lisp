@@ -15,6 +15,11 @@
 ;;; the creature's attack machinery (SPECIAL-ATTACK starts it, the attack readers answer for
 ;;; it while BOSS-POWER names it), or a passive that changes the boss while it has it. Each
 ;;; power may be denied to kinds or traits (:FLYER, :CASTER), and none copies the kind's own.
+;;;
+;;; Its fight has a grammar (omens.lisp): every announced move (a power, or one of its kind's own
+;;; that its template's :TELLS names) winds up for one fixed time, at least *BOSS-MIN-WINDUP*,
+;;; coloured by its omen, and leaves a window after it; its powers come in the order they were
+;;; drawn (the rotation), each when the player stands in its band.
 
 (defparameter *boss-kinds*
   '("imp" "acolyte" "knight" "harpy" "necromancer" "ogre" "gale-wraith" "riftwalker" "rime-hag" "arc-votary"
@@ -77,7 +82,9 @@ then gets, as (\"ogre\" :fire-volley :summon :blink). NIL for the seed's choice.
    (gate :initform NIL :accessor arena-gate :documentation "The gate's GATE-SPRITE, once SETUP-SCENE has made it.")
    (gate-solid :initform NIL :accessor gate-solid)
    (sealed :initform NIL :accessor sealed :documentation "True once the gate has dropped.")
-   (gate-drop :initform 0.0 :accessor gate-drop :documentation "How far it has fallen, 0 up to 1 down.")))
+   (gate-drop :initform 0.0 :accessor gate-drop :documentation "How far it has fallen, 0 up to 1 down.")
+   (fight :initform NIL :accessor arena-fight
+          :documentation "The fight's tally for its log (fight-log.lisp), from the seal, or NIL.")))
 
 (defvar *arena* NIL "The level's ARENA, or NIL. BUILD-LEVEL forgets it.")
 
@@ -155,7 +162,8 @@ it once the level is built."
       (setf (sealed arena) T)
       (if instant
           (setf (gate-drop arena) 1.0)
-          (play-sound :gate-drop (connector-location (arena-door arena))))
+          (progn (play-sound :gate-drop (connector-location (arena-door arena)))
+                 (start-fight-log arena)))
       (place-gate arena)
       ;; Solid at once, while it still falls: the player is already through.
       (vector-push-extend (gate-solid arena) *solids*)
@@ -176,7 +184,8 @@ it once the level is built."
             (decf (fill-pointer *solids*))
             (index-solids))))
       (setf (sealed arena) NIL
-            (gate-drop arena) 0.0)
+            (gate-drop arena) 0.0
+            (arena-fight arena) NIL)
       (place-gate arena)
       (let ((boss (arena-boss arena)))
         (when boss (reset-boss boss))))))
@@ -237,7 +246,18 @@ screen comes up."
    (start :initarg :start :initform NIL :reader power-start
           :documentation "Function of the boss that starts it, true if it did; NIL to start it as an attack.")
    (release :initarg :release :initform (constantly NIL) :reader power-release
-            :documentation "Function of the boss: what lands on the hit frame.")))
+            :documentation "Function of the boss: what lands on the hit frame.")
+   ;; Its tell (omens.lisp), as a kind's :TELLS entry has it.
+   (omen :initarg :omen :initform NIL :reader power-omen
+         :documentation "What the player should do as it winds up: :MOVE, :GUARD, :STRIKE, or NIL.")
+   (area :initarg :area :initform NIL :reader power-area
+         :documentation "Seconds its strike stays pending on the floor after the release (a circle), or NIL.")
+   (field :initarg :field :initform NIL :reader power-field-p :documentation "True if it raises a standing field.")
+   (band :initarg :band :initform NIL :reader power-band
+         :documentation "Function of the boss: the distance band (WORD LOW HIGH) the player must stand in for
+it to start (WORD :NEAR or :FAR, shown on the bar), or NIL for any distance.")
+   (fits :initarg :fits :initform (constantly T) :reader power-fits
+         :documentation "Function of the boss: true if its body can ever use it (the Leap, a leaper only).")))
 
 (defvar *boss-powers* (make-hash-table :test 'eq))
 
@@ -426,7 +446,8 @@ normal size, gets up out of it."
           (hold-loop (sigil-sound summon-sigil)
                      (and (container summon-sigil) (not (burst summon-sigil)) :summon-sigil) c))
     (unless (frozen-p)
-      (incf (age summon-sigil) dt)
+      ;; At its caster's pace, so it is drawn in as the cast's release comes (omens.lisp).
+      (incf (age summon-sigil) (* dt (cast-pace (caster summon-sigil))))
       (cond ((burst summon-sigil)
              (when (< *sigil-burst-time* (incf (burst summon-sigil) dt))
                (despawn summon-sigil)))
@@ -496,8 +517,13 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
 (defun boss-blink (boss)
   "The boss's Blink: a burst where it leaves and where it arrives. Not BLINK, the riftwalker's
 (riftwalker.lisp): one name for both had whichever file loaded last answer for both."
-  (let ((to (blink-destination boss))
-        (loc (location boss)))
+  (let* ((loc (location boss))
+         (target (hunt-target boss))
+         (point (power-point boss))
+         ;; Where it chose as it started, if it is still free; else anywhere it may go now.
+         (to (or (and target (free-spot point (body-radius boss) (sprite-height boss)
+                                        :ignore boss :sight-of (body-feet target) :from loc))
+                 (and target (blink-destination boss)))))
     (when to
       (spawn-fx 'bolt-burst (vec (vx loc) (+ (vy loc) (* 0.5 (sprite-height boss))) (vz loc)) (container boss))
       (play-sound :blink-out loc)
@@ -509,17 +535,20 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
       (spawn-fx 'bolt-burst (vec (vx to) (+ (vy to) (* 0.5 (sprite-height boss))) (vz to)) (container boss)))))
 
 (define-boss-power :fire-volley
-  :label "Fire volley" :cooldown 6.0 :frame-times '(0.4 0.3 0.25 0.35)
+  :label "Fire volley" :cooldown 6.0 :frame-times '(0.5 0.3 0.25 0.35) :omen :guard
+  :band (constantly '(:far 4.0 14.0))
   :usable (lambda (boss) (boss-sees-target-p boss 14.0))
   :release (lambda (boss) (cast-fan boss 'cinder 5 0.6)))
 
 (define-boss-power :skull-barrage
-  :label "Skull barrage" :cooldown 8.0 :frame-times '(0.45 0.3 0.25 0.35)
+  :label "Skull barrage" :cooldown 8.0 :frame-times '(0.5 0.35 0.25 0.35) :omen :guard
+  :band (constantly '(:far 5.0 16.0))
   :usable (lambda (boss) (boss-sees-target-p boss 16.0))
   :release (lambda (boss) (cast-fan boss 'grave-skull 3 0.8)))
 
 (define-boss-power :grave-circle
-  :label "Grave circle" :cooldown 12.0 :frame-times '(0.35 0.4 0.25 0.35) :deny '("necromancer")
+  :label "Grave circle" :cooldown 12.0 :frame-times '(0.4 0.45 0.25 0.35) :deny '("necromancer")
+  :omen :move :area 2.5
   :usable (lambda (boss) (and (boss-sees-target-p boss 12.0) (not (target-swimming-p (hunt-target boss)))))
   :release (lambda (boss)
              (cast-spell (find-spell 'grave-spikes) (floor-under (body-feet (hunt-target boss))) (vec 0 0 -1) (container boss)
@@ -528,12 +557,15 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
 ;; The ogre's leap (ogre.lisp), on its own cooldown, LEAP-COOLDOWN. The ogre and the imp leap
 ;; already, each its own way.
 (define-boss-power :leap
-  :label "Leap" :deny '(:flyer :caster "ogre" "imp")
+  :label "Leap" :deny '(:flyer :caster "ogre" "imp") :omen :move
+  :band (constantly '(:far 4.0 12.0))
+  :fits (lambda (boss) (typep boss 'leaper))
   :usable (lambda (boss) (typep boss 'leaper))
   :start #'try-leap)
 
 (define-boss-power :shockwave
-  :label "Shockwave" :cooldown 9.0 :frame-times '(0.9 0.15 0.2 0.5) :pause 1.0 :deny '(:flyer)
+  :label "Shockwave" :cooldown 9.0 :frame-times '(0.9 0.15 0.2 0.5) :pause 1.0 :deny '(:flyer) :omen :move
+  :band (lambda (boss) (list :near 0.0 (+ (body-radius boss) 3.5)))
   :usable (lambda (boss) (< (target-distance boss) (+ (body-radius boss) 3.5)))
   :release (lambda (boss)
              (let ((at (location boss)))
@@ -548,6 +580,7 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
 ;; tornado forms on it at the release (wraith.lisp). Only one of its own up at a time.
 (define-boss-power :tornado
   :label "Tornado" :cooldown 16.0 :frame-times '(0.3 1.2 0.25 0.35) :pause 1.0 :deny '("gale-wraith" :rooted)
+  :omen :move :field T
   :usable (lambda (boss)
             (and (boss-sees-target-p boss 14.0) (not (own-vortex boss))
                  (not (target-swimming-p (hunt-target boss))) (not (whirl (hunt-target boss)))))
@@ -563,17 +596,21 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
              (cast-spell (find-spell 'tempest) (power-point boss) (vec 0 0 -1) (container boss) :caster boss)))
 
 (define-boss-power :summon
-  :label "Summoner" :cooldown 15.0 :frame-times '(0.4 0.7 0.25 0.35) :pause 1.0
+  :label "Summoner" :cooldown 15.0 :frame-times '(0.4 0.7 0.25 0.35) :pause 1.0 :omen :strike
   :usable (lambda (boss) (declare (ignore boss)) (< (live-minions) *boss-max-minions*))
   :start #'begin-summon
   :release #'summon-minions)
 
 (define-boss-power :blink
-  :label "Blink" :cooldown 10.0 :frame-times '(0.35 0.1 0.15 0.25) :hit-frame 1 :pause 0.4 :deny '("riftwalker" :rooted)
-  :usable (lambda (boss)
-            (if (ranged-p boss)
-                (< (target-distance boss) 4.0)
-                (< 9.0 (target-distance boss))))
+  :label "Blink" :cooldown 10.0 :frame-times '(0.8 0.1 0.15 0.25) :hit-frame 1 :pause 0.4 :deny '("riftwalker" :rooted)
+  :band (lambda (boss) (if (ranged-p boss) '(:near 0.0 4.0) '(:far 9.0 1000.0)))
+  ;; Where it will arrive is chosen as it starts, so the mark can stand there (omens.lisp).
+  :start (lambda (boss)
+           (let ((to (blink-destination boss)))
+             (when to
+               (v<- (power-point boss) to)
+               (start-power-attack boss :blink)
+               T)))
   :release #'boss-blink)
 
 (define-boss-power :warded
@@ -585,9 +622,9 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
 ;;; The rim's lamp: a glowing rim (RIM-GLOW, monster.lisp) has one of its colour, the boss's
 ;;; look and an elite's (elite.lisp).
 
-(defun light-rim (entity color strength radius)
-  "Set ENTITY's rim to COLOR at STRENGTH, and its lamp of RADIUS metres to match, making the lamp
-when it has none in *LAMPS*."
+(defun light-rim (entity color strength radius &optional (lamp-scale 1.0))
+  "Set ENTITY's rim to COLOR at STRENGTH, and its lamp of RADIUS metres to match, LAMP-SCALE times as
+bright, making the lamp when it has none in *LAMPS*."
   (let ((glow (glow entity)))
     (setf (vx glow) (vx color) (vy glow) (vy color) (vz glow) (vz color)
           (vw glow) strength))
@@ -597,9 +634,9 @@ when it has none in *LAMPS*."
             (glow-lamp entity) lamp))
     (when lamp
       (let ((c (color lamp)))
-        (setf (vx c) (* strength (vx color))
-              (vy c) (* strength (vy color))
-              (vz c) (* strength (vz color)))))))
+        (setf (vx c) (* lamp-scale strength (vx color))
+              (vy c) (* lamp-scale strength (vy color))
+              (vz c) (* lamp-scale strength (vz color)))))))
 
 ;;; The boss (the class BOSS, monster.lisp).
 
@@ -640,7 +677,8 @@ when it has none in *LAMPS*."
         (boss-power boss) NIL
         (power-gap boss) 0.0
         (roar boss) 0.0
-        (power-cooldowns boss) (loop for name in (boss-powers boss) collect name collect 0.0)))
+        (power-cooldowns boss) (loop for name in (boss-powers boss) collect name collect 0.0))
+  (reset-boss-grammar boss))
 
 (defmethod dormant-p ((boss boss)) (and (dormant boss) (not (dead boss))))
 
@@ -654,7 +692,10 @@ when it has none in *LAMPS*."
   (if (enraged boss) (boss-powers boss) (subseq (boss-powers boss) 0 (min 2 (length (boss-powers boss))))))
 
 (defun has-power-p (boss name)
-  (member name (active-powers boss)))
+  ;; Asked several times a frame (its walk, its shield, its ward): ACTIVE-POWERS would cons.
+  (loop for power in (boss-powers boss)
+        for i from 0 below (if (enraged boss) 3 2)
+        thereis (eq power name)))
 
 (defun attack-speed (boss)
   (* (if (has-power-p boss :haste) *haste-speed* 1.0) (if (enraged boss) *boss-enrage-attack-speed* 1.0)))
@@ -684,10 +725,12 @@ when it has none in *LAMPS*."
   (let ((power (current-power boss)))
     (if power (power-hit-frame power) (call-next-method))))
 
+;; Enraged, its own attacks pause less; a power's window is the grammar's (omens.lisp), never cut.
 (defmethod attack-pause ((boss boss))
   (let ((power (current-power boss)))
-    (* (if (enraged boss) *boss-enrage-pause* 1.0)
-       (if power (power-pause power) (call-next-method)))))
+    (if power
+        (power-pause power)
+        (* (if (enraged boss) *boss-enrage-pause* 1.0) (call-next-method)))))
 
 (defgeneric power-animation (boss)
   (:documentation "The strip, four frames per view, a power's attack shows: its kind's attack or cast (its
@@ -708,10 +751,12 @@ template's BOSS-STRIP, or else its attack's).")
 ;; Its attacks run faster with Haste and enraged; a power's runs as a plain attack, a flyer's
 ;; too (a cast in place, as the wraith's).
 (defmethod attack-step ((boss boss) dt)
-  (let ((dt (* dt (attack-speed boss))))
+  ;; An announced move's wind-up runs at its fixed pace, whatever Haste and enrage do (omens.lisp).
+  (let ((dt (* dt (boss-step-rate boss))))
     (if (boss-power boss) (attack boss dt) (call-next-method boss dt))))
 
 (defmethod release-attack ((boss boss))
+  (note-move-release boss)
   (let ((power (current-power boss)))
     (cond (power
            (funcall (power-release power) boss)
@@ -720,24 +765,33 @@ template's BOSS-STRIP, or else its attack's).")
           (T (call-next-method)))))
 
 (defun start-power-attack (boss name)
-  (setf (boss-power boss) name
-        (power-gap boss) *boss-power-gap*)
+  (setf (boss-power boss) name)
+  ;; Its kind's last ability would otherwise still answer for it: a Crone's volley after her nova
+  ;; showed the nova's gather.
+  (when (typep boss 'ability-user)
+    (setf (current-ability boss) (first (abilities boss))))
   (start-attack boss))
 
 (defmethod special-attack ((boss boss))
   (setf (boss-power boss) NIL)
-  (or (and (<= (power-gap boss) 0)
-           (loop for name in (active-powers boss)
-                 for power = (find-power name)
-                 thereis (and (not (power-passive-p power))
-                              (<= (getf (power-cooldowns boss) name 0.0) 0)
-                              (funcall (power-usable power) boss)
-                              (if (power-start power)
-                                  (when (funcall (power-start power) boss)
-                                    (setf (power-gap boss) *boss-power-gap*)
-                                    T)
-                                  (progn (start-power-attack boss name) T)))))
-      (call-next-method)))
+  (cond ((< 0 (spent boss))
+         ;; Its window after a move: it stands, turning slowly (omens.lisp).
+         (stop-walking boss (spent boss))
+         T)
+        ((start-next-power boss))
+        ;; Its kind's own moves, which the window and its budget gate (SPECIAL-READY-P).
+        (T (call-next-method))))
+
+(defun start-power (boss name)
+  "Start BOSS's power NAME: true if it did."
+  (let ((power (find-power name)))
+    (if (power-start power)
+        (funcall (power-start power) boss)
+        (progn (start-power-attack boss name) T))))
+
+;; A power's wind-up sounds its omen's cue (omens.lisp), not its kind's own wind-up.
+(defmethod creature-sound ((boss boss) (event (eql :windup)))
+  (if (boss-power boss) NIL (call-next-method)))
 
 (defmethod casting-tempest-p ((boss boss))
   (or (and (eq (boss-power boss) :tornado) (not (dead boss)) (winding-up-p boss))
@@ -747,9 +801,10 @@ template's BOSS-STRIP, or else its attack's).")
 (defmethod vortex-proof-p ((boss boss)) T)
 
 (defun enrage (boss)
+  ;; It enrages between moves (its tick waits for one to end), and leaves the gap as it is.
   (setf (enraged boss) T
-        (roar boss) *boss-roar-time*
-        (power-gap boss) 0.0)
+        (roar boss) *boss-roar-time*)
+  (note-fight-enrage boss)
   (stop-walking boss *boss-roar-time*)
   (play-sound :boss-enrage (location boss))
   (kick-dust (location boss) (* 0.6 *boss-quake-radius*) *ogre-dust-puffs* (container boss))
@@ -763,7 +818,8 @@ template's BOSS-STRIP, or else its attack's).")
                   (T 1.0)))
          (pulse (+ 0.75 (* 0.25 (sin (* (if (enraged boss) 7.0 3.5) *light-clock*)))))
          (strength (* k (min 1.0 (+ pulse (* 1.5 (roar boss)))))))
-    (light-rim boss *boss-glow-color* strength *boss-light-radius*)
+    (unless (and (not d) (not (dormant boss)) (light-omen boss))
+      (light-rim boss *boss-glow-color* strength *boss-light-radius*))
     (update-ward boss k)))
 
 (defun ward-arc (entity)
@@ -813,6 +869,7 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
       (let ((dt (min dt 0.05)))
         (setf (roar boss) (max 0.0 (- (roar boss) dt)))
         (cond ((dead boss)
+               (follow-move boss dt)
                ;; Its summons die with it.
                (loop for c across *creatures*
                      do (when (and (summoned c) (not (dead c)))
@@ -834,14 +891,18 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
                      (power-gap boss) (max 0.0 (- (power-gap boss) dt)))
                (loop for (name left) on (power-cooldowns boss) by #'cddr
                      do (setf (getf (power-cooldowns boss) name) (max 0.0 (- left dt))))
+               (follow-move boss dt)
                (unless (eq (brain boss) :attacking)
                  (setf (boss-power boss) NIL))
-               (when (and (not (enraged boss)) (<= (health boss) (* *boss-enrage-at* (max-health boss))))
+               ;; Between moves: enraging breaks off nothing.
+               (when (and (not (enraged boss)) (null (move boss))
+                          (<= (health boss) (* *boss-enrage-at* (max-health boss))))
                  (enrage boss)))))
       (when (and arena (sealed arena) (< (gate-drop arena) 1.0))
         (setf (gate-drop arena) (min 1.0 (+ (gate-drop arena) (/ dt *gate-drop-time*))))
         (place-gate arena)))
-    (update-boss-glow boss)))
+    (update-boss-glow boss)
+    (update-boss-mark boss)))
 
 ;;; Its look: a warm cast over the whole body and a pulsing rim (RIM-GLOW).
 

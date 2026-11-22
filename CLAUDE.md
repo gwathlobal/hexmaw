@@ -553,8 +553,9 @@ real time instead.
   and every strip: each a `define-fx-animation` `<prefix>-<file>` sized by its `:cell` over the
   turnaround's `:px`, filling the slot named with it), `:stats` (a slot and a form each), `:abilities`
   (with their `:first` cooldown and wind-up `:sound`), `:sounds`, `:resists`, `:teaches`, `:gold`,
-  `:elite` (the class to make for its elite, and `:elite-denies`) and `:boss` (that class, its title,
-  scale, traits, extra superclasses, power strip and gold). A kind's class holds only the state its
+  `:elite` (the class to make for its elite, and `:elite-denies`), `:boss` (that class, its title,
+  scale, traits, extra superclasses, power strip and gold) and `:tells` (its announced moves, label
+  and omen each, see `src/omens.lisp`: **a new monster's boss needs a tells row**). A kind's class holds only the state its
   behaviour needs, and its behaviour is that class's methods. A creature is filled from its template
   as it is made (`shared-initialize :before`, the stats' forms evaluated then, as initforms are):
   what can change on one creature is its own slot, initargs still win, and a slot the template
@@ -1189,25 +1190,30 @@ real time instead.
   shows, `ward-hum-p` whether it hums). Powers are
   `boss-power`s (`define-boss-power`: cooldown, frame times on the kind's `power-animation`, the
   4-frame attack or cast strip (its template's boss `:strip`, else its attack's), `usable`, `start`, `release`, and `deny`, the kinds and traits that
-  never get it). `special-attack` starts the first ready, usable one, then waits `*boss-power-gap*`
-  so its own attacks get a turn; while `boss-power` names one, the attack readers and
-  `release-attack` answer for it. Haste and enrage speed its attacks by running `attack-step` on a
-  scaled `dt`, and its walk through methods on `walk-speed` and `chase-speed`.
+  never get it), and its tell: `omen`, `area`, `field`, `band` (where the player must stand for it
+  to start) and `fits` (whether its body can ever use it). `special-attack` starts the next power of
+  its rotation (`start-next-power`, see `src/omens.lisp`); while `boss-power` names one, the attack
+  readers and `release-attack` answer for it (`start-power-attack` puts an ability-user back on its
+  first ability, or the kind's last one answered for the power: a Crone's volley after her nova
+  showed the nova's gather). Haste and enrage speed its attacks by running `attack-step` on a
+  scaled `dt` (`attack-speed`), but never an announced move's wind-up, and its walk through methods
+  on `walk-speed` and `chase-speed`.
 
-  | Power | What | Denied to |
-  | --- | --- | --- |
-  | `:fire-volley` | 5 cinders fanned over 0.6 rad | |
-  | `:skull-barrage` | 3 homing grave skulls | |
-  | `:grave-circle` | `grave-spikes` under the player | necromancer |
-  | `:leap` | the ogre's (`try-leap`, `leaper`) | flyers, casters, ogre |
-  | `:shockwave` | a 0.9 s crouch, then `quake` round itself out to `*boss-quake-radius*` | flyers |
-  | `:tornado` | the wraith's cast, sign and tornado; one up at a time | gale wraith |
-  | `:summon` | 2 of its kind at normal size (3 enraged), `summoned`, while fewer than `*boss-max-minions*` live: a `summon-sigil` draws itself in on the floor at each spot through the 1.1 s cast (`begin-summon`, `summon-spots`), and at the release flame bursts up from each (an `aurora` in `*sigil-flame-colors*`) and a minion rises out of it; a broken cast takes its sigils with it | |
-  | `:blink` | a ranged kind 9 m off a close player, a melee kind behind a far one | riftwalker |
-  | `:warded` (passive) | its front turns spells back (`shield-views`) | knight |
-  | `:haste` (passive) | walk and attacks × `*haste-speed*` | |
+  | Power | What | Omen, band | Denied to |
+  | --- | --- | --- | --- |
+  | `:fire-volley` | 5 cinders fanned over 0.6 rad, a 0.8 s wind-up, its arc marked | Guard, far 4-14 m | |
+  | `:skull-barrage` | 3 homing grave skulls | Guard, far 5-16 m | |
+  | `:grave-circle` | `grave-spikes` under the player, pending 2.5 s after the release | Move | necromancer |
+  | `:leap` | the ogre's (`try-leap`, `leaper`), its landing ringed; only a leaper's (the Black Knight's), so the Rift Lord's is left out of its rotation | Move, far 4-12 m | flyers, casters, ogre, imp |
+  | `:shockwave` | a 1.05 s crouch, then `quake` round itself out to `*boss-quake-radius*`, ringed | Move, near | flyers |
+  | `:tornado` | the wraith's cast, sign and tornado; one up at a time (a standing field) | Move | gale wraith, rooted |
+  | `:summon` | 2 of its kind at normal size (3 enraged), `summoned`, while fewer than `*boss-max-minions*` live: a `summon-sigil` draws itself in on the floor at each spot through the 1.1 s cast (`begin-summon`, `summon-spots`), and at the release flame bursts up from each (an `aurora` in `*sigil-flame-colors*`) and a minion rises out of it; a broken cast takes its sigils with it | Strike | |
+  | `:blink` | a ranged kind 9 m off a close player, a melee kind behind a far one: chosen as it starts (`power-point`), marked by a `blink-sign`, checked again at the release | none, near or far by kind | riftwalker, rooted |
+  | `:warded` (passive) | its front turns spells back (`shield-views`) | | knight, rooted |
+  | `:haste` (passive) | walk and attacks (not announced wind-ups) × `*haste-speed*` | | |
 
-  Casters are the acolyte, necromancer and wraith; flyers the harpy and wraith. It sleeps
+  Its traits (its template's `:boss :traits`): casters are the acolyte, necromancer, wraith, rime
+  hag, arc votary and bloodroot; flyers the harpy and wraith; rooted the bloodroot. It sleeps
   (`dormant-p`, creature.lisp: it neither thinks nor takes harm, a hit only flashes) until the
   player is `*arena-trigger-depth*` inside the arena's doorway. Then `seal-arena` drops the gate
   (a `gate-sprite`, an ornate iron portcullis, that `add-arena-gate` makes in `setup-scene`: a
@@ -1215,23 +1221,90 @@ real time instead.
   replacing the billboard's, standing in the middle of the doorway's wall and hidden up in it while
   open; its gaps are see-through, and its solid, `gate-box`, is added to `*solids*` and indexed
   again) and the boss hunts for good. `*arena*` (an `arena`:
-  its map-block, doorway, boss, gate) is noted by `place-block` for a block tagged `arena`. Enraged
-  (`enrage`): the third power, a roar, moves × `*boss-enrage-speed*`, pauses × `*boss-enrage-pause*`,
-  cooldowns × `*boss-enrage-cooldown*`. Its summons die with it, nothing hurts the player once it
+  its map-block, doorway, boss, gate, and its fight's tally, `arena-fight`) is noted by `place-block`
+  for a block tagged `arena`. Enraged (`enrage`, between moves: the tick waits for a move to end): the
+  third power, a roar, moves × `*boss-enrage-speed*`, its own attacks' pauses ×
+  `*boss-enrage-pause*`, cooldowns × `*boss-enrage-cooldown*`; never a shorter window or gap. Its summons die with it, nothing hurts the player once it
   is dead (`run-won-p`, asked by `hurt-player`), and `*victory-delay*` after its death animation
   `win-run` puts up the victory screen; on any other level (the test level) the gate goes up
   again instead and the boss stays dead (`stays-dead-p`), so a reset brings another. Only a
   generated level's dead boss makes the player unhurtable. `reset-run` raises the gate and puts it back to sleep
-  (`unseal-arena`, `reset-boss`). A save keeps its powers, sleep, enrage and cooldowns
-  (`saved-slots`) and the seal (`:arena`). The boss bar across the top of the HUD (hud.lisp) shows
-  its title, health with a mark at half, and its powers, from the seal until it dies; an elite the
-  player aims at takes its place meanwhile (see `src/elite.lisp`).
+  (`unseal-arena`, `reset-boss`). A save keeps its powers, sleep, enrage and cooldowns, its grammar's
+  state (`saved-slots`) and the seal and the fight's tally (`:arena`). The boss bar across the top of
+  the HUD (hud.lisp) shows its title, health with a mark at half, its powers as a row (`boss-row`:
+  in the rotation's order, the next in gold with its band, "Fire volley (far)", one winding up in its
+  omen's colour) and under it the announced move winding up, "Frost nova: Move", over a bar filling
+  to its release (`boss-cast`, `boss-cast-bar`, `update-boss-row`, re-uploaded only when what it says
+  changes), from the seal until it dies, and before it while the player stands within
+  `*boss-foretell-reach*` outside the doorway (`foretold-p`); an elite the player aims at takes its
+  place meanwhile (see `src/elite.lisp`).
   `tools/hd status` shows the arena and boss. The debug level has an arena of its own down a
   corridor south of the hall (see `src/level.lisp`). `(start-boss-fight)` (the main menu's Boss fight in a
   debug version) starts a run on its last level with the player outside the arena's doorway and every
   other monster taken out of the level; it has no save (its monsters wouldn't match the rebuild),
   so test saves on `(progn (start-game) (setf *run-depth* (run-length)))`. To enrage it,
   `(game (hurt (arena-boss *arena*) 255))`.
+- `src/omens.lisp` (after boss.lisp): a boss fight's grammar. An **announced move** is a boss power,
+  or one of its kind's own its template's `:tells` names (`define-monster`; each entry `(MOVE LABEL
+  OMEN &key AREA FIELD)`, read by `move-tell`, which falls back to the power of that name): the imp's
+  pounce, the ogre's leap, the knight's shield charge, the harpy's dive, the acolyte's firestorm, the
+  necromancer's raise and grave circle (`:nova`), the wraith's tempest, the riftwalker's pull, swap,
+  push and call, the rime hag's frost nova, rime field and blizzard, the votary's beam and static
+  recoil, the bloodroot's Bloom and burrow. Plain attacks (claw, slam, mace, stab, cinder, skull,
+  gust, shard) aren't. Its **omen** (`*omen-colors*`) says what to do as it winds up: **Move**
+  (crimson: get off where it lands), **Guard** (blue: shield, sidestep or Absorb what comes through
+  the air) or **Strike** (green: it can be interrupted while it works, by the ordinary pain rolls: a
+  bash, sweep or earthshake 51%, a full maul blow or overcharge 61%, a spear thrust 36%, a Fire Bolt
+  11%, a sword blow 1%); NIL for none (Blink, the blizzard).
+  - **Latched, not polled**: `start-attack` and `begin-recoil` call `note-move-start` (the name from
+    `starting-move`: a running power, a leap or pounce, a dive, an ability), and the release calls
+    `note-move-release` (the boss's `release-attack`, `launch-leap`, `aim-dive`, `launch-charge`,
+    `discharge-static`); `follow-move`, in the boss's tick, ends it once `move-in-progress-p` is
+    false (attacking, or a leap's flight, or a recoil's beat). A move is the saved `move`.
+  - **Pace**: until its release its wind-up runs at `boss-step-rate`, nominal (`move-windup`) ÷
+    `move-seconds` (at least `*boss-min-windup*`, 0.8 s, × `*first-use-slowdown*`, 1.5, the first
+    time, `seen-powers`), whatever Haste and enrage do. The signs drawn through a cast (summon,
+    gale, firestorm, rift) age at `cast-pace`, so they finish as it releases. The votary's recoil
+    beat is `recoil-beat`, the boss's 0.8 s.
+  - **Window**: a released move leaves it `spent` for `move-window` (max of 1.2 s, its wind-up, a
+    power's pause): `special-attack` stands it, `holds-back-p` keeps it from striking, its
+    `turn-speed` is `*boss-spent-turn*`, its rim dims, `boss-spent` sounds. Then a power waits
+    `*boss-power-gap*` (2 s) more, `*first-use-gap*` (3 s) after any first use. A broken move leaves
+    no window. The kind's own moves wait only for the window: the powers are asked first and would
+    leave them no turn.
+  - **Rotation**: its active powers that `fits` its body, in the order they were drawn
+    (`rotation-nth`, no list kept), `rotation-index` advancing as one starts; one ready but out of
+    its band or unusable is skipped after `*boss-rotation-patience*` (3 s, `rotation-wait`, counted
+    in the tick only while nothing else holds it). Cooldowns are floors.
+  - **Gate and budget**: `special-ready-p` (creature.lisp; asked by `ready-p`, `try-leap`) holds a
+    boss in its window, a move outside its budget (`budget-allows-p`: one area strike pending,
+    `area-left`, set at the release from the tell's `:area`; one standing field, `standing-field-p`:
+    its own vortex, a burning storm, a blizzard, a held beam), and a boss's minions while it winds up
+    (`holds-minions-p`; not their dive, burrow or beam). The votary's beam asks the budget (and stands
+    while a tornado is up), its recoil bursts only outside a wind-up and window (`recoil-allowed-p`).
+    The Rift Lord has no blink on hit, no projectile evade, no idle blink in a window.
+  - **Look**: through a wind-up `light-omen` turns the rim (2 texels wide, `rim-width`) and lamp to
+    the omen's colour, from `*omen-rim*` 0.6 to 1.0, the lamp `*omen-lamp-boost*` brighter by the
+    release; the omen's cue (`*omen-cues*`: `boss-gather-move`, `-guard`, `-strike`) plays at it,
+    cut if the move breaks. **Marks** (`update-boss-mark`, made from saved state each tick, so none is
+    saved): a low `aurora` ring at `*boss-quake-radius*` round a shockwave, one at `leap-to` through a
+    leap, an arc over a volley's aim (`*volley-mark-arc*`), a `blink-sign` (the rift sign, left out of
+    `level-effects`) where a Blink arrives. `preload-boss-marks` stages them.
+  - `tools/boss_grammar.sh OUT [KIND...]` checks it in the running game, faster than real time
+    (`tools/boss_grammar.lisp`, 100 ticks of `update` a `(game ...)`): every allowed power of each
+    kind alone and in pairs, and enraged with three, the player unkillable and moved between 3, 7 and
+    11 m; a line a trial with each move's count, `:plain` attacks, and its faults (a wind-up off its
+    pace, a window under 1.2 s, a move started in a window). About 2.5 s a trial.
+- `src/fight-log.lisp` (after maul.lisp): a boss fight's log. From a real seal (`start-fight-log`;
+  a load's `:instant` seal restores the tally, or starts one marked resumed) to the boss's death
+  (`harmed :after` on the boss) or the player's (`player-dies`), a tally on the arena, then one record
+  appended to `boss-fights.txt` in the user directory: seeds, kind, powers, seconds of play
+  (`run-time`), damage dealt by weapon and spell, damage taken by what dealt it, the moves announced,
+  when it enraged. What dealt it is `*damage-source*` (creature.lisp): a blow (`swing-hit`'s swing,
+  `bash-strike`'s second blow, `*blow-labels*`), an enchantment (`(:enchant spell)`), a spell (bound by
+  `apply-effect :around`), a status (its `origin`, saved), a storm's or vortex's burn, "Impact";
+  else the actor (`actor-label`), or the boss's announced move for what it deals. In development the
+  user directory is shared: test with `XDG_DATA_HOME`.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
   below): the `settlement` class (`*settlement*`, defined in run.lisp, NIL on any other level),
   `*factions*`, `*conditions*`, prices (`price`, `*base-prices*`) and reputation

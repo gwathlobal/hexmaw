@@ -285,7 +285,8 @@ be true of it; DEAD lets in the dead, for E (townsfolk.lisp)."
   (let* ((blow (swing-blow (weapon player)))
          (target (swing-target player (blow-reach blow) (blow-arc blow))))
     (if target
-        (swing-strike player blow target)
+        (let ((*damage-source* blow))
+          (swing-strike player blow target))
         (swing-miss player blow))))
 
 (defmethod swing-miss (player (blow blow))
@@ -456,7 +457,8 @@ in hand's (STACK-ENCHANTMENT, inventory.lisp), each weapon having its own."
       (let* ((loc (location target))
              (at (vec (vx loc) (+ (vy loc) (* 0.5 (sprite-height target))) (vz loc))))
         (apply-self-effects spell player player)
-        (strike-with-spell spell target (feet player) player at)
+        (let ((*damage-source* (list :enchant spell)))
+          (strike-with-spell spell target (feet player) player at))
         (play-impact spell at (container player))))))
 
 (defun update-weapons (player dt)
@@ -475,7 +477,8 @@ in hand's (STACK-ENCHANTMENT, inventory.lisp), each weapon having its own."
     (when (and (bash-pending player) (<= (bash-hit-time (weapon player)) (bash-time player)))
       (setf (bash-pending player) NIL)
       (break-snare player)
-      (bash-strike player (second-blow (weapon player))))
+      (let ((*damage-source* (second-blow (weapon player))))
+        (bash-strike player (second-blow (weapon player)))))
     ;; A bash that glanced off a knight's shield knocked the guard aside (BREAK-GUARD), ending it.
     (unless (and (bash-time player) (frame-at (bash-time player) (blow-frame-times (second-blow (weapon player)))))
       (setf (bash-time player) NIL)))

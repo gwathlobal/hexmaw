@@ -42,6 +42,10 @@ flesh-wet 2
 bone-shatter 3
 gate-drop 2
 boss-enrage 2
+boss-gather-move 6
+boss-gather-guard 6
+boss-gather-strike 6
+boss-spent 3
 cinder-flight 3
 shield-deflect 4
 draw-magic 6

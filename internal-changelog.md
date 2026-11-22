@@ -7,6 +7,33 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Bosses fight by a grammar (src/omens.lisp; slice 1 of the boss plan). For players: *every boss move
+  now warns the same way: its glow turns red (move away), blue (block or dodge) or green (interrupt
+  it), a rising sound plays, the bar names it, and ground strikes are marked; the first time each
+  move comes it is slower, and after each the boss stands spent for a moment. Its powers come in a
+  fixed order, shown on its bar, the next in gold, and its bar shows from the arena's doorway.*
+  - An announced move is a boss power or one of its kind's own its template's new `:tells` names.
+    Its wind-up runs at a fixed pace, at least 0.8 s, 1.5× the first time, whatever Haste and enrage
+    do (they made 0.8 s 0.52). After it, a window of at least 1.2 s (`spent`), then 2 s before the
+    next power (3 s after any first use). Moves are latched at their start and release and ended in
+    the tick, so a dive that ends as it aims and a leap in flight are seen.
+  - Powers come in the order drawn (a rotation), each waiting up to 3 s for the player to stand in its
+    band (near or far), then skipped. The kind's own moves wait only for the window: with the gap
+    they would never have fired. One area strike pending and one standing field at a time; minions
+    hold their specials while the boss winds up.
+  - Fixed on the way: a power took the kind's last ability's predicates (a Crone's volley after her
+    nova showed the nova's gather, with its pain bonus); enrage cancelled the move in progress and
+    zeroed the gap, and now waits for the move to end; the Rift Lord no longer blinks on a hit or
+    evades projectiles, nor blinks in a window; the Rift Lord's undrawable Leap is left out of its
+    rotation; the votary's recoil bursts only outside a wind-up and window.
+  - New sounds: `boss-gather-move`, `-guard`, `-strike` (each a generated take reversed, since the
+    generator gave only falling takes for a 1 s swell) and `boss-spent`.
+  - A fight log, `boss-fights.txt` in the user directory, one record a fight: seeds, kind, powers,
+    time, damage dealt by weapon and spell, damage taken by source, moves, enrage time, result.
+    `*damage-source*` carries what dealt damage; statuses keep their `origin` (saved, optional).
+  - `tools/boss_grammar.sh`: every allowed power of every kind alone, in pairs and enraged, run
+    faster than real time in the game, checking pace, windows and overlaps.
+
 - **Saves from earlier builds won't load (`*save-version*` 5), so the next release is a minor
   version, 0.2.0.** At launch the game deletes their `slot-1.sav` .. `slot-3.sav` and `quick.sav`
   (`remove-old-saves`).

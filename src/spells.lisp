@@ -242,6 +242,14 @@ is held, its power a second."
   (:documentation "Apply EFFECT, whose kind is KIND, to TARGET. SOURCE is what delivered
 it (a SPELL-PROJECTILE for projectile spells, a SPELL-CIRCLE for circles)."))
 
+;; What deals the damage, for a boss fight's log (fight-log.lisp): the spell, unless a blow's
+;; enchantment already says so.
+(defmethod apply-effect :around (kind effect target source)
+  (let ((*damage-source* (or *damage-source*
+                             (and source (not (typep source 'player)) (slot-exists-p source 'spell)
+                                  (slot-boundp source 'spell) (slot-value source 'spell)))))
+    (call-next-method)))
+
 (defmethod apply-effect (kind effect target source)
   (v:warn :hexmaw "No ~s effect for ~a; ignored." kind target))
 

@@ -146,6 +146,9 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
   :teaches :frost
   :gold 9
   :elite elite-hag
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:frost-nova "Frost nova" :move :area 0) (:rime-field "Rime field" :move)
+          (:blizzard "Blizzard" NIL :field T))
   :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)))
 
 (defmethod slips-on-rime-p ((hag rime-hag)) NIL)
@@ -325,6 +328,10 @@ range and sight throw a rime field ahead of it if she may, else a shard; or clos
                       (from (vec (+ (vx loc) (* r (cos a))) (+ (vy loc) 0.2 (random 1.4)) (+ (vz loc) (* r (sin a)))))
                       (chest (vec (vx loc) (+ (vy loc) (* 0.6 (sprite-height hag))) (vz loc))))
                  (spray-sparks from (v- chest from) 1 :ramp :frost :speed '(3.0 4.0) :spread 0.05))))))
+
+;; Her blizzard blowing is a standing field (omens.lisp).
+(defmethod standing-field-p ((hag rime-hag))
+  (or (< 0.0 (blizzard hag)) (call-next-method)))
 
 (define-handler (rime-hag tick :after) (dt)
   (unless (frozen-p)

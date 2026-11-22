@@ -10,6 +10,10 @@
 ;;; something to shoot at; elsewhere the dead stay dead.
 
 (defparameter *hit-stop-time* 0.06 "Seconds the world freezes when a hit lands.")
+
+(defvar *damage-source* NIL
+  "What deals the damage being dealt, for a boss fight's log (fight-log.lisp): the blow, the spell, a
+label, or NIL for the actor alone. Bound where it is known (a swing, a spell's effect, a burn).")
 (defparameter *flash-time* 0.15)
 (defparameter *flash-color* (vec4 1.0 0.9 0.75 0.5)
   "RGB and peak strength of the hit flash. Under 0.5 a sprite keeps its shading through it; at
@@ -638,7 +642,8 @@ blow, an ogre's landing or a grave circle, doesn't set the level fighting.")
 
 (defmethod hit-surface ((creature creature) speed x y z &key (threshold *impact-speed*) by)
   (when (< threshold speed)
-    (let ((loc (location creature)))
+    (let ((loc (location creature))
+          (*damage-source* (or *damage-source* "Impact")))
       ;; Struck from the side away from what it hit, so the blood sprays onto it.
       (hurt creature (impact-damage speed threshold) :by by
             :from (vec (- (vx loc) x) (- (+ (vy loc) (* 0.5 (sprite-height creature))) y) (- (vz loc) z))))))
@@ -1397,6 +1402,63 @@ another; with none, it waits off."
                          (T (return (path-to (body-feet (hunt-target creature)))))))
               finally (return (wait-path)))))))
 
+(defgeneric starting-move (creature)
+  (:documentation "The name of the move CREATURE is starting as its attack starts: a boss's power, a
+leap, a dive, an ability (omens.lisp asks it, to announce the moves it has a tell for); or NIL.")
+  (:method ((creature creature)) NIL))
+
+(defgeneric note-move-start (creature &optional name)
+  (:documentation "CREATURE has just started an attack, or NAME (the votary's recoil, which isn't one).
+A boss announces it (omens.lisp).")
+  (:method ((creature creature) &optional name) (declare (ignore name)) NIL))
+
+(defgeneric note-move-release (creature)
+  (:documentation "CREATURE's move has just struck or left: its blow or cast, a leap's take-off, a
+dive's or a charge's start, a recoil's burst.")
+  (:method ((creature creature)) NIL))
+
+(defgeneric move-in-progress-p (creature)
+  (:documentation "True while CREATURE's move is under way: attacking, or in a leap's flight or a
+recoil's beat, which aren't attacks.")
+  (:method ((creature creature)) (eq (brain creature) :attacking)))
+
+(defgeneric move-windup (creature name)
+  (:documentation "Nominal seconds from the start of CREATURE's move NAME to its release, at speed 1.")
+  (:method ((creature creature) name) (declare (ignore name)) (attack-hit-time creature)))
+
+(defgeneric move-progress (creature name)
+  (:documentation "How far CREATURE's move NAME is through its wind-up, 0 to 1.")
+  (:method ((creature creature) name)
+    (min 1.0 (/ (or (attack-time creature) 0.0) (max 1f-3 (move-windup creature name))))))
+
+(defgeneric special-ready-p (creature name)
+  (:documentation "True if nothing holds CREATURE back from starting its special NAME (an ability, a
+leap): not a minion while its boss winds up, and for a boss, not in its window and within its hazard
+budget (omens.lisp). The cooldown is asked apart.")
+  (:method ((creature creature) name)
+    (declare (ignore name))
+    (let ((summoner (summoner creature)))
+      (not (and summoner (holds-minions-p summoner))))))
+
+(defgeneric budget-allows-p (creature name)
+  (:documentation "True if CREATURE may start move NAME within its hazard budget: a boss's one pending
+area strike and one standing field (omens.lisp). Always true for anything else.")
+  (:method ((creature creature) name) (declare (ignore name)) T))
+
+(defgeneric holds-minions-p (summoner)
+  (:documentation "True while SUMMONER's minions should hold their specials: a boss winding up.")
+  (:method ((summoner T)) NIL))
+
+(defgeneric standing-field-p (creature)
+  (:documentation "True while CREATURE has a standing field up: its own tornado, a burning storm, a
+blizzard, a held beam. A boss holds one at a time (omens.lisp).")
+  (:method ((creature creature)) NIL))
+
+(defgeneric cast-pace (caster)
+  (:documentation "How fast CASTER's cast runs against real time: what a sign drawn through it ages at,
+so it is drawn in as the cast's release comes (a boss's wind-up is paced, omens.lisp).")
+  (:method ((caster T)) 1.0))
+
 (defun start-attack (creature)
   ;; It attacks from where it got within reach, which needn't be the spot it claimed:
   ;; that is its spot now (ATTACK-SLOT), the one to come back to if shoved off it, unless
@@ -1413,6 +1475,7 @@ another; with none, it waits off."
         (path creature) ()
         (attack-time creature) 0.0
         (attack-pending creature) T)
+  (note-move-start creature)
   (creature-noise creature :windup))
 
 (defun chase (creature)
