@@ -84,6 +84,9 @@ from there on is one deeper.")
 
 (defvar *run-depth* 1 "Which of *RUN-LEVELS* the player is on, from 1.")
 (defvar *run-seed* NIL "The run's seed, or NIL until a level needs one.")
+(defvar *run-save* NIL
+  "Where the run in play saves itself (save.lisp), or NIL for one that doesn't: the test level, Boss
+fight, the self-test, and any run that is over.")
 (defparameter *level-seed* NIL "Fixes the run's seed, and so its first level's, or NIL for a new one every run.")
 (defvar *last-level-seed* NIL "The seed of the last generated level, to build it again.")
 
@@ -166,8 +169,11 @@ always but on a generated level, so the debug level has them all."
       (and (member name (getf (current-level-entry) :abilities)) T)))
 
 (defun current-run-seed ()
-  "The seed this run's levels come from, picked when first asked for; *LEVEL-SEED* fixes it for testing."
-  (cond (*level-seed* (setf *run-seed* *level-seed*))
+  "The seed this run's levels come from, picked when first asked for; *LEVEL-SEED* fixes it for
+testing, but never changes that of a run with a save (*RUN-SAVE*): written there, it would name
+other levels and pickups than the run's, and the save would no longer restore."
+  (cond ((and *run-save* *run-seed*) *run-seed*)
+        (*level-seed* (setf *run-seed* *level-seed*))
         (*run-seed*)
         (T (setf *run-seed* (random most-positive-fixnum (make-random-state T))))))
 

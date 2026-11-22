@@ -7,13 +7,42 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- **Saves from earlier builds won't load (`*save-version*` 5), so the next release is a minor
+  version, 0.2.0.** At launch the game deletes their `slot-1.sav` .. `slot-3.sav` and `quick.sav`
+  (`remove-old-saves`).
+- Saving is a roguelike's. A new game is a run with a save of its own (`run-<n>.sav`), written by
+  the game as each level is reached (the first and the settlement too), on the pause menu's Save
+  and exit, and however the game is quit, the window's close button included. Death deletes it at
+  the killing blow, and victory deletes it. A crash keeps the last save written.
+- Loading is off the death screen: no Quickload or Load game rows there, and no F9. Quicksave,
+  Quickload (F5, F9), the three slots and the pause menu's Save game and Load game are gone; a
+  settings file that still binds those actions loads, without them.
+- The main menu has Continue (the run played last), New game and Load game (every run's save,
+  six a page). A save begins with a small header, so listing them doesn't read the runs.
+- In development saves are the checkout's own (`saves/`, gitignored), so test games don't touch
+  the player's runs; `settings.lisp` stays shared in the user directory. The self-test and Boss
+  fight never save.
+- Load game has Delete beside every run, behind a question, so abandoned runs don't pile up. A
+  failed delete says so.
+- A save that can't be loaded is shown in Load game, greyed with the reason, and never hidden,
+  overwritten or restarted: picking it says why and offers Delete (`save-problem`). That covers
+  another version, an unreadable or damaged file, a level that no longer rebuilds the same or at
+  all, and state that won't restore; the last three return to the main menu. Such a save used to
+  start its level fresh, and an error while building one was not caught.
+- `uiop:delete-file-if-exists` reports a failed delete as no file; saves are deleted with
+  `delete-if-there`, so a failure is logged.
+- Closing the game while a level is built waits for the build and then saves (`*quit-patience*`).
+  Trial gave the game thread a second and then signalled an error, which skipped the save: a
+  build exited on it, and in development the game hung in the debugger.
+- `*level-seed*` no longer changes the seed of a run that has a save: set while one was played or
+  loaded, it was written into the save, which then didn't restore.
 - Rime hags no longer spawn in a room with lava: the eight blocks with lava and monsters spawn
   `any-rime-hag`. Her weight in the pool goes from 1 to 1.7 on level 1 and 1.5 on level 2, which keeps
   her as common as before (1.78 and 2.0 a level over run seeds 1 to 60); layouts are unchanged.
   **The next release is a minor version**: a save keeps its pool's weights but not its blocks, so one
   from before this on level 1 or 2 mostly builds other monsters or pickups (105 of 120 levels swept)
-  and starts that level over with a fresh player (`save-matches-level-p`; `*save-version*` isn't
-  bumped for it). The player changelog must say those saves won't load.
+  and can't be restored (`save-matches-level-p`); with the roguelike saves' `*save-version*` 5
+  those saves don't load at all. The player changelog must say so.
 - Sound no longer carries through walls (`src/hearing.lisp`). A positional sound is heard by the way
   to it through the rooms' portals: as loud as that way is long (faded out from 36 to 50 m of it,
   where it used to stay at -16 dB however far), from the side of the doorway it comes through, and

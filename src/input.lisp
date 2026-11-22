@@ -3,7 +3,7 @@
 ;;; Key bindings. Every key and mouse button the game reacts to is an action's input in
 ;;; *BINDINGS*, an alist from action to inputs that the Controls screen (settings.lisp)
 ;;; rebinds and the settings file keeps. An input is a key's keyword, as Trial names it
-;;; (:W, :LEFT-SHIFT, :F5), or a mouse button's (:MOUSE-LEFT, :MOUSE-RIGHT, :MOUSE-MIDDLE,
+;;; (:W, :LEFT-SHIFT, :F12), or a mouse button's (:MOUSE-LEFT, :MOUSE-RIGHT, :MOUSE-MIDDLE,
 ;;; :MOUSE-4 ...). Handlers ask (INPUT-ACTION key :PLAY) what a press means, and the tick
 ;;; asks (HELD-P :FORWARD) what is held. Esc, the mouse wheel and the map's mouse drags stay
 ;;; fixed.
@@ -26,8 +26,6 @@
     (:drink "Drink potion" (:play) (:q))
     (:inventory "Inventory" (:play) (:i))
     (:map "Automap" (:play :map) (:m))
-    (:quicksave "Quicksave" (:global) (:f5))
-    (:quickload "Quickload" (:global) (:f9))
     (:screenshot "Screenshot" (:global) (:f12))
     (:hot-1 "Hotbar 1" (:play) (:1))
     (:hot-2 "Hotbar 2" (:play) (:2))
