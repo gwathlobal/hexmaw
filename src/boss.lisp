@@ -217,8 +217,10 @@ whose boss is only a try."
     (and boss (dead boss) T)))
 
 (defun win-run ()
-  "The boss is dead: the run is over, won. The world freezes and the victory screen comes up."
+  "The boss is dead: the run is over, won, and its save goes. The world freezes and the victory
+screen comes up."
   (when (eq *game-state* :playing)
+    (delete-run-save)
     (setf *game-state* :victory)
     (when *player* (release-mouse *player*))))
 

@@ -83,6 +83,13 @@ box. With no sound, play on silently."
   (when *fullscreen*
     (apply-fullscreen (context main))))
 
+(defmethod stop :after ((main main))
+  ;; However the game is quit (the window's close button, Exit game, QUIT from anywhere), Trial
+  ;; finalizes MAIN, which stops the render loop before it takes the scene down. Here the game
+  ;; thread has ended and the run is still whole, so it saves itself.
+  (save-run)
+  (setf *run-save* NIL))
+
 (defvar *window-icon-set* NIL "Whether this process has given the window its icon.")
 
 (defun set-window-icon ()
@@ -138,6 +145,8 @@ RGBA-ICON would put them. An icon that won't load only logs."
         (migrate-known-effects new)
         (settle-held new)
         (setf *carried-state* NIL))
+      ;; A run's level as it is reached, the first too (a load is the moment its save already has).
+      (setf *autosave-due* (and *run-save* (eq *level* :generated) (not *pending-load*)))
       (when (eq *level* :generated)
         (play-sound :level-gong)
         (setf *level-banner-left* *level-banner-time*)
@@ -207,7 +216,8 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (enter (make-instance 'menu-overlay) scene)
   ;; A loaded game: the save over the level just built from its seed (save.lisp).
   (when *pending-load*
-    (restore-run scene)))
+    (unless (restore-run scene)
+      (save-apart))))
 
 (define-shader-pass layer-pass (render-pass) ()
   (:documentation "A pass of the scene's objects: Trial's, but with what has a LATE-RANK moved, by
@@ -441,7 +451,7 @@ frame rate.")
                   (:inventory "inventory open, world frozen (close with (game (close-inventory)))")
                   (:talk (format NIL "talking to ~a, world frozen (close with (game (end-talk)))" (townsfolk-title *talk-target*)))
                   (:forge "spellforge open, world frozen (close with (game (close-forge)))")
-                  (:dead "player dead, world frozen (leave with (game (exit-to-title)) or (game (quickload)))")
+                  (:dead "player dead, world frozen (leave with (game (exit-to-title)))")
                   (:victory "boss slain, run won, world frozen (leave with (game (exit-to-title)))")
                   (T "playing"))
                 (level-status)
@@ -468,6 +478,7 @@ frame rate.")
 (defun launch (&rest args)
   ;; The player's settings (settings.lisp), before the window and the player exist.
   (load-settings-file)
+  (remove-old-saves)
   (when (eql 1 (env-integer "HEXMAW_FULLSCREEN"))
     (setf *fullscreen* T))
   ;; Trial's default settings are fullscreen at monitor resolution. Override in

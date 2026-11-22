@@ -327,7 +327,7 @@ title and its buttons.")
   (:documentation "Called after a toggle or slider row has set VARIABLE (settings.lisp).")
   (:method ((variable symbol)) NIL))
 
-(defparameter *back-actions* '(resume-game close-settings close-slot-menu close-controls)
+(defparameter *back-actions* '(resume-game close-settings close-load-menu close-controls)
   "Menu actions that go back, playing :MENU-BACK rather than :MENU-SELECT.")
 
 (defgeneric build-panel (panel)
@@ -430,8 +430,11 @@ rather than hanging off the screen."))
                       (queue-menu-action action)))))))
     (alloy:finish-structure panel backdrop focus)))
 
-(defparameter *save-slots* '(1 2 3 :quick) "The slots the menus offer (save.lisp), :QUICK for F5 and F9.")
-(defvar *save-note* NIL "What the pause menu's title says after a save, or NIL.")
+(defvar *autosave-due* NIL
+  "True from a run's level being built until its controller's first tick saves it: the scene is the
+new one only by then.")
+(defvar *save-failed* NIL
+  "True when Save and exit couldn't save: the pause menu says so and offers to exit without.")
 (defvar *talk-target* NIL "The townsperson being talked to (dialogue.lisp), or NIL.")
 (defvar *menu-refresh* NIL "True when the panel on screen must be made again: its rows have changed (dialogue.lisp).")
 (defvar *pending-load* NIL
@@ -442,10 +445,13 @@ rather than hanging off the screen."))
 (defmethod panel-splash ((panel main-menu)) "title")
 (defmethod panel-top ((panel main-menu)) *title-menu-top*)
 (defmethod panel-buttons ((panel main-menu))
-  `(("Start game" start-game) ("Load game" open-load-menu)
-    ;; The test level is for development only.
-    ,@(when *debug-version* '(("Debug level" start-debug-level) ("Boss fight" start-boss-fight)))
-    ("Settings" open-settings) ("Exit game" exit-game)))
+  (let ((saves (run-saves)))
+    `(,@(when saves '(("Continue" continue-game)))
+      ("New game" start-game)
+      ,@(when saves '(("Load game" open-load-menu)))
+      ;; The test level is for development only.
+      ,@(when *debug-version* '(("Debug level" start-debug-level) ("Boss fight" start-boss-fight)))
+      ("Settings" open-settings) ("Exit game" exit-game))))
 
 (defclass loading-screen (menu-panel) ()
   (:documentation "Up while a level is built (:LOADING), which freezes the frame for a second or two."))
@@ -454,13 +460,14 @@ rather than hanging off the screen."))
 (defmethod panel-buttons ((panel loading-screen)) ())
 
 (defclass pause-menu (menu-panel) ())
-;; After a save, the title says where it went (*SAVE-NOTE*, save.lisp).
-(defmethod panel-title ((panel pause-menu)) (or *save-note* "Paused"))
+(defmethod panel-title ((panel pause-menu)) (if *save-failed* "Saving failed" "Paused"))
 (defmethod panel-buttons ((panel pause-menu))
-  `(("Resume game" resume-game)
-    ;; Only a generated level can be saved.
-    ,@(when (eq *level* :generated) '(("Save game" open-save-menu)))
-    ("Load game" open-load-menu) ("Settings" open-settings) ("Exit to main menu" exit-to-title)))
+  `(("Resume game" resume-game) ("Settings" open-settings)
+    ,@(if (and *run-save* (eq *level* :generated))
+          `(("Save and exit" save-and-exit)
+            ;; Or a full disk would hold the player in the run.
+            ,@(when *save-failed* '(("Exit without saving" exit-to-title))))
+          '(("Exit to main menu" exit-to-title)))))
 
 (defun cause-of-death (killed-by)
   "What the death screen says killed the player, from PLAYER's KILLED-BY."
@@ -506,19 +513,13 @@ victory screens share."
            (run-stat-lines "Time"))))
 
 (defclass death-screen (menu-panel) ()
-  (:documentation "Up after the player dies on a generated level (:DEAD): how the run went, a way
-back into a saved run, and the way out."))
+  (:documentation "Up after the player dies on a generated level (:DEAD): how the run went, and the
+way out. Death ends the run: its save is gone by then (PLAYER-DIES)."))
 (defmethod panel-title ((panel death-screen)) "YOU DIED")
 (defmethod panel-splash ((panel death-screen)) "death")
 (defmethod panel-width ((panel death-screen)) 440)
 (defmethod panel-lines ((panel death-screen)) (death-stats))
-(defmethod panel-buttons ((panel death-screen))
-  ;; A save can take the player back before the death: the quicksave at once, any slot through
-  ;; the load panel. With none, death ends the run and the screen says only how it went.
-  `(,@(when (slot-used-p :quick)
-        `((,(format NIL "Quickload (~a)" (action-key :quickload)) quickload)))
-    ,@(when (some #'slot-used-p *save-slots*) '(("Load game" open-load-menu)))
-    ("Return to main menu" exit-to-title)))
+(defmethod panel-buttons ((panel death-screen)) '(("Return to main menu" exit-to-title)))
 
 (defclass victory-screen (menu-panel) ()
   (:documentation "Up once the boss is dead (:VICTORY, boss.lisp): the run is won. How it went, and the way out."))
@@ -552,55 +553,58 @@ back into a saved run, and the way out."))
     ("Controls" open-controls)
     ("Back" close-settings)))
 
-(defvar *slot-menu* NIL
-  "While the save or load panel covers the main or pause menu, which: :SAVE or :LOAD.")
+(defvar *load-menu-open* NIL "True while Load game covers the main menu, which Back returns to.")
+(defvar *load-page* 0 "The page of saves Load game shows, from 0.")
+(defparameter *load-page-rows* 6 "The saves Load game shows at once.")
 
-(defclass slot-menu (menu-panel) ()
-  (:documentation "A row per save slot (save.lisp), labelled with what it holds, then Back."))
-;; Over the main menu it keeps the main menu's picture, as settings does, and over the death
-;; screen the death screen's.
-(defmethod panel-splash ((panel slot-menu))
-  (case *game-state* (:title "title") (:dead "death")))
-(defmethod panel-top ((panel slot-menu)) (if (eq *game-state* :title) *title-menu-top* T))
-;; Wide enough for a slot's label: "Quicksave: level 3, 46/60 slain, 19 Nov 19:00" is about 580 px
-;; in Jersey 15.
-(defmethod panel-width ((panel slot-menu)) 600)
+(defclass load-menu (menu-panel) ()
+  (:documentation "A row per run's save (save.lisp), the one played last first, *LOAD-PAGE-ROWS* at
+a time, then the pages' rows and Back."))
+;; It keeps the main menu's picture, as settings does.
+(defmethod panel-splash ((panel load-menu)) "title")
+(defmethod panel-top ((panel load-menu)) *title-menu-top*)
+;; Wide enough for a save's label (SAVE-LABEL).
+(defmethod panel-width ((panel load-menu)) 600)
 
-(defclass save-menu (slot-menu) ())
-(defmethod panel-title ((panel save-menu)) "Save game")
-(defmethod panel-buttons ((panel save-menu))
-  (append (loop for slot in *save-slots*
-                collect (let ((slot slot))
-                          (list (slot-info slot) (lambda () (save-to-slot slot)))))
-          '(("Back" close-slot-menu))))
+(defun load-page-count (saves)
+  (max 1 (ceiling (length saves) *load-page-rows*)))
 
-(defclass load-menu (slot-menu) ())
-(defmethod panel-title ((panel load-menu)) "Load game")
+(defmethod panel-title ((panel load-menu))
+  (let ((pages (load-page-count (run-saves))))
+    (if (< 1 pages)
+        (format NIL "Load game ~d/~d" (1+ (min *load-page* (1- pages))) pages)
+        "Load game")))
+
 (defmethod panel-buttons ((panel load-menu))
-  (append (loop for slot in *save-slots*
-                collect (let ((slot slot))
-                          (list (slot-info slot) (lambda () (when (slot-used-p slot) (load-game slot))))))
-          '(("Back" close-slot-menu))))
+  (let* ((saves (run-saves))
+         (pages (load-page-count saves))
+         (page (min *load-page* (1- pages)))
+         (first (* page *load-page-rows*)))
+    (append (loop for (path . header) in (subseq saves first (min (length saves) (+ first *load-page-rows*)))
+                  collect (let ((path path))
+                            (list (save-label header) (lambda () (load-run path)))))
+            (when (< 0 page)
+              (list (list "Previous" (lambda () (show-load-page (1- page))))))
+            (when (< (1+ page) pages)
+              (list (list "Next" (lambda () (show-load-page (1+ page))))))
+            '(("Back" close-load-menu)))))
 
 (defun state-menu ()
   "The panel class that belongs on screen in the current state, or NIL."
   (case *game-state*
     (:title (cond (*controls-open* 'controls-menu)
                   (*settings-open* 'settings-menu)
-                  ((eq *slot-menu* :load) 'load-menu)
+                  (*load-menu-open* 'load-menu)
                   (T 'main-menu)))
     (:loading 'loading-screen)
     (:forge 'forge-panel)
     ;; After the fall (FALL-DEAD).
-    (:dead (when (<= *death-panel-delay* (death-time *player*))
-             (if (eq *slot-menu* :load) 'load-menu 'death-screen)))
+    (:dead (when (<= *death-panel-delay* (death-time *player*)) 'death-screen))
     (:victory 'victory-screen)
     ;; Talking to one of the townsfolk (dialogue.lisp).
     (:talk (when *talk-target* 'dialogue-panel))
     (:paused (cond (*controls-open* 'controls-menu)
                    (*settings-open* 'settings-menu)
-                   ((eq *slot-menu* :save) 'save-menu)
-                   ((eq *slot-menu* :load) 'load-menu)
                    (T 'pause-menu)))))
 
 ;;; Transitions.
@@ -666,8 +670,9 @@ the build holds the frame.")
 SETUP-SCENE starts play."
   (setf *settings-open* NIL
         *controls-open* NIL
-        *slot-menu* NIL
+        *load-menu-open* NIL
         *pending-load* NIL
+        *save-failed* NIL
         *new-run* T
         *game-state* :loading
         *loading-countdown* *loading-frames*))
@@ -677,12 +682,15 @@ SETUP-SCENE starts play."
   (setf *level* level
         *run-depth* 1
         *run-seed* NIL
+        *run-save* NIL
         *carried-state* NIL)
   (load-level))
 
 (defun start-game ()
-  "Start a run on a newly generated level (a new seed unless *LEVEL-SEED* is set)."
-  (start-level :generated))
+  "Start a run on a newly generated level (a new seed unless *LEVEL-SEED* is set), with a save of
+its own: other runs keep theirs."
+  (start-level :generated)
+  (begin-run-save))
 
 (defun descend ()
   "Leave for the next level of the run, for good: only what the player carries goes on."
@@ -702,7 +710,8 @@ SETUP-SCENE starts play."
 
 (defun start-boss-fight ()
   "For testing: a new run started on its last level, with the player outside the boss's
-arena. *BOSS-OVERRIDE* (boss.lisp) picks the boss."
+arena. *BOSS-OVERRIDE* (boss.lisp) picks the boss. It has no save, since its level wouldn't load
+\(STAND-OUTSIDE-ARENA takes monsters out)."
   (start-level :generated)
   (setf *run-depth* (run-length)
         *boss-fight-start* T))
@@ -736,15 +745,18 @@ boss out of the level: a test of the boss, not of the level's last rooms."
   (when (eq *game-state* :paused)
     (play-sound :menu-back)
     (setf *game-state* :playing
-          *save-note* NIL)
+          *save-failed* NIL)
     (when *player* (capture-mouse *player*))))
 
 (defun show-title ()
   (setf *game-state* :title
         *settings-open* NIL
         *controls-open* NIL
-        *slot-menu* NIL
-        *save-note* NIL)
+        *load-menu-open* NIL
+        *save-failed* NIL
+        ;; No run is in play on the menu.
+        *run-save* NIL
+        *autosave-due* NIL)
   (when *player* (release-mouse *player*)))
 
 (defun open-settings ()
@@ -756,32 +768,43 @@ boss out of the level: a test of the boss, not of the level's last rooms."
   (save-settings-file)
   (setf *settings-open* NIL))
 
-(defun open-save-menu ()
-  (when (eq *game-state* :paused)
-    (setf *slot-menu* :save)))
-
 (defun open-load-menu ()
-  (when (member *game-state* '(:title :paused :dead))
-    (setf *slot-menu* :load)))
+  (when (eq *game-state* :title)
+    (setf *load-menu-open* T
+          *load-page* 0)))
 
-(defun close-slot-menu ()
+(defun close-load-menu ()
   (play-sound :menu-back)
-  (setf *slot-menu* NIL))
+  (setf *load-menu-open* NIL))
 
-(defun save-to-slot (slot)
-  "The save panel's action: save, then back to the pause menu, which says where it went."
-  (play-sound (if (save-game slot) :game-saved :refused))
-  (setf *slot-menu* NIL))
+(defun show-load-page (page)
+  (setf *load-page* page
+        *menu-refresh* T))
 
-(defun quicksave ()
-  (play-sound (if (and (member *game-state* '(:playing :paused)) (save-game :quick)) :game-saved :refused)))
+(defun load-run (path)
+  "Take up the run saved at PATH."
+  (unless (load-game path)
+    (play-sound :refused)
+    ;; It may have gone since the menu was made.
+    (setf *menu-refresh* T)))
 
-(defun quickload ()
-  ;; From :DEAD too, during the fall as well as on the death screen: a save undoes the death.
-  ;; LOAD-GAME rebuilds the scene with a fresh player, so nothing of the death comes along.
-  (if (and (member *game-state* '(:title :playing :paused :dead)) (slot-used-p :quick))
-      (load-game :quick)
-      (play-sound :refused)))
+(defun continue-game ()
+  "Take up the run played last."
+  (when (eq *game-state* :title)
+    (let ((newest (first (run-saves))))
+      (if newest
+          (load-run (car newest))
+          (setf *menu-refresh* T)))))
+
+(defun save-and-exit ()
+  "Leave the run for the main menu, saved. A failed save keeps the player in it, paused."
+  (cond ((save-run)
+         (play-sound :game-saved)
+         (exit-to-title))
+        (T
+         (play-sound :refused)
+         (setf *save-failed* T
+               *menu-refresh* T))))
 
 (defun reset-run ()
   "Put the level back as it was built, in place: the player at the spawn point, every
@@ -818,7 +841,8 @@ the same but freezes for half a second (a forced full GC, reloaded resources)."
       (mapc #'despawn leftovers))))
 
 (defun exit-to-title ()
-  "Abandon the run: back to the main menu, the level reset as at launch."
+  "Back to the main menu, the level reset as at launch, saving nothing: what ends a run that is
+over or has no save (SAVE-AND-EXIT leaves one in play)."
   (reset-run)
   (show-title))
 
@@ -841,11 +865,6 @@ the same but freezes for half a second (a forced full GC, reloaded resources)."
           :documentation "True until the first tick. The menu pass outlives scenes, so a new
 scene's controller rebuilds whatever panel it finds, picking up changed panel code.")))
 
-(defun queue-save-shortcut (input)
-  (case (input-action input :global)
-    (:quicksave (queue-menu-action 'quicksave))
-    (:quickload (queue-menu-action 'quickload))))
-
 (define-handler (menu-controller key-press) (key (repeat trial::repeat))
   (case (if *capturing* :capture key)
     ;; The Controls screen waits for an input to bind (settings.lisp).
@@ -853,20 +872,17 @@ scene's controller rebuilds whatever panel it finds, picking up changed panel co
     (:escape
      (cond (*controls-open* (close-controls))
            (*settings-open* (close-settings))
-           (*slot-menu* (close-slot-menu))
+           (*load-menu-open* (close-load-menu))
            ((eq *game-state* :map) (close-map))
            ((eq *game-state* :inventory) (close-inventory))
            ((eq *game-state* :talk) (escape-talk))
            ((eq *game-state* :forge) (close-forge))
            ((eq *game-state* :playing) (pause-game))
-           ((eq *game-state* :paused) (resume-game))))
-    (T (queue-save-shortcut key))))
+           ((eq *game-state* :paused) (resume-game))))))
 
 (define-handler (menu-controller mouse-press) (button)
-  (let ((input (mouse-input button)))
-    (if *capturing*
-        (capture-input input)
-        (queue-save-shortcut input))))
+  (when *capturing*
+    (capture-input (mouse-input button))))
 
 (define-handler (menu-controller tick) ()
   (update-capture)
@@ -880,6 +896,9 @@ scene's controller rebuilds whatever panel it finds, picking up changed panel co
       (maybe-reload-scene)))
   (when (fresh menu-controller)
     (setf (fresh menu-controller) NIL)
+    (when *autosave-due*
+      (setf *autosave-due* NIL)
+      (save-run))
     (trial-alloy:hide-panel 'menu-panel))
   (let ((wanted (state-menu))
         (shown (trial-alloy:find-panel 'menu-panel)))

@@ -1291,6 +1291,8 @@ PLAYER falls (FALL-DEAD) and the death screen comes up. Elsewhere the run starts
          ;; Not now: this runs inside a creature's tick, and RESET-RUN despawns entities.
          (queue-menu-action 'reset-run))
         ((not (eq *game-state* :dead))
+         ;; At once, not on the death screen: ending the game during the fall brings nothing back.
+         (delete-run-save)
          ;; A vortex lets go of the dead: they fall, with no wind across the view.
          (clear-whirl player)
          (setf *game-state* :dead

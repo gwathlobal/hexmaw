@@ -57,12 +57,16 @@ Click the window to take the mouse. Esc pauses and lets the mouse go; Esc again 
   I                  the inventory: drag a weapon or rune onto 1 to 9, or a potion onto Q
   M                  the map
   E                  talk to someone, or use the spellforge at an altar
-  F5, F9             quicksave, quickload
   F12                screenshot
 
 In water, W swims where you look, Space goes up and C or Ctrl down; swim into a ledge at
-the surface to climb out. When you die, the run is over, unless you saved: the death
-screen offers Quickload (F9 works there too) and Load game to take you back to a save.
+the surface to climb out.
+
+Each new game is a run with a save of its own, and the game does the saving: as you reach
+each floor, when you choose Save and exit, and when you close the game. On the main menu
+Continue takes up the run you played last, and Load game lists every run under way. There
+is no going back: death ends a run and deletes its save, and so does winning. If the game
+crashes, the run picks up from where it last saved.
 
 Settings, on the main menu and the pause menu, has fullscreen, mouse sensitivity and the
 volumes, and Controls, where any of the keys above can be changed.
@@ -70,8 +74,9 @@ volumes, and Controls, where any of the keys above can be changed.
 
 WHERE THINGS GO
 
-Saves, your settings (settings.lisp), screenshots, the log (trial.log) and the check and
-self-test reports go here, never into the game's own folder:
+Saves (saves/run-1.sav and on, one a run), your settings (settings.lisp), screenshots, the
+log (trial.log) and the check and self-test reports go here, never into the game's own
+folder:
 
   Windows        %LOCALAPPDATA%\hexmaw\
   Linux, macOS   ~/.local/share/hexmaw/

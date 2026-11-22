@@ -7,6 +7,26 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- **Saves from earlier builds won't load (`*save-version*` 5), so the next release is a minor
+  version, 0.2.0.** At launch the game deletes their `slot-1.sav` .. `slot-3.sav` and `quick.sav`
+  (`remove-old-saves`).
+- Saving is a roguelike's. A new game is a run with a save of its own (`run-<n>.sav`), written by
+  the game as each level is reached (the first and the settlement too), on the pause menu's Save
+  and exit, and however the game is quit, the window's close button included. Death deletes it at
+  the killing blow, and victory deletes it. A crash keeps the last save written.
+- Loading is off the death screen: no Quickload or Load game rows there, and no F9. Quicksave,
+  Quickload (F5, F9), the three slots and the pause menu's Save game and Load game are gone; a
+  settings file that still binds those actions loads, without them.
+- The main menu has Continue (the run played last), New game and Load game (every run's save,
+  six a page). A save begins with a small header, so listing them doesn't read the runs.
+- In development saves are the checkout's own (`saves/`, gitignored), so test games don't touch
+  the player's runs; `settings.lisp` stays shared in the user directory. The self-test and Boss
+  fight never save.
+- A save whose level no longer rebuilds still starts that level fresh, but as a save of its own
+  (`save-apart`), so autosave can't write the fresh start over the run.
+- `*level-seed*` no longer changes the seed of a run that has a save: set while one was played or
+  loaded, it was written into the save, which then didn't restore.
+
 ## November 21, 2026 v0.1.2
 
 - Killing a rime hag (or an arc votary, a bloodroot) before you know its element no longer freezes
