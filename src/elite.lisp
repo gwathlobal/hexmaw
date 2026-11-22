@@ -58,8 +58,8 @@ kind already taller (the ogre), so it goes everywhere its kind goes. Its body is
   "Metres the aim may pass outside a body's radius and still be on it: the sprite is a little
 wider than the body.")
 (defparameter *elite-ward-hum-range* 12.0
-  "Metres from the player within which a warded elite's ward hums: past *SOUND-MAX-DISTANCE* a
-sound gets no quieter, and a level's warded elites would hum all over it.")
+  "Metres from the player within which a warded elite's ward hums: a sound carries up to
+*HEARING-REACH* through the doorways, and a level's warded elites would hum all over it.")
 
 (defun elite-trait-allowed-p (trait kind)
   (not (member kind (rest (assoc trait *elite-trait-denied*)) :test #'string-equal)))

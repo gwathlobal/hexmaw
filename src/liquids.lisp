@@ -240,8 +240,9 @@ lava. Leave the hole in the floor around it."
   (add-liquid container :lava x0 (- floor depth) z0 x1 (- floor surface) z1))
 
 ;;; Ambience (sound.lisp): every torch crackles, every lava pool bubbles and every pool of
-;;; water laps, but only the nearest few of each sound, their loops moved onto them a few
-;;; times a second; under it all, the room tone.
+;;; water laps, but only the nearest few of each sound by the way to them through the doorways
+;;; (hearing.lisp), their loops moved onto them a few times a second; under it all, the room
+;;; tone.
 
 (defparameter *ambient-sources*
   '((:torch-crackle :source :torches :voices 3 :reach 12.0 :volume 0.6)
@@ -250,7 +251,8 @@ lava. Leave the hole in the floor around it."
     (:waterfall :source :falls :voices 2 :reach 24.0 :volume 1.0))
   "Per ambient loop: what sounds it (:TORCHES; :FALLS, the waterfalls' feet, waterfall.lisp;
 or a liquid's kind or kinds, heard from the nearest point of its surface), how many of the
-nearest sources at most (8), from how far, how loud.")
+nearest sources at most (8), within how long a way to it (the last quarter of which fades it
+out), how loud.")
 (defparameter *room-tone* :dungeon-drips "The loop under everything in play, or NIL.")
 (defparameter *room-tone-volume* 0.3)
 (defparameter *ambience-interval* 0.25 "Seconds between choosing the nearest sources again.")
@@ -259,10 +261,13 @@ nearest sources at most (8), from how far, how loud.")
 (defvar *ambient-near* (let ((v (make-array 8))) (dotimes (i 8 v) (setf (aref v i) (vec3))))
   "Scratch: the nearest sources found, nearest first.")
 (defvar *ambient-distances* (make-array 8 :element-type 'single-float :initial-element 0f0)
-  "Scratch: their squared distances.")
+  "Scratch: their ways' lengths, squared.")
+(defparameter *ambient-inset* 0.05
+  "How far inside a liquid's box its nearest point is taken: on a block's edge it could count
+for the room behind the wall.")
 
 (defun note-ambient-source (n count x y z d2)
-  "Keep the point X Y Z, D2 square metres off, among the N nearest of the COUNT kept so far.
+  "Keep the point X Y Z, its way's square D2, among the N nearest of the COUNT kept so far.
 Returns how many are kept now."
   (let ((j (if (< count n) count (1- n)))
         (near *ambient-near*) (dist *ambient-distances*))
@@ -284,6 +289,7 @@ in reach of the player's ear, and keep the room tone going (quiet under water)."
     (setf *ambience-timer* *ambience-interval*)
     (let* ((ear (location *player*))
            (ex (vx ear)) (ey (vy ear)) (ez (vz ear)))
+      (hear-from ear)
       (when *room-tone*
         (ambient-voice *room-tone* 0 ear (if *eye-underwater* 0.0 *room-tone-volume*)))
       (loop for (name . properties) in *ambient-sources*
@@ -291,8 +297,11 @@ in reach of the player's ear, and keep the room tone going (quiet under water)."
                  (let ((n (min voices 8)) (count 0) (r2 (* reach reach)))
                    (flet ((consider (x y z)
                             (let ((d2 (+ (expt (- x ex) 2) (expt (- y ey) 2) (expt (- z ez) 2))))
+                              ;; The way is never shorter than the straight line.
                               (when (< d2 r2)
-                                (setf count (note-ambient-source n count x y z d2))))))
+                                (let ((way (values (heard-place x y z))))
+                                  (when (< way reach)
+                                    (setf count (note-ambient-source n count x y z (* way way)))))))))
                      (declare (dynamic-extent #'consider))
                      (case source
                        (:torches (loop for p across *torch-points*
@@ -303,9 +312,9 @@ in reach of the player's ear, and keep the room tone going (quiet under water)."
                          (loop for liquid across *liquids*
                                for b = (liquid-bounds liquid)
                                do (when (if (listp source) (member (liquid-kind liquid) source) (eq (liquid-kind liquid) source))
-                                    (consider (max (aref b 0) (min ex (aref b 3)))
-                                              (aref b 4)
-                                              (max (aref b 2) (min ez (aref b 5)))))))))
+                                    (consider (max (+ (aref b 0) *ambient-inset*) (min ex (- (aref b 3) *ambient-inset*)))
+                                              (- (aref b 4) *ambient-inset*)
+                                              (max (+ (aref b 2) *ambient-inset*) (min ez (- (aref b 5) *ambient-inset*)))))))))
                    (dotimes (i count)
-                     (ambient-voice name i (aref *ambient-near* i) volume))
+                     (ambient-voice name i (aref *ambient-near* i) volume reach))
                    (drop-ambient-voices name count)))))))
