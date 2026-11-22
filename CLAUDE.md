@@ -39,8 +39,9 @@ leaves pointer files in place of the pictures (48 MB in all), for work that does
 and `git lfs checkout art/ogre` there fills in one folder later. It has no `.ql/` of its own: symlink the main
 checkout's, `ln -s "$(git rev-parse --git-common-dir)/../.ql" .ql`, and leave the link there
 (`/.ql` in .gitignore covers it; don't delete it when done). Port 7171 is usually the
-main checkout's game, and `tools/hd` and the reload hook talk to it by default, so editing
-`src/` in a worktree would reload the main checkout's copy of that file into that game. Give
+main checkout's game, and `tools/hd` talks to it by default, so `tools/hd reload` in a worktree
+would reload the main checkout's copy of that file into that game (the reload hook won't: it
+reloads only into a game run from the edited file's checkout). Give
 the worktree its own port in `.eval-port` (gitignored): `echo 7191 > .eval-port`, a free one
 (`ss -ltnp` shows the taken ones). `run.sh`, `tools/hd` and so the reload hook all read it,
 and `HEXMAW_EVAL_PORT` still overrides it.
@@ -226,7 +227,10 @@ scenes"), since the workflow refuses a tag without one.
 ## Live reload: how changes reach the game
 
 A PostToolUse hook (`.claude/settings.json` → `tools/claude-reload-hook.sh`) reloads
-every file you edit under `src/` into the running game. You don't need to restart.
+every file you edit under `src/` with Edit or Write into the running game of that file's
+checkout. You don't need to restart. An edit made through the shell doesn't fire it: run
+`tools/hd reload src/<file>.lisp` after one. A worktree's session runs the main checkout's copy of
+the script (`CLAUDE_PROJECT_DIR`), so a change to it counts only once master has it.
 
 - Success: you get `Hot reload: Reloaded src/<file>.` in context.
 - Compile failure (errors or full WARNINGs such as undefined variables): nothing is
@@ -235,8 +239,8 @@ every file you edit under `src/` into the running game. You don't need to restar
 - Runtime failure: the new code is loaded, but some event handler now signals errors.
   The game skips the failing event every frame instead of crashing, and the hook
   reports the error with a backtrace. Fix it or revert.
-- Game not running: the hook stays silent. Start `./run.sh` if you need to check
-  behaviour.
+- Game not running, or the game on the port runs from another checkout: the hook stays silent.
+  Start `./run.sh` if you need to check behaviour.
 
 When one change spans several files, an intermediate reload may fail, for example
 because the call site is edited before the function exists. That's expected; the

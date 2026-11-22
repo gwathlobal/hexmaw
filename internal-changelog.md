@@ -79,6 +79,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   version 5 written before this have neither key and load as before, without that protection.
 - A load no longer adds a second sigil over each altar (one more with every save and load): the
   sigils were saved among the effects in flight. Saves that hold them load without them.
+- The reload hook works in a worktree's session, which runs the main checkout's copy of it: that
+  copy took only main's own files and exited silently for a worktree's. It finds the edited file's
+  checkout and reloads only into a game run from there, so a worktree with no `.eval-port` can't
+  reload into the main game. It takes effect once master has it.
 
 ## November 21, 2026 v0.1.2
 
