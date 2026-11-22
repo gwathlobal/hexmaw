@@ -2,9 +2,9 @@
 
 ;;; What a monster is, as weapons.lisp has what a weapon is. A MONSTER-TEMPLATE is a kind of
 ;;; creature (the imp, the knight, the town's guard): its name, which is its class and, in lower
-;;; case, what a spawn calls it, its sprite and strips, its numbers, its sounds, what it resists
-;;; and teaches and the gold it drops. What a kind does is its class's methods (the imp's pounce,
-;;; the knight's charge), and that class holds only the state they need.
+;;; case, what a spawn calls it, its sprite and strips, its numbers, its abilities, its sounds,
+;;; what it resists and teaches and the gold it drops. What a kind does is its class's methods (the
+;;; imp's pounce, the knight's charge), and that class holds only the state they need.
 ;;;
 ;;; DEFINE-MONSTER registers one by name and, redefined, changes that same object, so whatever
 ;;; holds it has the new one. A creature holds its template (CREATURE-TEMPLATE) and is made from
@@ -100,6 +100,65 @@ which the kind's elite and boss inherit.")
       (when template
         (mapc #'stage-strip (monster-strips template))))))
 
+;;; Abilities: a creature's attack slots, one set per ability, as a weapon's blows are its moves. An
+;;; ABILITY-USER's attack readers (ATTACK-FRAME-TIMES and the rest) answer for the ability it is
+;;; using, so ATTACK runs any of them.
+
+(defclass ability ()
+  ((name :initarg :name :reader ability-name)
+   (frame-times :initarg :frame-times :reader ability-frame-times
+                :documentation "Seconds each frame of its animation shows, as ATTACK-FRAME-TIMES.")
+   (hit-frame :initarg :hit-frame :initform 2 :reader ability-hit-frame
+              :documentation "The frame it takes effect at, as ATTACK-HIT-FRAME.")
+   (animation :initarg :animation :initform NIL :reader ability-animation
+              :documentation "Frame animation it plays, one sequence per view, or NIL.")
+   (spell :initarg :spell :initform NIL :reader ability-spell)
+   (sound :initarg :sound :initform NIL :reader ability-sound
+          :documentation "The clip of its wind-up, or NIL for its kind's :WINDUP.")
+   (pause :initarg :pause :initform 0.8 :reader ability-pause
+          :documentation "Seconds it stands after, as ATTACK-PAUSE.")
+   (cooldown :initarg :cooldown :initform 0.0 :reader ability-cooldown
+             :documentation "Seconds before it can be used again, from when it takes effect.")))
+
+(defclass ability-user ()
+  ((abilities :initform () :reader abilities)
+   (ability :initform NIL :accessor current-ability
+            :documentation "The ability it is using, or last used.")
+   (cooldowns :initform () :accessor cooldowns
+              :documentation "Seconds before each ability can be used again, by name."))
+  (:documentation "A creature with several attacks. List it before CREATURE or a subclass in
+the superclasses, so that its methods here come before the slot readers there."))
+
+(defmethod initialize-instance :after ((user ability-user) &key)
+  (setf (current-ability user) (first (abilities user))))
+
+(defun find-ability (user name)
+  (find name (abilities user) :key #'ability-name))
+
+(defmethod attack-frame-times ((user ability-user)) (ability-frame-times (current-ability user)))
+(defmethod attack-hit-frame ((user ability-user)) (ability-hit-frame (current-ability user)))
+(defmethod attack-animation ((user ability-user)) (ability-animation (current-ability user)))
+(defmethod attack-pause ((user ability-user)) (ability-pause (current-ability user)))
+;; An ability with no spell (the necromancer's raise): the first's stands for it then, so
+;; it still counts as an attacker (ATTACKER-P) and goes on hunting.
+(defmethod attack-spell ((user ability-user))
+  (or (ability-spell (current-ability user)) (ability-spell (first (abilities user)))))
+(defmethod ranged-p ((user ability-user)) T)
+
+(defun ready-p (user name)
+  (<= (getf (cooldowns user) name) 0))
+
+(defun start-ability (user name)
+  (setf (current-ability user) (find-ability user name))
+  (start-attack user))
+
+(defun run-cooldowns (user dt)
+  (loop for (name left) on (cooldowns user) by #'cddr
+        do (setf (getf (cooldowns user) name) (max 0.0 (- left dt)))))
+
+(defmethod creature-sound ((user ability-user) (event (eql :windup)))
+  (or (ability-sound (current-ability user)) (call-next-method)))
+
 ;;; DEFINE-MONSTER.
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
@@ -133,9 +192,21 @@ turnaround and the strips, the stats they give, as a plist of slot and form, and
                          'atlas (if views `(append ,atlas (list :views ',views)) atlas)
                          'sprite-height height
                          stats)
-                  (reverse names)))))))
+                  (reverse names))))))
 
-(defmacro define-monster (name &key title sprites stats sounds resists teaches gold)
+  (defun expand-abilities (abilities)
+    "What :ABILITIES comes to as stats, a plist of slot and form: the abilities, in their order,
+and the cooldowns of those with a :FIRST."
+    (loop for (name . options) in abilities
+          collect `(make-instance 'ability :name ,name ,@(loop for (key form) on options by #'cddr
+                                                               unless (eq key :first) append (list key form)))
+            into made
+          when (getf options :first)
+            append (list name (getf options :first)) into first-cooldowns
+          finally (return (append (when made (list 'abilities `(list ,@made)))
+                                  (when first-cooldowns (list 'cooldowns `(list ,@first-cooldowns))))))))
+
+(defmacro define-monster (name &key title sprites stats abilities sounds resists teaches gold)
   "Define the monster template NAME, the symbol of its creatures' class, which comes before it.
 
 :SPRITES (PREFIX :HEIGHT h :PX n :VIEWS v :STRIPS ((SLOT FILE :FPS :LOOP :CELL :SIZE) ...)) is its
@@ -144,7 +215,10 @@ VIEWS for an atlas of fewer views than five) and its strips, each a DEFINE-FX-AN
 PREFIX-FILE that fills SLOT (NIL for one only code names), H tall, or H by its :CELL px over N,
 or :SIZE.
 :STATS is a plist of a creature's slot and a form for it, evaluated for each creature made, as an
-initform is. :SOUNDS (a plist of event and clip, CREATURE-SOUND), :RESISTS (element and fraction),
+initform is. So are the values in :ABILITIES, ((ABILITY-NAME . ABILITY's initargs) ...), an
+ABILITY-USER's in their order, the first the one it starts on; a :FIRST there is the seconds
+before it may first be used, and one with a cooldown to ask (READY-P) needs it.
+:SOUNDS (a plist of event and clip, CREATURE-SOUND), :RESISTS (element and fraction),
 :TEACHES, :GOLD and :TITLE (from NAME by default) are not evaluated.
 Redefining one changes it in place."
   (multiple-value-bind (definitions sprite-stats strips) (if sprites (expand-sprites sprites) (values () () ()))
@@ -155,7 +229,7 @@ Redefining one changes it in place."
                            :kind ,kind
                            :title ,(or title (string-capitalize (substitute #\Space #\- kind)))
                            :strips ',strips
-                           :stats (list ,@(loop for (slot form) on (append sprite-stats stats) by #'cddr
+                           :stats (list ,@(loop for (slot form) on (append sprite-stats (expand-abilities abilities) stats) by #'cddr
                                                 append `(',slot (lambda () ,form))))
                            :sounds ',sounds
                            :resists ',resists

@@ -62,24 +62,6 @@ far they lean. Read when a storm is lit.")
 (defparameter *fire-column-grow* 0.5 "Seconds the column takes to rise from the floor as the storm comes down.")
 (defparameter *fire-column-inside-fade* 0.5 "Share of its light a camera inside the column doesn't see, so it can see out.")
 
-;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
-(define-asset (hexmaw acolyte-turnaround) image
-    #p"sprites/acolyte/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
-;; The cast: wind-up (a flame kindles in the hand), raised hand (a fireball held beside
-;; the cowl), release, recover; four frames per view. Its cells are 125 px tall to fit
-;; the fire, with the standing acolyte 115 px like the turnaround. The frames run on
-;; ATTACK-FRAME-TIMES, so :FPS is unused. The firestorm holds the raised hand through the
-;; sign's draw-in and the release through the storm.
-(define-fx-animation acolyte-cast "sprites/acolyte/cast" :size (* *acolyte-height* 125/115))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its cells
-;; are 116 px tall, at the turnaround's scale.
-(define-fx-animation acolyte-hurt "sprites/acolyte/hurt" :size (* *acolyte-height* 116/115))
-;; The fire inside burns it away, leaving the empty robe as the corpse. Its cells are
-;; 133 px tall to fit the flames, the jolted acolyte in frame 1 115 px.
-(define-fx-animation acolyte-death "sprites/acolyte/death" :fps 10 :size (* *acolyte-height* 133/115))
-
 ;; The sign: a sun wheel for a 2.5 m radius (tools/draw_fire_sign.py), its cell 348 px at 64 px
 ;; a metre, tongues of flame round it.
 (define-fx-animation firestorm-sign "sprites/firestorm/sign" :loop T :size (/ 348 64.0))
@@ -94,43 +76,50 @@ far they lean. Read when a storm is lit.")
                          :light-color *firestorm-light-color* :light-radius *firestorm-light-radius*)
   (:damage :magnitude '(3 4) :area 2.5 :element :fire))
 
-(defun acolyte-abilities ()
-  (list (make-instance 'ability :name :cinder :spell 'cinder :animation 'acolyte-cast
-                                ;; The fireball is held up longest, as the warning; it leaves on the release frame.
-                                :frame-times '(0.3 0.25 0.3 0.3) :hit-frame 2 :pause 1.2)
-        ;; The raised hand held while the sign draws in, the release held while the storm burns.
-        (make-instance 'ability :name :firestorm :animation 'acolyte-cast
-                                :frame-times (list 0.35 (- *firestorm-telegraph* 0.35) *firestorm-time* 0.4)
-                                :hit-frame 2 :pause 1.2 :cooldown *firestorm-cooldown*)))
-
 (define-shader-entity acolyte (ability-user creature)
-  ((texture :initform (// 'hexmaw 'acolyte-turnaround))
-   (atlas :initform (read-atlas "sprites/acolyte/turnaround.lisp"))
-   (sprite-height :initform *acolyte-height*)
-   ;; What a boss's powers show (POWER-ANIMATION, boss.lisp); the abilities answer otherwise.
-   (attack-animation :initform 'acolyte-cast)
-   (hurt-animation :initform 'acolyte-hurt)
-   (death-animation :initform 'acolyte-death)
-   ;; Up with the fire bursting out (frame 2), fading as the robe burns down (frames 5 to 8).
-   (death-glow :initform (vec 1.4 0.55 0.2))
-   ;; It burns from inside rather than bleeding out.
-   (death-blood :initform 0)
-   (abilities :initform (acolyte-abilities))
-   (cooldowns :initform (list :firestorm *firestorm-first*))
-   (swallowed :initform 0 :accessor swallowed
+  ((swallowed :initform 0 :accessor swallowed
               :documentation "Its cinders the player's Absorb has swallowed since its last storm.")
-   (storm :initform NIL :accessor acolyte-storm :documentation "Its firestorm while one is up.")
-   (attack-range :initform 12.0)
-   (keep-away :initform 4.0)
-   (cast-offset :initform 0.25)
-   (walk-speed :initform 1.2)
-   (chase-speed :initform 1.8)
-   (wander-radius :initform 2.0)
-   (pain-chance :initform 25)
-   (max-health :initform 24)))
+   (storm :initform NIL :accessor acolyte-storm :documentation "Its firestorm while one is up.")))
 
-(define-creature-sounds acolyte
-  :alert :acolyte-alert :pain :acolyte-pain :death :acolyte-death :windup :acolyte-cast)
+(define-monster acolyte
+  ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
+  :sprites ("acolyte" :height *acolyte-height* :px 115
+            :strips (;; The cast: wind-up (a flame kindles in the hand), raised hand (a fireball held
+                     ;; beside the cowl), release, recover; four frames per view. Its cells are 125 px
+                     ;; tall to fit the fire, with the standing acolyte 115 px like the turnaround.
+                     ;; The frames run on ATTACK-FRAME-TIMES, so :FPS is unused. The firestorm holds
+                     ;; the raised hand through the sign's draw-in and the release through the storm.
+                     ;; In the slot for a boss's powers (POWER-ANIMATION, boss.lisp); the abilities
+                     ;; answer otherwise.
+                     (attack-animation "cast" :cell 125)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its
+                     ;; cells are 116 px tall, at the turnaround's scale.
+                     (hurt-animation "hurt" :cell 116)
+                     ;; The fire inside burns it away, leaving the empty robe as the corpse. Its cells
+                     ;; are 133 px tall to fit the flames, the jolted acolyte in frame 1 115 px.
+                     (death-animation "death" :fps 10 :cell 133)))
+  :stats (max-health 24
+          pain-chance 25
+          attack-range 12.0
+          keep-away 4.0
+          cast-offset 0.25
+          walk-speed 1.2
+          chase-speed 1.8
+          wander-radius 2.0
+          ;; Up with the fire bursting out (frame 2), fading as the robe burns down (frames 5 to 8).
+          death-glow (vec 1.4 0.55 0.2)
+          ;; It burns from inside rather than bleeding out.
+          death-blood 0)
+  :abilities ((:cinder :spell 'cinder :animation 'acolyte-cast
+                       ;; The fireball is held up longest, as the warning; it leaves on the release frame.
+                       :frame-times '(0.3 0.25 0.3 0.3) :hit-frame 2 :pause 1.2)
+              ;; The raised hand held while the sign draws in, the release held while the storm burns.
+              (:firestorm :animation 'acolyte-cast
+                          :frame-times (list 0.35 (- *firestorm-telegraph* 0.35) *firestorm-time* 0.4)
+                          :hit-frame 2 :pause 1.2 :cooldown *firestorm-cooldown* :first *firestorm-first*))
+  :sounds (:alert :acolyte-alert :pain :acolyte-pain :death :acolyte-death :windup :acolyte-cast)
+  :resists (:fire 0.5)
+  :gold 7)
 
 (defmethod note-absorbed ((acolyte acolyte) projectile)
   (incf (swallowed acolyte)))

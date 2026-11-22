@@ -593,8 +593,7 @@ GUARDS are the stranded ogres, each of which gets a hoard (PLACE-HOARDS, loot.li
 (defun kill-gold (creature)
   "Coin CREATURE drops, killed by the player, at this depth."
   (let* ((template (creature-template creature))
-         (coins (if template
-                    (monster-gold template)
+         (coins (or (and template (monster-gold template))
                     (second (find-if (lambda (e) (typep creature (first e))) *kill-gold*)))))
     (round (* (or coins 5) (gold-scale)))))
 

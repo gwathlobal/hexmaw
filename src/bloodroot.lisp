@@ -112,21 +112,9 @@ lower third of the view looking straight ahead.")
 (defparameter *burrow-sink-time* 0.45 "Seconds it takes to sink back at the end.")
 (defparameter *bloom-light-radius* 9.0)
 
-;;; Its strips: one view, so each is a single sequence. Sliced so the bulb at rest is 90 px
-;;; (1.4 m at 64 px a metre); a strip's :SIZE is its cell height over 64.
+;;; The strips of what its roots spawn, as its own (DEFINE-MONSTER below): sliced so the bulb at
+;;; rest is 90 px (1.4 m at 64 px a metre); a strip's :SIZE is its cell height over 64.
 
-(defun bloodroot-atlas ()
-  (append (read-atlas "sprites/bloodroot/turnaround.lisp") (list :views '(:front))))
-
-(define-asset (hexmaw bloodroot-turnaround) image
-    #p"sprites/bloodroot/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
-(define-fx-animation bloodroot-idle "sprites/bloodroot/idle" :fps 6 :loop T :size (/ 92 64.0))
-(define-fx-animation bloodroot-spit "sprites/bloodroot/spit" :size (/ 91 64.0))
-(define-fx-animation bloodroot-bloom "sprites/bloodroot/bloom" :size (/ 91 64.0))
-(define-fx-animation bloodroot-hurt "sprites/bloodroot/hurt" :size (/ 90 64.0))
-(define-fx-animation bloodroot-death "sprites/bloodroot/death" :fps 8 :size (/ 90 64.0))
 (define-fx-animation snare-roots "sprites/bloodroot/snare" :fps 10 :loop T :size (/ 89 64.0))
 (define-fx-animation snare-grip "sprites/bloodroot/snare-grip" :fps 10 :loop T :size (/ 141 64.0))
 
@@ -139,39 +127,8 @@ lower third of the view looking straight ahead.")
   ;; Its drain heals the bulb for all of it (DRAIN-SHARE), and it spares no one but the bulb.
   (:drain :magnitude '(10 14)))
 
-(defun bloodroot-abilities ()
-  (list ;; Pushed into the floor: a root goes burrowing at its target (START-BURROW).
-        (make-instance 'ability :name :burrow :animation 'bloodroot-spit
-                                :frame-times '(0.3 0.3 0.2 0.3) :hit-frame 2 :pause 0.5
-                                :cooldown *burrow-cooldown*)
-        ;; The clench is held as the tell: 1.2 s from the start to the burst.
-        (make-instance 'ability :name :bloom :spell 'bloom :animation 'bloodroot-bloom
-                                :frame-times '(0.3 0.9 0.25 0.5) :hit-frame 2 :pause 1.2
-                                :cooldown *bloom-cooldown*)))
-
 (define-shader-entity bloodroot (ability-user creature)
-  ((texture :initform (// 'hexmaw 'bloodroot-turnaround))
-   (atlas :initform (bloodroot-atlas))
-   (sprite-height :initform *bloodroot-height*)
-   (body-radius :initform *bloodroot-radius*)
-   (attack-animation :initform 'bloodroot-spit)
-   (hurt-animation :initform 'bloodroot-hurt)
-   (death-animation :initform 'bloodroot-death)
-   (abilities :initform (bloodroot-abilities))
-   (cooldowns :initform (list :bloom *bloom-first* :burrow *burrow-first*))
-   (max-health :initform 110)
-   (pain-chance :initform 10)
-   (walk-speed :initform 0.0)
-   (wander-radius :initform 0.0)
-   (attack-range :initform *burrow-range*)
-   ;; Its attack's harm, the burrowing root's (END-BURROW); with it, it hunts.
-   (attack-damage :initform *burrow-damage*)
-   (keep-away :initform 0.0)
-   (cast-offset :initform 0.0)
-   ;; Sap, not blood: its own blood would feed its roots.
-   (bleeds :initform NIL)
-   (death-blood :initform 0)
-   (carpet :initform NIL :accessor carpet :documentation "Its main ROOT-CARPET, once the nav grid is there.")
+  ((carpet :initform NIL :accessor carpet :documentation "Its main ROOT-CARPET, once the nav grid is there.")
    (patches :initform () :accessor patches :documentation "Its seeds' carpets, newest first.")
    (glut :initform 0.0 :accessor glut :documentation "Seconds of Glut left.")
    (drain-carry :initform 0.0 :accessor drain-carry :documentation "Health drained but not yet taken.")
@@ -196,17 +153,45 @@ many tufts it has sent up; or NIL.")
    (lamp :initform NIL :accessor bloodroot-lamp)
    (snare-sprites :initform () :accessor snare-sprites)))
 
-(define-creature-sounds bloodroot
-  :alert :bloodroot-alert :pain :bloodroot-pain :death :bloodroot-death)
-
-;; Its idle pulse is no ability's strip, so the scene doesn't stage it on its own.
-(defmethod stage :after ((bloodroot bloodroot) (area staging-area))
-  (stage (animation-texture (find-fx-animation 'bloodroot-idle)) area))
+(define-monster bloodroot
+  ;; One view, so each strip is a single sequence.
+  :sprites ("bloodroot" :height *bloodroot-height* :views (:front)
+            :strips (;; Its idle pulse is no ability's: shown by SHOW-OWN-POSE.
+                     (NIL "idle" :fps 6 :loop T :size (/ 92 64.0))
+                     (attack-animation "spit" :size (/ 91 64.0))
+                     (NIL "bloom" :size (/ 91 64.0))
+                     (hurt-animation "hurt" :size (/ 90 64.0))
+                     (death-animation "death" :fps 8 :size (/ 90 64.0))))
+  :stats (max-health 110
+          pain-chance 10
+          body-radius *bloodroot-radius*
+          walk-speed 0.0
+          wander-radius 0.0
+          attack-range *burrow-range*
+          ;; Its attack's harm, the burrowing root's (END-BURROW); with it, it hunts.
+          attack-damage *burrow-damage*
+          keep-away 0.0
+          cast-offset 0.0
+          ;; Sap, not blood: its own blood would feed its roots.
+          bleeds NIL
+          death-blood 0)
+  :abilities (;; Pushed into the floor: a root goes burrowing at its target (START-BURROW).
+              (:burrow :animation 'bloodroot-spit
+                       :frame-times '(0.3 0.3 0.2 0.3) :hit-frame 2 :pause 0.5
+                       :cooldown *burrow-cooldown* :first *burrow-first*)
+              ;; The clench is held as the tell: 1.2 s from the start to the burst.
+              (:bloom :spell 'bloom :animation 'bloodroot-bloom
+                      :frame-times '(0.3 0.9 0.25 0.5) :hit-frame 2 :pause 1.2
+                      :cooldown *bloom-cooldown* :first *bloom-first*))
+  :sounds (:alert :bloodroot-alert :pain :bloodroot-pain :death :bloodroot-death)
+  ;; Its drain is resisted too, as a pseudo-element.
+  :resists (:drain 0.5 :frost 0.25 :fire -0.5)
+  :teaches :drain
+  :gold 18)
 
 (defmethod rooted-p ((bloodroot bloodroot)) T)
 (defmethod vortex-proof-p ((bloodroot bloodroot)) T)
 (defmethod drain-share ((bloodroot bloodroot)) 1.0)
-(defmethod taught-effect ((bloodroot bloodroot)) :drain)
 
 (defgeneric root-reach (bloodroot)
   (:method ((bloodroot bloodroot)) *root-reach*))

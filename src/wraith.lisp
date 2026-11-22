@@ -38,50 +38,42 @@
   (:damage :magnitude '(1 3))
   (:gust :magnitude '(7 7)))
 
-;; Gather, both arms raised with lightning on the hands (what the tornado's cast holds),
-;; release, recover. Its cells are 143 px tall to fit the raised arms, the floating wraith 115.
-(define-fx-animation wraith-cast "sprites/wraith/cast" :size (* *wraith-height* 143/115))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
-(define-fx-animation wraith-hurt "sprites/wraith/hurt" :size (* *wraith-height* 116/115))
-;; The wind dies and the rags settle into an empty heap, the corpse. Front view only; its
-;; cells are 114 px tall, the jolted wraith in frame 1 at the turnaround's scale.
-(define-fx-animation wraith-death "sprites/wraith/death" :fps 9 :size (* *wraith-height* 114/115))
-
-(defun wraith-abilities ()
-  (list (make-instance 'ability :name :gust :spell 'gust :animation 'wraith-cast
-                                :frame-times '(0.25 0.15 0.25 0.3) :hit-frame 2 :pause 1.2)
-        (make-instance 'ability :name :tempest :spell 'tempest :animation 'wraith-cast
-                                :frame-times (list 0.3 (- *tempest-cast-time* 0.3) 0.25 0.35)
-                                :hit-frame 2 :pause 1.0 :cooldown *tempest-cooldown*)))
-
-;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
-(define-asset (hexmaw wraith-turnaround) image
-    #p"sprites/wraith/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
 (define-shader-entity gale-wraith (ability-user flyer)
-  ((texture :initform (// 'hexmaw 'wraith-turnaround))
-   (atlas :initform (read-atlas "sprites/wraith/turnaround.lisp"))
-   (sprite-height :initform *wraith-height*)
-   (hurt-animation :initform 'wraith-hurt)
-   (death-animation :initform 'wraith-death)
-   (abilities :initform (wraith-abilities))
-   (cooldowns :initform (list :tempest 0.0))
-   (hover-height :initform *wraith-hover*)
-   (attack-range :initform 12.0)
-   (keep-away :initform 6.0)
-   (cast-offset :initform 0.25)
-   (walk-speed :initform 1.2)
-   (chase-speed :initform 2.0)
-   (wander-radius :initform 2.5)
-   (pain-chance :initform 30)
-   (gibs :initform '((:flesh 0 1 2 4 5 6 7)))
-   (max-health :initform 40)
-   (tempest-point :initform (vec 0 0 0) :reader tempest-point
+  ((tempest-point :initform (vec 0 0 0) :reader tempest-point
                   :documentation "Where on the floor the tornado it is casting will form.")))
 
-;; Its casts sound from the sign and the gust (spells.lisp's *SPELL-SOUNDS*).
-(define-creature-sounds gale-wraith :alert :wraith-alert :pain :wraith-pain :death :wraith-death)
+(define-monster gale-wraith
+  ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
+  :sprites ("wraith" :height *wraith-height* :px 115
+            :strips (;; Gather, both arms raised with lightning on the hands (what the tornado's cast
+                     ;; holds), release, recover. Its cells are 143 px tall to fit the raised arms,
+                     ;; the floating wraith 115.
+                     (NIL "cast" :cell 143)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     (hurt-animation "hurt" :cell 116)
+                     ;; The wind dies and the rags settle into an empty heap, the corpse. Front view
+                     ;; only; its cells are 114 px tall, the jolted wraith in frame 1 at the
+                     ;; turnaround's scale.
+                     (death-animation "death" :fps 9 :cell 114)))
+  :stats (max-health 40
+          pain-chance 30
+          hover-height *wraith-hover*
+          attack-range 12.0
+          keep-away 6.0
+          cast-offset 0.25
+          walk-speed 1.2
+          chase-speed 2.0
+          wander-radius 2.5
+          gibs '((:flesh 0 1 2 4 5 6 7)))
+  :abilities ((:gust :spell 'gust :animation 'wraith-cast
+                     :frame-times '(0.25 0.15 0.25 0.3) :hit-frame 2 :pause 1.2)
+              (:tempest :spell 'tempest :animation 'wraith-cast
+                        :frame-times (list 0.3 (- *tempest-cast-time* 0.3) 0.25 0.35)
+                        :hit-frame 2 :pause 1.0 :cooldown *tempest-cooldown* :first 0.0))
+  ;; Its casts sound from the sign and the gust (spells.lisp's *SPELL-SOUNDS*).
+  :sounds (:alert :wraith-alert :pain :wraith-pain :death :wraith-death)
+  :resists (:shock 0.5)
+  :gold 12)
 
 ;; A cast, not a flyer's dive; it hangs where it is meanwhile.
 (defmethod attack-step ((wraith gale-wraith) dt)

@@ -19,38 +19,6 @@
 
 (defparameter *knight-height* 1.95 "Knight height in metres, helm to sabatons, about the shield's height.")
 
-;; Sliced at 125 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
-(define-asset (hexmaw knight-turnaround) image
-    #p"sprites/knight/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
-;; The block: impact (the shield's face lit by the splash), then the brace, crouched
-;; behind the raised shield; two frames for each of the views the shield covers (front
-;; and front-quarter), over *BLOCK-TIME*. Its cells are 112 px tall, at the turnaround's
-;; scale. The charge's tell holds the brace.
-(define-fx-animation knight-block "sprites/knight/block" :size (* *knight-height* 112/125))
-;; A slow, heavy stride, four frames per view, the shield held up in front. Its cells are
-;; 132 px tall for the rise on the passing frames, the standing knight 125 px. The frame
-;; follows the distance walked (STRIDE), so :FPS is unused. The charge runs on it too, at a
-;; longer stride.
-(define-fx-animation knight-walk "sprites/knight/walk" :loop T :size (* *knight-height* 132/125))
-;; The mace blow over the shield: wind-up, swing, strike, recover, four frames per view.
-;; Its cells are 157 px tall to fit the raised mace. The frames run on
-;; ATTACK-FRAME-TIMES, so :FPS is unused.
-(define-fx-animation knight-attack "sprites/knight/attack" :size (* *knight-height* 157/125))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its cells
-;; are 124 px tall, at the turnaround's scale.
-(define-fx-animation knight-hurt "sprites/knight/hurt" :size (* *knight-height* 124/125))
-;; The shield charge: the crouch (the tell), the run on the left foot and on the right, crouched and
-;; the shield's foot on the floor throughout, and the crash into a wall, four frames per view. Shown
-;; by the charge's state, not a clock (SHOW-OWN-POSE). Its cells are 117 px tall, at the
-;; turnaround's scale.
-(define-fx-animation knight-charge "sprites/knight/charge" :size (* *knight-height* 117/125))
-;; It kneels, topples onto its hands and crashes down, its eyes and runes going dark;
-;; the heap of armour is the corpse. Front view only, the jolted knight in frame 1
-;; 125 px tall.
-(define-fx-animation knight-death "sprites/knight/death" :fps 9 :size *knight-height*)
-
 ;;; The shield charge.
 
 (defparameter *charge-min* 3.5 "Least distance, in metres across, the knight charges from: beyond its lunge.")
@@ -109,52 +77,8 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
   (when *charge-debug*
     (v:info :hexmaw "~:(~a~) at ~,1f ~,1f: ~?" (type-of knight) (vx (location knight)) (vz (location knight)) format args)))
 
-(defun knight-abilities ()
-  ;; The mace first: its usual blow, the one an attack in reach is.
-  (list (make-instance 'ability :name :mace :animation 'knight-attack
-                                :frame-times '(0.4 0.12 0.25 0.4) :hit-frame 2 :pause 0.6)
-        ;; No animation: SHOW-OWN-POSE draws the tell and the run. The frames are the tell and
-        ;; the run, which ends on its own (CHARGE-STEP), so WINDING-UP-P holds through the tell.
-        (make-instance 'ability :name :shield-charge :frame-times (list *charge-windup* 1000.0) :hit-frame 1
-                                :pause *charge-recover* :cooldown *charge-cooldown*)))
-
 (define-shader-entity knight (ability-user creature)
-  ((texture :initform (// 'hexmaw 'knight-turnaround))
-   (atlas :initform (read-atlas "sprites/knight/turnaround.lisp"))
-   (sprite-height :initform *knight-height*)
-   (walk-animation :initform 'knight-walk)
-   (attack-animation :initform 'knight-attack)
-   (hurt-animation :initform 'knight-hurt)
-   (death-animation :initform 'knight-death)
-   (abilities :initform (knight-abilities))
-   (cooldowns :initform (list :shield-charge *charge-first*))
-   (stride :initform 0.3)
-   (body-radius :initform 0.45)
-   (shield-views :initform 1)
-   (block-animation :initform 'knight-block)
-   (turn-speed :initform 3.0)
-   (knockback-scale :initform 0.35)
-   (attack-damage :initform '(12 18))
-   (attack-reach :initform 0.8)
-   (attack-arc :initform 0.7)
-   ;; A heavy blow, stepping in behind the shield as the mace comes over.
-   (attack-frame-times :initform '(0.4 0.12 0.25 0.4))
-   (attack-pause :initform 0.6)
-   (lunge-speed :initform 3.0)
-   ;; The mace beats a raised shield aside.
-   (guard-break :initform 0.8)
-   (walk-speed :initform 0.9)
-   (chase-speed :initform 2.2)
-   (wander-radius :initform 2.0)
-   ;; Flesh from inside the plate, drawn bigger for its size. No single blow overkills
-   ;; 60 health by the usual fraction, so it tears apart more easily.
-   (gibs :initform '((:flesh 0 0 1 1 2 3 4 5 5 6 6 7 7)))
-   (gib-scale :initform 1.3)
-   (gib-overkill :initform 0.15)
-   ;; Plate and a steady stance: most blows don't stagger it.
-   (pain-chance :initform 8)
-   (max-health :initform 60)
-   (charge :initform NIL :accessor charge
+  ((charge :initform NIL :accessor charge
            :documentation "Where its shield charge is: :WINDUP (the tell), :RUNNING, or NIL.")
    (charge-yaw :initform 0.0 :accessor charge-yaw :documentation "The way it runs.")
    (charge-left :initform 0.0 :accessor charge-left :documentation "Metres it has still to run.")
@@ -168,14 +92,73 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
    (scrape-volume :initform 1.0 :accessor scrape-volume
                   :documentation "How loud that grating is over the floor it last dragged over.")))
 
-;; The charge's tell bellows (its alert), the mace's wind-up is the mace's; the charge's blow and
-;; its crash are a shield bash's and a guard knocked aside.
-(define-creature-sounds knight
-  :alert :knight-alert :pain :knight-pain :death :knight-death :step :step-armour
-  :ram :bash-hit :crash :maul-guard-break)
-
-(defmethod creature-sound ((knight knight) (event (eql :windup)))
-  (if (eq :shield-charge (ability-name (current-ability knight))) :knight-alert :knight-mace))
+(define-monster knight
+  ;; Sliced at 125 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
+  :sprites ("knight" :height *knight-height* :px 125
+            :strips (;; The block: impact (the shield's face lit by the splash), then the brace,
+                     ;; crouched behind the raised shield; two frames for each of the views the shield
+                     ;; covers (front and front-quarter), over *BLOCK-TIME*. Its cells are 112 px
+                     ;; tall, at the turnaround's scale. The charge's tell holds the brace.
+                     (block-animation "block" :cell 112)
+                     ;; A slow, heavy stride, four frames per view, the shield held up in front. Its
+                     ;; cells are 132 px tall for the rise on the passing frames, the standing knight
+                     ;; 125 px. The frame follows the distance walked (STRIDE), so :FPS is unused.
+                     ;; The charge runs on it too, at a longer stride.
+                     (walk-animation "walk" :loop T :cell 132)
+                     ;; The mace blow over the shield: wind-up, swing, strike, recover, four frames
+                     ;; per view. Its cells are 157 px tall to fit the raised mace. The frames run on
+                     ;; ATTACK-FRAME-TIMES, so :FPS is unused.
+                     (attack-animation "attack" :cell 157)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its
+                     ;; cells are 124 px tall, at the turnaround's scale.
+                     (hurt-animation "hurt" :cell 124)
+                     ;; The shield charge: the crouch (the tell), the run on the left foot and on the
+                     ;; right, crouched and the shield's foot on the floor throughout, and the crash
+                     ;; into a wall, four frames per view. Shown by the charge's state, not a clock
+                     ;; (SHOW-OWN-POSE). Its cells are 117 px tall, at the turnaround's scale.
+                     (NIL "charge" :cell 117)
+                     ;; It kneels, topples onto its hands and crashes down, its eyes and runes going
+                     ;; dark; the heap of armour is the corpse. Front view only, the jolted knight in
+                     ;; frame 1 125 px tall.
+                     (death-animation "death" :fps 9)))
+  :stats (max-health 60
+          ;; Plate and a steady stance: most blows don't stagger it.
+          pain-chance 8
+          stride 0.3
+          body-radius 0.45
+          shield-views 1
+          turn-speed 3.0
+          knockback-scale 0.35
+          attack-damage '(12 18)
+          attack-reach 0.8
+          attack-arc 0.7
+          ;; A heavy blow, stepping in behind the shield as the mace comes over.
+          attack-frame-times '(0.4 0.12 0.25 0.4)
+          attack-pause 0.6
+          lunge-speed 3.0
+          ;; The mace beats a raised shield aside.
+          guard-break 0.8
+          walk-speed 0.9
+          chase-speed 2.2
+          wander-radius 2.0
+          ;; Flesh from inside the plate, drawn bigger for its size. No single blow overkills
+          ;; 60 health by the usual fraction, so it tears apart more easily.
+          gibs '((:flesh 0 0 1 1 2 3 4 5 5 6 6 7 7))
+          gib-scale 1.3
+          gib-overkill 0.15)
+  ;; The mace first: its usual blow, the one an attack in reach is.
+  :abilities ((:mace :animation 'knight-attack :sound :knight-mace
+                     :frame-times '(0.4 0.12 0.25 0.4) :hit-frame 2 :pause 0.6)
+              ;; No animation: SHOW-OWN-POSE draws the tell and the run. The frames are the tell and
+              ;; the run, which ends on its own (CHARGE-STEP), so WINDING-UP-P holds through the tell.
+              ;; The tell bellows, its alert.
+              (:shield-charge :sound :knight-alert
+                              :frame-times (list *charge-windup* 1000.0) :hit-frame 1
+                              :pause *charge-recover* :cooldown *charge-cooldown* :first *charge-first*))
+  ;; The charge's blow and its crash are a shield bash's and a guard knocked aside.
+  :sounds (:alert :knight-alert :pain :knight-pain :death :knight-death :step :step-armour
+           :ram :bash-hit :crash :maul-guard-break)
+  :gold 10)
 
 ;; An ABILITY-USER is a caster by default; the knight closes in for every attack.
 (defmethod ranged-p ((knight knight)) NIL)
@@ -477,11 +460,6 @@ trail, though they keep *CHARGE-SCRAPE-CARRY* of its speed): as many as the floo
 (defmethod break-flight :after ((knight knight))
   (setf (charge knight) NIL
         (charge-bowled knight) ()))
-
-;; Only the current animation's texture is staged with the scene; the charge strip is shown
-;; without being one.
-(defmethod stage :after ((knight knight) (area staging-area))
-  (stage (animation-texture (find-fx-animation 'knight-charge)) area))
 
 ;; The crash frame holds while it shows (CRASH-POSE), its reel's stagger after.
 (defmethod flinch-p ((knight knight))
