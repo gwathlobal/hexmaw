@@ -294,7 +294,10 @@ thread. Check the game's output, then restart `./run.sh`.
 - Reloading a file that contains `define-asset` (or `define-monster`, which makes some) makes
   Trial reload those assets, which stops entities already using them from drawing. The reload
   tool rebuilds the scene automatically for such files and says so ("Scene reloaded because
-  this file defines assets"); creatures reset with it, so a monster's new numbers show at once. `reload-system` always rebuilds it, since ASDF
+  this file defines assets"); the level starts over with a fresh player (the run's gold, bag and health
+  go; place and view stay), so a monster's new numbers show at once. To keep a run, quicksave before
+  and quickload after, which works unless the change moves the pickups, as one to a monster's
+  `max-health` does (their budget is by health). `reload-system` always rebuilds it, since ASDF
   reloads every file after the first changed one. Anything else that loads such a file
   (an editor's compile-file over Swank) leaves the HUD, weapons and creatures invisible
   until `tools/hd reset`. Only a definition at the start of a line counts.
@@ -1089,7 +1092,7 @@ real time instead.
   flashing `*rift-flash-color*`) and `rift-move`, a `rift-flash` at both ends. Rolls use
   `*roll-random*`. As a boss it is the Rift Lord (`riftwalker-boss`), denied the
   boss's `:blink`, and an elite as `elite-riftwalker`. It spawns from level 2 of a run on (weight 1,
-  then 2 on level 3). On the test level it stands by the hall's west wall. To try it:
+  then 2 on level 3). Kill gold 12. On the test level it stands by the hall's west wall. To try it:
   `(setf (alert riftwalker) 30.0)` with the player 6 to 16 m off for a pull, and `(cooldowns
   riftwalker)` to hold the others back (`(list :pull 0.0 :swap 100.0 :push 100.0 :call 100.0)`).
 - `src/hag.lisp` (after riftwalker.lisp): the `rime-hag`, the frost caster, with her elite and

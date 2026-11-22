@@ -15,6 +15,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   `*elite-trait-denied*` are gone; `*boss-kinds*` is the kinds alone, in the seed's draw order. The
   art audit reads the strips' sizes from the templates. Nothing changes in play: levels, numbers and
   fights came out the same, and class and saved-slot names are kept, so saves load as before.
+- The riftwalker drops 12 gold when killed, as much as the gale wraith (40 health to its 45, both from
+  level 2 on). It had no amount of its own and dropped the default 5, less than a harpy. Its elite
+  drops 12 too and the Rift Lord still 120. Saves load as before.
 
 ## November 21, 2026 v0.1.2
 

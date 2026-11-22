@@ -121,6 +121,7 @@
                      :frame-times (list 0.3 (- *call-cast-time* 0.3) 0.25 0.35)
                      :hit-frame 2 :pause 0.6 :cooldown 14.0 :first 0.0))
   :sounds (:alert :riftwalker-alert :pain :riftwalker-pain :death :riftwalker-death :step :step-light)
+  :gold 12
   :elite elite-riftwalker
   :boss (riftwalker-boss :title "Rift Lord" :scale 1.6 :strip riftwalker-cast :gold 120))
 
