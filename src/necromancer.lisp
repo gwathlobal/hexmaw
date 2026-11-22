@@ -12,52 +12,44 @@
 
 (defparameter *skeleton-height* 1.8 "Skeleton height in metres, skull to feet.")
 
-;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
-(define-asset (hexmaw skeleton-turnaround) image
-    #p"sprites/skeleton/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
+(define-shader-entity skeleton-warrior (creature) ())
 
-;; It falls apart into a pile of bones, the corpse; played backwards, it gets up out of
-;; one (SHOW-RISING). Front view only, the jolted skeleton in frame 1 115 px.
-(define-fx-animation skeleton-death "sprites/skeleton/death" :fps 8 :size *skeleton-height*)
-;; A loping walk, four frames per view; its cells are 119 px tall, the standing skeleton
-;; 115 px. The frame follows the distance walked (STRIDE), so :FPS is unused.
-(define-fx-animation skeleton-walk "sprites/skeleton/walk" :loop T :size (* *skeleton-height* 119/115))
-;; An overhead chop: sword raised, the swing, the blow low, recover. Its cells are 153 px
-;; tall to fit the raised sword. The frames run on ATTACK-FRAME-TIMES.
-(define-fx-animation skeleton-attack "sprites/skeleton/attack" :size (* *skeleton-height* 153/115))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
-(define-fx-animation skeleton-hurt "sprites/skeleton/hurt" :size (* *skeleton-height* 116/115))
-
-(define-shader-entity skeleton-warrior (creature)
-  ((texture :initform (// 'hexmaw 'skeleton-turnaround))
-   (atlas :initform (read-atlas "sprites/skeleton/turnaround.lisp"))
-   (sprite-height :initform *skeleton-height*)
-   (walk-animation :initform 'skeleton-walk)
-   (attack-animation :initform 'skeleton-attack)
-   (hurt-animation :initform 'skeleton-hurt)
-   (death-animation :initform 'skeleton-death)
-   (bleeds :initform NIL)
-   (undead :initform T)
-   ;; Dry bones are brittle: most killing blows shatter them.
-   (gibs :initform '((:bones (:head 0) 1 2 3 3 4 4 5 6 7 7)))
-   (gib-overkill :initform 0.1)
-   (attack-damage :initform '(7 11))
-   (attack-reach :initform 0.7)
-   (attack-frame-times :initform '(0.35 0.1 0.25 0.35))
-   (attack-pause :initform 0.45)
-   (lunge-speed :initform 3.0)
-   (walk-speed :initform 1.1)
-   (chase-speed :initform 3.0)
-   (wander-radius :initform 3.0)
-   (knockback-scale :initform 0.8)
-   ;; Raised in numbers: they spread round a raised shield.
-   (flanks :initform T)
-   (pain-chance :initform 20)
-   (max-health :initform 20)))
-
-(define-creature-sounds skeleton-warrior
-  :alert :skeleton-alert :pain :skeleton-pain :death :skeleton-collapse :windup :skeleton-chop :step :step-bone)
+(define-monster skeleton-warrior
+  ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
+  :sprites ("skeleton" :height *skeleton-height* :px 115
+            :strips (;; It falls apart into a pile of bones, the corpse; played backwards, it gets up
+                     ;; out of one (SHOW-RISING). Front view only, the jolted skeleton in frame 1 115 px.
+                     (death-animation "death" :fps 8)
+                     ;; A loping walk, four frames per view; its cells are 119 px tall, the standing
+                     ;; skeleton 115 px. The frame follows the distance walked (STRIDE), so :FPS is unused.
+                     (walk-animation "walk" :loop T :cell 119)
+                     ;; An overhead chop: sword raised, the swing, the blow low, recover. Its cells
+                     ;; are 153 px tall to fit the raised sword. The frames run on ATTACK-FRAME-TIMES.
+                     (attack-animation "attack" :cell 153)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     (hurt-animation "hurt" :cell 116)))
+  :stats (max-health 20
+          pain-chance 20
+          bleeds NIL
+          undead T
+          ;; Dry bones are brittle: most killing blows shatter them.
+          gibs '((:bones (:head 0) 1 2 3 3 4 4 5 6 7 7))
+          gib-overkill 0.1
+          attack-damage '(7 11)
+          attack-reach 0.7
+          attack-frame-times '(0.35 0.1 0.25 0.35)
+          attack-pause 0.45
+          lunge-speed 3.0
+          walk-speed 1.1
+          chase-speed 3.0
+          wander-radius 3.0
+          knockback-scale 0.8
+          ;; Raised in numbers: they spread round a raised shield.
+          flanks T)
+  :sounds (:alert :skeleton-alert :pain :skeleton-pain :death :skeleton-collapse :windup :skeleton-chop
+           :step :step-bone)
+  :resists (:frost 0.5)
+  :gold 3)
 
 (defun spawn-raised-skeleton (corpse container &optional summoner)
   "Raise a skeleton where CORPSE lies, on SUMMONER's side, getting up and already hunting what
