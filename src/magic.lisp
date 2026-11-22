@@ -16,14 +16,6 @@
 (defparameter *shock-pain-bonus* 20 "Percent a shock hit adds to the pain roll.")
 (defparameter *drain-share* 0.5 "Fraction of the health a drain takes that its caster gets.")
 (defparameter *slowest* 0.4 "The least fraction of its speed a slow leaves anything.")
-(defparameter *element-resistances*
-  '((acolyte :fire 0.5) (skeleton-warrior :frost 0.5) (gale-wraith :shock 0.5)
-    (rime-hag :frost 0.75) (rime-hag :fire -0.5)
-    (arc-votary :shock 0.75)
-    ;; The bloodroot (bloodroot.lisp): its drain resisted too, as a pseudo-element.
-    (bloodroot :drain 0.5) (bloodroot :frost 0.25) (bloodroot :fire -0.5))
-  "(CLASS ELEMENT FRACTION): CLASS and its subclasses take FRACTION less of ELEMENT's damage; a
-negative FRACTION, more (the rime hag and the bloodroot take half again of fire).")
 (defparameter *element-tints*
   '(:fire (1.0 0.45 0.1) :frost (0.45 0.75 1.0) :shock (0.85 0.7 1.0) :arcane (0.8 0.4 1.0))
   "Colour a creature takes on while a status of that element is on it.")
@@ -124,10 +116,7 @@ Damage over time shows as its aura (STATUS-AURA) instead: a tint drowned a burni
 (defun resisted (target element amount)
   "AMOUNT of ELEMENT's damage, less what TARGET resists of it."
   (let* ((template (and (typep target 'creature) (creature-template target)))
-         (fraction (if template
-                       (getf (monster-resists template) element)
-                       (third (find-if (lambda (e) (and (eq element (second e)) (typep target (first e))))
-                                       *element-resistances*)))))
+         (fraction (and template (getf (monster-resists template) element))))
     (if fraction (max 1 (round (* amount (- 1 fraction)))) amount)))
 
 (defmethod status-blow ((creature creature) (kind (eql :damage)) amount status)

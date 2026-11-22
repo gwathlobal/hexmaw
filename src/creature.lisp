@@ -515,11 +515,6 @@ player, :PAIN on a flinch, :DEATH, :WINDUP as an attack starts and :RELEASE on i
 a flyer's :FLAP, :DIVE and :CRASH (flyer.lisp), a leaper's :LEAP (ogre.lisp). NIL for none.
 Its template's SOUNDS (monster.lisp), or a method of its class's."))
 
-(defmacro define-creature-sounds (class &rest clips)
-  "CLASS's clips by event, a plist (see CREATURE-SOUND); its subclasses (its boss) share them."
-  `(defmethod creature-sound ((creature ,class) event)
-     (getf ',clips event)))
-
 (defun creature-noise (creature event &optional (volume 1.0))
   "Play CREATURE's clip for EVENT where it stands."
   (let ((clip (creature-sound creature event)))
