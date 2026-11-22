@@ -22,8 +22,15 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 - In development saves are the checkout's own (`saves/`, gitignored), so test games don't touch
   the player's runs; `settings.lisp` stays shared in the user directory. The self-test and Boss
   fight never save.
-- A save whose level no longer rebuilds still starts that level fresh, but as a save of its own
-  (`save-apart`), so autosave can't write the fresh start over the run.
+- Load game has Delete beside every run, behind a question, so abandoned runs don't pile up. A
+  failed delete says so.
+- A save that can't be loaded is shown in Load game, greyed with the reason, and never hidden,
+  overwritten or restarted: picking it says why and offers Delete (`save-problem`). That covers
+  another version, an unreadable or damaged file, a level that no longer rebuilds the same or at
+  all, and state that won't restore; the last three return to the main menu. Such a save used to
+  start its level fresh, and an error while building one was not caught.
+- `uiop:delete-file-if-exists` reports a failed delete as no file; saves are deleted with
+  `delete-if-there`, so a failure is logged.
 - Closing the game while a level is built waits for the build and then saves (`*quit-patience*`).
   Trial gave the game thread a second and then signalled an error, which skipped the save: a
   build exited on it, and in development the game hung in the debugger.

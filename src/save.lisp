@@ -10,7 +10,8 @@
 ;;; moment it was saved, and nothing coming at the player goes away with it.
 ;;;
 ;;; A save is two plists, printed readably and read back with *READ-EVAL* NIL: a small header
-;;; (RUN-HEADER), all the menus read, then what the run holds (RUN-RECORD). Objects are
+;;; (RUN-HEADER), all the menus read, then what the run holds (RUN-RECORD). One that can't be
+;;; loaded is still listed, with why (SAVE-PROBLEM), and only the player deletes it. Objects are
 ;;; saved as alists of their SAVED-SLOTS; references between them are tagged lists
 ;;; (ENCODE-VALUE), so a list whose first element is :VEC, :PLAYER, :CREATURE, :SPELL,
 ;;; :ABILITY or :ANIMATION is a reference, not data. A new kind of state that changes in
@@ -394,53 +395,171 @@ status auras, which come back from their statuses."
         (terpri out)))
     (uiop:rename-file-overwriting-target tmp path)))
 
-(defun read-header (in path)
-  "The header at the start of the save open on IN, or NIL if it isn't one of this version's."
-  (let ((header (with-save-syntax (read in))))
-    (if (and (listp header) (eql *save-version* (getf header :version)) (integerp (getf header :saved)))
-        header
-        (progn (v:warn :hexmaw "~a isn't a save of version ~d; ignored." path *save-version*)
-               NIL))))
+(defun plist-p (thing)
+  "True if THING, read from a file, is a plist GETF can take: proper, with keywords for keys."
+  (and (consp thing)
+       (let ((length (ignore-errors (list-length thing)))) ; NIL if circular, an error if dotted
+         (and length (evenp length)))
+       (loop for key in thing by #'cddr always (keywordp key))))
 
+(deftype saved-time () '(integer 0 100000000000))
+
+(defun read-header (in)
+  "The header at the start of the save open on IN, whatever version wrote it, or NIL if it isn't one."
+  (let ((header (with-save-syntax (read in))))
+    (and (plist-p header) (integerp (getf header :version)) header)))
+
+;; A file of garbage can overflow the reader's stack, which isn't an ERROR.
 (defun read-save-header (path)
   "The header of the save at PATH, or NIL if there is none or it can't be read."
   (handler-case (with-open-file (in path :if-does-not-exist NIL)
-                  (when in (read-header in path)))
-    (error (e)
-      (v:warn :hexmaw "Can't read ~a: ~a" path e)
+                  (when in (read-header in)))
+    ((or error storage-condition) ()
       NIL)))
+
+(defun valid-header-p (header)
+  "True if HEADER, of this version, has what the menus show of a run."
+  (let ((summary (getf header :summary)))
+    (and (typep (getf header :saved) 'saved-time)
+         (integerp (getf header :depth))
+         (integerp (getf header :run-length))
+         (plist-p summary)
+         (integerp (getf summary :slain))
+         (integerp (getf summary :monsters)))))
+
+(defun valid-record-p (record)
+  "True if RECORD, the rest of a save, has what a load needs before it can build the level."
+  (flet ((words-p (words state)
+           (and (vectorp words) (= (length words) (length (random-state-words state)))
+                (every (lambda (word) (typep word '(unsigned-byte 32))) words))))
+    (and (plist-p record)
+         (integerp (getf record :seed))
+         (integerp (getf record :run-seed))
+         (typep (getf record :depth) '(integer 1))
+         (consp (getf record :generator))
+         (plist-p (getf record :level))
+         (consp (getf record :layout))
+         (consp (getf record :player))
+         (listp (getf record :creatures))
+         ;; These go into globals that outlive the run, so a bad one would break the next too.
+         (let ((globals (getf record :globals)))
+           (and (plist-p globals)
+                (realp (getf globals :hit-stop))
+                (realp (getf globals :light-clock))
+                (words-p (getf globals :random) *random-state*)
+                (words-p (getf globals :roll-random) *roll-random*))))))
 
 (defun read-save (path)
-  "The run saved at PATH (RUN-RECORD), or NIL if there is none or it can't be read."
+  "The run saved at PATH (RUN-RECORD), or NIL if there is none or it is damaged."
   (handler-case (with-open-file (in path :if-does-not-exist NIL)
-                  (when (and in (read-header in path))
-                    (with-save-syntax (read in))))
-    (error (e)
+                  (when (and in (read-header in))
+                    (let ((record (with-save-syntax (read in))))
+                      (and (valid-record-p record) record))))
+    ((or error storage-condition) (e)
       (v:warn :hexmaw "Can't read ~a: ~a" path e)
       NIL)))
 
-(defun run-saves ()
-  "Every run's save that can be read, as (PATH . HEADER), the one played last first."
-  (flet ((later-p (a b)
-           (let ((a-saved (getf (cdr a) :saved))
-                 (b-saved (getf (cdr b) :saved)))
-             (if (= a-saved b-saved)        ; the same second
-                 (> (run-save-number (car a)) (run-save-number (car b)))
-                 (> a-saved b-saved)))))
-    (sort (loop for path in (run-save-files)
-                for header = (read-save-header path)
-                when header collect (cons path header))
-          #'later-p)))
+;;; Why a save can't be loaded. Its header tells some reasons as it is listed; the others are
+;;; found only by reading all of it or building its level, and are remembered for the session.
 
-(defun save-label (header)
-  "A Load game row: how far the run had got and when it was saved."
-  (multiple-value-bind (s min h d mon) (decode-universal-time (getf header :saved))
+(defparameter *save-problems*
+  '((:version "another version" "It is from another version.")
+    (:unreadable "unreadable" "Its file can't be read.")
+    (:damaged "damaged" "Its file is damaged.")
+    (:changed "level changed" "Its level has changed since.")
+    (:unbuildable "level won't build" "Its level can't be built.")
+    (:broken "won't restore" "Its state can't be restored."))
+  "Each reason a save can't be loaded: its keyword, what Load game's row calls it, and the sentence
+the refusal gives, which must fit a question's column (SAVE-QUESTION, menu.lisp).")
+
+(defvar *refused-saves* ()
+  "The saves a load found it couldn't take, as ((NAME . HEADER) . PROBLEM), for the session.")
+
+(defun note-refused-save (path problem)
+  (v:warn :hexmaw "~a can't be loaded (~(~a~)); it is left as it is." path problem)
+  (push (cons (cons (namestring path) (read-save-header path)) problem) *refused-saves*))
+
+(defun save-problem (path header)
+  "Why the save at PATH, with HEADER, can't be loaded (a key of *SAVE-PROBLEMS*), or NIL if it can as
+far as is known. Load game's rows, Continue and LOAD-GAME all go by this."
+  (cond ((null header) :unreadable)
+        ((/= *save-version* (getf header :version)) :version)
+        ((not (valid-header-p header)) :unreadable)
+        ;; By its header too: a file written since is another save.
+        (T (cdr (assoc (cons (namestring path) header) *refused-saves* :test #'equal)))))
+
+(defclass saved-run ()
+  ((path :initarg :path :reader saved-run-path)
+   (date :initarg :date :reader saved-run-date)
+   (header :initarg :header :reader saved-run-header)
+   (problem :initarg :problem :reader saved-run-problem))
+  (:documentation "A run's save as the menus list it, loadable or not (PROBLEM, SAVE-PROBLEM's)."))
+
+(defun find-saved-run (path)
+  "The save at PATH as the menus list it."
+  (let ((header (read-save-header path)))
+    (make-instance 'saved-run
+                   :path path
+                   :header header
+                   :problem (save-problem path header)
+                   ;; The file's own date when the save can't say.
+                   :date (let ((saved (getf header :saved)))
+                           (if (typep saved 'saved-time)
+                               saved
+                               (or (ignore-errors (file-write-date path)) 0))))))
+
+(defun run-saves ()
+  "Every run's save, those that can't be loaded too, as SAVED-RUNs, the one played last first."
+  (flet ((later-p (a b)
+           (if (= (saved-run-date a) (saved-run-date b)) ; the same second
+               (> (run-save-number (saved-run-path a)) (run-save-number (saved-run-path b)))
+               (> (saved-run-date a) (saved-run-date b)))))
+    (sort (mapcar #'find-saved-run (run-save-files)) #'later-p)))
+
+(defun newest-loadable-save ()
+  "The SAVED-RUN Continue takes up: of those that can be loaded, the one played last."
+  (find NIL (run-saves) :key #'saved-run-problem))
+
+(defun save-date-text (time)
+  (multiple-value-bind (s min h d mon) (decode-universal-time time)
     (declare (ignore s))
-    (let ((summary (getf header :summary)))
-      (format NIL "Level ~d of ~d, ~d/~d slain, ~d ~a ~2,'0d:~2,'0d"
-              (getf header :depth) (getf header :run-length) (getf summary :slain) (getf summary :monsters)
-              d (aref #("Jan" "Feb" "Mar" "Apr" "May" "Jun" "Jul" "Aug" "Sep" "Oct" "Nov" "Dec") (1- mon))
-              h min))))
+    (format NIL "~d ~a ~2,'0d:~2,'0d"
+            d (aref #("Jan" "Feb" "Mar" "Apr" "May" "Jun" "Jul" "Aug" "Sep" "Oct" "Nov" "Dec") (1- mon))
+            h min)))
+
+(defun save-progress (run)
+  "How far RUN had got, or NIL if this version can't read that."
+  (unless (member (saved-run-problem run) '(:version :unreadable))
+    (let* ((header (saved-run-header run))
+           (summary (getf header :summary)))
+      (format NIL "Level ~d of ~d, ~d/~d slain"
+              (getf header :depth) (getf header :run-length) (getf summary :slain) (getf summary :monsters)))))
+
+(defun save-label (run)
+  "A Load game row: how far RUN had got and when it was saved, or when and why it can't be loaded."
+  (let ((date (save-date-text (saved-run-date run)))
+        (problem (saved-run-problem run)))
+    (if problem
+        (format NIL "~a, ~a: can't load" date (second (assoc problem *save-problems*)))
+        (format NIL "~a, ~a" (save-progress run) date))))
+
+(defun save-question-lines (run)
+  "The rows of a question that say which RUN it is about: how far, if that can be read, and when."
+  (let ((progress (save-progress run))
+        (saved (list "Saved" (save-date-text (saved-run-date run)))))
+    (if progress
+        (list (list progress "") saved)
+        (list saved))))
+
+(defun save-problem-text (run)
+  (third (assoc (saved-run-problem run) *save-problems*)))
+
+(defun delete-if-there (path)
+  "Delete the file at PATH if there is one, true if there was. An error where it can't be:
+UIOP:DELETE-FILE-IF-EXISTS swallows that, as if the file had gone."
+  (when (probe-file path)
+    (delete-file path)
+    T))
 
 (defun remove-old-saves ()
   "Delete what versions before a save a run left in *SAVE-DIRECTORY*: the three slots and the
@@ -448,7 +567,7 @@ quicksave, by those names only."
   (dolist (name '("slot-1" "slot-2" "slot-3" "quick"))
     (dolist (type '("sav" "tmp"))
       (let ((path (merge-pathnames (make-pathname :name name :type type) *save-directory*)))
-        (handler-case (when (uiop:delete-file-if-exists path)
+        (handler-case (when (delete-if-there path)
                         (v:info :hexmaw "Deleted ~a, a save from before runs had their own." path))
           (error (e)
             (v:warn :hexmaw "Can't delete ~a: ~a" path e)))))))
@@ -473,21 +592,31 @@ level is built or a save restored, nor once the run is over."
         (v:warn :hexmaw "Saving to ~a failed: ~a" *run-save* e)
         NIL))))
 
+(defun delete-save (path)
+  "Delete the save at PATH, and what a write of it that failed left beside it. True if it is gone."
+  (handler-case (progn (when (delete-if-there path)
+                         (v:info :hexmaw "Deleted ~a." path))
+                       (ignore-errors (delete-if-there (make-pathname :type "tmp" :defaults path)))
+                       T)
+    (error (e)
+      (v:warn :hexmaw "Can't delete ~a: ~a" path e)
+      NIL)))
+
 (defun delete-run-save ()
   "The run is over: its save goes, and it saves no more."
   (when *run-save*
-    (handler-case (when (uiop:delete-file-if-exists *run-save*)
-                    (v:info :hexmaw "The run is over: deleted ~a." *run-save*))
-      (error (e)
-        (v:warn :hexmaw "Can't delete ~a: ~a" *run-save* e)))
+    (delete-save *run-save*)
     (setf *run-save* NIL)))
 
 ;;; Loading: LOAD-GAME starts a run as START-LEVEL does; BUILD-LEVEL builds the saved
 ;;; seed (GENERATE-SAVED-LEVEL), and SETUP-SCENE ends with RESTORE-RUN.
 
 (defun load-game (path)
-  "Load the run saved at PATH, which goes on saving there. True if there was one to load."
-  (let ((save (read-save path)))
+  "Load the run saved at PATH, which goes on saving there. True if it is on its way: false if
+SAVE-PROBLEM or the rest of the file says it can't be loaded. Building its level may still find
+that it can't (REFUSE-LOAD)."
+  (let* ((problem (save-problem path (read-save-header path)))
+         (save (unless problem (read-save path))))
     (cond (save
            ;; After START-LEVEL, which drops any load still pending and starts at the top.
            (start-level :generated)
@@ -497,16 +626,39 @@ level is built or a save restored, nor once the run is over."
                  *run-seed* (getf save :run-seed))
            T)
           (T
-           (v:warn :hexmaw "~a holds no run that can be loaded." path)
+           (when (and (not problem) (probe-file path))
+             (note-refused-save path :damaged))
            NIL))))
 
-(defun save-apart ()
-  "For a run whose save couldn't be restored, so its level started fresh: a save of its own, or the
-next autosave would write the fresh start over all the run had."
-  (when *run-save*
-    (v:warn :hexmaw "~a is left as it was; the fresh start saves apart from it." *run-save*)
-    (setf *run-save* (new-run-save-path)
-          *autosave-due* T)))
+(defun refuse-load (problem)
+  "The run being loaded can't be, for PROBLEM: it is dropped, its file left as it is. SETUP-SCENE
+then returns to the main menu, which says so (*REFUSED-LOAD*), over the test level as at launch."
+  (note-refused-save *run-save* problem)
+  (setf *refused-load* *run-save*
+        ;; First, so that neither autosave nor quitting writes over the file.
+        *run-save* NIL
+        *pending-load* NIL
+        *autosave-due* NIL
+        *carried-state* NIL
+        *hit-stop* 0.0
+        *level* :test))
+
+(defun build-scene-level (scene)
+  "SETUP-SCENE's BUILD-LEVEL. A run being loaded whose level can't be built, or comes out another
+level, is refused, and the test level built in its place."
+  (when *pending-load*
+    (let ((problem (handler-case (progn (build-level scene)
+                                        (unless (save-matches-level-p *pending-load*)
+                                          :changed))
+                     ((or error storage-condition) (e)
+                       (v:warn :hexmaw "Building the saved level failed: ~a" e)
+                       :unbuildable))))
+      (unless problem
+        (return-from build-scene-level))
+      (refuse-load problem)
+      ;; Nothing but that level is in the scene yet.
+      (clear scene)))
+  (build-level scene))
 
 (defun generate-saved-level (container save)
   (generate-run-level container (getf save :depth) (getf save :seed) (getf save :generator)
@@ -520,7 +672,7 @@ next autosave would write the fresh start over all the run had."
 
 (defun save-matches-level-p (save)
   "True if the level just built is the one SAVE was made on: the same cells and creatures, and the
-same pickups, which a save older than :PICKUP-KINDS can't tell, so its level starts fresh."
+same pickups, which a save older than :PICKUP-KINDS can't tell."
   (let ((built (getf save :creatures)))
     (and (equal (getf save :layout) (level-layout))
          (equal (loop for c in built unless (getf c :summoned) collect (getf c :class))
@@ -605,20 +757,17 @@ same pickups, which a save older than :PICKUP-KINDS can't tell, so its level sta
           (random-state-words *roll-random*) (getf globals :roll-random))))
 
 (defun restore-run (scene)
-  "Lay the pending save over the level SETUP-SCENE has just built, and pause there."
+  "Lay the pending save over the level SETUP-SCENE has just built, and pause there. False if it
+can't be laid, the load still pending for REFUSE-LOAD."
   (let ((save *pending-load*))
-    (setf *pending-load* NIL)
-    (cond ((not (save-matches-level-p save))
-           (v:warn :hexmaw "This save's level has changed since (the blocks, generator or pickups differ); starting it fresh.")
-           NIL)
-          (T
-           (handler-case (progn (restore-saved-objects save scene)
-                                (when (getf (getf save :arena) :sealed)
-                                  (seal-arena :instant T)))
-             (error (e)
-               (v:warn :hexmaw "Restoring the save failed: ~a" e)
-               (return-from restore-run NIL)))
-           ;; Paused, so the player sees where they are before anything moves.
-           (setf *game-state* :paused)
-           (release-mouse *player*)
-           T))))
+    (handler-case (progn (restore-saved-objects save scene)
+                         (when (getf (getf save :arena) :sealed)
+                           (seal-arena :instant T)))
+      ((or error storage-condition) (e)
+        (v:warn :hexmaw "Restoring the save failed: ~a" e)
+        (return-from restore-run NIL)))
+    (setf *pending-load* NIL
+          ;; Paused, so the player sees where they are before anything moves.
+          *game-state* :paused)
+    (release-mouse *player*)
+    T))

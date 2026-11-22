@@ -131,7 +131,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (unless *window-icon-set*
     (setf *window-icon-set* T)
     (call-in-render-loop #'set-window-icon scene))
-  (build-level scene)
+  (build-scene-level scene)
   ;; A scene reload makes a fresh player; carry over where it stood and looked, unless
   ;; the reload starts a new run (START-LEVEL).
   (let ((old *player*)
@@ -231,7 +231,14 @@ RGBA-ICON would put them. An icon that won't load only logs."
   ;; A loaded game: the save over the level just built from its seed (save.lisp).
   (when *pending-load*
     (unless (restore-run scene)
-      (save-apart))))
+      (refuse-load :broken)
+      ;; Half laid over the level by then: the test level replaces it on the next tick.
+      (setf *loading-countdown* 1)))
+  ;; A load that couldn't be, here or in BUILD-SCENE-LEVEL: the main menu says why.
+  (when *refused-load*
+    (show-title)
+    (show-refusal *refused-load*)
+    (setf *refused-load* NIL)))
 
 (define-shader-pass layer-pass (render-pass) ()
   (:documentation "A pass of the scene's objects: Trial's, but with what has a LATE-RANK moved, by

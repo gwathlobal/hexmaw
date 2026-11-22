@@ -562,19 +562,31 @@ real time instead.
   has begun, leaves the last one written; a quit during the build waits for it (`stop :around`,
   `*quit-patience*`: Trial alone gave up on the game thread after a second, with an error) and
   saves the new level. `player-dies` deletes it at the moment of death (quitting during the fall brings
-  nothing back) and `win-run` at victory (`delete-run-save`). Continue takes the save written last,
-  Load game any (`run-saves`). The test level, Boss fight and the self-test (`*autosave*` NIL) have
+  nothing back) and `win-run` at victory (`delete-run-save`), and the player from Load game
+  (`delete-save`, asked first). Delete files with `delete-if-there`, never
+  `uiop:delete-file-if-exists`, which swallows a failure. Continue takes the save written last of
+  those that can be loaded (`newest-loadable-save`); Load game lists every one (`run-saves`, as
+  `saved-run`s), **those that can't be loaded too, with why, so the player can delete them** (as in
+  Malgorod; see "Unloadable saves" below). The test level, Boss fight and the self-test (`*autosave*` NIL) have
   none. `*save-directory*` is the checkout's `saves/` in development (`default-save-directory`), so
   a test game never touches the player's runs, and the user directory's `saves/` in a build.
   `remove-old-saves`, at launch, deletes the `slot-1.sav` .. `slot-3.sav` and `quick.sav` of 0.1.x
   there. A file is two plists: `run-header`, which is all the menus read, then `run-record`.
+  **Unloadable saves**: `save-problem` is the one test for the list, Continue and `load-game`
+  (`*save-problems*` has each reason's row text and sentence, the sentence short enough for a
+  question's column). The header tells `:version` (any other, older or newer: so keep `:version`
+  and `:saved` in every future header) and `:unreadable` as it is listed. Reading the whole file
+  when picked tells `:damaged` (`valid-record-p`), and only building it tells `:changed`,
+  `:unbuildable` (both `build-scene-level`) and `:broken` (`restore-run`): `refuse-load` then drops
+  the load, clearing `*run-save*` first so nothing writes over the file, and `setup-scene` returns
+  to the main menu with the refusal (`show-refusal`) over the test level, as at launch. Those last
+  four are remembered for the session (`*refused-saves*`). Nothing but the player deletes one.
   A save doesn't store the level: it keeps the
   seed, the generator's settings the level was built with (`*saved-generator-settings*`, as
   `*level-generator-settings*` holds them) and its entry in the run (`:level`, `*level-entry*`,
   which a load builds from), and the level's cells
   (`level-layout`) to check that the rebuild is the same level; one built from changed blocks
-  isn't, and its save then starts fresh, with a warning, and as a save of its own (`save-apart`),
-  or autosave would write the fresh start over the run. So does one whose pickups were scattered
+  isn't, and its save is refused as `:changed`. So is one whose pickups were scattered
   another way (`:pickup-kinds`, `built-pickup-kinds`: the taken ones are named by index), and one
   older than that key. What it stores is everything that
   changes in play, so a load is the moment of the save, nothing in flight lost: the player,
@@ -1352,7 +1364,7 @@ real time instead.
   blocks run out, and likes rooms `*pickup-room-weight*` times as much as corridors. It draws from
   a random state of its own seeded with the level's, so a seed always places the same ones. A save
   names the taken ones by place, so changing how they're scattered would make an older save mark the
-  wrong ones taken; it starts its level fresh instead (`save-matches-level-p`). Over run seeds 1 to 30
+  wrong ones taken; it is refused instead (`save-matches-level-p`). Over run seeds 1 to 30
   (`tools/levelcheck --runs 1-30`), 45 monsters on a run's first level (34 to 60), about half of them
   imps (imp packs, imp.lisp), 54 on the second and third and 64 on the last, and 17 in the settlement:
   15 health and mana pickups on the first (4.6 potions, 152 health, 296 mana), 22 on the second and
@@ -1571,7 +1583,8 @@ real time instead.
   button, `(label :toggle variable)`, a checkbox (`menu-toggle`) that sets that special
   variable, or `(label :slider variable)`, a slider from 0 to 1 (`menu-slider`: the whole row,
   filled from the left, the percentage at its right, `*menu-slider-step*` a key or wheel notch);
-  an action may also be a closure. Hovering a row gives it the keyboard focus, so
+  an action may also be a closure. `(:pair (label action [class]) (label action [class]))` is a
+  button with a narrow one at its right (`panel-pair`, `*menu-side-button-width*`). Hovering a row gives it the keyboard focus, so
   one row is lit at a time. `panel-width` is the column's width (`*menu-width*`; Load
   game's is wider, for its labels). `panel-lines` adds `(label value)` rows of text
   between the title and the buttons (`menu-stat`, `*menu-stat-height*`; the death screen's stats).
@@ -1596,7 +1609,9 @@ real time instead.
   the arrow elsewhere, only when that changes; hiding the last panel puts the arrow back. The third
   check, `tools/hd '(game (menu-cursor-problems))'`, moves the pointer over the same grid and off
   the rows after each, records every cursor set (`*cursor-trace*`), and lists the moves that set it
-  other than once on entering or leaving a row; NIL when it is right.
+  other than once on entering or leaving a row; NIL when it is right. All three look at boxes, not
+  text: a label too long for its row or a stat's two ends overlapping passes them, so look at a
+  screenshot with the longest text too.
   Settings (`open-settings`, on both menus) covers the menu it came from while
   `*settings-open*` is true; Back or Esc (`close-settings`, which writes the settings file)
   returns to it. It has Fullscreen (`*fullscreen*`), Render scale (`*render-scale-setting*`: the
@@ -1609,11 +1624,17 @@ real time instead.
   `setting-changed` with its variable after each change (Fullscreen's method switches the
   window), and a slider row's optional fourth element is a function writing its value
   (`describe`; a percentage without). The main menu's Debug level and Boss fight are also debug-version only.
-  The main menu is Continue (the run played last) and Load game while any run has a save, New game
-  always, Settings and Exit game; the pause menu Resume game, Settings and Save and exit (Exit to main
+  The main menu is Continue (the run played last, while any can be loaded) and Load game while any
+  run has a save, New game always, Settings and Exit game; the pause menu Resume game, Settings and Save and exit (Exit to main
   menu for a run with no save). Load game covers the main menu while `*load-menu-open*`: a row per
-  save (`save-label`), the one played last first, `*load-page-rows*` (6) a page with Previous and
-  Next (`*load-page*`, `show-load-page`), and Back or Esc (`close-load-menu`). The panels read the
+  save (`save-label`) with Delete at its right, greyed (`menu-muted-button`) if it can't be loaded,
+  the one played last first, `*load-page-rows*` (6) a page with Previous and
+  Next (`*load-page*`, `show-load-page`), and Back or Esc (`close-load-menu`). Two `save-question`s
+  cover it: `refused-menu` while `*load-refused*` (why it can't be loaded: Keep it, Delete save) and
+  `delete-menu` while `*delete-target*` (Delete run, Cancel; titled Deleting failed if it did), Esc
+  keeping or cancelling. **No double click deletes**: a question's column stays clear of the list's
+  Deletes (so under 480 wide), and both questions about a save have as many lines, so Cancel is
+  where Delete save was; keep it so. The panels read the
   saves as they are made, so after changing the files set `*menu-refresh*`. See `src/save.lisp`.
   `panel-splash` names a picture in `data/splash/` to cover the screen with (the main
   menu's `title`, the loading screen's `loading`, the death screen's `death`, the victory screen's `victory`, and Settings' over the main menu; see

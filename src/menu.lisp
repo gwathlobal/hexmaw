@@ -158,6 +158,24 @@ hovered), else the arrow."
    :text alloy:text
    :pattern *menu-text-color*))
 
+(defparameter *menu-muted-text-color* (chroma:color 0.52 0.50 0.47))
+(defparameter *menu-muted-border-color* (chroma:color 0.34 0.31 0.27))
+
+(defclass menu-muted-button (menu-button) ()
+  (:documentation "A button for what can't be used, greyed, which still hovers and clicks to say why:
+Load game's row for a save that can't be loaded."))
+
+(presentations:define-update (presentations:default-look-and-feel menu-muted-button)
+  (:background
+   :pattern (if (or alloy:focus alloy:hovered-p) *menu-button-hover-color* *menu-button-color*))
+  (:border
+   :pattern *menu-muted-border-color*
+   :hidden-p NIL)
+  (:label
+   :text alloy:text
+   ;; Readable on the hover's orange.
+   :pattern (if (or alloy:focus alloy:hovered-p) *menu-text-color* *menu-muted-text-color*)))
+
 (defparameter *menu-check-size* 20 "Side of a toggle's check box, in UI units.")
 
 (defclass menu-toggle (menu-focusable alloy:labelled-switch) ()
@@ -317,7 +335,8 @@ called on the next tick after a click; (LABEL :TOGGLE VARIABLE), a checkbox that
 special variable VARIABLE to T or NIL as it is clicked; or (LABEL :SLIDER VARIABLE [DESCRIBE]), a
 slider (MENU-SLIDER) that sets VARIABLE from 0.0 to 1.0 as it moves, its value shown as a
 percentage or, with DESCRIBE, as that function of it writes it. A toggle or
-slider tells SETTING-CHANGED of each change."))
+slider tells SETTING-CHANGED of each change. A row (:PAIR BUTTON SIDE) is two buttons, each
+(LABEL ACTION [CLASS]), the SIDE one narrow, at the right (*MENU-SIDE-BUTTON-WIDTH*)."))
 (defgeneric panel-lines (panel)
   (:documentation "A list of (LABEL VALUE) strings, rows of text (MENU-STAT) between PANEL's
 title and its buttons.")
@@ -327,7 +346,7 @@ title and its buttons.")
   (:documentation "Called after a toggle or slider row has set VARIABLE (settings.lisp).")
   (:method ((variable symbol)) NIL))
 
-(defparameter *back-actions* '(resume-game close-settings close-load-menu close-controls)
+(defparameter *back-actions* '(resume-game close-settings close-load-menu close-controls keep-save cancel-delete)
   "Menu actions that go back, playing :MENU-BACK rather than :MENU-SELECT.")
 
 (defgeneric build-panel (panel)
@@ -382,6 +401,31 @@ rather than hanging off the screen."))
            :align (if (eq top T) :middle :end) :top (unless (eq top T) top)
            initargs)))
 
+(defparameter *menu-side-button-width* 120 "Width of the narrow button of a :PAIR row, in UI units.")
+
+(defun panel-button (label action focus &optional (class 'menu-button))
+  "A button LABEL, of CLASS, that runs ACTION on the next tick, in FOCUS's list."
+  (let ((button (alloy:represent-with class (make-instance 'alloy:value-data :value label) :focus-parent focus)))
+    (alloy:on (alloy:activate button) ()
+      ;; Going back plays its own sound.
+      (unless (member action *back-actions*)
+        (play-sound :menu-select))
+      (queue-menu-action action))
+    button))
+
+(defun panel-pair (button side focus column)
+  "A :PAIR row in COLUMN: BUTTON filling it but for SIDE's narrow one at the right."
+  (let ((row (make-instance 'alloy:grid-layout
+                            :col-sizes (list T *menu-row-gap* *menu-side-button-width*)
+                            :row-sizes (list *menu-row-height*)
+                            :cell-margins (alloy:margins 0))))
+    (alloy:enter row column)
+    (flet ((enter-button (spec col)
+             (destructuring-bind (label action &optional (class 'menu-button)) spec
+               (alloy:enter (panel-button label action focus class) row :row 0 :col col))))
+      (enter-button button 0)
+      (enter-button side 2))))
+
 (defmethod build-panel ((panel menu-panel))
   (let* ((buttons (panel-buttons panel))
          (lines (panel-lines panel))
@@ -422,12 +466,10 @@ rather than hanging off the screen."))
                          :text label :layout-parent column :focus-parent focus
                          (when describe (list :describe describe))))
                  (T
-                  (let ((button (alloy:represent label 'menu-button :layout-parent column :focus-parent focus)))
-                    (alloy:on (alloy:activate button) ()
-                      ;; Going back plays its own sound.
-                      (unless (member action *back-actions*)
-                        (play-sound :menu-select))
-                      (queue-menu-action action)))))))
+                  ;; A pair's LABEL is :PAIR, its ACTION and VARIABLE the two buttons.
+                  (if (eq label :pair)
+                      (panel-pair action variable focus column)
+                      (alloy:enter (panel-button label action focus) column))))))
     (alloy:finish-structure panel backdrop focus)))
 
 (defvar *autosave-due* NIL
@@ -435,6 +477,8 @@ rather than hanging off the screen."))
 new one only by then.")
 (defvar *save-failed* NIL
   "True when Save and exit couldn't save: the pause menu says so and offers to exit without.")
+(defvar *refused-load* NIL
+  "The save a load has just refused (REFUSE-LOAD, save.lisp) until SETUP-SCENE has the menu say so.")
 (defvar *talk-target* NIL "The townsperson being talked to (dialogue.lisp), or NIL.")
 (defvar *menu-refresh* NIL "True when the panel on screen must be made again: its rows have changed (dialogue.lisp).")
 (defvar *pending-load* NIL
@@ -446,7 +490,7 @@ new one only by then.")
 (defmethod panel-top ((panel main-menu)) *title-menu-top*)
 (defmethod panel-buttons ((panel main-menu))
   (let ((saves (run-saves)))
-    `(,@(when saves '(("Continue" continue-game)))
+    `(,@(when (find NIL saves :key #'saved-run-problem) '(("Continue" continue-game)))
       ("New game" start-game)
       ,@(when saves '(("Load game" open-load-menu)))
       ;; The test level is for development only.
@@ -556,15 +600,19 @@ way out. Death ends the run: its save is gone by then (PLAYER-DIES)."))
 (defvar *load-menu-open* NIL "True while Load game covers the main menu, which Back returns to.")
 (defvar *load-page* 0 "The page of saves Load game shows, from 0.")
 (defparameter *load-page-rows* 6 "The saves Load game shows at once.")
+(defvar *load-refused* NIL "The SAVED-RUN the refusal over Load game is about, or NIL.")
+(defvar *delete-target* NIL "The SAVED-RUN the player is asked whether to delete, or NIL.")
+(defvar *delete-failed* NIL "True when deleting *DELETE-TARGET* failed: the question says so.")
 
 (defclass load-menu (menu-panel) ()
   (:documentation "A row per run's save (save.lisp), the one played last first, *LOAD-PAGE-ROWS* at
-a time, then the pages' rows and Back."))
+a time, each with Delete at its right and greyed if it can't be loaded, then the pages' rows and
+Back."))
 ;; It keeps the main menu's picture, as settings does.
 (defmethod panel-splash ((panel load-menu)) "title")
 (defmethod panel-top ((panel load-menu)) *title-menu-top*)
-;; Wide enough for a save's label (SAVE-LABEL).
-(defmethod panel-width ((panel load-menu)) 600)
+;; Wide enough for a save's label (SAVE-LABEL) beside its Delete.
+(defmethod panel-width ((panel load-menu)) 720)
 
 (defun load-page-count (saves)
   (max 1 (ceiling (length saves) *load-page-rows*)))
@@ -580,20 +628,48 @@ a time, then the pages' rows and Back."))
          (pages (load-page-count saves))
          (page (min *load-page* (1- pages)))
          (first (* page *load-page-rows*)))
-    (append (loop for (path . header) in (subseq saves first (min (length saves) (+ first *load-page-rows*)))
-                  collect (let ((path path))
-                            (list (save-label header) (lambda () (load-run path)))))
+    (append (loop for run in (subseq saves first (min (length saves) (+ first *load-page-rows*)))
+                  collect (let ((run run))
+                            (list :pair
+                                  (list (save-label run) (lambda () (load-run (saved-run-path run)))
+                                        (if (saved-run-problem run) 'menu-muted-button 'menu-button))
+                                  (list "Delete" (lambda () (ask-delete-run run))))))
             (when (< 0 page)
               (list (list "Previous" (lambda () (show-load-page (1- page))))))
             (when (< (1+ page) pages)
               (list (list "Next" (lambda () (show-load-page (1+ page))))))
             '(("Back" close-load-menu)))))
 
+(defclass save-question (menu-panel) ()
+  (:documentation "A question over Load game about one save: which it is, a line about it and two
+buttons. No double click deletes: its column is clear of the list's Deletes, and both questions
+about a save have as many lines, so Cancel is where the refusal's Delete save was."))
+(defmethod panel-splash ((panel save-question)) "title")
+(defmethod panel-top ((panel save-question)) *title-menu-top*)
+;; Less than the list's, less twice its Delete's width.
+(defmethod panel-width ((panel save-question)) 460)
+
+(defclass refused-menu (save-question) ()
+  (:documentation "Why a save can't be loaded, and the offer to delete it (*LOAD-REFUSED*)."))
+(defmethod panel-title ((panel refused-menu)) "Can't load this run")
+(defmethod panel-lines ((panel refused-menu))
+  (append (save-question-lines *load-refused*) (list (list (save-problem-text *load-refused*) ""))))
+(defmethod panel-buttons ((panel refused-menu)) '(("Keep it" keep-save) ("Delete save" delete-refused-save)))
+
+(defclass delete-menu (save-question) ()
+  (:documentation "Whether to delete a save (*DELETE-TARGET*): the only way there is to."))
+(defmethod panel-title ((panel delete-menu)) (if *delete-failed* "Deleting failed" "Delete this run?"))
+(defmethod panel-lines ((panel delete-menu))
+  (append (save-question-lines *delete-target*) '(("It can't be undone." ""))))
+(defmethod panel-buttons ((panel delete-menu)) '(("Delete run" confirm-delete) ("Cancel" cancel-delete)))
+
 (defun state-menu ()
   "The panel class that belongs on screen in the current state, or NIL."
   (case *game-state*
     (:title (cond (*controls-open* 'controls-menu)
                   (*settings-open* 'settings-menu)
+                  (*delete-target* 'delete-menu)
+                  (*load-refused* 'refused-menu)
                   (*load-menu-open* 'load-menu)
                   (T 'main-menu)))
     (:loading 'loading-screen)
@@ -668,9 +744,9 @@ the build holds the frame.")
 (defun load-level ()
   "Put the loading screen up, then rebuild the scene with a fresh player at its spawn point.
 SETUP-SCENE starts play."
+  (close-load-panels)
   (setf *settings-open* NIL
         *controls-open* NIL
-        *load-menu-open* NIL
         *pending-load* NIL
         *save-failed* NIL
         *new-run* T
@@ -749,10 +825,10 @@ boss out of the level: a test of the boss, not of the level's last rooms."
     (when *player* (capture-mouse *player*))))
 
 (defun show-title ()
+  (close-load-panels)
   (setf *game-state* :title
         *settings-open* NIL
         *controls-open* NIL
-        *load-menu-open* NIL
         *save-failed* NIL
         ;; No run is in play on the menu.
         *run-save* NIL
@@ -768,33 +844,82 @@ boss out of the level: a test of the boss, not of the level's last rooms."
   (save-settings-file)
   (setf *settings-open* NIL))
 
+(defun close-load-panels ()
+  "Load game and its questions put away."
+  (setf *load-menu-open* NIL
+        *load-refused* NIL
+        *delete-target* NIL
+        *delete-failed* NIL))
+
 (defun open-load-menu ()
   (when (eq *game-state* :title)
+    (close-load-panels)
     (setf *load-menu-open* T
           *load-page* 0)))
 
 (defun close-load-menu ()
   (play-sound :menu-back)
-  (setf *load-menu-open* NIL))
+  (close-load-panels))
 
 (defun show-load-page (page)
   (setf *load-page* page
         *menu-refresh* T))
 
+(defun show-saves-left ()
+  "Back to the list of saves, or with none left to the main menu."
+  (close-load-panels)
+  (setf *load-menu-open* (and (run-saves) T)
+        *menu-refresh* T))
+
+(defun show-refusal (path)
+  "Say over Load game why the save at PATH can't be loaded, and offer to delete it."
+  (play-sound :refused)
+  (setf *load-menu-open* T
+        *load-refused* (find-saved-run path)
+        *menu-refresh* T))
+
 (defun load-run (path)
-  "Take up the run saved at PATH."
-  (unless (load-game path)
-    (play-sound :refused)
-    ;; It may have gone since the menu was made.
-    (setf *menu-refresh* T)))
+  "Take up the run saved at PATH, or say why it can't be."
+  (cond ((load-game path))
+        ((probe-file path) (show-refusal path))
+        ;; It has gone since the menu was made.
+        (T (play-sound :refused)
+           (show-saves-left))))
 
 (defun continue-game ()
-  "Take up the run played last."
+  "Take up the run played last, of those that can be loaded."
   (when (eq *game-state* :title)
-    (let ((newest (first (run-saves))))
+    (let ((newest (newest-loadable-save)))
       (if newest
-          (load-run (car newest))
+          (load-run (saved-run-path newest))
           (setf *menu-refresh* T)))))
+
+(defun ask-delete-run (run)
+  (setf *delete-target* run
+        *delete-failed* NIL))
+
+(defun delete-refused-save ()
+  (when *load-refused*
+    (ask-delete-run *load-refused*)
+    (setf *load-refused* NIL)))
+
+(defun keep-save ()
+  (play-sound :menu-back)
+  (show-saves-left))
+
+(defun cancel-delete ()
+  (play-sound :menu-back)
+  (show-saves-left))
+
+(defun confirm-delete ()
+  "Delete the save asked about. One that can't be leaves the question up, saying so."
+  (when *delete-target*
+    (cond ((delete-save (saved-run-path *delete-target*))
+           (show-saves-left))
+          (T
+           (play-sound :refused)
+           (setf *delete-failed* T
+                 *menu-refresh* T)))))
 
 (defun save-and-exit ()
   "Leave the run for the main menu, saved. A failed save keeps the player in it, paused."
@@ -872,6 +997,8 @@ scene's controller rebuilds whatever panel it finds, picking up changed panel co
     (:escape
      (cond (*controls-open* (close-controls))
            (*settings-open* (close-settings))
+           (*delete-target* (cancel-delete))
+           (*load-refused* (keep-save))
            (*load-menu-open* (close-load-menu))
            ((eq *game-state* :map) (close-map))
            ((eq *game-state* :inventory) (close-inventory))

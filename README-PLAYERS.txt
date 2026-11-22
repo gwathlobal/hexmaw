@@ -68,6 +68,10 @@ Continue takes up the run you played last, and Load game lists every run under w
 is no going back: death ends a run and deletes its save, and so does winning. If the game
 crashes, the run picks up from where it last saved.
 
+Delete beside a run in Load game removes it, after asking. A save this version can't load
+(from another version, say, or damaged) is shown there in grey: pick it to see why, and
+keep it or delete it.
+
 Settings, on the main menu and the pause menu, has fullscreen, mouse sensitivity and the
 volumes, and Controls, where any of the keys above can be changed.
 
