@@ -558,8 +558,10 @@ real time instead.
   however the game is quit (`stop :after` on `main`, main.lisp: Trial calls `stop` from `finalize`,
   when the game thread has ended and the scene is still whole). `can-save-p` says when: a run with a
   save, the player alive, in play or on a screen over it, so not on the main menu, the loading
-  screen, after death or victory. A crash or kill, or a quit on the loading screen, leaves the last
-  one written. `player-dies` deletes it at the moment of death (quitting during the fall brings
+  screen, after death or victory. A crash or kill, or a quit on the loading screen before its build
+  has begun, leaves the last one written; a quit during the build waits for it (`stop :around`,
+  `*quit-patience*`: Trial alone gave up on the game thread after a second, with an error) and
+  saves the new level. `player-dies` deletes it at the moment of death (quitting during the fall brings
   nothing back) and `win-run` at victory (`delete-run-save`). Continue takes the save written last,
   Load game any (`run-saves`). The test level, Boss fight and the self-test (`*autosave*` NIL) have
   none. `*save-directory*` is the checkout's `saves/` in development (`default-save-directory`), so

@@ -83,6 +83,20 @@ box. With no sound, play on silently."
   (when *fullscreen*
     (apply-fullscreen (context main))))
 
+(defparameter *quit-patience* 60
+  "Seconds a quit waits for the game thread to finish what it is in, a level being built, to save
+the run after it.")
+
+(defmethod stop :around ((main main))
+  ;; Trial gives the game thread a second to end and then signals THREAD-DID-NOT-EXIT, again each
+  ;; second after. A level takes longer to build, so the window closed during one ended in that
+  ;; error (which a build exits on) and the run was never saved. Keep waiting.
+  (let ((waited 0))
+    (handler-bind ((thread-did-not-exit (lambda (condition)
+                                          (when (<= (incf waited) *quit-patience*)
+                                            (continue condition)))))
+      (call-next-method))))
+
 (defmethod stop :after ((main main))
   ;; However the game is quit (the window's close button, Exit game, QUIT from anywhere), Trial
   ;; finalizes MAIN, which stops the render loop before it takes the scene down. Here the game

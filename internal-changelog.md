@@ -24,6 +24,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   fight never save.
 - A save whose level no longer rebuilds still starts that level fresh, but as a save of its own
   (`save-apart`), so autosave can't write the fresh start over the run.
+- Closing the game while a level is built waits for the build and then saves (`*quit-patience*`).
+  Trial gave the game thread a second and then signalled an error, which skipped the save: a
+  build exited on it, and in development the game hung in the debugger.
 - `*level-seed*` no longer changes the seed of a run that has a save: set while one was played or
   loaded, it was written into the save, which then didn't restore.
 
