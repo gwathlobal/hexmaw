@@ -103,44 +103,8 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
 (defparameter *imp-pack-three* 0.4 "Chance a pack is three imps rather than two.")
 (defparameter *pack-spacing* 1.2 "Metres from the first imp that the rest of its pack stand.")
 
-;; Sliced so the standing imp in its first frame is as tall as a turnaround cell.
-(define-fx-animation imp-death "sprites/imp/death" :fps 10 :size *imp-height*)
-;; Four frames per view, every view scaled to a turnaround cell's height. The frame
-;; follows the distance walked (STRIDE), so :FPS is unused.
-(define-fx-animation imp-walk "sprites/imp/walk" :loop T :size *imp-height*)
-;; The claw swipe: wind-up, lunge, strike, recover, four frames per view. Its cells are
-;; 110 px tall to fit the raised claw, with the standing imp 96 px like the walk's.
-;; The frames run on the imp's ATTACK-FRAME-TIMES, so :FPS is unused. The pounce shows
-;; the first three: the crouch, the lunge in the air, the strike on landing.
-(define-fx-animation imp-attack "sprites/imp/attack" :size (* *imp-height* 110/96))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its cells
-;; are 80 px tall, the buckled jolt at the walk's scale (standing imp 96 px). Knocked
-;; down, it holds the stagger.
-(define-fx-animation imp-hurt "sprites/imp/hurt" :size (* *imp-height* 80/96))
-
 (define-shader-entity imp (leaper creature)
-  ((texture :initform (// 'hexmaw 'imp-turnaround))
-   (atlas :initform (read-atlas "sprites/imp/turnaround.lisp"))
-   (sprite-height :initform *imp-height*)
-   (death-animation :initform 'imp-death)
-   (walk-animation :initform 'imp-walk)
-   (attack-animation :initform 'imp-attack)
-   (hurt-animation :initform 'imp-hurt)
-   ;; Its own head and tail, then flesh: two arms, two legs, ribs, an organ, a big
-   ;; chunk, two chunks, two scraps.
-   (gibs :initform '((:imp (:head 0) 3) (:flesh 0 0 1 1 2 4 5 6 6 7 7)))
-   (attack-damage :initform '(6 10))
-   ;; A quick swipe: wind-up, lunge, strike, recover, darting in through the first two.
-   (attack-frame-times :initform '(0.25 0.1 0.2 0.3))
-   ;; Short: it springs away after the blow and comes in again from elsewhere.
-   (attack-pause :initform 0.3)
-   (lunge-speed :initform 3.5)
-   (chase-speed :initform 3.4)
-   ;; Quick and small: it darts round a raised shield.
-   (flanks :initform T)
-   (pain-chance :initform 30)
-   (max-health :initform 30)
-   (downed :initform 0.0 :accessor downed :documentation "Seconds left lying knocked out of a pounce.")
+  ((downed :initform 0.0 :accessor downed :documentation "Seconds left lying knocked out of a pounce.")
    (knocked :initform NIL :accessor knocked
             :documentation "True while it falls out of a pounce, knocked: it lands DOWNED.")
    (pounce-struck :initform NIL :accessor pounce-struck
@@ -157,15 +121,51 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
    (steal-target :initform NIL :accessor steal-target :documentation "The pickup it walks to take, or NIL.")
    (loot-sprite :initform NIL :accessor loot-sprite :documentation "What it shows over its head while it carries loot.")))
 
-;; The pounce's crouch (:LEAP, TRY-LEAP) is the claw's wind-up; the flank leap's (:VAULT) and the
-;; shriek are its alert cry.
-(define-creature-sounds imp
-  :alert :imp-alert :pain :imp-pain :death :imp-death :windup :imp-claw :leap :imp-claw :vault :imp-alert
-  :shriek :imp-alert :step :step-light)
+(define-monster imp
+  :sprites ("imp" :height *imp-height* :px 96
+            :strips (;; Sliced so the standing imp in its first frame is as tall as a turnaround cell.
+                     (death-animation "death" :fps 10)
+                     ;; Four frames per view, every view scaled to a turnaround cell's height. The
+                     ;; frame follows the distance walked (STRIDE), so :FPS is unused.
+                     (walk-animation "walk" :loop T)
+                     ;; The claw swipe: wind-up, lunge, strike, recover, four frames per view. Its
+                     ;; cells are 110 px tall to fit the raised claw, with the standing imp 96 px like
+                     ;; the walk's. The frames run on the imp's ATTACK-FRAME-TIMES, so :FPS is unused.
+                     ;; The pounce shows the first three: the crouch, the lunge in the air, the strike
+                     ;; on landing.
+                     (attack-animation "attack" :cell 110)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its
+                     ;; cells are 80 px tall, the buckled jolt at the walk's scale (standing imp 96
+                     ;; px). Knocked down, it holds the stagger.
+                     (hurt-animation "hurt" :cell 80)))
+  :stats (max-health 30
+          pain-chance 30
+          attack-damage '(6 10)
+          ;; A quick swipe: wind-up, lunge, strike, recover, darting in through the first two.
+          attack-frame-times '(0.25 0.1 0.2 0.3)
+          ;; Short: it springs away after the blow and comes in again from elsewhere.
+          attack-pause 0.3
+          lunge-speed 3.5
+          chase-speed 3.4
+          ;; Quick and small: it darts round a raised shield.
+          flanks T
+          ;; Its own head and tail, then flesh: two arms, two legs, ribs, an organ, a big
+          ;; chunk, two chunks, two scraps.
+          gibs '((:imp (:head 0) 3) (:flesh 0 0 1 1 2 4 5 6 6 7 7)))
+  ;; The pounce's crouch (:LEAP, TRY-LEAP) is the claw's wind-up; the flank leap's (:VAULT) and the
+  ;; shriek are its alert cry.
+  :sounds (:alert :imp-alert :pain :imp-pain :death :imp-death :windup :imp-claw :leap :imp-claw
+           :vault :imp-alert :shriek :imp-alert :step :step-light)
+  :gold 4
+  :elite elite-imp
+  :boss (imp-boss :title "Imp Overlord" :scale 2.0))
 
 (defgeneric skittish-p (imp)
   (:documentation "True if IMP breaks, runs, springs back and steals: an imp, but not a boss of its kind.")
   (:method ((imp imp)) T))
+
+;; The Imp Overlord pounces as an imp does, but doesn't run, spring back or steal.
+(defmethod skittish-p ((boss imp-boss)) NIL)
 
 ;;; The pounce: the ogre's leap, its own size.
 

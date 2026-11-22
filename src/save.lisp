@@ -238,7 +238,8 @@ references that are relative to it (an ability)."
                    (make-instance 'status :kind kind :element element :magnitude magnitude :left left
                                           :duration (or duration left)
                                           :timer timer :owed owed :caster (decode-value caster owner))))
-        (:ability (or (find-ability owner (second data)) (error "~a has no ability ~s." owner (second data))))
+        ;; One its template has lost since (an edit, a newer version): the kind's first.
+        (:ability (or (find-ability owner (second data)) (first (abilities owner))))
         (:animation (find-fx-animation (second data)))
         (:weapon-item (make-weapon-item (second data) (decode-value (third data) owner)))
         (T (mapcar (lambda (d) (decode-value d owner)) data)))
@@ -298,12 +299,13 @@ some slots have only a reader."
 
 (defun level-effects ()
   "The effects in flight: projectiles, circles, impacts and bursts; not the HUD, torches, pickups or
-status auras, which come back from their statuses."
+altars' sigils, which the level is built with, or status auras, which come back from their statuses."
   (let ((effects ()))
     (when (and +main+ (scene +main+))
       (for:for ((entity over (scene +main+)))
-        (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup status-aura carried-loot
-                                                                       storm-flame falling-cinder snare-sprite burrow-root)))
+        (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup altar-sigil status-aura
+                                                                       carried-loot storm-flame falling-cinder
+                                                                       snare-sprite burrow-root)))
                    (container entity))
           (push entity effects))))
     (nreverse effects)))
@@ -351,6 +353,7 @@ status auras, which come back from their statuses."
         :creatures (loop for creature across *creatures*
                          collect (list :class (type-of creature)
                                        :summoned (summoned creature)
+                                       :max-health (max-health creature)
                                        :state (object-state creature)))
         :effects (mapcar #'effect-record (level-effects))
         :blood (when *blood-pool* (blood-record *blood-pool*))
@@ -363,6 +366,8 @@ status auras, which come back from their statuses."
         ;; What those indices name, so a save from before the pickups were scattered another
         ;; way doesn't mark the wrong ones taken (SAVE-MATCHES-LEVEL-P).
         :pickup-kinds (built-pickup-kinds)
+        ;; And what they were budgeted by, so they stay when a monster's health changes.
+        :monster-health *built-monster-health*
         ;; The windows broken (glass.lisp), by index, and how many the level has, so a level
         ;; built with other windows breaks none.
         :panes (broken-pane-indices)
@@ -577,8 +582,11 @@ quicksave, by those names only."
 (defun can-save-p ()
   "True if the run in play has a save and there is something to put in it: not on the menu, while a
 level is built or a save restored, nor once the run is over."
-  (and *run-save* (eq *level* :generated) *last-level-seed*
-       *player* (< 0 (health *player*))
+  (and *run-save* (run-in-play-p)))
+
+(defun run-in-play-p ()
+  "True if there is a run in play to record: what a save, and a reload (KEPT-RUN), keep."
+  (and (eq *level* :generated) *last-level-seed* *player* (< 0 (health *player*))
        (not *pending-load*)
        (member *game-state* '(:playing :paused :map :inventory :talk :forge))))
 
@@ -643,9 +651,48 @@ then returns to the main menu, which says so (*REFUSED-LOAD*), over the test lev
         *hit-stop* 0.0
         *level* :test))
 
+(defvar *kept-run-note* NIL "What became of the run in the last reload or load, as a reload tells it.")
+
+(defun save-run-apart ()
+  "A kept run's level is starting over: the run saves apart from here, or the fresh start would be
+written over all its save has."
+  (when *run-save*
+    (setf *run-save* (new-run-save-path))))
+
+(defun build-kept-level (scene)
+  "BUILD-SCENE-LEVEL's for a run a reload keeps (KEPT-RUN). It is no load, so one that can't be isn't
+refused: the level starts over, as TOOLS/HD RESET would, and the reload says why."
+  (let ((why (handler-case (progn (build-level scene)
+                                  (multiple-value-bind (matches differs) (save-matches-level-p *pending-load*)
+                                    (unless matches
+                                      (format NIL "it was rebuilt with other ~a" differs))))
+               ((or error storage-condition) (e)
+                 (format NIL "rebuilding it failed: ~a" e)))))
+    (when why
+      (setf *kept-run-note* (format NIL "the level started over, since ~a" why)
+            *pending-load* NIL
+            *hit-stop* 0.0)
+      (v:warn :hexmaw "Not keeping the run: ~a." *kept-run-note*)
+      (save-run-apart)
+      (setf *autosave-due* (and *run-save* T))
+      ;; No screen that was open is of this level.
+      (unless (eq *game-state* :playing)
+        (setf *game-state* :paused))
+      (clear scene)
+      (build-level scene))))
+
+(defun restart-kept-run ()
+  "A kept run wouldn't restore and lies half over its level: the level starts over on the next tick."
+  (save-run-apart)
+  (load-level)
+  (setf *loading-countdown* 1))
+
 (defun build-scene-level (scene)
   "SETUP-SCENE's BUILD-LEVEL. A run being loaded whose level can't be built, or comes out another
-level, is refused, and the test level built in its place."
+level, is refused, and the test level built in its place; one kept through a reload starts its
+level over (BUILD-KEPT-LEVEL)."
+  (when (getf *pending-load* :kept)
+    (return-from build-scene-level (build-kept-level scene)))
   (when *pending-load*
     (let ((problem (handler-case (progn (build-level scene)
                                         (unless (save-matches-level-p *pending-load*)
@@ -672,12 +719,17 @@ level, is refused, and the test level built in its place."
 
 (defun save-matches-level-p (save)
   "True if the level just built is the one SAVE was made on: the same cells and creatures, and the
-same pickups, which a save older than :PICKUP-KINDS can't tell."
+same pickups, which a save older than :PICKUP-KINDS can't tell. The second value says which of them
+differ."
   (let ((built (getf save :creatures)))
-    (and (equal (getf save :layout) (level-layout))
-         (equal (loop for c in built unless (getf c :summoned) collect (getf c :class))
-                (map 'list #'type-of *creatures*))
-         (equal (getf save :pickup-kinds '(:none)) (built-pickup-kinds)))))
+    (cond ((not (equal (getf save :layout) (level-layout)))
+           (values NIL "blocks"))
+          ((not (equal (loop for c in built unless (getf c :summoned) collect (getf c :class))
+                       (map 'list #'type-of *creatures*)))
+           (values NIL "creatures"))
+          ((not (equal (getf save :pickup-kinds '(:none)) (built-pickup-kinds)))
+           (values NIL "pickups"))
+          (T))))
 
 (defun restore-effect (record scene)
   (let* ((state (getf record :state))
@@ -712,6 +764,20 @@ same pickups, which a save older than :PICKUP-KINDS can't tell."
         (splat-count pool) (getf record :splat-count)
         (gib-count pool) (getf record :gib-count)))
 
+(defun restore-creature (creature record)
+  "Set CREATURE, as its template makes it now, to what RECORD saved. If its most health has changed
+since, it keeps the share it had, and an ability the record knows no cooldown of keeps the one it
+was made with."
+  (let ((made (when (typep creature 'ability-user) (copy-list (cooldowns creature))))
+        (was (getf record :max-health))
+        (now (max-health creature)))
+    (restore-state creature (getf record :state))
+    (loop for (name left) on made by #'cddr
+          unless (get-properties (cooldowns creature) (list name))
+            do (setf (getf (cooldowns creature) name) left))
+    (when (and was (/= was now) (< 0 (health creature)))
+      (setf (health creature) (max 1 (round (* now (health creature)) was))))))
+
 (defun restore-saved-objects (save scene)
   (let ((records (getf save :creatures)))
     ;; Raised skeletons first, so every creature reference has its index.
@@ -732,10 +798,12 @@ same pickups, which a save older than :PICKUP-KINDS can't tell."
     (place-camera *player*)
     (loop for record in records
           for creature across *creatures*
-          do (restore-state creature (getf record :state))
+          do (restore-creature creature record)
              (update-creature-look creature)))
   (dolist (record (getf save :effects))
-    (restore-effect record scene))
+    ;; An older save kept the altars' sigils too, and each load added one to the level's own.
+    (unless (eq (getf record :class) 'altar-sigil)
+      (restore-effect record scene)))
   (when (and *blood-pool* (getf save :blood))
     (restore-blood *blood-pool* (getf save :blood)))
   (dolist (record (getf save :skins))
@@ -757,17 +825,46 @@ same pickups, which a save older than :PICKUP-KINDS can't tell."
           (random-state-words *roll-random*) (getf globals :roll-random))))
 
 (defun restore-run (scene)
-  "Lay the pending save over the level SETUP-SCENE has just built, and pause there. False if it
-can't be laid, the load still pending for REFUSE-LOAD."
+  "Lay the pending save over the level SETUP-SCENE has just built, and pause there (a run kept
+through a reload plays on if it was playing). False if it can't be laid, the load still pending for
+REFUSE-LOAD or RESTART-KEPT-RUN."
   (let ((save *pending-load*))
     (handler-case (progn (restore-saved-objects save scene)
                          (when (getf (getf save :arena) :sealed)
                            (seal-arena :instant T)))
       ((or error storage-condition) (e)
+        (setf *kept-run-note* (format NIL "the level started over, since the run couldn't be restored: ~a" e))
         (v:warn :hexmaw "Restoring the save failed: ~a" e)
         (return-from restore-run NIL)))
     (setf *pending-load* NIL
-          ;; Paused, so the player sees where they are before anything moves.
-          *game-state* :paused)
-    (release-mouse *player*)
+          *kept-run-note* "the run carried over")
+    ;; Paused, so the player sees where they are before anything moves; but a run kept through a
+    ;; reload that was being played goes on.
+    (unless (eq (getf save :kept) :playing)
+      (setf *game-state* :paused)
+      (release-mouse *player*))
     T))
+
+;;; Keeping the run through a reload (dev.lisp), which rebuilds the scene: a record as a save's,
+;;; taken before the file loads and never written, handed to the rebuild as a save to load. Before,
+;;; since loading makes new spells and animations, and a record names what there is by identity.
+
+(defun kept-run (&optional held)
+  "The run in play as a reload keeps it, or NIL if none is. HELD, what a failed reload kept, is
+used again while that player is still in the scene (any rebuild makes another): what that reload
+loaded made this moment's spells and animations unknown."
+  (setf *kept-run-note* NIL)
+  (when (run-in-play-p)
+    (if (and held (eq *player* (getf held :kept-player)))
+        held
+        (handler-case (list* :kept *game-state* :kept-player *player* (run-record))
+          (error (e)
+            (setf *kept-run-note* (format NIL "the level started over, since the run couldn't be recorded: ~a" e))
+            NIL)))))
+
+(defun kept-run-note () *kept-run-note*)
+
+(defun keep-run (record)
+  "Have the scene's rebuild load RECORD (KEPT-RUN), unless the player has left that level since."
+  (when (and (run-in-play-p) (eq *player* (getf record :kept-player)))
+    (setf *pending-load* record)))

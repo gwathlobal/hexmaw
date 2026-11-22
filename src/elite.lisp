@@ -4,7 +4,7 @@
 ;;; level is one with the level's *ELITE-CHANCE* (*RUN-LEVELS*' :ELITE-CHANCE), drawn from
 ;;; *ELITE-RANDOM* (ELITE-ROLL, from PLACE-BLOCK), so a seed always has the same ones. An elite
 ;;; has *ELITE-HEALTH-SCALE* times its kind's health, is drawn a little bigger, glows round its
-;;; rim (RIM-GLOW, boss.lisp) in its trait's colour, never the boss's orange, and has one trait:
+;;; rim (RIM-GLOW, monster.lisp) in its trait's colour, never the boss's orange, and has one trait:
 ;;;
 ;;; - :HASTE, walks and attacks *ELITE-HASTE* times as fast;
 ;;; - :WARDED, its front turns spells back, as the knight's shield does (so not the knight);
@@ -17,18 +17,9 @@
 ;;; its health, its trait's name under it in the glow's colour (hud.lisp). A warded elite also shows the boss's violet arc on the floor
 ;;; round its front (UPDATE-WARD, boss.lisp).
 
-(defparameter *elite-kinds*
-  '(("imp" elite-imp) ("acolyte" elite-acolyte) ("knight" elite-knight) ("harpy" elite-harpy)
-    ("necromancer" elite-necromancer) ("ogre" elite-ogre) ("gale-wraith" elite-wraith)
-    ("riftwalker" elite-riftwalker) ("rime-hag" elite-hag)
-    ("arc-votary" elite-votary)
-    ("bloodroot" elite-bloodroot))
-  "What can be an elite: the kind as a spawn names it, and the elite's class.")
-
-(defparameter *elite-traits* '(:haste :warded :tough))
-
-(defparameter *elite-trait-denied* '((:warded "knight" "bloodroot"))
-  "Each trait with the kinds that never get it.")
+(defparameter *elite-traits* '(:haste :warded :tough)
+  "Every trait. Which kinds can be an elite, and the traits one never gets, are their templates'
+\(DEFINE-MONSTER's :ELITE and :ELITE-DENIES, monster.lisp).")
 
 (defparameter *elite-override* NIL
   "For testing: :ALL makes every spawn that can be an elite one, on any level, its trait drawn;
@@ -61,39 +52,28 @@ wider than the body.")
   "Metres from the player within which a warded elite's ward hums: a sound carries up to
 *HEARING-REACH* through the doorways, and a level's warded elites would hum all over it.")
 
-(defun elite-trait-allowed-p (trait kind)
-  (not (member kind (rest (assoc trait *elite-trait-denied*)) :test #'string-equal)))
+(defun elite-trait-allowed-p (trait template)
+  (not (member trait (monster-elite-denies template))))
 
 (defun elite-roll (kind)
   "Whether a spawn of the monster KIND is an elite: NIL, or a list of its class and trait.
 Draws from *ELITE-RANDOM* the same whatever it decides, so one spawn's roll never moves another's."
   (let ((chance (random 1.0 *elite-random*))
         (pick (random 1.0 *elite-random*))
-        (entry (and kind (assoc kind *elite-kinds* :test #'string-equal))))
-    (when (and entry
+        (template (and kind (monster-of-kind kind))))
+    (when (and template (monster-elite template)
                (or *elite-override*
                    (and (eq *level* :generated) (< chance *elite-chance*))))
       (let ((traits (if (and *elite-override* (not (eq *elite-override* :all)))
                         (list *elite-override*)
-                        (remove-if-not (lambda (trait) (elite-trait-allowed-p trait kind)) *elite-traits*))))
+                        (remove-if-not (lambda (trait) (elite-trait-allowed-p trait template)) *elite-traits*))))
         (when traits
-          (list (second entry) (nth (min (1- (length traits)) (floor (* pick (length traits)))) traits)))))))
-
-(define-shader-entity elite (rim-glow ward-arc-mixin)
-  ((trait :initarg :trait :initform :tough :reader elite-trait))
-  (:documentation "A monster more than its kind, with one trait. List it first in the superclasses."))
+          (list (monster-elite template) (nth (min (1- (length traits)) (floor (* pick (length traits)))) traits)))))))
 
 (defmethod initialize-instance :after ((elite elite) &key)
-  (let* ((h (sprite-height elite))
-         (k (if (< *nav-clearance-height* h) 1.0 (min *elite-size-scale* (/ *nav-clearance-height* h)))))
-    ;; The billboard and the creature have already sized it from its kind's height.
-    (setf (sprite-height elite) (* k h)
-          (slot-value elite 'size-scale) (* k (size-scale elite)))
-    (nv* (scaling elite) k)
-    (nv* (base-scaling elite) k)
+  (let ((h (sprite-height elite)))
     ;; Its body stays its kind's: a wider one would need wider cells of the nav grid.
-    (setf (attack-reach elite) (* k (attack-reach elite))
-          (cast-offset elite) (* k (cast-offset elite))))
+    (grow-creature elite (if (< *nav-clearance-height* h) 1.0 (min *elite-size-scale* (/ *nav-clearance-height* h)))))
   (setf (max-health elite) (round (* *elite-health-scale* (max-health elite)))
         (health elite) (max-health elite))
   (when (eq (elite-trait elite) :tough)
@@ -179,8 +159,7 @@ creature in front of one hides it."
 
 (defun elite-title (elite)
   "What the HUD's bar calls ELITE, as the boss's title calls the boss: \"Elite Gale Wraith\"."
-  (let ((entry (find (type-of elite) *elite-kinds* :key #'second)))
-    (format NIL "Elite ~a" (string-capitalize (substitute #\Space #\- (if entry (first entry) "monster"))))))
+  (format NIL "Elite ~a" (monster-title (creature-template elite))))
 
 (defun elite-trait-label (elite)
   (getf *elite-trait-labels* (elite-trait elite)))
@@ -201,13 +180,3 @@ with its gibs."
 
 (define-handler (elite tick :after) ()
   (update-elite-glow elite))
-
-;;; One class per kind.
-
-(define-shader-entity elite-imp (elite imp) ())
-(define-shader-entity elite-acolyte (elite acolyte) ())
-(define-shader-entity elite-knight (elite knight) ())
-(define-shader-entity elite-harpy (elite harpy) ())
-(define-shader-entity elite-necromancer (elite necromancer) ())
-(define-shader-entity elite-ogre (elite ogre) ())
-(define-shader-entity elite-wraith (elite gale-wraith) ())

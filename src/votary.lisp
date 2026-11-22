@@ -74,23 +74,6 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
 (defparameter *recoil-mote-speed* '(5.5 7.5) "How fast the drawn-in sparks fly: faster draws longer streaks.")
 (defparameter *recoil-flash* (vec 4.0 3.8 2.6) "The burst's flash.")
 
-;; Sliced at 128 px tall for its 2 m, crown included, at the monsters' 64 px a metre.
-(define-asset (hexmaw votary-turnaround) image
-    #p"sprites/votary/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
-;; A slow, measured step, the hands held apart; four frames per view, the frame following the
-;; distance walked (STRIDE).
-(define-fx-animation votary-walk "sprites/votary/walk" :loop T :size (* *votary-height* 129/128))
-;; The beam: the hands wide apart with an arc between them, brought together on a knot of
-;; lightning (the charge's held frame), thrust forward (the frame the hold holds), recover. Four
-;; frames per view, on ATTACK-FRAME-TIMES.
-(define-fx-animation votary-cast "sprites/votary/cast" :size (* *votary-height* 130/128))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
-(define-fx-animation votary-hurt "sprites/votary/hurt" :size *votary-height*)
-;; Lightning crawls over it along the wire, and it falls face down. Front view only.
-(define-fx-animation votary-death "sprites/votary/death" :fps 9 :size (* *votary-height* 129/128))
-
 ;; What each pulse strikes with, whole: the beam is the votary's own (VOTARY-PULSE), the spell its
 ;; damage, look and light.
 (define-spell arc-beam (:delivery :beam :title "Arc Beam" :impact-animation 'shock-burst
@@ -110,34 +93,8 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   (:damage :magnitude '(8 12) :element :shock)
   (:knockback :magnitude '(9 9)))
 
-(defun votary-abilities ()
-  ;; Gather and charge (the tell), the beam held, recover.
-  (list (make-instance 'ability :name :arc-beam :spell 'arc-beam :animation 'votary-cast
-                                :frame-times (list 0.3 (- *votary-charge* 0.3) *votary-hold* 0.4)
-                                :hit-frame 2 :pause 1.0)))
-
 (define-shader-entity arc-votary (ability-user creature)
-  ((texture :initform (// 'hexmaw 'votary-turnaround))
-   (atlas :initform (read-atlas "sprites/votary/turnaround.lisp"))
-   (sprite-height :initform *votary-height*)
-   (walk-animation :initform 'votary-walk)
-   ;; What a boss's powers show (POWER-ANIMATION, boss.lisp); the ability answers otherwise.
-   (attack-animation :initform 'votary-cast)
-   (hurt-animation :initform 'votary-hurt)
-   (death-animation :initform 'votary-death)
-   (gibs :initform '((:flesh 0 0 1 1 2 3 4 5 6 6 7 7)))
-   (abilities :initform (votary-abilities))
-   (attack-range :initform *votary-range*)
-   (keep-away :initform 4.0)
-   ;; Both hands, in front of its middle.
-   (cast-offset :initform 0.0)
-   (walk-speed :initform 0.9)
-   (chase-speed :initform 1.5)
-   (wander-radius :initform 2.0)
-   (turn-speed :initform *votary-turn*)
-   (pain-chance :initform 20)
-   (max-health :initform 30)
-   (pulse-timer :initform 0.0 :accessor pulse-timer :documentation "Seconds to the beam's next strike.")
+  ((pulse-timer :initform 0.0 :accessor pulse-timer :documentation "Seconds to the beam's next strike.")
    (lost-timer :initform 0.0 :accessor lost-timer
                :documentation "Seconds of the beam's pulses that struck nothing hostile, in a row.")
    (crackle-timer :initform 0.0 :accessor crackle-timer)
@@ -173,11 +130,42 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
    (charge-idle :initform 0.0 :accessor charge-idle
                 :documentation "Seconds since it last stored damage toward its static recoil.")))
 
-(define-creature-sounds arc-votary
-  :alert :votary-alert :pain :votary-pain :death :votary-death :windup :votary-charge :step :step-light)
-
-;; Killed by a player who doesn't know shock, it drops the shock glyph (pickups.lisp).
-(defmethod taught-effect ((votary arc-votary)) :shock)
+(define-monster arc-votary
+  ;; Sliced at 128 px tall for its 2 m, crown included, at the monsters' 64 px a metre.
+  :sprites ("votary" :height *votary-height* :px 128
+            :strips (;; A slow, measured step, the hands held apart; four frames per view, the frame
+                     ;; following the distance walked (STRIDE).
+                     (walk-animation "walk" :loop T :cell 129)
+                     ;; The beam: the hands wide apart with an arc between them, brought together on a
+                     ;; knot of lightning (the charge's held frame), thrust forward (the frame the
+                     ;; hold holds), recover. Four frames per view, on ATTACK-FRAME-TIMES. In the slot
+                     ;; for a boss's powers (POWER-ANIMATION, boss.lisp); the ability answers otherwise.
+                     (attack-animation "cast" :cell 130)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     (hurt-animation "hurt")
+                     ;; Lightning crawls over it along the wire, and it falls face down. Front view only.
+                     (death-animation "death" :fps 9 :cell 129)))
+  :stats (max-health 30
+          pain-chance 20
+          attack-range *votary-range*
+          keep-away 4.0
+          ;; Both hands, in front of its middle.
+          cast-offset 0.0
+          walk-speed 0.9
+          chase-speed 1.5
+          wander-radius 2.0
+          turn-speed *votary-turn*
+          gibs '((:flesh 0 0 1 1 2 3 4 5 6 6 7 7)))
+  ;; Gather and charge (the tell), the beam held, recover.
+  :abilities ((:arc-beam :spell 'arc-beam :animation 'votary-cast
+                         :frame-times (list 0.3 (- *votary-charge* 0.3) *votary-hold* 0.4)
+                         :hit-frame 2 :pause 1.0))
+  :sounds (:alert :votary-alert :pain :votary-pain :death :votary-death :windup :votary-charge :step :step-light)
+  :resists (:shock 0.75)
+  :teaches :shock
+  :gold 10
+  :elite elite-votary
+  :boss (votary-boss :title "Arc Hierophant" :scale 1.6 :traits (:caster)))
 
 (defgeneric votary-beam-spell (votary)
   (:documentation "The name of the spell VOTARY's beam strikes with.")
@@ -972,10 +960,7 @@ what shows of it: the sparks drawn in, and the whine."
   (douse-votary votary))
 
 ;;; As a boss (boss.lisp): the Arc Hierophant, its beam stronger and its jump longer. Its powers'
-;;; attacks show its cast. And as an elite (elite.lisp).
-
-(define-shader-entity votary-boss (boss arc-votary) ())
-(define-shader-entity elite-votary (elite arc-votary) ())
+;;; attacks show its cast.
 
 (defmethod votary-beam-spell ((boss votary-boss)) 'hierophant-beam)
 (defmethod floor-reach ((boss votary-boss)) 5.0)

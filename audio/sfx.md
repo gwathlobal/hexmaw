@@ -293,7 +293,8 @@ anything the player must hear coming. 1P clips are untouched.
 swapping each into the running game. Every clip is hooked. Where the hooks differ from the
 tables above:
 
-- A creature's clips are its class's `define-creature-sounds` (a boss shares its kind's):
+- A creature's clips are its template's `:sounds` (`define-monster`; a boss and an elite share
+  their kind's), and an ability's `:sound` is its wind-up's in place of `:windup`:
   `:windup` plays as `start-attack` starts any attack (the imp's claw, the knight's mace, the
   skeleton's chop, the acolyte's kindling), so a boss's powers play its kind's wind-up too.
   The necromancer's and wraith's casts sound from their abilities instead.

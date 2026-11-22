@@ -97,36 +97,44 @@ asset), :ATLAS (its index) and the animations, :WALK, :HURT, :DEATH and :ATTACK.
    (gibs :initform '((:flesh 0 0 1 1 2 4 5 6 7))))
   (:documentation "One of the settlement's people."))
 
-(define-shader-entity commoner (townsfolk) ((wander-radius :initform 3.0)))
+;; What every one of them is are the base class's initforms, above; a role that differs has a
+;; template (monster.lisp). Their sprites come with each (MAKE-NPC).
+(define-shader-entity commoner (townsfolk) ())
 (define-shader-entity shopkeeper (townsfolk) ())
 (define-shader-entity priest (townsfolk) ())
 (define-shader-entity quest-giver (townsfolk) ())
-(define-shader-entity trainer (townsfolk)
-  ((attack-damage :initform '(4 8))
-   ;; A two-handed chop with the wooden sword: raised overhead (the warning), brought down.
-   (attack-reach :initform 0.9)
-   (attack-frame-times :initform '(0.4 0.12 0.2 0.3))
-   (attack-pause :initform 0.45)
-   (chase-speed :initform 3.0)
-   (max-health :initform 50)
-   (pain-chance :initform 20)))
-(define-shader-entity guard (townsfolk)
-  ((attack-damage :initform '(8 12))
-   ;; A spear: a long reach, a slow thrust.
-   (attack-reach :initform 1.2)
-   (attack-arc :initform 0.5)
-   (attack-frame-times :initform '(0.35 0.15 0.2 0.35))
-   (attack-pause :initform 0.4)
-   (chase-speed :initform 3.2)
-   (walk-speed :initform 1.2)
-   (wander-radius :initform 1.5)
-   (guard-break :initform 0.6)
-   (max-health :initform 60)
-   (pain-chance :initform 20)))
+(define-shader-entity trainer (townsfolk) ())
+(define-shader-entity guard (townsfolk) ())
 
-(define-creature-sounds guard :step :step-armour)
-(define-creature-sounds commoner :step :step-light)
-(define-creature-sounds trainer :step :step-light)
+(define-monster commoner
+  :stats (wander-radius 3.0)
+  :sounds (:step :step-light))
+
+(define-monster trainer
+  :stats (max-health 50
+          pain-chance 20
+          attack-damage '(4 8)
+          ;; A two-handed chop with the wooden sword: raised overhead (the warning), brought down.
+          attack-reach 0.9
+          attack-frame-times '(0.4 0.12 0.2 0.3)
+          attack-pause 0.45
+          chase-speed 3.0)
+  :sounds (:step :step-light))
+
+(define-monster guard
+  :stats (max-health 60
+          pain-chance 20
+          attack-damage '(8 12)
+          ;; A spear: a long reach, a slow thrust.
+          attack-reach 1.2
+          attack-arc 0.5
+          attack-frame-times '(0.35 0.15 0.2 0.35)
+          attack-pause 0.4
+          chase-speed 3.2
+          walk-speed 1.2
+          wander-radius 1.5
+          guard-break 0.6)
+  :sounds (:step :step-armour))
 
 (defmethod townsfolk-p ((townsfolk townsfolk)) T)
 (defmethod calm-p ((townsfolk townsfolk)) (not (provoked townsfolk)))

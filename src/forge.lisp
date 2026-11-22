@@ -857,7 +857,9 @@ Jersey 15 isn't fixed-width, so a little under.")
 (defun resisters (element)
   "Who takes less of ELEMENT, and who more, as a phrase: \"acolytes take half\", \"rime hags
 take a quarter; skeleton warriors take half again as much\"."
-  (let ((entries (remove element *element-resistances* :key #'second :test-not #'eq)))
+  (let ((entries (loop for template in (monster-templates)
+                       for fraction = (getf (monster-resists template) element)
+                       when fraction collect (list (monster-kind template) element fraction))))
     (flet ((phrase (entries)
              (when entries
                (format NIL "~{~a~^ and ~} take ~a"

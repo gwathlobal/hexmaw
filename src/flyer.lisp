@@ -65,12 +65,6 @@ then the dive itself; NIL to dive in the standing pose.")
 whatever the view, like a death: tumbling, crash, sprawled, stirring, pushing up, launching.
 NIL to fall and lie in the standing pose.")))
 
-(defmethod stage :after ((flyer flyer) (area staging-area))
-  (dolist (name (list (flap-animation flyer) (dive-animation flyer) (downed-animation flyer)))
-    (when name
-      (stage (animation-texture (find-fx-animation name)) area))))
-
-
 (defun downed-frame (flyer)
   "The frame of the downed animation FLYER shows now."
   (let ((left (downed flyer)))
@@ -275,51 +269,43 @@ length, against a wall or a body, or on the strike."
 
 (defparameter *harpy-height* 1.8 "Harpy height in metres, raised wingtips to talons.")
 
-;; Sliced at 116 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
-(define-asset (hexmaw harpy-turnaround) image
-    #p"sprites/harpy/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
+(define-shader-entity harpy (flyer) ())
 
-;; The wind-up (rearing back, wings spread high, talons raised) and the dive itself (head
-;; low, wings swept back, talons reaching ahead), two frames per view. Its cells are
-;; 110 px tall, at the turnaround's scale.
-(define-fx-animation harpy-dive "sprites/harpy/dive" :size (* *harpy-height* 110/116))
-;; The wingbeat: top (the turnaround's pose), downstroke, bottom, upstroke, four frames per
-;; view, one beat per bob, so :FPS is unused. Its cells are 116 px tall like the
-;; turnaround's, and 174 wide for the spread wings.
-(define-fx-animation harpy-flap "sprites/harpy/flap" :loop T :size *harpy-height*)
-;; Knocked out of its dive: tumbling, crash, sprawled, stirring (head up), pushing up on its
-;; wings, launching; front view only, timed by DOWNED-FRAME, so :FPS is unused. Its cells
-;; are 100 px tall, at the turnaround's scale.
-(define-fx-animation harpy-downed "sprites/harpy/downed" :size (* *harpy-height* 100/116))
-;; The flinch in mid-air: jolt (snapped back, screeching, talons clenched), then stagger
-;; (sagging, a wing drooping), two frames per view over *STAGGER-TIME*. Its cells are
-;; 108 px tall, at the turnaround's scale.
-(define-fx-animation harpy-hurt "sprites/harpy/hurt" :size (* *harpy-height* 108/116))
-
-(define-shader-entity harpy (flyer)
-  ((texture :initform (// 'hexmaw 'harpy-turnaround))
-   (atlas :initform (read-atlas "sprites/harpy/turnaround.lisp"))
-   (sprite-height :initform *harpy-height*)
-   (dive-animation :initform 'harpy-dive)
-   (flap-animation :initform 'harpy-flap)
-   (downed-animation :initform 'harpy-downed)
-   (hurt-animation :initform 'harpy-hurt)
-   ;; It paths onto the platform and up the stairs; flying, it clears both.
-   (step-height :initform 1.3)
-   (attack-damage :initform '(5 9))
-   (attack-reach :initform 0.3)
-   (attack-range :initform 6.0)
-   (keep-away :initform 2.5)
-   (attack-pause :initform 0.7)
-   (walk-speed :initform 1.6)
-   (chase-speed :initform 3.0)
-   (wander-radius :initform 5.0)
-   (gibs :initform '((:flesh 0 0 1 2 4 5 6 7 7)))
-   (gib-scale :initform 1.1)
-   (pain-chance :initform 25)
-   (max-health :initform 20)))
-
-(define-creature-sounds harpy
-  :alert :harpy-alert :pain :harpy-pain :death :harpy-death
-  :flap :harpy-flap :dive :harpy-dive :crash :harpy-crash)
+(define-monster harpy
+  ;; Sliced at 116 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
+  :sprites ("harpy" :height *harpy-height* :px 116
+            :strips (;; The wind-up (rearing back, wings spread high, talons raised) and the dive
+                     ;; itself (head low, wings swept back, talons reaching ahead), two frames per
+                     ;; view. Its cells are 110 px tall, at the turnaround's scale.
+                     (dive-animation "dive" :cell 110)
+                     ;; The wingbeat: top (the turnaround's pose), downstroke, bottom, upstroke, four
+                     ;; frames per view, one beat per bob, so :FPS is unused. Its cells are 116 px
+                     ;; tall like the turnaround's, and 174 wide for the spread wings.
+                     (flap-animation "flap" :loop T)
+                     ;; Knocked out of its dive: tumbling, crash, sprawled, stirring (head up),
+                     ;; pushing up on its wings, launching; front view only, timed by DOWNED-FRAME,
+                     ;; so :FPS is unused. Its cells are 100 px tall, at the turnaround's scale.
+                     (downed-animation "downed" :cell 100)
+                     ;; The flinch in mid-air: jolt (snapped back, screeching, talons clenched), then
+                     ;; stagger (sagging, a wing drooping), two frames per view over *STAGGER-TIME*.
+                     ;; Its cells are 108 px tall, at the turnaround's scale.
+                     (hurt-animation "hurt" :cell 108)))
+  :stats (max-health 20
+          pain-chance 25
+          ;; It paths onto the platform and up the stairs; flying, it clears both.
+          step-height 1.3
+          attack-damage '(5 9)
+          attack-reach 0.3
+          attack-range 6.0
+          keep-away 2.5
+          attack-pause 0.7
+          walk-speed 1.6
+          chase-speed 3.0
+          wander-radius 5.0
+          gibs '((:flesh 0 0 1 2 4 5 6 7 7))
+          gib-scale 1.1)
+  :sounds (:alert :harpy-alert :pain :harpy-pain :death :harpy-death
+           :flap :harpy-flap :dive :harpy-dive :crash :harpy-crash)
+  :gold 7
+  :elite elite-harpy
+  :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap))

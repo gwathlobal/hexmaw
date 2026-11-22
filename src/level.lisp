@@ -212,7 +212,8 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
       (setf *last-level-checks* (list :attempts attempts :problem last-problem
                                       :unreachable lost :stranded stranded :blocked-by-rooted blocked
                                       :ice-joins (when (eq *level* :generated) (check-ice-joins))))
-      (place-pickups container :guards (remove-if-not #'hoard-guard-p stranded)))
+      (place-pickups container :guards (remove-if-not #'hoard-guard-p stranded)
+                               :budget-health (getf *pending-load* :monster-health)))
     (setf *built-pickups* (length *pickups*))))
 
 (defun build-boss-wing (container)

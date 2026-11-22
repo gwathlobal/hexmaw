@@ -174,7 +174,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   ;; A boss's summons are spawned mid-game, and its kind may be nowhere else in the level.
   (let ((boss (and *arena* (arena-boss *arena*))))
     (when boss
-      (preload (make-instance (third (boss-kind-entry (boss-kind boss)))) scene)
+      (preload (make-instance (monster-name (creature-template boss))) scene)
       ;; And the sigils they rise from.
       (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation 'summon-sigil)) scene)))
   (add-blood-pool scene)
@@ -231,9 +231,12 @@ RGBA-ICON would put them. An icon that won't load only logs."
   ;; A loaded game: the save over the level just built from its seed (save.lisp).
   (when *pending-load*
     (unless (restore-run scene)
-      (refuse-load :broken)
-      ;; Half laid over the level by then: the test level replaces it on the next tick.
-      (setf *loading-countdown* 1)))
+      (cond ((getf *pending-load* :kept)
+             (restart-kept-run))
+            (T
+             (refuse-load :broken)
+             ;; Half laid over the level by then: the test level replaces it on the next tick.
+             (setf *loading-countdown* 1)))))
   ;; A load that couldn't be, here or in BUILD-SCENE-LEVEL: the main menu says why.
   (when *refused-load*
     (show-title)

@@ -63,65 +63,8 @@
                          :light-color (vec 0.4 1.6 2.0) :light-radius 4.0)
   (:teleport-away))
 
-;; A prowling stalk, four frames per view; its cells are 120 px tall for the rise on the passing
-;; frames, the standing riftwalker 115 px. The frame follows the distance walked (STRIDE).
-(define-fx-animation riftwalker-walk "sprites/riftwalker/walk" :loop T :size (* *riftwalker-height* 120/115))
-;; A low, quick thrust of the dagger: wind-up, lunge, strike, recover.
-;; Four frames per view; its cells are 114 px tall, the riftwalker crouched lower than standing
-;; (115 px) in all of them. The frames run on the stab's frame times, so :FPS is unused.
-(define-fx-animation riftwalker-stab "sprites/riftwalker/stab" :size (* *riftwalker-height* 114/115))
-;; The rift torn open in the left hand and thrown (every rift and the call): gather, the
-;; crack held up (what the call's cast holds), release, recover. Its cells are 126 px tall to
-;; fit the rift held over the hood.
-(define-fx-animation riftwalker-cast "sprites/riftwalker/cast" :size (* *riftwalker-height* 126/115))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
-(define-fx-animation riftwalker-hurt "sprites/riftwalker/hurt" :size (* *riftwalker-height* 120/115))
-;; The mask cracks, the dagger falls, and it folds to the floor face down: the corpse. Front
-;; view only; its cells are 120 px tall, the jolted riftwalker in frame 1 at the turnaround's 115.
-(define-fx-animation riftwalker-death "sprites/riftwalker/death" :fps 9 :size (* *riftwalker-height* 120/115))
-
-(defun riftwalker-abilities ()
-  ;; The stab first: an ability with no spell answers ATTACK-SPELL with the first's, so it
-  ;; stays a melee attacker.
-  (list (make-instance 'ability :name :stab :animation 'riftwalker-stab
-                                :frame-times '(0.3 0.1 0.2 0.3) :hit-frame 2 :pause 0.5)
-        ;; A pull or a swap leads straight into the stab: a short pause after.
-        (make-instance 'ability :name :pull :spell 'rift-pull :animation 'riftwalker-cast
-                                :frame-times '(0.35 0.35 0.2 0.3) :hit-frame 2 :pause 0.2 :cooldown 8.0)
-        (make-instance 'ability :name :swap :spell 'rift-swap :animation 'riftwalker-cast
-                                :frame-times '(0.35 0.35 0.2 0.3) :hit-frame 2 :pause 0.2 :cooldown 10.0)
-        (make-instance 'ability :name :push :spell 'rift-push :animation 'riftwalker-cast
-                                :frame-times '(0.25 0.25 0.2 0.3) :hit-frame 2 :pause 0.6 :cooldown 12.0)
-        (make-instance 'ability :name :call :animation 'riftwalker-cast
-                                :frame-times (list 0.3 (- *call-cast-time* 0.3) 0.25 0.35)
-                                :hit-frame 2 :pause 0.6 :cooldown 14.0)))
-
-;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
-(define-asset (hexmaw riftwalker-turnaround) image
-    #p"sprites/riftwalker/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
 (define-shader-entity riftwalker (ability-user creature)
-  ((texture :initform (// 'hexmaw 'riftwalker-turnaround))
-   (atlas :initform (read-atlas "sprites/riftwalker/turnaround.lisp"))
-   (sprite-height :initform *riftwalker-height*)
-   (walk-animation :initform 'riftwalker-walk)
-   (hurt-animation :initform 'riftwalker-hurt)
-   (death-animation :initform 'riftwalker-death)
-   (gibs :initform '((:flesh 0 0 1 1 2 4 5 6 6 7)))
-   (abilities :initform (riftwalker-abilities))
-   (cooldowns :initform (list :pull 0.0 :swap 0.0 :push 0.0 :call 0.0))
-   (attack-damage :initform '(6 10))
-   (attack-reach :initform 0.8)
-   (cast-offset :initform -0.25)
-   (walk-speed :initform 1.3)
-   (chase-speed :initform 2.6)
-   (wander-radius :initform 3.0)
-   (flanks :initform T)
-   ;; Its casts are hard to break with a blow: a sidestep is the answer to a rift.
-   (pain-chance :initform 11)
-   (max-health :initform 45)
-   (blink-cooldown :initform 0.0 :accessor blink-cooldown :documentation "Seconds before it can blink again.")
+  ((blink-cooldown :initform 0.0 :accessor blink-cooldown :documentation "Seconds before it can blink again.")
    (blink-timer :initform 5.0 :accessor blink-timer
                 :documentation "Seconds of hunting until it blinks of its own accord.")
    (pounce :initform 0.0 :accessor pounce
@@ -130,15 +73,59 @@
    (call-point :initform (vec 0 0 0) :reader call-point
                :documentation "Where on the floor the ally it is calling will step out.")))
 
+(define-monster riftwalker
+  ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
+  :sprites ("riftwalker" :height *riftwalker-height* :px 115
+            :strips (;; A prowling stalk, four frames per view; its cells are 120 px tall for the rise
+                     ;; on the passing frames, the standing riftwalker 115 px. The frame follows the
+                     ;; distance walked (STRIDE).
+                     (walk-animation "walk" :loop T :cell 120)
+                     ;; A low, quick thrust of the dagger: wind-up, lunge, strike, recover. Four
+                     ;; frames per view; its cells are 114 px tall, the riftwalker crouched lower than
+                     ;; standing (115 px) in all of them. The frames run on the stab's frame times, so
+                     ;; :FPS is unused.
+                     (NIL "stab" :cell 114)
+                     ;; The rift torn open in the left hand and thrown (every rift and the call):
+                     ;; gather, the crack held up (what the call's cast holds), release, recover. Its
+                     ;; cells are 126 px tall to fit the rift held over the hood.
+                     (NIL "cast" :cell 126)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     (hurt-animation "hurt" :cell 120)
+                     ;; The mask cracks, the dagger falls, and it folds to the floor face down: the
+                     ;; corpse. Front view only; its cells are 120 px tall, the jolted riftwalker in
+                     ;; frame 1 at the turnaround's 115.
+                     (death-animation "death" :fps 9 :cell 120)))
+  :stats (max-health 45
+          ;; Its casts are hard to break with a blow: a sidestep is the answer to a rift.
+          pain-chance 11
+          attack-damage '(6 10)
+          attack-reach 0.8
+          cast-offset -0.25
+          walk-speed 1.3
+          chase-speed 2.6
+          wander-radius 3.0
+          flanks T
+          gibs '((:flesh 0 0 1 1 2 4 5 6 6 7)))
+  ;; The stab first: an ability with no spell answers ATTACK-SPELL with the first's, so it stays a
+  ;; melee attacker. Only it has a wind-up's sound: the rifts sound as they leave (*SPELL-SOUNDS*).
+  :abilities ((:stab :animation 'riftwalker-stab :sound :riftwalker-stab
+                     :frame-times '(0.3 0.1 0.2 0.3) :hit-frame 2 :pause 0.5)
+              ;; A pull or a swap leads straight into the stab: a short pause after.
+              (:pull :spell 'rift-pull :animation 'riftwalker-cast
+                     :frame-times '(0.35 0.35 0.2 0.3) :hit-frame 2 :pause 0.2 :cooldown 8.0 :first 0.0)
+              (:swap :spell 'rift-swap :animation 'riftwalker-cast
+                     :frame-times '(0.35 0.35 0.2 0.3) :hit-frame 2 :pause 0.2 :cooldown 10.0 :first 0.0)
+              (:push :spell 'rift-push :animation 'riftwalker-cast
+                     :frame-times '(0.25 0.25 0.2 0.3) :hit-frame 2 :pause 0.6 :cooldown 12.0 :first 0.0)
+              (:call :animation 'riftwalker-cast
+                     :frame-times (list 0.3 (- *call-cast-time* 0.3) 0.25 0.35)
+                     :hit-frame 2 :pause 0.6 :cooldown 14.0 :first 0.0))
+  :sounds (:alert :riftwalker-alert :pain :riftwalker-pain :death :riftwalker-death :step :step-light)
+  :gold 12
+  :elite elite-riftwalker
+  :boss (riftwalker-boss :title "Rift Lord" :scale 1.6 :strip riftwalker-cast :gold 120))
+
 ;; A melee hunter, but its casts turn after the player until they leave, as a caster's do.
-(define-creature-sounds riftwalker
-  :alert :riftwalker-alert :pain :riftwalker-pain :death :riftwalker-death :step :step-light)
-
-;; Only the stab has a wind-up of its own; the rifts sound as they leave (*SPELL-SOUNDS*).
-(defmethod creature-sound ((riftwalker riftwalker) (event (eql :windup)))
-  (when (eq :stab (ability-name (current-ability riftwalker)))
-    :riftwalker-stab))
-
 (defmethod ranged-p ((riftwalker riftwalker))
   (and (eq (brain riftwalker) :attacking)
        (not (eq :stab (ability-name (current-ability riftwalker))))))
@@ -507,11 +494,3 @@ shield; or throw a pull or a swap at one in range. True if it started one."
   "Load what a riftwalker spawns mid-game: the flash of a rift and the call's sign."
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'rift-flash)) scene)
   (preload (make-instance 'rift-sign :centre (vec 0 0 0) :animation (find-fx-animation 'rift-sign)) scene))
-
-;;; As a boss (boss.lisp): the Rift Lord. Its powers' attacks show its cast. And as an elite
-;;; (elite.lisp).
-
-(define-shader-entity riftwalker-boss (boss riftwalker) ())
-(define-shader-entity elite-riftwalker (elite riftwalker) ())
-
-(defmethod power-animation ((boss riftwalker-boss)) 'riftwalker-cast)

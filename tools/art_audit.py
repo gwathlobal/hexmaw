@@ -10,9 +10,10 @@ It reads only data/ and src/, so it runs in a checkout without the LFS art (CI's
 
 What it measures, per image:
 - px/m, art pixels per metre in the world: a strip's cell height over the metres it is drawn
-  at. Those come from each `define-fx-animation`'s :size in src/ (its parameters, such as
-  *imp-height*, evaluated from their defparameters), a creature's turnaround from its
-  *<name>-height*, a townsperson's from its cell over 64, a texture from *texels-per-metre*.
+  at. Those come from each `define-fx-animation`'s :size in src/ and each `define-monster`'s
+  strips (their parameters, such as *imp-height*, evaluated from their defparameters), a
+  creature's turnaround from its *<name>-height*, a townsperson's from its cell over 64, a
+  texture from *texels-per-metre*.
   Screen-space art (the hands, weapons, icons) has none; its screen pixels per art pixel at
   720 and 1080 rows are worked out from the parameters that scale it (SCREEN below).
 - colours: distinct colours in its opaque pixels, and with a master palette
@@ -85,6 +86,25 @@ def evaluate(form, params):
 
 
 SIZE_FORM = r":size (\(\* \S+ \d+/\d+\)|\(/ [\d.]+ [\d.]+\)|[^\s()]+)"
+MONSTER_SPRITES = r':sprites \("([\w-]+)" :height (\S+)(?: :px (\d+))?'
+MONSTER_STRIP = r'\((?:NIL|[\w-]+-animation) "([\w-]+)"((?:[^()]|\([^()]*\))*)\)'
+
+
+def monster_strip_sizes(text, params):
+    """The same for the strips in each `define-monster`'s :sprites (src/monster.lisp): the
+    monster's height, by the strip's :cell over its :px, or the strip's :size."""
+    sizes = {}
+    for form in re.findall(r"(?ms)^\(define-monster .*?(?=^\(|\Z)", text):
+        sprites = re.search(MONSTER_SPRITES, form)
+        if not sprites:
+            continue
+        prefix, height, px = sprites.groups()
+        for name, options in re.findall(MONSTER_STRIP, form):
+            size = re.search(SIZE_FORM, options)
+            cell = re.search(r":cell (\d+)", options)
+            use = size.group(1) if size else f"(* {height} {cell.group(1)}/{px})" if cell else height
+            sizes[f"{prefix}/{name}"] = evaluate(use, params)
+    return sizes
 
 
 def strip_sizes(text, params):
@@ -94,6 +114,7 @@ def strip_sizes(text, params):
     for m in re.finditer(r'\(define-fx-animation \S+ "sprites/([^"]+)"([^\n]*)', text):
         size = re.search(SIZE_FORM, m.group(2))
         sizes.setdefault(m.group(1), evaluate(size.group(1), params) if size else 1.0)
+    sizes.update(monster_strip_sizes(text, params))
     return sizes
 
 

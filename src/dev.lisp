@@ -221,9 +221,12 @@ changes the scene, its entities or GL state."
 (defparameter *reload-settle-time* 0.3
   "Seconds of play after a reload during which new runtime errors count as caused by it.")
 
-(defun load-and-check (thunk description compiler-output)
+(defparameter *reload-system-patience* 180
+  "Seconds RELOAD-SYSTEM waits for the game thread to compile and load what changed.")
+
+(defun load-and-check (thunk description compiler-output &key (timeout 30))
   "Run THUNK on the game thread, let the game run briefly, and fail if new runtime errors appear."
-  (let ((mark (call-in-game (lambda () (funcall thunk) *runtime-error-count*))))
+  (let ((mark (call-in-game (lambda () (funcall thunk) *runtime-error-count*) :timeout timeout)))
     (when (game-running-p)
       (sleep *reload-settle-time*))
     (let ((new (runtime-errors-since mark))
@@ -239,10 +242,21 @@ changes the scene, its entities or GL state."
                                    compiler-output)
                                  (when ongoing (format-runtime-errors ongoing)))))))
 
+(defvar *held-run* NIL
+  "The run as it was before the code being reloaded loaded (KEPT-RUN, save.lisp), until a rebuilt
+scene has it: past a reload that failed, for the one that fixes it.")
+
+(defun load-holding-run (thunk)
+  "A function that holds the run in play, then calls THUNK."
+  (lambda ()
+    (setf *held-run* (and (game-running-p) (kept-run *held-run*)))
+    (funcall thunk)))
+
 (defun reload-file (file)
   "Compile FILE (relative to the project root) and load it into the running game.
 Signals an error with the compiler output if it does not compile cleanly, or
-with the runtime errors if the game starts failing once it is loaded."
+with the runtime errors if the game starts failing once it is loaded. One that defines assets
+has the scene rebuilt, with the run in play carried over."
   (let* ((source (merge-pathnames file (root)))
          (name (enough-namestring source (root)))
          (fasl (fasl-path source)))
@@ -251,42 +265,54 @@ with the runtime errors if the game starts failing once it is loaded."
       (unless output
         (reload-failed "~a did not compile; nothing was loaded and the game runs the previous code.~%~a" name log))
       ;; Trial shadows LOAD with a generic function for assets.
-      (let ((result (load-and-check (lambda () (cl:load output)) name log)))
+      (let* ((assets (defines-assets-p source))
+             (thunk (lambda () (cl:load output)))
+             (result (load-and-check (if assets (load-holding-run thunk) thunk) name log)))
         ;; Redefining a loaded asset reloads it, and entities already using it stop
         ;; drawing until the scene is rebuilt.
-        (cond ((and (game-running-p) (defines-assets-p source))
-               (reload-scene)
-               (format NIL "~a~%Scene reloaded because this file defines assets." result))
+        (cond ((and (game-running-p) assets)
+               (reload-scene :keep T)
+               (format NIL "~a~%Scene reloaded because this file defines assets~@[; ~a~]." result (kept-run-note)))
               (T result))))))
 
 (defun defines-assets-p (source)
   "True if SOURCE has a top-level asset definition: one that starts a line, so a mention
-in a string or comment (as in this file) doesn't count."
+in a string or comment (as in this file) doesn't count. A monster's is one (DEFINE-MONSTER), and
+the rebuilt scene's creatures are made from its new template."
   (let ((text (uiop:read-file-string source))
         (nl (string #\Newline)))
     (or (search (concatenate 'string nl "(define-asset ") text :test #'char-equal)
         ;; Defines an image asset (creature.lisp, spells.lisp).
-        (search (concatenate 'string nl "(define-fx-animation ") text :test #'char-equal))))
+        (search (concatenate 'string nl "(define-fx-animation ") text :test #'char-equal)
+        ;; Defines a turnaround and strips (monster.lisp).
+        (search (concatenate 'string nl "(define-monster ") text :test #'char-equal))))
 
 (defun reload-system ()
   "Reload the whole system through ASDF, for changes that affect other files (macros, the .asd).
 ASDF reloads every file after the first changed one, which redefines the assets in them,
-so the scene is rebuilt afterwards, as RELOAD-FILE does for one such file."
+so the scene is rebuilt afterwards, with the run carried over, as RELOAD-FILE does for one such file."
   (let* ((log (make-string-output-stream))
-         (result (load-and-check (lambda ()
-                                   (let ((*standard-output* log) (*error-output* log))
-                                     (asdf:load-system :hexmaw)))
+         (result (load-and-check (load-holding-run
+                                  (lambda ()
+                                    (let ((*standard-output* log) (*error-output* log))
+                                      (asdf:load-system :hexmaw))))
                                  "hexmaw (whole system)"
-                                 (get-output-stream-string log))))
+                                 (get-output-stream-string log)
+                                 ;; Recompiling an early file's dependants takes over half a minute, and
+                                 ;; given up on, the scene was never rebuilt.
+                                 :timeout *reload-system-patience*)))
     (cond ((game-running-p)
-           (reload-scene)
-           (format NIL "~a~%Scene reloaded, since the reload redefines assets." result))
+           (reload-scene :keep T)
+           (format NIL "~a~%Scene reloaded, since the reload redefines assets~@[; ~a~]." result (kept-run-note)))
           (T result))))
 
-(defun reload-scene (&key (timeout 10))
-  "Rebuild the scene from SETUP-SCENE and wait until the new one is up. The player keeps
-position and view."
-  (let ((old (and +main+ (scene +main+))))
+(defun reload-scene (&key (timeout 10) keep)
+  "Rebuild the scene from SETUP-SCENE and wait until the new one is up. The player keeps position
+and view, and with KEEP, which a reload gives, the run held (*HELD-RUN*) carries over."
+  (let ((old (and +main+ (scene +main+)))
+        (held (shiftf *held-run* NIL)))
+    (when (and keep held (game-running-p))
+      (call-in-game (lambda () (keep-run held))))
     (maybe-reload-scene)
     (when (game-running-p)
       ;; The game thread handles the request on its next frame and makes a new scene.

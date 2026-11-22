@@ -59,24 +59,6 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
 (defparameter *hag-gather-motes* 40.0 "Frost motes a second drawn in toward her through the gather.")
 (defparameter *hag-gather-ring* '(1.2 2.2) "Least and most metres from her they start.")
 
-;; Sliced at 109 px tall, so her art pixels are the monsters' 64 a metre.
-(define-asset (hexmaw hag-turnaround) image
-    #p"sprites/hag/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
-;; A stooped hobble on the staff, four frames per view.
-(define-fx-animation hag-walk "sprites/hag/walk" :loop T :size (* *hag-height* 112/109))
-;; The staff swung forward, a shard forming at its lantern: wind-up, raised, release, recover.
-;; The shards and the rime field.
-(define-fx-animation hag-cast "sprites/hag/cast" :size (* *hag-height* 124/109))
-;; The nova: the gather (hunched, rime crawling up her: what the tell holds), deeper, the burst,
-;; recover.
-(define-fx-animation hag-nova "sprites/hag/nova" :size (* *hag-height* 114/109))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
-(define-fx-animation hag-hurt "sprites/hag/hurt" :size (* *hag-height* 110/109))
-;; Her icicle mantle cracks and she sinks into a heap of frosted fur: the corpse. Front only.
-(define-fx-animation hag-death "sprites/hag/death" :fps 9 :size (* *hag-height* 109/109))
-
 ;;; Her spells. The shard flies on the player's frost look; the rime field is a slower ball that
 ;;; lays its patch where it bursts (SPELL-IMPACT); the nova reaches 5 m, a boss's 7.
 
@@ -107,42 +89,8 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
     (lay-frost-patch at container :radius *rime-patch-radius* :time *rime-patch-time*
                                   :freeze *rime-freeze* :caster caster)))
 
-(defun hag-abilities ()
-  (list (make-instance 'ability :name :shard :spell 'rime-shard :animation 'hag-cast
-                                :frame-times '(0.3 0.2 0.25 0.3) :hit-frame 2 :pause 1.0)
-        (make-instance 'ability :name :rime-field :spell 'rime-field :animation 'hag-cast
-                                :frame-times '(0.35 0.35 0.25 0.3) :hit-frame 2 :pause 1.0
-                                :cooldown *rime-field-cooldown*)
-        ;; From level 3: the staff raised, and the storm rises round her.
-        (make-instance 'ability :name :blizzard :animation 'hag-cast
-                                :frame-times '(0.3 0.45 0.25 0.3) :hit-frame 2 :pause 0.4
-                                :cooldown *blizzard-cooldown*)
-        ;; The gather is the tell: 1.0 s to the burst.
-        (make-instance 'ability :name :frost-nova :spell 'hag-nova :animation 'hag-nova
-                                :frame-times '(0.3 0.7 0.25 0.4) :hit-frame 2 :pause 1.2
-                                :cooldown *hag-nova-cooldown*)))
-
 (define-shader-entity rime-hag (ability-user creature)
-  ((texture :initform (// 'hexmaw 'hag-turnaround))
-   (atlas :initform (read-atlas "sprites/hag/turnaround.lisp"))
-   (sprite-height :initform *hag-height*)
-   ;; What a boss's powers show (POWER-ANIMATION, boss.lisp); the abilities answer otherwise.
-   (attack-animation :initform 'hag-cast)
-   (walk-animation :initform 'hag-walk)
-   (hurt-animation :initform 'hag-hurt)
-   (death-animation :initform 'hag-death)
-   (gibs :initform '((:flesh 0 0 1 2 4 5 6 7)))
-   (abilities :initform (hag-abilities))
-   (cooldowns :initform (list :frost-nova 0.0 :rime-field *rime-field-first* :blizzard *blizzard-first*))
-   (attack-range :initform 12.0)
-   (keep-away :initform 3.5)
-   (cast-offset :initform 0.3)
-   (walk-speed :initform 1.0)
-   (chase-speed :initform 1.7)
-   (wander-radius :initform 2.0)
-   (pain-chance :initform 30)
-   (max-health :initform 30)
-   (gather-lamp :initform NIL :accessor gather-lamp :documentation "Her lamp, lit through the nova's gather.")
+  ((gather-lamp :initform NIL :accessor gather-lamp :documentation "Her lamp, lit through the nova's gather.")
    (mote-timer :initform 0.0 :accessor mote-timer)
    (wary :initform 0.0 :accessor wary
          :documentation "Seconds left that she feeds the player's Absorb no shards (*HAG-WARY-TIME*).")
@@ -154,12 +102,51 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
    (blizzard-sound :initform NIL :accessor blizzard-sound)
    (flake-debt :initform 0.0 :accessor flake-debt :documentation "Flakes owed to the pool, a fraction carried over.")))
 
-(define-creature-sounds rime-hag
-  :alert :hag-alert :pain :hag-pain :death :hag-death :step :step-light)
-
-;; The nova's gather draws a breath in; the shard and the field crack the staff's ice.
-(defmethod creature-sound ((hag rime-hag) (event (eql :windup)))
-  (if (eq :frost-nova (ability-name (current-ability hag))) :hag-gather :hag-cast))
+(define-monster rime-hag
+  ;; Sliced at 109 px tall, so her art pixels are the monsters' 64 a metre.
+  :sprites ("hag" :height *hag-height* :px 109
+            :strips (;; A stooped hobble on the staff, four frames per view.
+                     (walk-animation "walk" :loop T :cell 112)
+                     ;; The staff swung forward, a shard forming at its lantern: wind-up, raised,
+                     ;; release, recover. The shards and the rime field; and in the slot for a boss's
+                     ;; powers (POWER-ANIMATION, boss.lisp): the abilities answer otherwise.
+                     (attack-animation "cast" :cell 124)
+                     ;; The nova: the gather (hunched, rime crawling up her: what the tell holds),
+                     ;; deeper, the burst, recover.
+                     (NIL "nova" :cell 114)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     (hurt-animation "hurt" :cell 110)
+                     ;; Her icicle mantle cracks and she sinks into a heap of frosted fur: the corpse.
+                     ;; Front only.
+                     (death-animation "death" :fps 9 :cell 109)))
+  :stats (max-health 30
+          pain-chance 30
+          attack-range 12.0
+          keep-away 3.5
+          cast-offset 0.3
+          walk-speed 1.0
+          chase-speed 1.7
+          wander-radius 2.0
+          gibs '((:flesh 0 0 1 2 4 5 6 7)))
+  :abilities ((:shard :spell 'rime-shard :animation 'hag-cast :sound :hag-cast
+                      :frame-times '(0.3 0.2 0.25 0.3) :hit-frame 2 :pause 1.0)
+              (:rime-field :spell 'rime-field :animation 'hag-cast :sound :hag-cast
+                           :frame-times '(0.35 0.35 0.25 0.3) :hit-frame 2 :pause 1.0
+                           :cooldown *rime-field-cooldown* :first *rime-field-first*)
+              ;; From level 3: the staff raised, and the storm rises round her.
+              (:blizzard :animation 'hag-cast :sound :hag-cast
+                         :frame-times '(0.3 0.45 0.25 0.3) :hit-frame 2 :pause 0.4
+                         :cooldown *blizzard-cooldown* :first *blizzard-first*)
+              ;; The gather is the tell: 1.0 s to the burst.
+              (:frost-nova :spell 'hag-nova :animation 'hag-nova :sound :hag-gather
+                           :frame-times '(0.3 0.7 0.25 0.4) :hit-frame 2 :pause 1.2
+                           :cooldown *hag-nova-cooldown* :first 0.0))
+  :sounds (:alert :hag-alert :pain :hag-pain :death :hag-death :step :step-light)
+  :resists (:frost 0.75 :fire -0.5)
+  :teaches :frost
+  :gold 9
+  :elite elite-hag
+  :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)))
 
 (defmethod slips-on-rime-p ((hag rime-hag)) NIL)
 
@@ -174,7 +161,6 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
   (when (absorbing-at-p hag target)
     (setf (wary hag) (max (wary hag) *hag-wary-time*)))
   (< 0.0 (wary hag)))
-(defmethod taught-effect ((hag rime-hag)) :frost)
 
 (defun gathering-nova-p (hag)
   "True while HAG gathers the cold for her nova: its tell, before the burst."
@@ -485,11 +471,3 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
   "Load what a rime hag throws mid-game: the frost look's flight and burst."
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-flight)) scene)
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-burst)) scene))
-
-;;; As a boss (boss.lisp): the Winter Crone, her nova reaching 7 m. Its powers' attacks show her
-;;; cast. And as an elite (elite.lisp).
-
-(define-shader-entity hag-boss (boss rime-hag) ())
-(define-shader-entity elite-hag (elite rime-hag) ())
-
-(defmethod power-animation ((boss hag-boss)) 'hag-cast)

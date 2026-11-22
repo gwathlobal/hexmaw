@@ -67,26 +67,6 @@ player within 2 m of it, falling off to nothing *QUAKE-SHAKE-REACH* off.")
   "Effect animation of the dust kicked up where it lands and where the maul strikes, or NIL for none.")
 (defparameter *ogre-dust-puffs* 8 "Puffs of dust round a landing.")
 
-;; Sliced at 173 px tall, so its art pixels are the imp's size (64 per metre). The strips'
-;; cells are measured against that standing height.
-(define-asset (hexmaw ogre-turnaround) image
-    #p"sprites/ogre/turnaround.png"
-  :min-filter :nearest :mag-filter :nearest)
-
-;; A heavy stride, four frames per view, 190 px cells for the rise on the passing frames.
-;; The frame follows the distance walked (STRIDE), so :FPS is unused.
-(define-fx-animation ogre-walk "sprites/ogre/walk" :loop T :size (* *ogre-height* 190/173))
-;; Wind-up with the maul high overhead (274 px cells), swing, the maul in the floor (the
-;; blow lands), recover. The frames run on ATTACK-FRAME-TIMES.
-(define-fx-animation ogre-slam "sprites/ogre/slam" :size (* *ogre-height* 274/173))
-;; Crouch, in the air with the maul raised, landed with it driven down: three frames per
-;; view, shown by the leap's state, not a clock. The airborne frame stands on its cell's
-;; ground line; the arc lifts the ogre itself.
-(define-fx-animation ogre-leap "sprites/ogre/leap" :size (* *ogre-height* 207/173))
-;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
-(define-fx-animation ogre-hurt "sprites/ogre/hurt" :size (* *ogre-height* 180/173))
-;; It falls face down beside its maul, the corpse. Front view only.
-(define-fx-animation ogre-death "sprites/ogre/death" :fps 9 :size (* *ogre-height* 172/173))
 ;; A burst of dust and grit, standing on the floor: 66 px cells, about 1 m.
 (define-fx-animation ogre-dust "sprites/ogre/dust" :fps 14 :size (/ 66 64.0))
 
@@ -115,49 +95,57 @@ for the first three frames of the attack animation.")
   (:documentation "A creature that leaps at the player and quakes the floor where it lands.
 List it before CREATURE or a subclass in the superclasses."))
 
-(define-shader-entity ogre (leaper creature)
-  ((texture :initform (// 'hexmaw 'ogre-turnaround))
-   (atlas :initform (read-atlas "sprites/ogre/turnaround.lisp"))
-   (sprite-height :initform *ogre-height*)
-   (walk-animation :initform 'ogre-walk)
-   (attack-animation :initform 'ogre-slam)
-   (leap-animation :initform 'ogre-leap)
-   (hurt-animation :initform 'ogre-hurt)
-   (death-animation :initform 'ogre-death)
-   (stride :initform 0.4)
-   (body-radius :initform 1.0)
-   ;; Its stride: the nav grid's tall clearance ignores what it steps over
-   ;; (*NAV-TALL-LIFT*), which takes in two of a stair's steps under its bulk.
-   (step-height :initform *nav-tall-lift*)
-   (turn-speed :initform 1.4)
-   (knockback-scale :initform 0.15)
-   (attack-damage :initform '(14 22))
-   (attack-reach :initform 1.0)
-   (attack-arc :initform 0.9)
-   ;; Wind-up overhead, swing, the maul in the floor (the blow lands), recover.
-   (attack-frame-times :initform '(0.5 0.12 0.2 0.45))
-   (attack-pause :initform 0.7)
-   (lunge-speed :initform 2.5)
-   ;; The maul knocks a raised shield aside; its shockwave comes up through the floor,
-   ;; under it (QUAKE).
-   (guard-break :initform 1.2)
-   (walk-speed :initform 0.8)
-   (chase-speed :initform 2.0)
-   (wander-radius :initform 2.0)
-   (gibs :initform '((:flesh 0 0 1 1 2 3 4 5 5 6 6 7 7)))
-   (gib-scale :initform 1.8)
-   (gib-overkill :initform 0.12)
-   ;; Its bulk shrugs off most blows, nearly as the knight's plate does.
-   (pain-chance :initform 9)
-   (max-health :initform 120)))
+(define-shader-entity ogre (leaper creature) ())
 
-;; Its slam sounds where the maul lands (RELEASE-ATTACK), its landing as it quakes (LAND-LEAP).
-(define-creature-sounds ogre
-  :alert :ogre-alert :pain :ogre-pain :death :ogre-death :leap :ogre-leap :step :step-heavy)
-
-(defmethod stage :after ((leaper leaper) (area staging-area))
-  (when (leap-animation leaper)
-    (stage (animation-texture (find-fx-animation (leap-animation leaper))) area)))
+(define-monster ogre
+  ;; Sliced at 173 px tall, so its art pixels are the imp's size (64 per metre). The strips' cells
+  ;; are measured against that standing height.
+  :sprites ("ogre" :height *ogre-height* :px 173
+            :strips (;; A heavy stride, four frames per view, 190 px cells for the rise on the passing
+                     ;; frames. The frame follows the distance walked (STRIDE), so :FPS is unused.
+                     (walk-animation "walk" :loop T :cell 190)
+                     ;; Wind-up with the maul high overhead (274 px cells), swing, the maul in the
+                     ;; floor (the blow lands), recover. The frames run on ATTACK-FRAME-TIMES.
+                     (attack-animation "slam" :cell 274)
+                     ;; Crouch, in the air with the maul raised, landed with it driven down: three
+                     ;; frames per view, shown by the leap's state, not a clock. The airborne frame
+                     ;; stands on its cell's ground line; the arc lifts the ogre itself.
+                     (leap-animation "leap" :cell 207)
+                     ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     (hurt-animation "hurt" :cell 180)
+                     ;; It falls face down beside its maul, the corpse. Front view only.
+                     (death-animation "death" :fps 9 :cell 172)))
+  :stats (max-health 120
+          ;; Its bulk shrugs off most blows, nearly as the knight's plate does.
+          pain-chance 9
+          stride 0.4
+          body-radius 1.0
+          ;; Its stride: the nav grid's tall clearance ignores what it steps over
+          ;; (*NAV-TALL-LIFT*), which takes in two of a stair's steps under its bulk.
+          step-height *nav-tall-lift*
+          turn-speed 1.4
+          knockback-scale 0.15
+          attack-damage '(14 22)
+          attack-reach 1.0
+          attack-arc 0.9
+          ;; Wind-up overhead, swing, the maul in the floor (the blow lands), recover.
+          attack-frame-times '(0.5 0.12 0.2 0.45)
+          attack-pause 0.7
+          lunge-speed 2.5
+          ;; The maul knocks a raised shield aside; its shockwave comes up through the floor,
+          ;; under it (QUAKE).
+          guard-break 1.2
+          walk-speed 0.8
+          chase-speed 2.0
+          wander-radius 2.0
+          gibs '((:flesh 0 0 1 1 2 3 4 5 5 6 6 7 7))
+          gib-scale 1.8
+          gib-overkill 0.12)
+  ;; Its slam sounds where the maul lands (RELEASE-ATTACK), its landing as it quakes (LAND-LEAP).
+  :sounds (:alert :ogre-alert :pain :ogre-pain :death :ogre-death :leap :ogre-leap :step :step-heavy)
+  :gold 16
+  :elite elite-ogre
+  :boss (ogre-boss :title "Ogre Warlord" :scale 1.3))
 
 ;;; What a leaper's leap is like: the ogre's, unless its class says otherwise.
 

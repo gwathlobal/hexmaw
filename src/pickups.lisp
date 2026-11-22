@@ -82,10 +82,9 @@ run's first levels had neither.")
 (defparameter *gold-per-monster* 6
   "Gold a generated level's gold pickups hold, per monster in it, at the first depth (GOLD-SCALE).
 Placed after the health and mana, on the spots they leave.")
-(defparameter *kill-gold* '((imp 4) (skeleton-warrior 3) (acolyte 7) (harpy 7) (knight 10) (necromancer 14)
-                            (gale-wraith 12) (ogre 16) (rime-hag 9) (arc-votary 10) (bloodroot 18) (boss 120))
-  "Coin a monster the player kills drops straight into the bag, by class (the first that it is
-of), at the first depth (GOLD-SCALE). One that is no class here drops 5.")
+(defparameter *kill-gold-default* 5
+  "Coin a kill drops straight into the bag, at the first depth (GOLD-SCALE), whose template gives
+none (DEFINE-MONSTER's :GOLD, or its :BOSS's, monster.lisp).")
 (defparameter *gold-depth-step* 0.3 "How much more gold each depth past the first is worth.")
 
 (defun gold-scale (&optional (depth *run-depth*))
@@ -106,6 +105,10 @@ and not one of the settlement's townsfolk."
 as raised. What its health and mana pickups answer."
   (loop for creature across *creatures*
         when (monster-p creature) sum (max-health creature)))
+
+(defvar *built-monster-health* NIL
+  "The monster health the level's pickups were budgeted by, which a save keeps so that a monster's
+health can change without moving them.")
 
 (defparameter *jump-reach* 1.0 "Metres above a floor the player can jump to get onto: a reward spot's limit.")
 
@@ -389,8 +392,9 @@ with any at all. NIL if there are none."
       (or (try (lambda (spot) (not (member (getf spot :block) used))))
           (and (not fresh) (try (constantly T)))))))
 
-(defun scatter-pickups (container &key (reserve 0))
-  "Fill a generated level's spots until its pickups restore what its monsters call for, but
+(defun scatter-pickups (container &key (reserve 0) budget-health)
+  "Fill a generated level's spots until its pickups restore what its monsters call for (or
+BUDGET-HEALTH of them, a loaded level's as it was built), but
 leave RESERVE of them free, for what can't be had anywhere else (the glyphs, the relic). Drawn
 from a random state of their own, so the level and its monsters don't change."
   (let* ((random (sb-ext:seed-random-state *last-level-seed*))
@@ -404,7 +408,7 @@ from a random state of their own, so the level and its monsters don't change."
                         when (and (not (eq start (getf spot :block))) (spot-reached-p spot seen))
                           collect spot)))
          (monsters (count-if #'monster-p *creatures*))
-         (strength (monster-health))
+         (strength (setf *built-monster-health* (or budget-health (monster-health))))
          (health-owed (* strength *health-per-monster-health*))
          (mana-owed (* strength *mana-per-monster-health*))
          (health-count 0) (mana-count 0)
@@ -563,15 +567,17 @@ placed before it moves: a save's taken pickups name their places."
       (when (< 0 left)
         (v:warn :hexmaw "No spot for ~d of the level's arcane dust." left)))))
 
-(defun place-pickups (container &key guards)
+(defun place-pickups (container &key guards budget-health)
   "Put the level's pickups in. Last in BUILD-LEVEL: it asks the nav grid who can reach what.
-GUARDS are the stranded ogres, each of which gets a hoard (PLACE-HOARDS, loot.lisp)."
+GUARDS are the stranded ogres, each of which gets a hoard (PLACE-HOARDS, loot.lisp).
+BUDGET-HEALTH is the monster health to budget by, if not the level's own (SCATTER-PICKUPS)."
   (case *level*
     ;; The settlement's relic before the glyphs, which would take its wing's last spots.
     ;; Leaving spots for the glyphs, which no other level has, the loot, the settlement's relic
     ;; and a sacked town's loot (the settlement's small wing ran out of spots and lost a glyph
     ;; for the run), and for gold and dust.
-    (:generated (scatter-pickups container :reserve (+ (length (run-glyphs *run-depth*)) (loot-count)
+    (:generated (scatter-pickups container :budget-health budget-health
+                                           :reserve (+ (length (run-glyphs *run-depth*)) (loot-count)
                                                        (if *settlement* 1 0)
                                                        (if (and *settlement* (eq (built-condition *settlement*) :sacked))
                                                            (length *sacked-town-loot*)
@@ -592,8 +598,10 @@ GUARDS are the stranded ogres, each of which gets a hoard (PLACE-HOARDS, loot.li
 
 (defun kill-gold (creature)
   "Coin CREATURE drops, killed by the player, at this depth."
-  (let ((entry (find-if (lambda (e) (typep creature (first e))) *kill-gold*)))
-    (round (* (if entry (second entry) 5) (gold-scale)))))
+  (let* ((template (creature-template creature))
+         (coins (and template (or (and (typep creature 'boss) (monster-boss-gold template))
+                                  (monster-gold template)))))
+    (round (* (or coins *kill-gold-default*) (gold-scale)))))
 
 (defun glyph-kind-teaching (effect)
   "The pickup kind of the glyph that teaches EFFECT, or NIL."

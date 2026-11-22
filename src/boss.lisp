@@ -1,6 +1,6 @@
 (in-package #:hexmaw)
 
-;;; The boss at the end of a run: an empowered form of one of the seven monsters, waiting
+;;; The boss at the end of a run: an empowered form of one of the monsters, waiting
 ;;; in the arena block the last level ends in. It is drawn about 3 m tall, glowing, and
 ;;; keeps its kind's own attacks, with three powers on top: two from the start and a third
 ;;; when it enrages at half health. Which kind and which powers come from the level's seed
@@ -17,21 +17,11 @@
 ;;; power may be denied to kinds or traits (:FLYER, :CASTER), and none copies the kind's own.
 
 (defparameter *boss-kinds*
-  '(("imp" imp-boss imp "Imp Overlord" 2.0 ())
-    ("acolyte" acolyte-boss acolyte "High Acolyte" 1.7 (:caster))
-    ("knight" knight-boss knight "Black Knight" 1.6 ())
-    ("harpy" harpy-boss harpy "Harpy Queen" 1.7 (:flyer))
-    ("necromancer" necromancer-boss necromancer "Archnecromancer" 1.5 (:caster))
-    ("ogre" ogre-boss ogre "Ogre Warlord" 1.3 ())
-    ("gale-wraith" wraith-boss gale-wraith "Storm Wraith" 1.7 (:flyer :caster))
-    ("riftwalker" riftwalker-boss riftwalker "Rift Lord" 1.6 ())
-    ("rime-hag" hag-boss rime-hag "Winter Crone" 1.7 (:caster))
-    ("arc-votary" votary-boss arc-votary "Arc Hierophant" 1.6 (:caster))
-    ;; Rooted: no power that moves it (bloodroot.lisp); it hunts from range as a caster does.
-    ("bloodroot" bloodroot-boss bloodroot "Mother Root" 1.7 (:caster :rooted)))
-  "What a boss can be: the kind as a spawn names it, the boss's class, the class it is an
-empowered form of, its title, how much bigger it is drawn, and its traits, which deny it
-powers. Every kind is as likely.")
+  '("imp" "acolyte" "knight" "harpy" "necromancer" "ogre" "gale-wraith" "riftwalker" "rime-hag" "arc-votary"
+    "bloodroot")
+  "The kinds a boss can be, as a spawn names them, in the order a seed draws from: changing it
+changes every seed's boss. Every kind is as likely. What each is as a boss (its class, title, size and
+traits) is its template's (DEFINE-MONSTER's :BOSS, monster.lisp).")
 
 (defparameter *boss-override* NIL
   "For testing: a kind from *BOSS-KINDS* and, optionally, its three powers, which every boss
@@ -71,9 +61,12 @@ then gets, as (\"ogre\" :fire-volley :summon :blink). NIL for the seed's choice.
 (defparameter *ward-height* 1.4 "Metres Warded's arc rises.")
 (defparameter *ward-strength* 0.8)
 
-(defun boss-kind-entry (kind)
-  (or (assoc kind *boss-kinds* :test #'string-equal)
-      (error "No boss kind ~s." kind)))
+(defun boss-template (kind)
+  "The template of the boss kind KIND."
+  (let ((template (monster-of-kind kind)))
+    (if (and template (monster-boss template))
+        template
+        (error "No boss kind ~s." kind))))
 
 ;;; The arena: the block the boss waits in, and the gate across its doorway.
 
@@ -261,7 +254,7 @@ screen comes up."
 (defun power-allowed-p (name kind)
   (let ((deny (power-deny (find-power name))))
     (not (or (member kind deny :test #'equalp)
-             (intersection (sixth (boss-kind-entry kind)) deny)))))
+             (intersection (monster-boss-traits (boss-template kind)) deny)))))
 
 (defun pick-boss-powers (kind random)
   "Three powers KIND may have, drawn from RANDOM, at most one of them passive."
@@ -278,8 +271,8 @@ screen comes up."
   "The boss for a spawn at AT facing FACING: its kind and powers drawn from *BLOCK-RANDOM*,
 or *BOSS-OVERRIDE*'s."
   (destructuring-bind (kind &rest powers)
-      (or *boss-override* (list (first (nth (random (length *boss-kinds*) *block-random*) *boss-kinds*))))
-    (make-instance (second (boss-kind-entry kind)) :location at :facing facing :kind kind
+      (or *boss-override* (list (nth (random (length *boss-kinds*) *block-random*) *boss-kinds*)))
+    (make-instance (monster-boss (boss-template kind)) :location at :facing facing :kind kind
                                                    :powers (or powers (pick-boss-powers kind *block-random*)))))
 
 (defun boss-sees-target-p (boss range)
@@ -312,7 +305,7 @@ or *BOSS-OVERRIDE*'s."
 (defun summon-spots (boss)
   "Where BOSS's minions will rise: two, three enraged, fanned out in front of it, each on the
 floor a body of its kind fits, or fewer where none does."
-  (let* ((class (third (boss-kind-entry (boss-kind boss))))
+  (let* ((class (monster-name (creature-template boss)))
          (n (if (enraged boss) 3 2))
          (loc (location boss))
          (yaw (facing boss))
@@ -350,7 +343,7 @@ from, through the cast. True if there was room for any."
 (defun summon-minions (boss)
   "Summon's release: from each of BOSS's sigils flame bursts up, and one of its kind, at its
 normal size, gets up out of it."
-  (let ((class (third (boss-kind-entry (boss-kind boss))))
+  (let ((class (monster-name (creature-template boss)))
         (sigils ()))
     (for:for ((entity over (container boss)))
       (when (and (typep entity 'summon-sigil) (eq (caster entity) boss) (not (burst entity)))
@@ -589,25 +582,8 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
 (define-boss-power :haste
   :label "Haste" :passive T)
 
-;;; A glowing rim, one art pixel wide, round a sprite's silhouette, and a warm or plain cast
-;;; over its whole body, with a lamp of the rim's colour: the boss's look, and an elite's
-;;; (elite.lisp). On the program of a class with it only.
-
-(define-shader-entity rim-glow ()
-  ((glow :initform (vec4 0 0 0 0) :reader glow :documentation "The rim's colour and strength this frame.")
-   (texel :initform (vec2 0 0) :reader texel)
-   (glow-lamp :initform NIL :accessor glow-lamp))
-  (:documentation "A sprite with a glowing rim. List it before the creature's class."))
-
-(defparameter *plain-shade* (vec 1 1 1) "A cast that leaves the colours as they are.")
-
-(defgeneric rim-shade (entity)
-  (:documentation "What ENTITY's whole body is multiplied by.")
-  (:method ((entity rim-glow)) *plain-shade*))
-
-(defgeneric rim-width (entity)
-  (:documentation "Texels in from its edge ENTITY's rim reaches: fine-grained art wants more.")
-  (:method ((entity rim-glow)) 1))
+;;; The rim's lamp: a glowing rim (RIM-GLOW, monster.lisp) has one of its colour, the boss's
+;;; look and an elite's (elite.lisp).
 
 (defun light-rim (entity color strength radius)
   "Set ENTITY's rim to COLOR at STRENGTH, and its lamp of RADIUS metres to match, making the lamp
@@ -625,53 +601,11 @@ when it has none in *LAMPS*."
               (vy c) (* strength (vy color))
               (vz c) (* strength (vz color)))))))
 
-(defparameter *rim-mix* 0.85
-  "How far a rim texel goes toward its glow colour at full strength: below 1, it keeps some of
-the texel under it, so the rim reads as a lit edge of the sprite rather than a neon line.")
-
-(defmethod render :before ((entity rim-glow) (program shader-program))
-  (let ((texture (texture entity))
-        (texel (texel entity)))
-    (setf (vx texel) (/ (float (rim-width entity)) (width texture))
-          (vy texel) (/ (float (rim-width entity)) (height texture)))
-    (setf (uniform program "rim_glow") (glow entity))
-    (setf (uniform program "rim_texel") texel)
-    (setf (uniform program "rim_shade") (rim-shade entity))
-    (setf (uniform program "rim_mix") *rim-mix*)))
-
-(define-class-shader (rim-glow :fragment-shader)
-  "in vec2 uv;
-out vec4 color;
-uniform sampler2D texture_image;
-uniform vec4 rim_glow;
-uniform vec2 rim_texel;
-uniform vec3 rim_shade;
-uniform float rim_mix;
-
-void main(){
-  maybe_call_next_method();
-  // An opaque texel with a see-through one beside it is on the rim.
-  float rim = 0.0;
-  rim = max(rim, step(texture(texture_image, uv + vec2(rim_texel.x, 0.0)).a, 0.5));
-  rim = max(rim, step(texture(texture_image, uv - vec2(rim_texel.x, 0.0)).a, 0.5));
-  rim = max(rim, step(texture(texture_image, uv + vec2(0.0, rim_texel.y)).a, 0.5));
-  rim = max(rim, step(texture(texture_image, uv - vec2(0.0, rim_texel.y)).a, 0.5));
-  vec3 body = color.rgb * rim_shade;
-  // Toward the glow colour, kept as bright as the texel would be lit to at least: a lit edge.
-  vec3 glow = max(rim_glow.rgb * 0.9, body);
-  color.rgb = mix(body, glow, rim * rim_glow.a * rim_mix);
-}")
-
-;;; The boss.
+;;; The boss (the class BOSS, monster.lisp).
 
 ;;; Warded's arc: a violet curtain of light on the floor round the front that turns spells back,
 ;;; over exactly the sector its reflection covers, turning with its facing. The boss's Warded and
 ;;; a warded elite's (elite.lisp) show it.
-
-(defclass ward-arc-mixin ()
-  ((ward :initform NIL :accessor ward :documentation "The AURORA arc that shows its ward, once it has one.")
-   (ward-sound :initform NIL :accessor ward-sound :documentation "The ward's hum while it is up, or NIL."))
-  (:documentation "A creature whose front may turn spells back, shown by UPDATE-WARD."))
 
 (defgeneric ward-up-p (entity)
   (:documentation "True while ENTITY's front turns spells back, so its arc shows."))
@@ -680,43 +614,23 @@ void main(){
   (:documentation "True while ENTITY's ward should hum, besides being up.")
   (:method ((entity ward-arc-mixin)) T))
 
-(define-shader-entity boss (rim-glow ward-arc-mixin)
-  ((kind :initarg :kind :reader boss-kind :documentation "Its kind, as in *BOSS-KINDS*.")
-   (powers :initarg :powers :initform () :accessor boss-powers
-           :documentation "Its three powers' names; the third comes in when it enrages.")
-   (dormant :initform T :accessor dormant :documentation "True until its arena is sealed.")
-   (enraged :initform NIL :accessor enraged)
-   (boss-power :initform NIL :accessor boss-power :documentation "The power its attack is, or NIL for its own.")
-   (power-cooldowns :initform () :accessor power-cooldowns :documentation "Seconds left on each power, by name.")
-   (power-gap :initform 0.0 :accessor power-gap :documentation "Seconds before it may start another power.")
-   (power-point :initform (vec 0 0 0) :reader power-point :documentation "Where its tornado will form.")
-   (roar :initform 0.0 :accessor roar :documentation "Seconds left of its enraged roar."))
-  (:documentation "The run's boss: an empowered monster. List it first in the superclasses."))
-
 (defmethod initialize-instance :after ((boss boss) &key)
-  (destructuring-bind (kind class base title scale traits) (boss-kind-entry (boss-kind boss))
-    (declare (ignore kind class base title))
-    (let ((k (float scale 0f0)))
-      ;; The billboard and the creature have already sized it from its kind's height.
-      (setf (sprite-height boss) (* k (sprite-height boss))
-            (slot-value boss 'size-scale) (* k (size-scale boss)))
-      (nv* (scaling boss) k)
-      (nv* (base-scaling boss) k)
-      (setf (body-radius boss) (min *boss-max-radius* (* k (body-radius boss)))
-            (attack-reach boss) (* k (attack-reach boss))
-            (cast-offset boss) (* k (cast-offset boss))
-            (knockback-scale boss) (min *boss-max-knockback* (knockback-scale boss))
-            (max-health boss) *boss-health*
-            (health boss) *boss-health*
-            (slot-value boss 'pain-chance) *boss-pain-chance*
-            ;; Its death always plays: no blow tears it apart.
-            (slot-value boss 'gib-overkill) 100.0)
-      (when (< *nav-clearance-height* (sprite-height boss))
-        (setf (step-height boss) (max (step-height boss) *nav-tall-lift*)))
-      (when (attack-damage boss)
-        (setf (attack-damage boss) (mapcar (lambda (d) (round (* d *boss-damage-scale*))) (attack-damage boss))))
-      (when (member :flyer traits)
-        (setf (hover-height boss) (min (hover-height boss) *boss-hover*)))))
+  (let* ((template (creature-template boss))
+         (k (float (monster-boss-scale template) 0f0)))
+    (grow-creature boss k)
+    (setf (body-radius boss) (min *boss-max-radius* (* k (body-radius boss)))
+          (knockback-scale boss) (min *boss-max-knockback* (knockback-scale boss))
+          (max-health boss) *boss-health*
+          (health boss) *boss-health*
+          (slot-value boss 'pain-chance) *boss-pain-chance*
+          ;; Its death always plays: no blow tears it apart.
+          (slot-value boss 'gib-overkill) 100.0)
+    (when (< *nav-clearance-height* (sprite-height boss))
+      (setf (step-height boss) (max (step-height boss) *nav-tall-lift*)))
+    (when (attack-damage boss)
+      (setf (attack-damage boss) (mapcar (lambda (d) (round (* d *boss-damage-scale*))) (attack-damage boss))))
+    (when (member :flyer (monster-boss-traits template))
+      (setf (hover-height boss) (min (hover-height boss) *boss-hover*))))
   (reset-boss boss))
 
 (defun reset-boss (boss)
@@ -733,7 +647,7 @@ void main(){
 ;; On the test level a dead boss stays dead: a reset brings another.
 (defmethod stays-dead-p ((boss boss)) T)
 
-(defun boss-title (boss) (fourth (boss-kind-entry (boss-kind boss))))
+(defun boss-title (boss) (monster-boss-title (creature-template boss)))
 
 (defun active-powers (boss)
   "The powers BOSS has now: the first two, and the third once it is enraged."
@@ -776,8 +690,10 @@ void main(){
        (if power (power-pause power) (call-next-method)))))
 
 (defgeneric power-animation (boss)
-  (:documentation "The strip, four frames per view, a power's attack shows: its kind's attack or cast.")
-  (:method ((boss boss)) (slot-value boss 'attack-animation)))
+  (:documentation "The strip, four frames per view, a power's attack shows: its kind's attack or cast (its
+template's BOSS-STRIP, or else its attack's).")
+  (:method ((boss boss))
+    (or (monster-boss-strip (creature-template boss)) (slot-value boss 'attack-animation))))
 
 (defmethod attack-animation ((boss boss))
   (if (boss-power boss) (power-animation boss) (call-next-method)))
@@ -931,23 +847,10 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
 
 (defmethod rim-shade ((boss boss)) *boss-shade*)
 
-;;; One class per kind.
-
-(define-shader-entity imp-boss (boss imp) ())
-(define-shader-entity acolyte-boss (boss acolyte) ())
-(define-shader-entity knight-boss (boss leaper knight) ())
-(define-shader-entity harpy-boss (boss harpy) ())
-(define-shader-entity necromancer-boss (boss necromancer) ())
-(define-shader-entity ogre-boss (boss ogre) ())
-(define-shader-entity wraith-boss (boss gale-wraith) ())
+;;; What a kind's boss does otherwise is in its kind's file (its class is DEFINE-MONSTER's), but the
+;;; knight's, whose numbers are the boss's.
 
 ;; Its shield charge (knight.lisp) hits as hard as its mace does, and a crash shakes it less.
 (defmethod charge-damage ((boss knight-boss)) (round (* *boss-damage-scale* (call-next-method))))
 (defmethod charge-reel-time ((boss knight-boss) cause)
   (ecase cause (:crash *charge-boss-crash-reel*) (:spear *charge-boss-spear-reel*)))
-
-(defmethod power-animation ((boss harpy-boss)) (flap-animation boss))
-;; It pounces as an imp does, but doesn't run, spring back or steal.
-(defmethod skittish-p ((boss imp-boss)) NIL)
-(defmethod power-animation ((boss necromancer-boss)) 'necromancer-cast)
-(defmethod power-animation ((boss wraith-boss)) 'wraith-cast)
