@@ -1834,7 +1834,7 @@ lying knocked down, which squashes its own pose instead.")
 ;; The block strip only has the views the shield covers: a deflected spell comes from
 ;; one of them. Seen from elsewhere, it braces in the standing pose.
 (defun creature-blocking-p (creature)
-  (and (< 0 (brace creature)) (not (dead creature)) (block-animation creature)
+  (and (< 0 (brace creature)) (not (dead creature)) (block-animation creature) (shield-views creature)
        (<= (view-index creature) (shield-views creature))))
 
 (defun creature-attacking-p (creature)

@@ -739,12 +739,14 @@ bright, making the lamp when it has none in *LAMPS*."
         thereis (eq power name)))
 
 (defun attack-speed (boss)
-  (* (if (has-power-p boss :haste) *haste-speed* 1.0) (if (enraged boss) *boss-enrage-attack-speed* 1.0)))
+  (* (if (hasted-p boss) *haste-speed* 1.0) (if (enraged boss) *boss-enrage-attack-speed* 1.0)))
 
 (defun move-speed (boss)
-  (* (if (has-power-p boss :haste) *haste-speed* 1.0) (if (enraged boss) *boss-enrage-speed* 1.0)))
+  (* (if (hasted-p boss) *haste-speed* 1.0) (if (enraged boss) *boss-enrage-speed* 1.0)))
 
 ;; Warded: its front turns spells back, as the knight's shield does.
+(defmethod hasted-p ((boss boss)) (has-power-p boss :haste))
+
 (defmethod shield-views ((boss boss))
   (if (has-power-p boss :warded) (max 1 (or (call-next-method) 0)) (call-next-method)))
 
@@ -849,7 +851,8 @@ template's BOSS-STRIP, or else its attack's).")
   (stop-walking boss *boss-roar-time*)
   (play-sound :boss-enrage (location boss))
   (kick-dust (location boss) (* 0.6 *boss-quake-radius*) *ogre-dust-puffs* (container boss))
-  (hit-stop 0.3))
+  (hit-stop 0.3)
+  (boss-enraged boss))
 
 (defun update-boss-glow (boss)
   "The rim, the lamp and Warded's arc: dim asleep, pulsing awake, flaring as it roars, going out as it dies."

@@ -170,6 +170,23 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
                      :kit (:second (:shockwave :grave-circle) :phase-two :cast-shield :turn 1.8 :rear 1.25)
                      :names (("Sir Ve" "Sir Mor" "Lord Ca" "Sir Ath" "Dame Ser" "Lord Ul") ("dric" "vane" "drel" "mont" "wyn" "brand"))))
 
+;; The Black Knight's phase two (boss.lisp): at half health it casts its shield aside and takes the
+;; mace in both hands. Its shield covers nothing from then on (no reflected spell, no glancing bash,
+;; and its charge meets the spear's counter from the front), and it walks and strikes hasted.
+(define-boss-power :cast-shield
+  :label "Shield cast aside" :passive T :deny '(:flyer :caster :rooted))
+
+(defmethod shield-views ((boss knight-boss))
+  (unless (has-power-p boss :cast-shield) (call-next-method)))
+
+(defmethod hasted-p ((boss knight-boss))
+  (or (has-power-p boss :cast-shield) (call-next-method)))
+
+(defmethod boss-enraged ((boss knight-boss))
+  (when (has-power-p boss :cast-shield)
+    (play-sound :shield-block (location boss))
+    (shield-sparks boss 40)))
+
 ;; An ABILITY-USER is a caster by default; the knight closes in for every attack.
 (defmethod ranged-p ((knight knight)) NIL)
 

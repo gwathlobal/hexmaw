@@ -352,6 +352,14 @@ MARK-WANTED knows: (:POINT RADIUS), a ring round its POWER-POINT; (:LINE RADIUS 
 line from its POWER-FROM to its POWER-POINT (QUAKE-LINE-POINT); or NIL.")
   (:method (boss name) (declare (ignore boss name)) NIL))
 
+(defgeneric boss-enraged (boss)
+  (:documentation "What BOSS's kind does as it enrages at half health, besides the roar (boss.lisp).")
+  (:method (boss) (declare (ignore boss))))
+
+(defgeneric hasted-p (boss)
+  (:documentation "True while BOSS walks and strikes hasted: its Haste, or a phase two that hastes it.")
+  (:method (boss) (declare (ignore boss)) NIL))
+
 (defgeneric power-tick (boss dt)
   (:documentation "Run what BOSS's powers do after their release DT seconds (a quake line's quakes), from
 its tick while it is awake.")
