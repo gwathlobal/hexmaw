@@ -160,7 +160,7 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
   :elite elite-imp
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:pounce "Pounce" :guard))
-  :boss (imp-boss :title "Imp Overlord" :scale 2.0
+  :boss (imp-boss :title "Imp Overlord" :scale 2.0 :traits (:charger)
                   :kit (:roar (imp-attack 0) :signature :summon :second (:fire-volley :blink) :phase-two :haste :room :channels :turn 4.0 :rear 1.25)
                   :names (("Skrit" "Vik" "Nazz" "Grib" "Chak" "Zib") ("lash" "ik" "zz" "nik" "snatch" "kle"))))
 

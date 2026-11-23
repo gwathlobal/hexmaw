@@ -7,6 +7,15 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Bosses, slice 7: a lair by trait. Three new arenas, as big as `arena` with the same doorway:
+  `arena-pit` for the leapers and chargers (Ogre Warlord, Imp Overlord, Black Knight; a new `:charger`
+  trait), `arena-sanctum` for the casters (High Acolyte, Archnecromancer, Winter Crone, Arc Hierophant,
+  Mother Root) and `arena-aerie` for the flyers (Harpy Queen, Storm Wraith); the Rift Lord keeps `arena`.
+  `boss-arena` picks by kit `:arena`, then traits (`*trait-arenas*`); the run's last level and the debug
+  level draw the boss before placing its arena (`level-boss`). The last level of every run changes, so a
+  save made there before this is refused as changed. Over run seeds 1 to 100 at depth 4 every arena fit on
+  the first seed and could be reached.
+
 - A guttered arena (the Archnecromancer's, Storm Wraith's, Rift Lord's, Harpy Queen's phase two) is
   much darker: its torches fall to a tenth of their light, and the ambient light to 0.35 of itself
   (`*ambient-scale*`, lights.lisp), which was what kept it bright before.

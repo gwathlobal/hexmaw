@@ -296,13 +296,50 @@ screen comes up."
   "The run's boss: its kind, second power and name, drawn from RUN-SEED alone."
   (draw-boss (sb-ext:seed-random-state (logxor run-seed #xB055))))
 
+(defvar *drawn-boss* NIL
+  "The boss of the level being built, (KIND SECOND NAME), once LEVEL-BOSS has drawn it, so its arena
+and its spawn agree. CLEAR-LEVEL forgets it.")
+
+(defun level-boss ()
+  "The level's boss, (KIND SECOND NAME): the run's (BOSS-FOR-RUN) on a generated level, else drawn from
+*BLOCK-RANDOM*, once a build."
+  (or *drawn-boss*
+      (setf *drawn-boss* (multiple-value-list (if (and (eq *level* :generated) *run-seed*)
+                                                  (boss-for-run)
+                                                  (draw-boss *block-random*))))))
+
+(defun level-boss-kind ()
+  "The kind of the level's boss, *BOSS-OVERRIDE*'s if it names one."
+  (or (first *boss-override*) (first (level-boss))))
+
+;;; Its lair (slice 7): an arena by its traits. A leaper or charger fights on open floor, a caster
+;;; among pillars, a flyer over a gallery and perches; a boss with none of those traits, in `arena`.
+;;; All are 4 x 4 cells with the same doorway, so any fits where another does.
+
+(defparameter *trait-arenas* '((:flyer "arena-aerie") (:caster "arena-sanctum") (:charger "arena-pit"))
+  "The arena of a boss with each trait, the first of its traits in this order: the Storm Wraith, a
+flyer and a caster, fights over the gallery.")
+
+(defun boss-arena (kind)
+  "The block KIND's boss fights in: its kit's :ARENA, a lair of its own, else its traits'
+(*TRAIT-ARENAS*), else `arena`."
+  (let ((traits (monster-boss-traits (boss-template kind))))
+    (or (getf (boss-kit kind) :arena)
+        (loop for (trait block) in *trait-arenas*
+              when (member trait traits) return block)
+        "arena")))
+
+(defun level-exit (exit)
+  "What the generator puts on the far doorway for an entry's :EXIT: the boss's arena for \"arena\",
+`arena` itself if that doesn't fit; else EXIT."
+  (if (and (stringp exit) (string-equal exit "arena"))
+      (remove-duplicates (list (boss-arena (level-boss-kind)) "arena") :test #'string-equal)
+      exit))
+
 (defun make-boss (at facing)
-  "The boss for a spawn at AT facing FACING: the run's (BOSS-FOR-RUN) on a generated level, else drawn
-from *BLOCK-RANDOM*; or *BOSS-OVERRIDE*'s."
+  "The boss for a spawn at AT facing FACING: the level's (LEVEL-BOSS), or *BOSS-OVERRIDE*'s."
   (multiple-value-bind (kind second name)
-      (if (and (eq *level* :generated) *run-seed*)
-          (boss-for-run)
-          (draw-boss *block-random*))
+      (values-list (level-boss))
     (let ((powers (kit-powers kind second)))
       (when *boss-override*
         (destructuring-bind (o-kind &rest o-powers) *boss-override*

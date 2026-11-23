@@ -1170,7 +1170,8 @@ real time instead.
 - `src/bloodroot.lisp` (after votary.lisp): the `bloodroot`, the last level's new monster, a
   rooted heart-bulb whose roots spread over the floor and walls; see "The bloodroot" under "Creature
   movement" below. Also the `root-floor` that draws every carpet, and its elite and boss.
-- `src/boss.lisp`: the boss at the end of a run, in the `arena` block the run's last level ends in. It is an
+- `src/boss.lisp`: the boss at the end of a run, in the arena block the run's last level ends in (its lair,
+  below). It is an
   empowered form of one of the monsters in `*boss-kinds*` (the kinds only, in the order a seed
   draws them; each one's class such as `imp-boss` `(boss imp)`, title such as "Imp Overlord",
   scale, traits, kit and name parts are its template's `:boss`, monster.lisp), every kind as
@@ -4573,7 +4574,17 @@ cells, 9 m tall, one doorway on the south, four full-height pillars, the boss, `
 the north end, a reward spot on a 0.8 m block in each corner by the door, and dry grooves 0.25 m deep
 round a plaza in the middle, gaps of 3 m at least between them: west and east a channel 1 m wide with
 45° ends that bends toward the middle, north and south a pointed diamond 2 m across (`diagonal` pits
-with `groove`); some bosses fill them with lava at half health; see `src/boss.lisp` and `src/turn.lisp`).
+with `groove`); some bosses fill them with lava at half health; see `src/boss.lisp` and `src/turn.lisp`),
+and three **lairs by trait**, the same size with the same doorway, also tagged `arena`: `arena-pit` (the
+leapers' and chargers': open floor, four pillars pushed into the corners, a broken ring of grooves),
+`arena-sanctum` (the casters': eight pillars in three rows, one in front of the door, the middle one in a
+moat of grooves) and `arena-aerie` (the flyers': a gallery 1.8 m up along the west and east walls with a
+stair down from each, and four perches 0.9 m high; no grooves). `boss-arena` picks one for a boss's kind:
+its kit's `:arena` (a lair of its own: none yet), else the first of its traits in `*trait-arenas*` (`:flyer`,
+`:caster`, `:charger`, the last the ogre's, imp's and knight's), else `arena` (the Rift Lord). The last
+level's `:exit` `"arena"` becomes that lair, then `arena` (`level-exit`), and the debug level's boss wing
+attaches it; both draw the boss first (`level-boss`, `*drawn-boss*`, which `clear-level` forgets), so the
+arena and the boss spawned in it agree.
 The stone caves (`cave`, `grotto`, `cavern`, `cave-passage`, `cave-bend`, `cave-fork`,
 `lava-lake`, `lava-chasm`, `magma-pool`) are tagged `cave`, and the last three `lava` too. The ice caves have walls of
 `ice-rock` and a floor of `snow` (both grip), frozen ponds of slippery ice sunk 0.2 m
@@ -4834,7 +4845,7 @@ others, which would otherwise write the same fasls at once. From Lisp, in a proc
 A run is the generated levels of `*run-levels*` (`src/run.lisp`) one after another: 16, 19 and 22
 rooms. Each entry says how many rooms the generator aims for (over `*generator-rooms*`,
 `level-settings`) and which block it puts on the doorway furthest from the start (`:exit`, a name or
-a list tried in order): the `descent` on levels 1 and 2, the boss's `arena` on level 3 (see
+a list tried in order): the `descent` on levels 1 and 2, the boss's arena, its lair by trait, on level 3 (see
 `src/boss.lisp`), whose boss ends the run. `run-levels` puts the settlement's level
 (`*settlement-level*`) among them at depth 2 or 3, so a run is 4 levels and the ones from there on
 are a depth further down (see "The settlement"); everything that asks about a depth goes through

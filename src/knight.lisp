@@ -166,7 +166,7 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:shield-charge "Shield charge" :move))
   ;; It leaps as a boss, so LEAPER is mixed in.
-  :boss (knight-boss :title "Black Knight" :scale 1.6
+  :boss (knight-boss :title "Black Knight" :scale 1.6 :traits (:charger)
                      :kit (:roar (:attack 0) :second (:shockwave :grave-circle) :phase-two :cast-shield :room :channels :turn 1.8 :rear 1.25)
                      :names (("Sir Ve" "Sir Mor" "Lord Ca" "Sir Ath" "Dame Ser" "Lord Ul") ("dric" "vane" "drel" "mont" "wyn" "brand"))))
 

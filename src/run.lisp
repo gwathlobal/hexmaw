@@ -30,7 +30,7 @@
   "A run's levels, first to last. :ROOMS is how many rooms the generator aims for, and :EXIT
 the block it puts on the doorway furthest from the start (or a list of them, tried in order):
 the descent, whose exit leaves the level, or the last level's arena, whose boss ends the run
-(boss.lisp). NIL: no such block. :ALTAR-CHANCE is the chance of a spellforge altar room
+(boss.lisp): "arena" there is the boss's lair by trait (LEVEL-EXIT, BOSS-ARENA). NIL: no such block. :ALTAR-CHANCE is the chance of a spellforge altar room
 (forge.lisp), besides the town's; 1 makes it certain, a level whose altar didn't fit or can't be
 walked to being built again from another seed (LEVEL-NEEDS-REBUILDING-P), so the first level always
 has one.

@@ -103,7 +103,8 @@ grudge. Returns them."
 
 (defun clear-level ()
   "Forget the level last built, ahead of the next."
-  (setf *ambient-scale* 1.0)
+  (setf *ambient-scale* 1.0
+        *drawn-boss* NIL)
   (setf (fill-pointer *solids*) 0
         (fill-pointer *creatures*) 0
         (fill-pointer *lamps*) 0
@@ -148,7 +149,7 @@ keeps ENTRY and SETTINGS (*LEVEL-ENTRY*, *LEVEL-GENERATOR-SETTINGS*) for its rul
     (let ((core (getf entry :core)))
       (when core
         (setf *settlement* (apply #'make-settlement seed depth settlement)))
-      (generate-level container :seed seed :core core :exit (getf entry :exit)
+      (generate-level container :seed seed :core core :exit (level-exit (getf entry :exit))
                                 :altar-chance (getf entry :altar-chance)))))
 
 (defun build-generated-level (container attempt)
@@ -222,8 +223,9 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
     (dress-arenas container)))
 
 (defun build-boss-wing (container)
-  "South of the hall, a corridor to the arena (arena.txt) and a boss in it, of a random kind
-with random powers each time the level is built (*BOSS-OVERRIDE* picks them, boss.lisp).
+  "South of the hall, a corridor to the boss's arena (BOSS-ARENA: arena.txt and the lairs) and a boss
+in it, of a random kind with random powers each time the level is built (*BOSS-OVERRIDE* picks them,
+boss.lisp).
 Killed, it stays dead and the gate goes up again; a reset brings another."
   (let ((w 0.5) (z0 (+ 10 0.5)) (z1 22))
     ;; Corridor, 3 m wide, 3 m tall, the floor running under the hall's doorway for the nav grid.
@@ -234,7 +236,7 @@ Killed, it stays dead and the gate goes up again; a reset brings another."
     (add-box container 1.5 0 z0  (+ 1.5 w) 3 z1 :surface :wall)
     (add-torch container 1.0 2.2 16)
     ;; Its one doorway faces back up the corridor; nothing else to plug.
-    (attach-block 'arena container "connector_south" :at (vec 0 0 z1) :facing :north
+    (attach-block (boss-arena (level-boss-kind)) container "connector_south" :at (vec 0 0 z1) :facing :north
                                      :spawns (null *debug-level-monsters*))))
 
 (defun build-test-level (container)
