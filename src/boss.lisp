@@ -525,14 +525,16 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
                                         :ignore boss :sight-of (body-feet target) :from loc))
                  (and target (blink-destination boss)))))
     (when to
-      (spawn-fx 'bolt-burst (vec (vx loc) (+ (vy loc) (* 0.5 (sprite-height boss))) (vz loc)) (container boss))
+      ;; A rift where it leaves and where it arrives, as its mark on the floor is the rift sign
+      ;; (RIFT-FLASH, riftwalker.lisp, which loads later; called only in play).
+      (rift-flash boss (container boss))
       (play-sound :blink-out loc)
       (play-sound :blink-in to)
       (v<- loc to)
       (let ((kb (momentum boss))) (setf (vx kb) 0.0 (vz kb) 0.0))
       (setf (path boss) ())
       (face-target boss)
-      (spawn-fx 'bolt-burst (vec (vx to) (+ (vy to) (* 0.5 (sprite-height boss))) (vz to)) (container boss)))))
+      (rift-flash boss (container boss)))))
 
 (define-boss-power :fire-volley
   :label "Fire volley" :cooldown 6.0 :frame-times '(0.5 0.3 0.25 0.35) :omen :guard

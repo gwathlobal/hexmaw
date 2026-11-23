@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A boss's Blink flashes a rift where it leaves and where it arrives, not the Fire Bolt's burst, matching the rift sign that marks where it will appear.
+
 - The boss's omen cues carry across the arena: full volume to 16 m and 6 dB louder, since at 8 m they were 7 dB under the combat music.
 
 - Bosses fight by a grammar (src/omens.lisp; slice 1 of the boss plan). For players: *every boss move
