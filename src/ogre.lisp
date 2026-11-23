@@ -148,7 +148,7 @@ List it before CREATURE or a subclass in the superclasses."))
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:leap "Leap" :move :area 0))
   :boss (ogre-boss :title "Ogre Warlord" :scale 1.3
-                   :kit (:second (:fire-volley :summon) :phase-two :quake-line :room :channels :turn 1.6 :rear 1.25)
+                   :kit (:roar (ogre-slam 0) :second (:fire-volley :summon) :phase-two :quake-line :room :channels :turn 1.6 :rear 1.25)
                    :names (("Gor" "Mag" "Hruk" "Brog" "Ur" "Dun") ("rak" "gul" "dosh" "nar" "gash" "mok"))))
 
 ;;; The Ogre Warlord's phase two (boss.lisp): a line of quakes from its maul toward where the player

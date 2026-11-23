@@ -851,7 +851,7 @@ least: so the plain Fire Bolt melts rime.")
 
 (define-shader-entity aurora (renderable listener)
   ((centre :initarg :centre :reader centre)
-   (radius :initarg :radius :reader aurora-radius)
+   (radius :initarg :radius :accessor aurora-radius)
    (colors :initarg :colors :initform *grave-aurora-colors* :reader aurora-colors)
    (spin :initarg :spin :initform 0.0 :reader aurora-spin :documentation "Turns a second its streaks run round the ring.")
    (twist :initarg :twist :initform 0.0 :reader aurora-twist :documentation "Whole turns its streaks lean, foot to top.")

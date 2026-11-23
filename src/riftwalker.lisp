@@ -127,7 +127,7 @@
   :tells ((:pull "Rift pull" :guard) (:swap "Rift swap" :guard) (:push "Rift push" :guard)
           (:call "Call" :strike))
   :boss (riftwalker-boss :title "Rift Lord" :scale 1.6 :strip riftwalker-cast :gold 120
-                         :kit (:second (:summon :shockwave) :phase-two :minion-swap :room :gutter :turn 3.0 :rear 1.25)
+                         :kit (:roar (riftwalker-cast 1) :second (:summon :shockwave) :phase-two :minion-swap :room :gutter :turn 3.0 :rear 1.25)
                          :names (("Ves" "Ny" "Ix" "Sol" "Quel" "Thae") ("per" "ane" "ith" "oss" "aris" "ol"))))
 
 ;; A melee hunter, but its casts turn after the player until they leave, as a caster's do.

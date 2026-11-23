@@ -258,7 +258,10 @@ screen comes up."
                                     ((not (power-allowed-p name kind))
                                      (list (format NIL "~a's kit names ~s, which it is denied" kind name)))))
         when (null (getf kit :second))
-          collect (format NIL "~a's kit has no second power" kind)))
+          collect (format NIL "~a's kit has no second power" kind)
+        when (let ((strip (first (getf kit :roar))))
+               (not (or (eq strip :attack) (and strip (gethash strip *fx-animations*)))))
+          collect (format NIL "~a's kit's roar names ~s, which is no strip" kind (first (getf kit :roar)))))
 
 ;;; Kits: each kind is one boss. Its template's kit (DEFINE-MONSTER's :BOSS :KIT, monster.lisp) names
 ;;; its signature power (or none, when its kind's own abilities are its signature), the second powers

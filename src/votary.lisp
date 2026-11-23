@@ -175,7 +175,7 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:arc-beam "Arc beam" :guard :field T) (:static-recoil "Static recoil" :move :area 0))
   :boss (votary-boss :title "Arc Hierophant" :scale 1.6 :traits (:caster)
-                     :kit (:second (:fire-volley :shockwave) :phase-two :stone-carries :turn 2.0 :rear 1.25)
+                     :kit (:roar (votary-cast 1) :second (:fire-volley :shockwave) :phase-two :stone-carries :turn 2.0 :rear 1.25)
                      :names (("Ze" "Ka" "Vol" "Ther" "Ion" "Ster") ("ran" "thas" "tric" "mion" "is" "oph"))))
 
 (defgeneric votary-beam-spell (votary)

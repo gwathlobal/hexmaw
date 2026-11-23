@@ -51,12 +51,15 @@ elites' cyan, violet and bone-white.")
 (defparameter *volley-mark-radius* 2.5 "Metres out from the boss that a volley's arc stands.")
 (defparameter *volley-mark-arc* 0.45 "Radians either side of the aim that a volley's arc spreads.")
 
+(defun mark-colors (color)
+  "An aurora's five colours for a mark in COLOR (as *GRAVE-AURORA-COLORS*)."
+  (flet ((shade (k w)
+           (vec (min 1.0 (+ (* k (vx color)) w)) (min 1.0 (+ (* k (vy color)) w)) (min 1.0 (+ (* k (vz color)) w)))))
+    (list (shade 1.0 0.0) (shade 1.0 0.25) (shade 0.8 0.0) (shade 0.5 0.0) (shade 0.9 0.5))))
+
 (defun omen-mark-colors (omen)
-  "An aurora's five colours for OMEN's mark (as *GRAVE-AURORA-COLORS*)."
-  (let ((c (getf *omen-colors* omen *boss-glow-color*)))
-    (flet ((shade (k w)
-             (vec (min 1.0 (+ (* k (vx c)) w)) (min 1.0 (+ (* k (vy c)) w)) (min 1.0 (+ (* k (vz c)) w)))))
-      (list (shade 1.0 0.0) (shade 1.0 0.25) (shade 0.8 0.0) (shade 0.5 0.0) (shade 0.9 0.5)))))
+  "An aurora's five colours for OMEN's mark."
+  (mark-colors (getf *omen-colors* omen *boss-glow-color*)))
 
 ;;; Tells.
 
@@ -341,7 +344,9 @@ floor, drawn in through the wind-up."))
 where its leap comes down), :VOLLEY (an arc over its fan), :BLINK (a sign where it arrives), its own
 power's POWER-MARK, or NIL."
   (let ((name (move boss)))
-    (case name
+    (case (if (roaring-p boss) :turn name)
+      ;; Its turn's curtain (turn.lisp).
+      (:turn :turn)
       (:shockwave (and (winding-p boss) :self))
       (:leap (and (typep boss 'leaper) :landing))
       (:fire-volley (and (winding-p boss) :volley))
@@ -376,6 +381,17 @@ power's POWER-MARK, or NIL."
     (values (+ (vx from) (* k dx)) (+ (vz from) (* k dz)))))
 
 (defun make-mark (boss kind)
+  (if (eq kind :turn)
+      (make-mark-entity boss kind (make-turn-ring boss))
+      (make-power-mark boss kind)))
+
+(defun make-mark-entity (boss kind mark)
+  (setf (mark boss) mark
+        (mark-kind boss) kind)
+  (dolist (m (if (listp mark) mark (list mark)))
+    (enter m (container boss))))
+
+(defun make-power-mark (boss kind)
   (let* ((colors (omen-mark-colors (move-omen boss (move boss))))
          (spec (power-mark boss (move boss)))
          (mark (ecase kind
@@ -399,10 +415,7 @@ power's POWER-MARK, or NIL."
                                collect (make-instance 'blink-sign :caster boss :centre (vcopy (location boss))
                                                                   :location (vcopy (location boss))
                                                                   :animation (find-fx-animation 'rift-sign)))))))
-    (setf (mark boss) mark
-          (mark-kind boss) kind)
-    (dolist (m (if (listp mark) mark (list mark)))
-      (enter m (container boss)))))
+    (make-mark-entity boss kind mark)))
 
 (defun mark-strength (boss)
   (let ((p (if (winding-p boss) (move-progress boss (move boss)) 1.0)))
@@ -412,7 +425,9 @@ power's POWER-MARK, or NIL."
 (defun place-mark (boss)
   (let ((mark (mark boss))
         (kind (mark-kind boss)))
-    (cond ((eq kind :rifts)
+    (cond ((eq kind :turn)
+           (place-turn-ring boss mark))
+          ((eq kind :rifts)
            (loop for sign in mark
                  for i from 0
                  do (multiple-value-bind (x y z) (rift-end boss i)

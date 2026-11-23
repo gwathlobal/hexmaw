@@ -1361,7 +1361,14 @@ real time instead.
 - `src/turn.lisp` (after stagger.lisp): phase two turns the room. As it enrages at half health the boss
   stops between moves for `*turn-time*` (2.5 s, `begin-turn`, its `turning`): it roars, can't be hurt
   (`dormant-p` is true, so it neither thinks nor takes harm, a hit only flashing it), and from then on its
-  rim and lamp are phase two's crimson (`boss-glow-color`, `*phase-glow-color*`). `*turn-room-at*`
+  rim and lamp are phase two's crimson (`boss-glow-color`, `*phase-glow-color*`). Through it the boss **roars**: it holds its kit's
+`:roar` (a frame of its own attack or cast strip: the ogre's maul overhead, the acolyte's fireball raised,
+the Mother Root's open Bloom; `:attack` names its attack strip now, so the bare Black Knight raises its
+mace; `kit-problems` checks the strip), drawn `*roar-swell*` bigger and shaking by whole art pixels
+(`show-own-pose :around` and `apply-transforms :around` on `boss`, from `roar-k`); a crimson curtain (its
+mark, `:turn`, `make-turn-ring`, `place-turn-ring`) closes and rises round its feet, and as the room turns
+bursts out to `*turn-ring-reach*` with dust and a camera kick (`roar-bursts`); "Urmok is enraged" goes up
+on the message line. All of it comes from `turning`, so nothing more is saved. `*turn-room-at*`
   (1.4 s) before the end the arena turns (`turn-room`), as its kit's `:room` says (`boss-room`):
   **`:channels`** (ogre, imp, acolyte, knight): the arena's dry grooves (`*grooves*`, a blueprint's
   `groove`) fill with lava (`fill-grooves`: `add-liquid`, which returns the liquid, and lava sparks), and

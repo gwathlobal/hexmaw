@@ -127,7 +127,7 @@ SUMMONER hunts (or the player). Returns it."
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5))
   :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast
-                          :kit (:second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
+                          :kit (:roar (necromancer-cast 1) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
                           :names (("Mor" "Vel" "Ossu" "Thren" "Kaz" "Ulm") ("dath" "gorn" "ary" "odin" "mire" "esk"))))
 
 (defmethod spares-p ((n necromancer) target) (undead target))

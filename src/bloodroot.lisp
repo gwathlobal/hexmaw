@@ -198,7 +198,7 @@ abreast in its phase two.")
   :tells ((:bloom "Bloom" :strike :area 0) (:burrow "Burrowing root" :move))
   ;; Rooted: no power that moves it; it hunts from range as a caster does.
   :boss (bloodroot-boss :title "Mother Root" :scale 1.7 :traits (:caster :rooted)
-                        :kit (:second (:shockwave :grave-circle) :phase-two :overgrowth :turn 1.5)
+                        :kit (:roar (bloodroot-bloom 2) :second (:shockwave :grave-circle) :phase-two :overgrowth :turn 1.5)
                         :names (("Gnarl" "Vein" "Bram" "Thorn" "Mire" "Rue") ("heart" "mother" "wyrd" "maw" "blood" "dam"))))
 
 (defmethod rooted-p ((bloodroot bloodroot)) T)
