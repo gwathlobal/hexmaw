@@ -277,6 +277,8 @@ void main(){
               :documentation "Seconds since a power that goes on after its release was released (a quake line's
 quakes), or negative for none.")
    (roar :initform 0.0 :accessor roar :documentation "Seconds left of its enraged roar.")
+   (chain-count :initform 0 :accessor chain-count
+                :documentation "Moves of its own since its last power: the Harpy Queen's dives (flyer.lisp).")
    (minion-shards :initform 0 :accessor minion-shards :documentation "Mana shards its minions have dropped this fight.")
    ;; The grammar of its fight (omens.lisp): which power comes next, the move it is making, and the
    ;; window after it.
@@ -358,6 +360,11 @@ line from its POWER-FROM to its POWER-POINT (QUAKE-LINE-POINT); or NIL.")
 
 (defgeneric hasted-p (boss)
   (:documentation "True while BOSS walks and strikes hasted: its Haste, or a phase two that hastes it.")
+  (:method (boss) (declare (ignore boss)) NIL))
+
+(defgeneric holds-powers-p (boss)
+  (:documentation "True while BOSS's kind keeps its powers back for moves of its own (omens.lisp): the
+Harpy Queen until three dives are done.")
   (:method (boss) (declare (ignore boss)) NIL))
 
 (defgeneric power-tick (boss dt)

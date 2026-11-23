@@ -88,7 +88,7 @@ settlement's), else their values."
     block-raise bash-time bash-pending weapon-jolt guard-broken run-time damage-taken level-records
     reputation max-health max-mana max-stamina blessed
     known-effects hotbar-cells offhand-cells wanted-slot held-rune enchantments cast-hand cast-held overcharge
-    snare snare-guard))
+    snare snare-guard pinned))
 
 ;; Preserve the spell on screen independently of a queued switch. A forged spell in
 ;; the bag must remain the very same object for WEAPON-IN-HAND-P after loading.
@@ -151,7 +151,7 @@ settlement's), else their values."
 (defmethod saved-slots append ((boss boss))
   '(powers dormant enraged boss-power power-cooldowns power-gap power-point power-from power-run roar
     rotation-index rotation-wait seen-powers move move-released move-first move-window spent area-left
-    break-meter break-threshold broken stagger-guard stagger-idle given-name minion-shards))
+    break-meter break-threshold broken stagger-guard stagger-idle given-name minion-shards chain-count))
 
 (defmethod saved-slots append ((imp imp))
   '(downed knocked pounce-struck flank-leaping shriek shrieked fleeing cornered stolen))

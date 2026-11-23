@@ -258,6 +258,7 @@ ends, and the next power's patience counts while it is ready."
   "True if nothing but where the player stands (its band, its other conditions) keeps BOSS from
 starting power NAME now."
   (and (null (move boss))
+       (not (holds-powers-p boss))
        (<= (power-gap boss) 0)
        (<= (spent boss) 0)
        (power-cooled-p boss name)

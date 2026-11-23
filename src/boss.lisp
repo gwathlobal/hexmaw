@@ -708,6 +708,7 @@ bright, making the lamp when it has none in *LAMPS*."
         (power-gap boss) 0.0
         (roar boss) 0.0
         (minion-shards boss) 0
+        (chain-count boss) 0
         (power-run boss) -1.0
         (power-cooldowns boss) (loop for name in (boss-powers boss) collect name collect 0.0))
   (reset-boss-grammar boss)
@@ -827,10 +828,13 @@ template's BOSS-STRIP, or else its attack's).")
 
 (defun start-power (boss name)
   "Start BOSS's power NAME: true if it did."
-  (let ((power (find-power name)))
-    (if (power-start power)
-        (funcall (power-start power) boss)
-        (progn (start-power-attack boss name) T))))
+  (let* ((power (find-power name))
+         (started (if (power-start power)
+                      (funcall (power-start power) boss)
+                      (progn (start-power-attack boss name) T))))
+    (when started
+      (setf (chain-count boss) 0))
+    started))
 
 ;; A power's wind-up sounds its omen's cue (omens.lisp), not its kind's own wind-up.
 (defmethod creature-sound ((boss boss) (event (eql :windup)))

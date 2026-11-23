@@ -135,6 +135,8 @@ save keeps them by those names."))
 plist :ROOT (the bloodroot), :PHASE (:TELL, then :HELD), :LEFT (seconds of it) and :AT (its point).")
    (snare-guard :initform 0.0 :accessor snare-guard
                 :documentation "Seconds until roots may close on the player again, after a snare.")
+   (pinned :initform 0.0 :accessor pinned
+           :documentation "Seconds left of a Harpy Queen's downdraft holding the player low: no jump (flyer.lisp).")
    (footing :initform NIL :accessor footing
             :documentation "The footing (*FOOTINGS*) of the floor it stood on last tick, or NIL.")
    (eye :initform *eye-height* :accessor eye)
@@ -1012,7 +1014,8 @@ and not the last step of the stair.")
         (pain player) (max 0.0 (- (pain player) dt))
         (restore-flash player) (max 0.0 (- (restore-flash player) dt))
         (guard-broken player) (max 0.0 (- (guard-broken player) dt))
-        (snare-guard player) (max 0.0 (- (snare-guard player) dt)))
+        (snare-guard player) (max 0.0 (- (snare-guard player) dt))
+        (pinned player) (max 0.0 (- (pinned player) dt)))
   ;; Roots let go of a player whose bloodroot is dead or gone (a reset, a rebuild).
   (let ((root (getf (snare player) :root)))
     (when (and root (or (dead root) (not (find root *creatures* :test #'eq))))
@@ -1215,7 +1218,7 @@ at SPEED, out of liquid KIND if any."
     (when (snared-p player)
       (setf (vx vel) 0f0 (vz vel) 0f0))
     (when (and (grounded player) (held-p :jump) (not crouching) (not (heaving-p player)) (not (overcharging-p player))
-               (not (snared-p player))
+               (not (snared-p player)) (<= (pinned player) 0)
                (<= *jump-stamina* (stamina player)))
       (decf (stamina player) *jump-stamina*)
       (play-sound :jump)

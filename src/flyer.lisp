@@ -320,3 +320,56 @@ length, against a wall or a body, or on the strike."
   :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap
                     :kit (:second (:tornado :skull-barrage) :phase-two :downdraft :turn 2.5)
                     :names (("Kree" "Shri" "Ves" "Tal" "Aer" "Cael") ("ka" "ssa" "ona" "rix" "wen" "ith"))))
+
+;;; The Harpy Queen (boss.lisp). Her signature is her dive, announced each time: three of them before
+;;; any power, the window after each between them. Her phase two is a downdraft: a ring marked under
+;;; the player through its wind-up (Move), then a blast of wind down onto it that hurts and holds the
+;;; player low, slowed and unable to jump, while her dives come.
+
+(defparameter *queen-dive-chain* 3 "Dives the Harpy Queen makes before each of her powers.")
+(defparameter *downdraft-radius* 3.0 "Metres across from its middle a downdraft reaches.")
+(defparameter *downdraft-damage* '(8 12))
+(defparameter *downdraft-pin* 3.5 "Seconds a downdraft holds the player low: no jump, slowed.")
+(defparameter *downdraft-slow* 45 "Percent a downdraft slows the player.")
+(defparameter *downdraft-push* 9.0 "M/s a downdraft drives the player down out of a jump.")
+
+(defmethod holds-powers-p ((boss harpy-boss))
+  (< (chain-count boss) *queen-dive-chain*))
+
+(defmethod note-move-release :after ((boss harpy-boss))
+  (when (eq (move boss) :dive)
+    (incf (chain-count boss))))
+
+(define-boss-power :downdraft
+  :label "Downdraft" :cooldown 12.0 :frame-times '(0.4 0.75 0.2 0.4) :pause 1.0 :omen :move :area 0.6
+  :deny '(:rooted)
+  :usable (lambda (boss) (and (boss-sees-target-p boss 16.0) (not (target-swimming-p (hunt-target boss)))))
+  :start (lambda (boss)
+           (v<- (power-point boss) (floor-under (body-feet (hunt-target boss))))
+           (start-power-attack boss :downdraft)
+           T)
+  :release (lambda (boss) (downdraft boss)))
+
+(defmethod power-mark ((boss harpy-boss) (name (eql :downdraft)))
+  (list :point *downdraft-radius*))
+
+(defun downdraft (boss)
+  "The Harpy Queen's downdraft strikes round her POWER-POINT: the player in it, on the floor or in
+the air over it, is hurt and held low."
+  (let* ((at (power-point boss))
+         (player *player*)
+         (container (container boss)))
+    (play-sound :gust-hit at)
+    (kick-dust at (* 0.8 *downdraft-radius*) 8 container)
+    (spray-sparks (vec (vx at) (+ (vy at) 3.0) (vz at)) (vec 0 -1 0) 30 :kind :grit :ramp :dust
+                  :speed '(6.0 10.0) :spread 0.5)
+    (when (and player (< 0 (health player)))
+      (let ((feet (feet player)))
+        (when (and (< (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2))
+                      (expt (+ *downdraft-radius* *player-radius*) 2))
+                   (< -0.5 (- (vy feet) (vy at)) 4.0))
+          (hurt-player player (roll *downdraft-damage*) (vec (vx feet) (+ (vy feet) 3.0) (vz feet)) :shove NIL :by boss)
+          (let ((v (velocity player)))
+            (setf (vy v) (min (vy v) (- *downdraft-push*))))
+          (afflict player :slow *downdraft-slow* *downdraft-pin* :caster boss)
+          (setf (pinned player) (float *downdraft-pin* 0f0)))))))
