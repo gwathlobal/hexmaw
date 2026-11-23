@@ -2728,7 +2728,8 @@ time `hunt` asks.
   (`charge-damage`), its reels shorter (`charge-reel-time`: `*charge-boss-crash-reel*` 0.6 s,
   `*charge-boss-spear-reel*` 0.5), and Haste and enrage speed it through the scaled `dt`, as an
   elite's haste does. In its phase two it casts the shield aside (`:cast-shield`): from then on its
-  charge meets the spear's counter from the front, not the brace.
+  charge meets the spear's counter from the front, not the brace, and it wears its look without the
+  shield (`apply-knight-look`, "Monster sprites"), the shield lying flat on the floor beside it.
 - **Saving**: `charge`, `charge-yaw`, `charge-left`, `charge-stall`, `charge-bowled` and `crash-pose`, besides
   the ability-user's `ability` and `cooldowns`; a save mid-run loads mid-run. `tools/hd status`
   shows `charge:windup` or `charge:running` beside a knight's brain. `*charge-debug*` logs every
@@ -3959,6 +3960,27 @@ knight looked back over its shoulder at the viewer. Its cells are 117 px tall:
 ```bash
 K=art/knight; python3 tools/slice_views.py data/sprites/knight charge:20 $K/runic-charge-front-2.png $K/runic-charge-front-quarter-1.png $K/runic-charge-side.png $K/runic-charge-back-quarter-1.png $K/runic-charge-back.png --height 1000 --frame 1 --blank 1 --pixel 8 --anchor bottom --filter box
 tools/restyle.py --house data/sprites/knight/charge.png
+```
+
+The Black Knight's phase two (`:cast-shield`, knight.lisp) has a look of its own: the same knight
+with no shield and the mace on a longer haft in both hands, `art/knight-bare/turnaround-2.png`
+(`art/prompts/knight-bare-turnaround.txt`, the knight's turnaround as the design and the anchor as the
+style), and every strip drawn again from it with `tools/gen_monster_views.sh knight-bare <anim> ...`
+(`knight-bare-*` prompts; the charge a bull rush, horns first). Its back-quarter sheets turned the head
+to look back at the viewer until `knight-bare-view-back-quarter-strict.txt` was added (the walk's,
+attack's and flinch's were made by hand with it, as the charge's with `knight-bare-charge-back-quarter-strict.txt`).
+The death (`knight-bare-death.txt`, `death-1.png`) and the shield thrown down, seen from above
+(`knight-shield-fallen.txt`, `shield-fallen-1.png`, laid flat on the floor by `drop-shield`), are one
+picture each. `apply-knight-look` swaps the turnaround, atlas and strips (`*knight-looks*`,
+`sync-boss-look` every tick, so a load or reset puts the right one on; `preload-bare-knight`):
+
+```bash
+D=data/sprites/knight-bare; K=art/knight-bare; V="front front-quarter side back-quarter back"
+python3 tools/slice_turnaround.py $K/turnaround-2.png $D/turnaround --height 125 --filter box
+for a in walk:20 attack:20 hurt:10 charge:20; do python3 tools/slice_views.py $D $a $(for v in $V; do echo $K/${a%:*}-$v.png; done) --height 1000 --frame 1 --blank 1 --pixel 8 --anchor bottom --filter box; done
+python3 tools/slice_frames.py $K/death-1.png $D --pixel 3.41 --anchor bottom --filter box death:8
+python3 tools/slice_frames.py $K/shield-fallen-1.png $D --pixel 11 --filter box shield:1
+for s in turnaround walk attack hurt charge death shield; do tools/restyle.py --house $D/$s.png; done
 ```
 
 The necromancer (gaunt, bald, a long white beard, ragged robes in black and moss green, a

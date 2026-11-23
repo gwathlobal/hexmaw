@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Black Knight has art for its phase two. For players: *when the Black Knight throws down its
+  shield it really does: it fights on with its mace in both hands, charges horns first, and its
+  shield lies on the floor where it fell.* A shieldless turnaround and walk, attack, flinch, charge and
+  death strips (`data/sprites/knight-bare/`), swapped in by `sync-boss-look` from its powers, so a load
+  puts the right look back.
+
 - Each boss kind is one boss with a kit (slice 3 of the boss plan). For players: *every boss has a
   name and its own fight: a signature move, a second power that changes from run to run, and at half
   health a power of its own: the Ogre Warlord sends a line of quakes at you, the Black Knight throws

@@ -982,7 +982,8 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
         (setf (gate-drop arena) (min 1.0 (+ (gate-drop arena) (/ dt *gate-drop-time*))))
         (place-gate arena)))
     (update-boss-glow boss)
-    (update-boss-mark boss)))
+    (update-boss-mark boss)
+    (sync-boss-look boss)))
 
 ;;; Its look: a warm cast over the whole body and a pulsing rim (RIM-GLOW).
 

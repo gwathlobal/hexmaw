@@ -178,7 +178,10 @@ RGBA-ICON would put them. An icon that won't load only logs."
       ;; And the sigils they rise from.
       (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation 'summon-sigil)) scene)
       ;; And its moves' marks on the floor (omens.lisp).
-      (preload-boss-marks scene)))
+      (preload-boss-marks scene)
+      ;; And the Black Knight's look without its shield.
+      (when (typep boss 'knight-boss)
+        (preload-bare-knight scene))))
   (add-blood-pool scene)
   ;; Blood for the debug level's bloodroot to drink (bloodroot.lisp).
   (when (and (eq *level* :test) (not *pending-load*))

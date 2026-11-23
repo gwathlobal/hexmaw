@@ -313,7 +313,7 @@ altars' sigils, which the level is built with, or status auras, which come back 
       (for:for ((entity over (scene +main+)))
         (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup altar-sigil status-aura
                                                                        carried-loot storm-flame falling-cinder
-                                                                       snare-sprite burrow-root blink-sign)))
+                                                                       snare-sprite burrow-root blink-sign fallen-shield)))
                    (container entity))
           (push entity effects))))
     (nreverse effects)))

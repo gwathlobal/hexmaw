@@ -187,6 +187,106 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
     (play-sound :shield-block (location boss))
     (shield-sparks boss 40)))
 
+;;; Its look without the shield (art/knight-bare/, CLAUDE.md "Monster sprites"): the same knight with
+;;; the mace in both hands, every strip drawn again, and the shield lying flat on the floor beside it.
+;;; Its look follows its powers each tick (SYNC-BOSS-LOOK), so a load or a reset puts the right one on.
+
+(define-asset (hexmaw knight-bare-turnaround) image #p"sprites/knight-bare/turnaround.png"
+  :min-filter :nearest :mag-filter :nearest)
+;; Each strip's cells over the turnaround's 125 px, as the knight's own are.
+(define-fx-animation knight-bare-walk "sprites/knight-bare/walk" :loop T :size (* *knight-height* 128/125))
+(define-fx-animation knight-bare-attack "sprites/knight-bare/attack" :size (* *knight-height* 155/125))
+(define-fx-animation knight-bare-hurt "sprites/knight-bare/hurt" :size (* *knight-height* 127/125))
+(define-fx-animation knight-bare-charge "sprites/knight-bare/charge" :size (* *knight-height* 120/125))
+(define-fx-animation knight-bare-death "sprites/knight-bare/death" :fps 9 :size *knight-height*)
+;; The shield thrown down, seen from above, 110 px long at the monsters' 64 a metre.
+(define-fx-animation knight-shield-fallen "sprites/knight-bare/shield" :loop T :size (/ 110 64.0))
+
+(defparameter *knight-looks*
+  '((:shield knight-turnaround "sprites/knight/turnaround.lisp"
+     knight-walk knight-attack knight-hurt knight-death knight-charge knight-block)
+    (:bare knight-bare-turnaround "sprites/knight-bare/turnaround.lisp"
+     knight-bare-walk knight-bare-attack knight-bare-hurt knight-bare-death knight-bare-charge NIL))
+  "Per look: its turnaround, the turnaround's atlas file, and its walk, attack, flinch, death, charge
+and block strips (no block without the shield).")
+
+(defgeneric charge-strip (knight)
+  (:documentation "The strip KNIGHT's charge shows: the shield charge's, or the Black Knight's bull rush
+once its shield is gone.")
+  (:method ((knight knight)) 'knight-charge))
+
+(defmethod charge-strip ((boss knight-boss))
+  (if (eq (boss-look boss) :bare) 'knight-bare-charge 'knight-charge))
+
+(defun apply-knight-look (boss look)
+  "Dress BOSS in LOOK of *KNIGHT-LOOKS*."
+  (destructuring-bind (turnaround atlas-file walk attack hurt death charge block)
+      (rest (assoc look *knight-looks*))
+    (declare (ignore charge))
+    (let* ((atlas (read-atlas atlas-file))
+           (texture (// 'hexmaw turnaround))
+           (h (sprite-height boss))
+           (base (base-scaling boss)))
+      (setf (slot-value boss 'body-texture) texture
+            (texture boss) texture
+            (atlas boss) atlas
+            (walk-animation boss) walk
+            (attack-animation boss) attack
+            (hurt-animation boss) hurt
+            (death-animation boss) death
+            (block-animation boss) block
+            (boss-look boss) look
+            (vx base) (float (* h (/ (getf atlas :cell-width) (getf atlas :cell-height))) 0f0)
+            (vy base) (float h 0f0))
+      (when (and (eq look :bare) (container boss))
+        (drop-shield boss)))))
+
+(defmethod sync-boss-look ((boss knight-boss))
+  (let ((look (if (has-power-p boss :cast-shield) :bare :shield)))
+    (unless (eq look (boss-look boss))
+      ;; Built with its shield: nothing to change but the record of it.
+      (if (and (null (boss-look boss)) (eq look :shield))
+          (setf (boss-look boss) :shield)
+          (apply-knight-look boss look)))))
+
+(define-shader-entity fallen-shield (fx-sprite) ()
+  (:documentation "The Black Knight's shield lying flat on the floor where it threw it. Not saved: its
+look puts it down again after a load (APPLY-KNIGHT-LOOK)."))
+
+(defmethod initialize-instance :after ((shield fallen-shield) &key (yaw 0.0))
+  ;; Flat on the floor, face up, its length along YAW.
+  (!qfrom-angle (orientation shield) +vx+ #.(float (- (/ pi 2)) 0f0))
+  (nq* (orientation shield) (qfrom-angle +vy+ (float (- yaw) 0f0))))
+
+;; Its own tick, not FX-SPRITE's: it lies still.
+(define-handler (fallen-shield tick) ())
+
+(defun drop-shield (boss)
+  "Lay BOSS's shield flat on the floor at its left side, unless one lies there already."
+  (let ((container (container boss)))
+    (unless (block found
+              (for:for ((entity over container))
+                (when (typep entity 'fallen-shield) (return-from found T))))
+      (let* ((loc (location boss))
+             (yaw (facing boss))
+             ;; Its left: a quarter turn back from its facing, (sin, -cos).
+             (side (- yaw (/ pi 2)))
+             (d (+ (body-radius boss) 0.6))
+             (at (vec (+ (vx loc) (* d (sin side))) (vy loc) (- (vz loc) (* d (cos side))))))
+        (setf (vy at) (+ 0.015 (floor-height-at at)))
+        (enter (make-instance 'fallen-shield :animation (find-fx-animation 'knight-shield-fallen)
+                                             :location at :yaw (+ yaw 0.4))
+               container)))))
+
+(defun preload-bare-knight (scene)
+  "Load the Black Knight's look without its shield, which it takes on mid-fight."
+  (preload (make-instance 'fallen-shield :animation (find-fx-animation 'knight-shield-fallen)) scene)
+  (dolist (name '(knight-bare-walk knight-bare-attack knight-bare-hurt knight-bare-death knight-bare-charge))
+    (preload (make-instance 'fx-sprite :animation (find-fx-animation name)) scene))
+  (preload (make-instance 'billboard :texture (// 'hexmaw 'knight-bare-turnaround)
+                                    :atlas (read-atlas "sprites/knight-bare/turnaround.lisp"))
+           scene))
+
 ;; An ABILITY-USER is a caster by default; the knight closes in for every attack.
 (defmethod ranged-p ((knight knight)) NIL)
 
@@ -508,7 +608,7 @@ trail, though they keep *CHARGE-SCRAPE-CARRY* of its speed): as many as the floo
 (defmethod show-own-pose ((knight knight) squash)
   (let ((frame (charge-frame knight)))
     (if frame
-        (progn (show-view-frame knight 'knight-charge frame squash) T)
+        (progn (show-view-frame knight (charge-strip knight) frame squash) T)
         (call-next-method))))
 
 (defmethod leave :after ((knight knight) container)

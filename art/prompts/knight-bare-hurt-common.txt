@@ -1,0 +1,21 @@
+Pixel-art sprite sheet: the pain (flinch) animation of the BLACK KNIGHT in its second phase, for a Doom/Hexen-style first-person game where monsters are drawn as sprites from several camera angles. It has thrown its shield away and holds its mace in both hands. The flinch plays for a third of a second when it is struck hard.
+
+REFERENCE IMAGES, in the order attached:
+1. The shieldless knight's turnaround sheet (front, front three-quarter, side, rear three-quarter, back). It is the character design: a broad humanoid in blackened, angular fantasy plate with spiked pauldrons, a closed HORNED HELM with two glowing pale-blue eyes in its narrow slit, steel tassets over dark chainmail, a few pale-blue runes glowing on its left bracer, NO SHIELD, and a spiked, flanged steel mace on a long haft held in BOTH HANDS, the right hand low on the haft and the left hand above it. Also the shading style.
+2. The knight standing, seen from THIS sheet's camera view. Match its camera angle, the way it faces, its pixel size, outline weight, scale and ground line exactly.
+
+There is no shield anywhere, in any frame: never draw one. Both hands stay on the mace's haft in every frame (except where a frame below says one lets go), the right hand always the lower one. Never draw a second mace or a third arm. The horns, the glowing eyes and the bracer's runes look the same in every frame.
+
+LAYOUT
+- One horizontal row of 3 equal cells, read left to right, each cell as wide as reference 2: cell 1 the standing copy, cells 2 and 3 the 2 pain frames.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.
+- The cells are separated by thin vertical lines of pure cyan (#00FFFF), each running the full height of the image.
+- Cell 1 is a plain copy of reference 2: the knight standing, exactly as tall, in exactly the same pose. It sets the scale for the other frames, which are drawn at the same scale.
+- The feet stand on the same ground line in every cell, at the same height as in reference 2. The knight does not hop or float.
+- The whole figure, the horns and the mace included, fits inside each cell with a clear magenta margin. Nothing touches a cell edge or a cyan line, and nothing is cropped.
+- No text, labels, numbers, frame borders, speed lines, motion blur, smear trails, sparks, dust, blood or impact effects. Only the knight.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.
+
+THE FLINCH: a sharp, readable reaction to a heavy blow, in the spirit of a Doom pain frame. The knight is heavy, so it rocks rather than being thrown, and its feet stay planted. It must read clearly as hurt, not as an attack.
+- Cell 2, JOLT: the instant of the hit. The helm snaps back and to one side, the glowing eyes flaring wide and bright, the shoulders jerk up, the upper body rocks back; the left hand lets go of the haft and flies out to the side, the mace swinging loose in the right hand.
+- Cell 3, STAGGER: a moment later. The knight hunches forward and down, the helm bowed, the eyes narrowed, the left hand grabbing the haft again, the mace hanging low across the knees. A little lower than standing.

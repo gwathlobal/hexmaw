@@ -1,0 +1,13 @@
+Pixel-art sprite for a Doom/Hexen-style first-person dark-fantasy dungeon game: the BLACK KNIGHT's tower shield, thrown down and lying FLAT on the floor, seen from DIRECTLY ABOVE, so the game can lay it flat on the dungeon floor where it fell.
+
+REFERENCE IMAGES, in the order attached:
+1. The knight's turnaround sheet. The tall shield on its left arm is the one to draw: made entirely of metal, a tall rectangle with a gently curved face, as tall as the knight and as wide as its shoulders, thick dark steel with a raised, riveted rim and a heavy central ridge running top to bottom, and columns of angular RUNES carved into its face, glowing faint cold pale blue. Copy its design, its pixel size and its shading exactly.
+2. The game's house-style reference: use it only for the pixel size, the palette and the shading.
+
+THE PICTURE
+- One single image of the shield, face up, lying flat, seen straight down from above: a tall rectangle, its long side running up and down the image, exactly as tall and wide, in pixels, as the shield is in reference 1's front view. Its face, rim, rivets, central ridge and runes show fully; a fresh scrape or dent along one edge where it hit the floor.
+- The runes glow faintly, dimmer than in reference 1: the knight has cast it off.
+- No floor, no shadow, no knight, no mace, nothing else.
+- Lit from the upper left, as everything in the reference is.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow or cast shadow. The shield sits in the middle with a wide clear magenta margin all round; nothing touches the image's edges.
+- No text, labels or frame. Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no glow bleeding into the background.

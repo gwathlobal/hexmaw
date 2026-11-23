@@ -1,0 +1,32 @@
+Pixel-art character turnaround sheet for a monster in a Doom/Hexen-style first-person dark-fantasy dungeon game, where monsters are drawn as sprites seen from several camera angles: the BLACK KNIGHT in its second phase. It has thrown its tower shield to the ground and now holds its mace in BOTH HANDS, enraged and open: no shield anywhere on it.
+
+REFERENCE IMAGES, in the order attached:
+1. The knight's turnaround sheet as it was, with its shield: front, front three-quarter, side, rear three-quarter, back. This is the SAME knight. Copy its armour, horned helm, glowing eyes, proportions, pixel size, outline weight, shading, scale and ground line exactly, and the layout of the sheet: the same five views, the same turn in each, the same cell widths, the figure as tall in every cell. Only the shield is gone and the arms and mace are held differently.
+2. The game's house-style reference (a sheet of an imp, a knight, a wall, a floor, a flask and a sword): use it only for the pixel size, the palette and the shading.
+
+THE KNIGHT, as in reference 1
+- A broad, heavy humanoid in full fantasy plate: dark blackened steel with dull gunmetal highlights, battered, a little rust in the seams; layered, spiked pauldrons, a ridged breastplate, flared gauntlets, armoured greaves, pointed sabatons; a skirt of steel tassets over dark chainmail. Nothing of a body inside shows.
+- The closed HORNED HELM: two thick, dark, ridged horns curving out and up; a narrow eye slit, black inside but for two GLOWING EYES, cold pale blue. Enraged, they burn a little brighter and larger than in reference 1.
+- Now, with the shield gone, the LEFT forearm's bracer shows a few angular RUNES glowing faint pale blue, where the shield's straps were. Nothing else glows.
+
+WHAT IS NEW
+- NO SHIELD: not on its arm, not on its back, not on the ground beside it. Its whole front is open: the ridged breastplate, the left arm and the left side of the body that the shield hid in reference 1 show clearly.
+- THE MACE IN BOTH HANDS: the same spiked, flanged steel mace head as in reference 1, on a longer haft, long enough for two gauntlets one above the other, a two-handed war mace. It is held diagonally across the front of the body, ready: the right hand low on the haft near its end, the left hand higher up it, the spiked head raised beside the knight's left shoulder, a little above it. The stance is wider and lower than in reference 1, the knees bent, the shoulders hunched forward: a brawler, no longer a wall.
+- No crosses, religious symbols, heraldry or painted emblems anywhere.
+- The same muted, cold palette as reference 1: blackened steel, gunmetal grey, a little rust brown, dark chainmail grey, and pale blue only for the eyes and the runes on the bracer.
+
+IN EACH VIEW
+- FRONT: the knight faces the viewer squarely, its breastplate open to us; the mace held diagonally across the body, its head up at the IMAGE-RIGHT shoulder (the knight's left), the haft running down across the belly to both hands, the lower one at the image-left hip.
+- FRONT THREE-QUARTER: turned 45 degrees toward image-left; the mace across the body, its head up by the far shoulder or just behind the helm.
+- SIDE (profile): facing image-left; both arms forward, the haft held slanting up and back, the head above and behind the near shoulder.
+- REAR THREE-QUARTER and BACK: the back plates, the backs of the pauldrons, the back of the helm with its horns; the mace's head shows above one shoulder and the hands and haft only a little at the sides.
+
+LAYOUT
+- One horizontal row of 5 equal cells, read left to right: FRONT, FRONT THREE-QUARTER, SIDE, REAR THREE-QUARTER, BACK, as in reference 1.
+- In the front three-quarter, side and rear three-quarter views the knight faces IMAGE-LEFT.
+- The same figure at the same scale in every cell, as tall as in reference 1 (its lower stance makes it no shorter than a hand's width less), standing on the same ground line, in the same pose; only the camera angle changes.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.
+- The cells are separated by thin vertical lines of pure cyan (#00FFFF), each running the full height of the image.
+- The whole figure, the horns and the raised mace head included, fits inside each cell with a clear magenta margin. Nothing touches a cell edge or a cyan line, and nothing is cropped.
+- No text, labels, numbers, frame borders, sparks, smoke or effects outside the figure. The glow of the eyes and runes stays on the armour, never as a halo on the magenta.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.

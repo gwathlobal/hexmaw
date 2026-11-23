@@ -277,6 +277,9 @@ void main(){
               :documentation "Seconds since a power that goes on after its release was released (a quake line's
 quakes), or negative for none.")
    (roar :initform 0.0 :accessor roar :documentation "Seconds left of its enraged roar.")
+   (look :initform NIL :accessor boss-look
+         :documentation "Which of its kind's looks it wears, for a kind with more than one (the Black Knight's
+shield, knight.lisp); NIL until set. Not saved: SYNC-BOSS-LOOK sets it from its powers.")
    (power-step :initform 0 :accessor power-step
                :documentation "Which step of a power that goes on in turns it is at (the Winter Crone's hoarfrost).")
    (chain-count :initform 0 :accessor chain-count
@@ -378,6 +381,11 @@ stand, necromancer.lisp).")
   (:documentation "Lay what BOSS's kind wants in its arena once the nav grid is built (the corpses the
 Archnecromancer raises). From BUILD-LEVEL: nothing here may need the GL context.")
   (:method (boss container) (declare (ignore boss container))))
+
+(defgeneric sync-boss-look (boss)
+  (:documentation "Put on BOSS the look its state calls for (the Black Knight's without its shield), each
+tick, whatever its state.")
+  (:method (boss) (declare (ignore boss))))
 
 (defgeneric power-tick (boss dt)
   (:documentation "Run what BOSS's powers do after their release DT seconds (a quake line's quakes), from
