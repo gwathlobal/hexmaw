@@ -21,6 +21,9 @@
 (defparameter *gutter-floor* 0.2 "What a guttered torch keeps of its light.")
 (defparameter *gutter-flicker* 0.45 "How far a guttered torch's light wavers, as a fraction.")
 (defparameter *groove-sparks* 10 "Lava sparks a metre of groove throws as it fills.")
+(defparameter *turn-camera-shake* 1.0 "The camera kick as the room turns, full within 2 m.")
+(defparameter *roar-rumble* 0.4 "The camera's shake held through its roar, at the roar's height.")
+(defparameter *turn-shake-reach* 40.0 "Metres off the camera's shake dies away to nothing.")
 (defparameter *chain-chance* 50
   "Percent chance that an enraged boss's power it has shown before goes straight into the next one
 it has shown before, with no window between.")
@@ -59,6 +62,8 @@ it has shown before, with no window between.")
   (when (< 0 (turning boss))
     (let ((before (turning boss)))
       (setf (turning boss) (max 0.0 (- before dt)))
+      ;; The view rumbles while it roars: a kick each tick holds the shake up (KICK-CAMERA).
+      (kick-camera-from (location boss) (* *roar-rumble* (roar-k boss)) *turn-shake-reach*)
       (when (and (< *turn-room-at* before) (<= (turning boss) *turn-room-at*))
         (roar-bursts boss)
         (let ((arena *arena*))
@@ -78,8 +83,6 @@ it has shown before, with no window between.")
 (defparameter *turn-ring-height* 1.6 "Metres the curtain round its feet rises at the full.")
 (defparameter *turn-ring-burst* 0.6 "Seconds its curtain takes to burst out as the room turns.")
 (defparameter *turn-ring-reach* 8.0 "Metres from the boss its curtain bursts out to.")
-(defparameter *turn-camera-shake* 0.8 "The camera kick as the room turns, full within 2 m.")
-(defparameter *turn-shake-reach* 24.0 "Metres off the camera kick dies away to nothing.")
 
 (defun roaring-p (boss)
   (and (< 0 (turning boss)) (not (dead boss))))

@@ -9,7 +9,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 - A boss's turn at half health shows: it holds a roar pose of its own (a frame of its attack or cast
   strip, its kit's `:roar`), swells and shakes, a crimson curtain rises round its feet and bursts out
-  across the arena as the room turns, with dust and a camera kick, and the message line says it is
+  across the arena as the room turns, with dust and a full camera kick (the view rumbling through
+  the roar), and the message line says it is
   enraged. Before, it stood idle for 2.5 s with only its rim changing colour.
 
 - The arena's grooves are shallower (0.25 m, 0.15 m of lava) and less rectangular: west and east a

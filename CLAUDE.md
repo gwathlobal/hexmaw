@@ -1367,7 +1367,8 @@ the Mother Root's open Bloom; `:attack` names its attack strip now, so the bare 
 mace; `kit-problems` checks the strip), drawn `*roar-swell*` bigger and shaking by whole art pixels
 (`show-own-pose :around` and `apply-transforms :around` on `boss`, from `roar-k`); a crimson curtain (its
 mark, `:turn`, `make-turn-ring`, `place-turn-ring`) closes and rises round its feet, and as the room turns
-bursts out to `*turn-ring-reach*` with dust and a camera kick (`roar-bursts`); "Urmok is enraged" goes up
+bursts out to `*turn-ring-reach*` with dust and a full camera kick (`roar-bursts`); the view rumbles at
+`*roar-rumble*` through the roar, to `*turn-shake-reach*` (40 m); "Urmok is enraged" goes up
 on the message line. All of it comes from `turning`, so nothing more is saved. `*turn-room-at*`
   (1.4 s) before the end the arena turns (`turn-room`), as its kit's `:room` says (`boss-room`):
   **`:channels`** (ogre, imp, acolyte, knight): the arena's dry grooves (`*grooves*`, a blueprint's
