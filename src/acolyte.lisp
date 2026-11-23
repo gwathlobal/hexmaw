@@ -124,7 +124,7 @@ far they lean. Read when a storm is lit.")
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:firestorm "Firestorm" :move :area 0 :field T))
   :boss (acolyte-boss :title "High Acolyte" :scale 1.7 :traits (:caster)
-                      :kit (:second (:fire-volley :blink) :phase-two :grave-circle :turn 2.2 :rear 1.25)
+                      :kit (:second (:fire-volley :blink) :phase-two :grave-circle :room :channels :turn 2.2 :rear 1.25)
                       :names (("Ash" "Ember" "Cind" "Pyr" "Sol" "Kal") ("eth" "is" "ora" "ane" "ix" "ume"))))
 
 (defmethod note-absorbed ((acolyte acolyte) projectile)

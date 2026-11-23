@@ -1257,16 +1257,18 @@ real time instead.
   open; its gaps are see-through, and its solid, `gate-box`, is added to `*solids*` and indexed
   again) and the boss hunts for good. `*arena*` (an `arena`:
   its map-block, doorway, boss, gate, and its fight's tally, `arena-fight`) is noted by `place-block`
-  for a block tagged `arena`. Enraged (`enrage`, between moves: the tick waits for a move to end): the
-  third power, a roar, moves × `*boss-enrage-speed*`, its own attacks' pauses ×
+  for a block tagged `arena`. Enraged (`enrage`, between moves: the tick waits for a move to end): it
+  turns (`src/turn.lisp`: 2.5 s unhurtable, the room turning, its phase-two power first), the
+  third power, moves × `*boss-enrage-speed*`, its own attacks' pauses ×
   `*boss-enrage-pause*`, cooldowns × `*boss-enrage-cooldown*`; never a shorter window or gap, nor while it is broken
   (`src/stagger.lisp`). Its summons die with it, nothing hurts the player once it
   is dead (`run-won-p`, asked by `hurt-player`), and `*victory-delay*` after its death animation
   `win-run` puts up the victory screen; on any other level (the test level) the gate goes up
   again instead and the boss stays dead (`stays-dead-p`), so a reset brings another. Only a
   generated level's dead boss makes the player unhurtable. `reset-run` raises the gate and puts it back to sleep
-  (`unseal-arena`, `reset-boss`). A save keeps its powers, name, sleep, enrage and cooldowns, its grammar's
-  state and its stagger meter (`saved-slots`) and the seal and the fight's tally (`:arena`). The boss bar across the top of
+  (`unseal-arena`, `reset-boss`), its room turned back (`unturn-room`). A save keeps its powers, name, sleep,
+  enrage and cooldowns, its grammar's state, its stagger meter and its turn (`saved-slots`) and the seal,
+  the fight's tally and what the room turned into (`:arena`). The boss bar across the top of
   the HUD (hud.lisp) shows its name and title, health with a mark at half, its stagger meter in a thin gold bar
   under it (`boss-stagger-bar`, `stagger-fraction`; pale and flickering, counting down, while it is
   broken), its powers as a row (`boss-row`:
@@ -1356,6 +1358,29 @@ real time instead.
   The reels that were there stay as they were (the maul's guard break, the charge's crash and brace).
   `tools/hd status` shows `stagger 34.0/100.0`, and `broken` or `guard` while they run. To try it:
   `(add-stagger (arena-boss *arena*) 100)`.
+- `src/turn.lisp` (after stagger.lisp): phase two turns the room. As it enrages at half health the boss
+  stops between moves for `*turn-time*` (2.5 s, `begin-turn`, its `turning`): it roars, can't be hurt
+  (`dormant-p` is true, so it neither thinks nor takes harm, a hit only flashing it), and from then on its
+  rim and lamp are phase two's crimson (`boss-glow-color`, `*phase-glow-color*`). `*turn-room-at*`
+  (1.4 s) before the end the arena turns (`turn-room`), as its kit's `:room` says (`boss-room`):
+  **`:channels`** (ogre, imp, acolyte, knight): the arena's dry grooves (`*grooves*`, a blueprint's
+  `groove`) fill with lava (`fill-grooves`: `add-liquid`, which returns the liquid, and lava sparks), and
+  the nav grid marks those cells as under lava again (`refresh-nav-hazards`), so walkers keep out;
+  **`:gutter`** (necromancer, wraith, riftwalker, harpy): its torches' lamps fall to `*gutter-floor*`
+  (0.2) of their light over `*gutter-time*`, wavering by `*gutter-flicker*` (`gutter-torches`,
+  `update-gutter`); **`:rime`** (the Winter Crone): her hoarfrost, her phase-two power, is the rime; the
+  Mother Root (`overgrowth`) and the Arc Hierophant (`stone-carries`) have no room of their own, their
+  phase two being their turn. It plays `arena-turn` (not made yet; the enrage roar stands in). Its
+  phase-two power, if its rotation has it, comes next (`phase-two-first`), slow as any first use. From
+  then on a power it has shown may go straight into the next it has shown (`chain-next-p`, from
+  `end-move`: enraged, not a first use, the next ready, in band and usable, a `*chain-chance*` (50%) roll),
+  with no window or gap after the first and the window after the second (`chained`). Its cooldowns make
+  chains rare: two in 44 grammar trials (`tools/boss_grammar.sh` counts them). The arena keeps what it
+  turned into (`turned`, saved as `:arena :turned`), and a load turns it again at once (`turn-room
+  :instant`); `unseal-arena` turns it back (`unturn-room`: `remove-liquid`, liquids.lisp, the embers its
+  lava added, the torches lit again). To try it on the debug level, `(setf *boss-override* (list "ogre"
+  :summon))` (or `"necromancer"` for the gutter), Debug level, walk in, then `(game (hurt (arena-boss
+  *arena*) 251))`.
 - `src/fight-log.lisp` (after maul.lisp): a boss fight's log. From a real seal (`start-fight-log`;
   a load's `:instant` seal restores the tally, or starts one marked resumed) to the boss's death
   (`harmed :after` on the boss) or the player's (`player-dies`), a tally on the arena, then one record
@@ -4272,7 +4297,8 @@ Blender export that keeps the conventions works the same. Conventions:
   from 5k − 0.5. A corridor is one cell: a 3 m doorway and two 0.5 m walls.
 - Every mesh object is drawn and its bounding box is a solid, unless its name starts
   with `deco_` (drawn, no collision), `plug_`, or `lava_` (not drawn: its bounding box is
-  a lava volume, its top the surface, in a pit whose floor is a solid). Model collision as boxes: a sloped or
+  a lava volume, its top the surface, in a pit whose floor is a solid), or `groove_` (not drawn:
+  a dry pit's volume, filled with lava only in play, `*grooves*`). Model collision as boxes: a sloped or
   L-shaped object's bounding box is the whole box around it. One named `wedge_<n>_<rest>`
   is that box with corner n cut away (1 north-east, 2 north-west, 3 south-west, 4
   south-east, as the block lies; turned with it): its mesh must be that prism, unrotated.
@@ -4410,7 +4436,9 @@ storey's top), `deco Y0 Y1 [material]` (no collision), `door KIND`, `stairs DIR 
 `lava [DEPTH SURFACE]` (that cell's floor slab sinks to DEPTH below the floor, 0.4 by
 default, and lava fills it to SURFACE below, 0.1; it can't touch the border), `pit
 [DEPTH]` (the same sunken slab, 0.4 by default and less than the slab's 0.5, with no
-lava: a dry dip, under a step so it is walked through), `water [Y]` (deep water from the
+lava: a dry dip, under a step so it is walked through), `groove [SURFACE]` (with a `pit` in the
+same cell: a dry pit lava may fill in play to SURFACE under the floor, 0.1 by default; its volume is a
+`groove_` mesh, `*grooves*`; the arena's, `src/turn.lisp`), `water [Y]` (deep water from the
 cell's floor up to Y, `top` for the storey's top, by default `*water-surface*` (0.3 m) under
 the next storey's floor; never above the slab over the cell or a doorway's lintel; on the
 border only under a water doorway's open channel), `shallow [DEPTH]` (a ford: a pit DEPTH
@@ -4528,7 +4556,9 @@ quarry windows onto the plaza and the market. Over run seeds 1 to 30 a level had
 1) to 9.8 windows on average (up to 40), and every settlement 10 (`tools/levelcheck`'s "windows"). The settlement's `town` (8 × 6 cells, two storeys; tagged `town`, never grown into; see "The
 settlement"). The run's ends, tagged so growth never picks them: `descent` (the way down) and `arena` (4 × 4
 cells, 9 m tall, one doorway on the south, four full-height pillars, the boss, `spawn boss`, at
-the north end, and a reward spot on a 0.8 m block in each corner by the door; see `src/boss.lisp`).
+the north end, a reward spot on a 0.8 m block in each corner by the door, and four dry grooves 1 m wide
+pointing at a plaza in the middle, gaps of 3 m at least between their ends, which some bosses fill with
+lava at half health; see `src/boss.lisp` and `src/turn.lisp`).
 The stone caves (`cave`, `grotto`, `cavern`, `cave-passage`, `cave-bend`, `cave-fork`,
 `lava-lake`, `lava-chasm`, `magma-pool`) are tagged `cave`, and the last three `lava` too. The ice caves have walls of
 `ice-rock` and a floor of `snow` (both grip), frozen ponds of slippery ice sunk 0.2 m

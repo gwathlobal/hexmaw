@@ -1,6 +1,8 @@
 ; The boss's lair at the bottom of a run: a 9 m hall with one way in, from the south, which
 ; shuts behind the player (the gate, boss.lisp). Four full-height pillars for cover from what
 ; it throws, the boss at the north end, and a pickup on a block in each corner by the door.
+; Four dry grooves 1 m wide point at a plaza in the middle, gaps of 3 m at least between their
+; ends for the ogre; some bosses fill them with lava as they turn at half health (turn.lisp).
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -12,22 +14,23 @@ legend
   P wall pillar                     ; the pillar over storey 1, with no slab under it
   B spawn boss south
   R box 0 0.8 dais, pickup reward
+  g pit, groove
 
 plan 0
 ################################
 #..............................#
 T..............BB..............T
-#..............................#
-#..............................#
-#.....oooo..............oooo...#
+#..............gg..............#
+#..............gg..............#
+#.....oooo.....gg.......oooo...#
 #.....oooo..............oooo...#
 T..............................T
-#..............................#
+#..gggggggg..........gggggggg..#
 #..............................#
 T..............................T
-#.....oooo..............oooo...#
-#.....oooo..............oooo...#
-#..............................#
+#.....oooo.....gg.......oooo...#
+#.....oooo.....gg.......oooo...#
+#..............gg..............#
 #RR..........................RR#
 #..............................#
 #########ssssss#################

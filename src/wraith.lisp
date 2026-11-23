@@ -78,7 +78,7 @@
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:tempest "Tempest" :move :area 0 :field T))
   :boss (wraith-boss :title "Storm Wraith" :scale 1.7 :traits (:flyer :caster) :strip wraith-cast
-                     :kit (:second (:fire-volley :grave-circle) :phase-two :twin-tempest :turn 2.5)
+                     :kit (:second (:fire-volley :grave-circle) :phase-two :twin-tempest :room :gutter :turn 2.5)
                      :names (("Whis" "Gale" "Sough" "Hol" "Ny" "Zeph") ("per" "wind" "rue" "low" "ra" "ith"))))
 
 ;; The Storm Wraith's phase two (boss.lisp): its tempest raises two tornadoes, one under the player and

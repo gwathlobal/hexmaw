@@ -7,6 +7,18 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Slice 5 of the boss plan: phase two turns the room. At half health the boss stops for 2.5 s: it
+  roars, can't be hurt, and takes a crimson rim for the rest of the fight; then its phase-two power
+  comes first, slow as a first use. The arena turns by its kit's `:room`: the ogre's, imp's,
+  acolyte's and knight's arenas fill the four new dry grooves with lava (the nav grid marks them, so
+  walkers keep out), the necromancer's, wraith's, riftwalker's and harpy's torches gutter to a fifth
+  of their light, and the Crone's hoarfrost is her rime. Enraged, a shown power may chain straight into
+  the next shown one (rare: their cooldowns). Saved (`:arena :turned`), turned back by a reset. New:
+  `src/turn.lisp`, a blueprint's `groove` action (`groove_` meshes, `*grooves*`), `remove-liquid`, and
+  `add-liquid` and `add-map-piece` return what they made. The `arena-turn` sound isn't made yet. For
+  players: *at half health a boss stops to roar, untouchable for a moment, and its arena turns against
+  you: lava floods the channels in the floor, or the torches gutter low.*
+
 - Three boss bugs from the grammar's review. The Rift Lord's call keeps to its side of the
   arena's walls, so it no longer pulls a monster from outside into the sealed arena. Summon counts
   only the minions it made: the Archnecromancer's raised skeletons no longer fill its cap, and only

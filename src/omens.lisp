@@ -158,12 +158,17 @@ its ATTACK-SPEED (Haste, enrage)."
           (move-released boss) NIL
           (move-first boss) NIL)
     (unless (dead boss)
-      (let ((window (if released (move-window boss) 0.0)))
+      (let* ((chain (and released (not first) (chain-next-p boss name)))
+             (window (if (and released (not chain)) (move-window boss) 0.0)))
+        ;; Enraged, a shown power may go straight into the next shown one (turn.lisp): no window and
+        ;; no gap after the first, the window after the second.
         (when released
+          (setf (chained boss) chain))
+        (when (< 0 window)
           (setf (spent boss) window)
           (stop-walking boss window)
           (play-sound :boss-spent (location boss)))
-        (when (move-power-p boss name)
+        (when (and (move-power-p boss name) (not chain))
           (setf (power-gap boss) (max (power-gap boss) (+ window *boss-power-gap*))))
         (when first
           (setf (power-gap boss) (max (power-gap boss) (+ window *first-use-gap*))))))))
@@ -304,7 +309,7 @@ true if it did. One that has waited out *BOSS-ROTATION-PATIENCE* is skipped."
              (light-rim boss color (+ low (* p (- high low))) *boss-light-radius* (+ 1.0 (* *omen-lamp-boost* p))))
            T))
         ((< 0 (spent boss))
-         (light-rim boss *boss-glow-color* *spent-glow* *boss-light-radius*)
+         (light-rim boss (boss-glow-color boss) *spent-glow* *boss-light-radius*)
          T)))
 
 (defmethod rim-width ((boss boss))

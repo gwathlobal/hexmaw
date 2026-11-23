@@ -308,7 +308,12 @@ shield, knight.lisp); NIL until set. Not saved: SYNC-BOSS-LOOK sets it from its 
    (broken :initform 0.0 :accessor broken :documentation "Seconds left of its break.")
    (stagger-guard :initform 0.0 :accessor stagger-guard
                 :documentation "Seconds after a break in which nothing fills the meter and nothing freezes it.")
-   (stagger-idle :initform 0.0 :accessor stagger-idle :documentation "Seconds since stagger last came."))
+   (stagger-idle :initform 0.0 :accessor stagger-idle :documentation "Seconds since stagger last came.")
+   ;; Its turn at half health (turn.lisp).
+   (turning :initform 0.0 :accessor turning
+            :documentation "Seconds left of its turn: it roars, can't be hurt, and the room turns.")
+   (chained :initform NIL :accessor chained
+            :documentation "True once a power has gone straight into the next with no window (enraged)."))
   (:documentation "The run's boss: an empowered monster. List it first in the superclasses."))
 
 ;;; A boss's powers (boss.lisp): here, before the kinds, so a kind's file can define the power that is

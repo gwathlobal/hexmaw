@@ -89,7 +89,15 @@ the last its phase two, (\"ogre\" :fire-volley :summon :blink). NIL for the run'
    (sealed :initform NIL :accessor sealed :documentation "True once the gate has dropped.")
    (gate-drop :initform 0.0 :accessor gate-drop :documentation "How far it has fallen, 0 up to 1 down.")
    (fight :initform NIL :accessor arena-fight
-          :documentation "The fight's tally for its log (fight-log.lisp), from the seal, or NIL.")))
+          :documentation "The fight's tally for its log (fight-log.lisp), from the seal, or NIL.")
+   ;; What its boss's turn made of it (turn.lisp).
+   (turned :initform NIL :accessor turned
+           :documentation "What it turned into at its boss's turn (:CHANNELS, :GUTTER, :RIME, :NONE), or NIL.")
+   (turn-liquids :initform () :accessor turn-liquids :documentation "The lava its grooves filled with.")
+   (turn-embers :initform NIL :accessor turn-embers
+                :documentation "How many ember sources there were before the grooves filled.")
+   (guttered :initform () :accessor guttered :documentation "Its torches' lamps, guttering.")
+   (gutter :initform 0.0 :accessor gutter :documentation "How far they have guttered, 0 to 1.")))
 
 (defvar *arena* NIL "The level's ARENA, or NIL. BUILD-LEVEL forgets it.")
 
@@ -188,6 +196,7 @@ it once the level is built."
             (replace *solids* *solids* :start1 i :start2 (1+ i))
             (decf (fill-pointer *solids*))
             (index-solids))))
+      (unturn-room arena)
       (setf (sealed arena) NIL
             (gate-drop arena) 0.0
             (arena-fight arena) NIL)
@@ -734,6 +743,8 @@ bright, making the lamp when it has none in *LAMPS*."
         (boss-power boss) NIL
         (power-gap boss) 0.0
         (roar boss) 0.0
+        (turning boss) 0.0
+        (chained boss) NIL
         (minion-shards boss) 0
         (chain-count boss) 0
         (power-step boss) 0
@@ -742,7 +753,8 @@ bright, making the lamp when it has none in *LAMPS*."
   (reset-boss-grammar boss)
   (reset-boss-stagger boss))
 
-(defmethod dormant-p ((boss boss)) (and (dormant boss) (not (dead boss))))
+;; Asleep, or turning at half health (turn.lisp): it neither thinks nor takes harm, a hit only flashing it.
+(defmethod dormant-p ((boss boss)) (and (not (dead boss)) (or (dormant boss) (< 0 (turning boss)))))
 
 ;; On the test level a dead boss stays dead: a reset brings another.
 (defmethod stays-dead-p ((boss boss)) T)
@@ -878,11 +890,11 @@ template's BOSS-STRIP, or else its attack's).")
 (defmethod vortex-proof-p ((boss boss)) T)
 
 (defun enrage (boss)
-  ;; It enrages between moves (its tick waits for one to end), and leaves the gap as it is.
-  (setf (enraged boss) T
-        (roar boss) *boss-roar-time*)
+  ;; It enrages between moves (its tick waits for one to end), and leaves the gap as it is. Then it
+  ;; turns (turn.lisp): it roars, can't be hurt, and the room turns.
+  (setf (enraged boss) T)
   (note-fight-enrage boss)
-  (stop-walking boss *boss-roar-time*)
+  (begin-turn boss)
   (play-sound :boss-enrage (location boss))
   (kick-dust (location boss) (* 0.6 *boss-quake-radius*) *ogre-dust-puffs* (container boss))
   (hit-stop 0.3)
@@ -898,9 +910,9 @@ template's BOSS-STRIP, or else its attack's).")
          (strength (* k (min 1.0 (+ pulse (* 1.5 (roar boss)))))))
     (cond ((and (not d) (< 0 (broken boss)))
            ;; Broken (stagger.lisp): its rim gutters like a dying flame.
-           (light-rim boss *boss-glow-color* (+ 0.1 (random 0.45)) *boss-light-radius* 0.5))
+           (light-rim boss (boss-glow-color boss) (+ 0.1 (random 0.45)) *boss-light-radius* 0.5))
           ((and (not d) (not (dormant boss)) (light-omen boss)))
-          (T (light-rim boss *boss-glow-color* strength *boss-light-radius*)))
+          (T (light-rim boss (boss-glow-color boss) strength *boss-light-radius*)))
     (update-ward boss k)))
 
 (defun ward-arc (entity)
@@ -973,6 +985,7 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
                      (power-gap boss) (max 0.0 (- (power-gap boss) dt)))
                (loop for (name left) on (power-cooldowns boss) by #'cddr
                      do (setf (getf (power-cooldowns boss) name) (max 0.0 (- left dt))))
+               (update-turn boss dt)
                (follow-move boss dt)
                (update-stagger boss dt)
                (power-tick boss dt)
@@ -982,6 +995,8 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
                (when (and (not (enraged boss)) (null (move boss)) (<= (broken boss) 0.0)
                           (<= (health boss) (* *boss-enrage-at* (max-health boss))))
                  (enrage boss)))))
+      (when (and arena (eq (arena-boss arena) boss))
+        (update-gutter arena dt))
       (when (and arena (sealed arena) (< (gate-drop arena) 1.0))
         (setf (gate-drop arena) (min 1.0 (+ (gate-drop arena) (/ dt *gate-drop-time*))))
         (place-gate arena)))

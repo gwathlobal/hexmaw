@@ -39,7 +39,9 @@ ford's: a hand deep, waded by everything, level with deep water beside them.")
   ((kind :initarg :kind :reader liquid-kind)
    (bounds :initarg :bounds :reader liquid-bounds
            :documentation "#(min-x min-y min-z max-x max-y max-z) as a solid's; max-y is the surface.")
-   (glows :initform () :accessor liquid-glows :documentation "The lamps it hung over itself.")))
+   (glows :initform () :accessor liquid-glows :documentation "The lamps it hung over itself.")
+   (sheet :initform NIL :accessor liquid-sheet-entity :documentation "Its surface's entity, or NIL.")
+   (map-twin :initform NIL :accessor liquid-map-twin :documentation "Its slab on the automap.")))
 
 (defvar *falls-points* (make-array 0 :adjustable T :fill-pointer T)
   "Where each waterfall lands, the source of its roar (waterfall.lisp). BUILD-LEVEL empties it.")
@@ -180,27 +182,29 @@ void main(){
 
 (defun add-liquid (container kind x0 y0 z0 x1 y1 z1)
   "Add a liquid of KIND filling the box between the two corners, its surface the top, to
-CONTAINER: the volume, its surface and, if it glows, the lamps over it."
+CONTAINER: the volume, its surface and, if it glows, the lamps over it. Returns the LIQUID."
   (let* ((s (make-solid x0 y0 z0 x1 y1 z1))
          (w (- (aref s 3) (aref s 0))) (d (- (aref s 5) (aref s 2)))
          (top (aref s 4))
          (liquid (make-instance 'liquid :kind kind :bounds s)))
     (vector-push-extend liquid *liquids*)
     ;; On the automap, a thin slab at the surface.
-    (add-map-piece container (// 'trial 'unit-cube)
+    (setf (liquid-map-twin liquid)
+          (add-map-piece container (// 'trial 'unit-cube)
                    (vec (/ (+ (aref s 0) (aref s 3)) 2) (- top 0.02) (/ (+ (aref s 2) (aref s 5)) 2))
                    (quat) (vec w 0.04 d)
-                   (vec (aref s 0) (- top 0.04) (aref s 2)) (vec (aref s 3) top (aref s 5)) :surface kind)
+                   (vec (aref s 0) (- top 0.04) (aref s 2)) (vec (aref s 3) top (aref s 5)) :surface kind))
     ;; A liquid that fills its space to a ceiling (a flooded passage) shows no surface.
     (unless (solid-overlapping (/ (+ (aref s 0) (aref s 3)) 2) (+ top 0.01) (/ (+ (aref s 2) (aref s 5)) 2) 0.05 0.05)
       ;; What glows sends up embers.
       (when (liquid-property kind :glow)
         (add-lava-embers (aref s 0) (aref s 2) (aref s 3) (aref s 5) top))
-      (enter (make-instance (liquid-property kind :surface)
+      (enter (setf (liquid-sheet-entity liquid)
+                   (make-instance (liquid-property kind :surface)
                             :surface-texture (// 'hexmaw (liquid-property kind :texture))
                             :location (vec (/ (+ (aref s 0) (aref s 3)) 2) top (/ (+ (aref s 2) (aref s 5)) 2))
                             :scaling (vec w d 1)
-                            :orientation (qfrom-angle +vx+ (float (- (/ pi 2)) 0f0)))
+                            :orientation (qfrom-angle +vx+ (float (- (/ pi 2)) 0f0))))
              container))
     (let ((glow (liquid-property kind :glow)))
       (when glow
@@ -228,7 +232,20 @@ CONTAINER: the volume, its surface and, if it glows, the lamps over it."
                     (nv+ (color near) (apply #'vec glow))
                     (push (add-lamp at (apply #'vec glow) (liquid-property kind :glow-radius)
                                     :flicker (liquid-property kind :glow-flicker))
-                          (liquid-glows liquid)))))))))))
+                          (liquid-glows liquid)))))))))
+    liquid))
+
+(defun remove-liquid (liquid)
+  "Take LIQUID out of the level again: its volume, its surface, its slab on the map and its lamps
+(an arena's grooves going dry, turn.lisp). Its embers are the caller's."
+  (let ((at (position liquid *liquids*)))
+    (when at
+      (replace *liquids* *liquids* :start1 at :start2 (1+ at))
+      (decf (fill-pointer *liquids*))))
+  (when (liquid-sheet-entity liquid) (despawn (liquid-sheet-entity liquid)))
+  (when (liquid-map-twin liquid) (despawn (liquid-map-twin liquid)))
+  (mapc #'remove-lamp (liquid-glows liquid))
+  (setf (liquid-glows liquid) ()))
 
 (defun add-lava (container x0 z0 x1 z1 &key (floor 0.0)
                                             (depth hexmaw.blueprint:*lava-depth*)

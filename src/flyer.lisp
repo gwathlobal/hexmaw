@@ -318,7 +318,7 @@ length, against a wall or a body, or on the strike."
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:dive "Dive" :move))
   :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap
-                    :kit (:second (:tornado :skull-barrage) :phase-two :downdraft :turn 2.5)
+                    :kit (:second (:tornado :skull-barrage) :phase-two :downdraft :room :gutter :turn 2.5)
                     :names (("Kree" "Shri" "Ves" "Tal" "Aer" "Cael") ("ka" "ssa" "ona" "rix" "wen" "ith"))))
 
 ;;; The Harpy Queen (boss.lisp). Her signature is her dive, announced each time: three of them before

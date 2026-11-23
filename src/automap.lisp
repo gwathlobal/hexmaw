@@ -115,8 +115,8 @@ block's bounds start under its floor slab and end on its ceiling slab."
   "Enter a map twin of a piece of level geometry into CONTAINER, belonging to *MAP-BLOCK*.
 LOW and HIGH are the corners of its box in world space; CUT is the corner a wedge has cut
 away as it lies (1 to 4, see MAKE-SOLID), or 0 for a box. SURFACE (a surface or liquid
-name) picks its colour from *MAP-COLORS*, else COLOR."
-  (enter (make-instance 'map-piece :vertex-array vertex-array
+name) picks its colour from *MAP-COLORS*, else COLOR. Returns the piece."
+  (let ((piece (make-instance 'map-piece :vertex-array vertex-array
                                    :map-block *map-block*
                                    :low (vmin low high) :high (vmax low high)
                                    :cut (if (= 0 cut)
@@ -126,8 +126,9 @@ name) picks its colour from *MAP-COLORS*, else COLOR."
                                    :color (map-color surface color)
                                    :location (vcopy location)
                                    :orientation (qcopy orientation)
-                                   :scaling (vcopy scaling))
-         container))
+                                   :scaling (vcopy scaling))))
+    (enter piece container)
+    piece))
 
 (defvar *map-focus-storey* 0 "The storey the map shows cut open; those below are darkened.")
 

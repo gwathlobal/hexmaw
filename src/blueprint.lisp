@@ -75,7 +75,7 @@ floor, is then 0.15 m deep and level with deep water's in the storey below.")
 pool stands this far out of the water, within a step.")
 (defparameter *materials*
   '(("floor" 0.45 0.42 0.38) ("wall" 0.62 0.6 0.56) ("ceiling" 0.32 0.31 0.3) ("stair" 0.4 0.46 0.56)
-    ("lava" 1.0 0.45 0.1) ("water" 0.2 0.36 0.45) ("shallows" 0.25 0.42 0.5) ("ice" 0.72 0.86 0.95)
+    ("lava" 1.0 0.45 0.1) ("groove" 1.0 0.45 0.1) ("water" 0.2 0.36 0.45) ("shallows" 0.25 0.42 0.5) ("ice" 0.72 0.86 0.95)
     ("ice-rock" 0.55 0.68 0.78) ("snow" 0.78 0.82 0.86))
   "The colours every blueprint has; its MATERIAL lines add to them or replace them.")
 
@@ -214,6 +214,10 @@ pool stands this far out of the water, within a step.")
             ((string-equal op "lava")
              (list :lava (if args (parse-number (first args) line) *lava-depth*)
                    (if (second args) (parse-number (second args) line) *lava-surface*)))
+            ((string-equal op "groove")
+             ;; groove [SURFACE]: a dry pit's cells (the same cell's PIT) that lava may fill in
+             ;; play, to SURFACE under the floor (an arena's channels, turn.lisp).
+             (list :groove (if args (parse-number (first args) line) *lava-surface*)))
             ((string-equal op "shallow")
              ;; shallow [DEPTH]: a pit DEPTH deep holding water to *WATER-SURFACE* under the floor.
              (let ((depth (if args (parse-number (first args) line) *shallow-depth*)))
@@ -328,7 +332,7 @@ pool stands this far out of the water, within a step.")
                          (remove name (materials blueprint) :key #'first :test #'string=)))))
           ((string-equal key "remap") (need 2)
            (let ((from (string-downcase (first args))))
-             (when (member from '("lava" "water" "shallows") :test #'string=)
+             (when (member from '("lava" "groove" "water" "shallows") :test #'string=)
                (fail line NIL "~a can't be remapped: its boxes are the liquid." from))
              (setf (remaps blueprint)
                    (acons from (string-downcase (second args)) (remove from (remaps blueprint) :key #'car :test #'string=)))))
@@ -724,6 +728,11 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
                               (or (second (action :floor actions)) "floor") T)
                         (when lava
                           (span r c (- base (second lava)) (- base (third lava)) "lava" :liquid))
+                        (let ((groove (action :groove actions)) (dry (action :pit actions)))
+                          (when groove
+                            (unless dry
+                              (error "~a: a groove is a pit's cells; give it a pit too." *file*))
+                            (span r c (- base (second dry)) (- base (second groove)) "groove" :liquid)))
                         (when shallow
                           (span r c (- base (second shallow)) (- base *water-surface*) "shallows" :liquid))))
                     ;; Deep water stands on the cell's floor, up to its height, and never

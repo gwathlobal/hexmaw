@@ -151,7 +151,8 @@ settlement's), else their values."
 (defmethod saved-slots append ((boss boss))
   '(powers dormant enraged boss-power power-cooldowns power-gap power-point power-from power-run roar
     rotation-index rotation-wait seen-powers move move-released move-first move-window spent area-left
-    break-meter break-threshold broken stagger-guard stagger-idle given-name minion-shards chain-count power-step))
+    break-meter break-threshold broken stagger-guard stagger-idle given-name minion-shards chain-count power-step
+    turning chained))
 
 (defmethod saved-slots append ((imp imp))
   '(downed knocked pounce-struck flank-leaping shriek shrieked fleeing cornered stolen))
@@ -383,7 +384,8 @@ altars' sigils, which the level is built with, or status auras, which come back 
         ;; What imps dropped (imp.lisp), which the seed doesn't place.
         :drops (dropped-pickups)
         ;; Whether the gate has dropped behind the player (boss.lisp).
-        :arena (when *arena* (list :sealed (sealed *arena*) :fight (encode-value (arena-fight *arena*))))
+        :arena (when *arena* (list :sealed (sealed *arena*) :fight (encode-value (arena-fight *arena*))
+                                   :turned (turned *arena*)))
         ;; What the settlement was built as, so the load places the same townsfolk, and what
         ;; has happened to it since (settlement.lisp).
         :settlement (when *settlement* (settlement-record *settlement*))))
@@ -844,7 +846,11 @@ REFUSE-LOAD or RESTART-KEPT-RUN."
                            (let ((fight (getf (getf save :arena) :fight)))
                              (if fight
                                  (setf (arena-fight *arena*) (decode-value fight NIL))
-                                 (start-fight-log *arena* :resumed T)))))
+                                 (start-fight-log *arena* :resumed T)))
+                           ;; The room its boss's turn made of it (turn.lisp).
+                           (let ((turned (getf (getf save :arena) :turned)))
+                             (when turned
+                               (turn-room *arena* turned :instant T)))))
       ((or error storage-condition) (e)
         (setf *kept-run-note* (format NIL "the level started over, since the run couldn't be restored: ~a" e))
         (v:warn :hexmaw "Restoring the save failed: ~a" e)

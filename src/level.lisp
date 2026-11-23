@@ -123,6 +123,7 @@ grudge. Returns them."
         (fill-pointer *level-exits*) 0
         (fill-pointer *level-zones*) 0
         (fill-pointer *level-altars*) 0
+        (fill-pointer *grooves*) 0
         (fill-pointer *panes*) 0
         *level-doorways* ()
         *arena* NIL

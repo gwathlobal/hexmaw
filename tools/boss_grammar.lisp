@@ -86,6 +86,9 @@ boss perhaps, so such a tick is counted apart and the wind-up may have run that 
       (when (and move (not (eq move last)))
         (when (< 0.02 (spent boss))
           (trial-fault "~(~a~) started inside a window (~,2f s left)" move (spent boss)))
+        ;; Straight after the last with no window: an enraged chain (turn.lisp).
+        (when (chained boss)
+          (incf (getf *trial* :chains 0)))
         (setf (getf *trial* :started) time
               (getf *trial* :ambiguous) 0.0
               (getf *trial* :released) NIL
@@ -133,7 +136,8 @@ boss perhaps, so such a tick is counted apart and the wind-up may have run that 
   (let ((counts ()))
     (dolist (m (getf *trial* :moves))
       (incf (getf counts (getf m :name) 0)))
-    (setf (getf counts :plain) (getf *trial* :plain 0))
+    (setf (getf counts :plain) (getf *trial* :plain 0)
+          (getf counts :chained) (getf *trial* :chains 0))
     (list :kind (getf *trial* :kind) :powers (getf *trial* :powers) :enraged (getf *trial* :enraged)
           :seconds (getf *trial* :time) :counts counts :faults (reverse (getf *trial* :faults))
           :timeline (loop for m in (reverse (getf *trial* :moves))
