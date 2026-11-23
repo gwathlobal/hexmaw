@@ -173,7 +173,8 @@ none of its own is up, and TARGET stands on a floor, neither swimming nor whirle
 
 (defun wants-firestorm-p (acolyte target)
   "True if ACOLYTE calls its firestorm rather than a cinder: TARGET swallows its cinders, or a roll."
-  (or (absorbing-at-p acolyte target)
+  ;; The High Acolyte answers cinders swallowed, not Absorb held up (a boss answers no press).
+  (or (and (not (typep acolyte 'boss)) (absorbing-at-p acolyte target))
       (<= *firestorm-swallow-trigger* (swallowed acolyte))
       (< (random 100 *roll-random*) *firestorm-chance*)))
 

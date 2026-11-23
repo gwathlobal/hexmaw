@@ -1132,11 +1132,13 @@ real time instead.
   while a cast of its runs, so the cast turns after the player as a caster's does) that flanks.
   Its stab is its only damage. Its other abilities move things, chosen in `special-attack`:
   `:call` (cd 14 s) brings the live ally nearest it (within `*call-reach*`, at least
-  `*call-min-distance*` from the player, no boss) to stand to the player's front quarter on the
+  `*call-min-distance*` from the player, no boss, and on its own side of the arena's walls, so
+  nothing is called into a sealed arena or out of one) to stand to the player's front quarter on the
   side away from the riftwalker (`call-spot`), a 1 s cast
   marked by a `rift-sign` on the floor (`tools/draw_rift_sign.py data/sprites/rift`) that a flinch
   breaks; `:push` (cd 12 s) with the player on top of it while it is under half health or their
-  shield is up; else `:pull` (cd 8, 6 to 16 m) or `:swap` (cd 10, 5 to 14 m), 50/50 when both are
+  shield is up (the Rift Lord's whenever the player is on top of it: a boss answers where the player
+  stands, never what they hold up); else `:pull` (cd 8, 6 to 16 m) or `:swap` (cd 10, 5 to 14 m), 50/50 when both are
   ready. The three are projectiles at 10 m/s (`rift-pull` violet, `rift-swap` gold, `rift-push`
   cyan by their light), with effects `:teleport-to`, `:swap` and `:teleport-away`. They pass
   through every creature (`spares-p`): a rift that struck the ally it had just called stood in
@@ -1217,7 +1219,7 @@ real time instead.
   | `:leap` | the ogre's (`try-leap`, `leaper`), its landing ringed; only a leaper's (the Black Knight's), so the Rift Lord's is left out of its rotation | Move, far 4-12 m | flyers, casters, ogre, imp |
   | `:shockwave` | a 1.05 s crouch, then `quake` round itself out to `*boss-quake-radius*`, ringed | Move, near | flyers |
   | `:tornado` | the wraith's cast, sign and tornado; one up at a time (a standing field) | Move | gale wraith, rooted |
-  | `:summon` | 2 of its kind at normal size (3 enraged), `summoned`, never more than `*boss-max-minions*` (3) alive, each slain while it lives dropping a mana shard, `*minion-shards*` (4) a fight (`creature-died :before`): a `summon-sigil` draws itself in on the floor at each spot through the 1.1 s cast (`begin-summon`, `summon-spots`), and at the release flame bursts up from each (an `aurora` in `*sigil-flame-colors*`) and a minion rises out of it; a broken cast takes its sigils with it | Strike | |
+  | `:summon` | 2 of its kind at normal size (3 enraged), `summoned`, never more than `*boss-max-minions*` (3) alive (`live-minions`: those of its kind it summoned, not the Archnecromancer's raised skeletons; only those die with it), each slain while it lives dropping a mana shard, `*minion-shards*` (4) a fight (`creature-died :before`): a `summon-sigil` draws itself in on the floor at each spot through the 1.1 s cast (`begin-summon`, `summon-spots`), and at the release flame bursts up from each (an `aurora` in `*sigil-flame-colors*`) and a minion rises out of it; a broken cast takes its sigils with it | Strike | |
   | `:blink` | a ranged kind 9 m off a close player, a melee kind behind a far one: chosen as it starts (`power-point`), marked by a `blink-sign`, checked again at the release | none, near or far by kind | riftwalker, rooted |
   | `:warded` (passive) | its front turns spells back (`shield-views`) | | knight, rooted |
   | `:haste` (passive) | walk and attacks (not announced wind-ups) × `*haste-speed*` | | |
@@ -2490,7 +2492,7 @@ included), it also calls down a **firestorm**, an ability (`:firestorm`, monster
 `*firestorm-first*`, 4 s). Its `hunt-from-range` takes it when it is ready, none of its own is up
 (`acolyte-storm`), the target is within `*firestorm-range*` (10 m), in sight, on a floor and
 neither swimming nor whirled (`firestorm-ready-p`), and one of: the player holds Absorb with the
-acolyte in front of them (`absorbing-at-p`), the player has swallowed `*firestorm-swallow-trigger*`
+acolyte in front of them (`absorbing-at-p`; not for the High Acolyte, since a boss answers no press), the player has swallowed `*firestorm-swallow-trigger*`
 (2) of its cinders since its last storm (`swallowed`, counted by `note-absorbed`, which
 `absorb-projectile` calls on the projectile's `launcher`), or a `*firestorm-chance*` (30%) roll on
 `*roll-random*` each time it would throw a cinder (`wants-firestorm-p`).
@@ -2675,7 +2677,8 @@ starts a charge (`charge-ready-p`) with the cooldown ready (`*charge-cooldown*` 
 3 s after a tell broken off), its target `*charge-min*` to `*charge-max*` (3.5 to 10 m) off, within
 `*charge-rise*` (1 m) of its height, not swimming, in sight, and a straight run on the nav grid
 (`nav-line-clear-p`, `:avoid`) to where the two bodies would meet: always at a target whose shield
-faces it (`target-guarding-p`), else on a `*charge-chance*` (30 percent) roll on `*roll-random*` each
+faces it (`target-guarding-p`; never the Black Knight's reason: a boss answers no press), else on a
+`*charge-chance*` (30 percent) roll on `*roll-random*` each
 time `hunt` asks.
 
 - **The tell** (`*charge-windup*`, 0.8 s; `winding-up-p` holds, so a bash or the earthshake breaks
@@ -3141,7 +3144,7 @@ wind (`*blizzard-volume*`, full within 8 m, `*clip-min-distances*`). Her
 **Shunning Absorb.** A lone caster throwing nothing but projectiles was a mana spring for Absorb, as
 the acolyte was. So for `*hag-wary-time*` (10 s, her `wary`, saved) after Absorb swallows one of her
 shards (`note-absorbed`), or while she sees it held at her (`absorbing-at-p`, acolyte.lisp, renewing
-it), she throws no shards: one in its wind-up when Absorb comes up is kept (`release-attack`). She
+it; not the Winter Crone, who grows wary only of shards swallowed), she throws no shards: one in its wind-up when Absorb comes up is kept (`release-attack`). She
 throws the rime field where she may, dropped `*rime-field-short*` (1.3 m) short of the target toward
 her (`rime-field-short-point`), so it bursts on the floor and not on them, and otherwise comes in to
 `*hag-wary-reach*` (2.5 m), inside the nova's trigger, and waits there facing them for the nova. So a

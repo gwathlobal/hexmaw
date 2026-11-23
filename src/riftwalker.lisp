@@ -380,7 +380,7 @@ whatever it was doing. True if it went."
   :label "Rift swap" :cooldown 9.0 :frame-times '(0.35 0.75 0.15 0.35) :pause 0.8 :omen :strike
   :deny '(:rooted)
   :band (constantly (list :near 0.0 *minion-swap-reach*))
-  :usable (lambda (boss) (or (swap-minion boss) (< (live-minions) *boss-max-minions*)))
+  :usable (lambda (boss) (or (swap-minion boss) (< (live-minions boss) *boss-max-minions*)))
   :start (lambda (boss)
            (let ((minion (swap-minion boss)))
              (cond (minion
@@ -420,6 +420,8 @@ whatever it was doing. True if it went."
        (not (flung c))
        (not (afloat-p c))
        (< *call-min-distance* (target-distance c (hunt-target riftwalker)))
+       ;; Never through the arena's walls: a sealed arena keeps out who isn't in it.
+       (same-arena-side-p (location riftwalker) (location c) 0.5)
        ;; Not one another riftwalker is calling already.
        (loop for other across *creatures*
              never (and (typep other 'riftwalker) (not (eq other riftwalker)) (eq c (call-target other))))))
@@ -502,7 +504,10 @@ shield; or throw a pull or a swap at one in range. True if it started one."
         (and seen
              (ready-p riftwalker :push)
              (< distance (+ (body-radius riftwalker) (body-radius target) *rift-push-reach*))
-             (or (< (health riftwalker) (* 0.5 (max-health riftwalker)))
+             ;; The Rift Lord pushes whoever stands on top of it: a boss answers where the
+             ;; player is, never what they hold up (rule 5).
+             (or (typep riftwalker 'boss)
+                 (< (health riftwalker) (* 0.5 (max-health riftwalker)))
                  ;; Raised at all, whichever way it faces.
                  (target-guarding-p target (location riftwalker) pi))
              (progn (start-ability riftwalker :push) T))

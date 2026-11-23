@@ -326,7 +326,9 @@ the :SPEAR set against it. A boss's are shorter (boss.lisp).")
          (not (target-swimming-p target))
          (<= *charge-min* (target-distance knight target) *charge-max*)
          (< (abs (- (vy (body-feet target)) (vy (location knight)))) *charge-rise*)
-         (or (target-guarding-p target (location knight))
+         ;; A raised shield draws the charge, but not the Black Knight's: a boss answers no
+         ;; press (rule 5).
+         (or (and (not (typep knight 'boss)) (target-guarding-p target (location knight)))
              (< (random 100 *roll-random*) *charge-chance*))
          (clear-path-p (location knight) (body-feet target) (cast-height knight))
          ;; A run that reaches its target: the line to where the bodies meet, since its own body

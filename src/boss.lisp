@@ -331,8 +331,12 @@ from *BLOCK-RANDOM*; or *BOSS-OVERRIDE*'s."
                       (vec (- (* c (vx aim)) (* s (vz aim))) (vy aim) (+ (* s (vx aim)) (* c (vz aim))))
                       (container boss) :caster boss))))))
 
-(defun live-minions ()
-  (count-if (lambda (c) (and (summoned c) (not (dead c)))) *creatures*))
+(defun live-minions (boss)
+  "BOSS's minions alive: those its Summon called, of its kind. Not what else it raised (the
+Archnecromancer's skeletons) nor anyone else's summons."
+  (let ((class (monster-name (creature-template boss))))
+    (count-if (lambda (c) (and (summoned c) (eq (summoner c) boss) (typep c class) (not (dead c))))
+              *creatures*)))
 
 ;; A minion slain while its boss lives drops a mana shard, up to *MINION-SHARDS* a fight: what a boss
 ;; that summons gives back.
@@ -351,7 +355,7 @@ from *BLOCK-RANDOM*; or *BOSS-OVERRIDE*'s."
   "Where BOSS's minions will rise: two, three enraged, fanned out in front of it, each on the
 floor a body of its kind fits, or fewer where none does."
   (let* ((class (monster-name (creature-template boss)))
-         (n (min (if (enraged boss) 3 2) (- *boss-max-minions* (live-minions))))
+         (n (min (if (enraged boss) 3 2) (- *boss-max-minions* (live-minions boss))))
          (loc (location boss))
          (yaw (facing boss))
          (d (+ (body-radius boss) 1.5))
@@ -629,7 +633,7 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
 
 (define-boss-power :summon
   :label "Summoner" :cooldown 15.0 :frame-times '(0.4 0.7 0.25 0.35) :pause 1.0 :omen :strike
-  :usable (lambda (boss) (declare (ignore boss)) (< (live-minions) *boss-max-minions*))
+  :usable (lambda (boss) (< (live-minions boss) *boss-max-minions*))
   :start #'begin-summon
   :release #'summon-minions)
 
@@ -950,7 +954,7 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
                (follow-move boss dt)
                ;; Its summons die with it.
                (loop for c across *creatures*
-                     do (when (and (summoned c) (not (dead c)))
+                     do (when (and (summoned c) (eq (summoner c) boss) (not (dead c)))
                           (burn c (health c))))
                (when (and (eq *game-state* :playing) (< (+ (death-duration boss) *victory-delay*) (dead boss)))
                  (if (eq *level* :generated)

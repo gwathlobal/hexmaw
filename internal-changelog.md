@@ -7,6 +7,17 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Three boss bugs from the grammar's review. The Rift Lord's call keeps to its side of the
+  arena's walls, so it no longer pulls a monster from outside into the sealed arena. Summon counts
+  only the minions it made: the Archnecromancer's raised skeletons no longer fill its cap, and only
+  a boss's own summons die with it. And bosses answer where the player stands, never a press
+  (rule 5): the Rift Lord pushes a player on top of it whatever they hold, the Black Knight's charge
+  isn't drawn by a raised shield, the High Acolyte's firestorm and the Winter Crone's wariness aren't
+  set off by Absorb held at them (cinders and shards swallowed still count). Ordinary monsters keep
+  all of it. For players: *the Rift Lord no longer brings monsters in from outside the arena; the
+  Archnecromancer's raised dead no longer stop it summoning; and no boss reacts to your shield or
+  Absorb merely being held up.*
+
 - The Black Knight has art for its phase two. For players: *when the Black Knight throws down its
   shield it really does: it fights on with its mace in both hands, charges horns first, and its
   shield lies on the floor where it fell.* A shieldless turnaround and walk, attack, flinch, charge and

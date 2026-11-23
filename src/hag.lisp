@@ -207,7 +207,9 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
 
 (defun shuns-target-p (hag target)
   "True if HAG feeds TARGET no shards now: it holds Absorb at her, or swallowed one lately."
-  (when (absorbing-at-p hag target)
+  ;; The Winter Crone grows wary of shards swallowed, never of Absorb held up (a boss answers
+  ;; no press).
+  (when (and (not (typep hag 'boss)) (absorbing-at-p hag target))
     (setf (wary hag) (max (wary hag) *hag-wary-time*)))
   (< 0.0 (wary hag)))
 
