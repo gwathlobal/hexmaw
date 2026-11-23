@@ -150,6 +150,9 @@ drunk) and the health it brings.")
            :documentation "A root burrowing at its target: a list of its head's X Y Z, where it is
 going, X Z, the seconds to its next grit and dust, and the metres to its trail's next tuft and how
 many tufts it has sent up; or NIL.")
+   (side-burrows :initform () :accessor side-burrows
+                 :documentation "Burrowing roots beside the first, each as BURROW is: the Mother Root's, three
+abreast in its phase two.")
    (lamp :initform NIL :accessor bloodroot-lamp)
    (snare-sprites :initform () :accessor snare-sprites)))
 
@@ -990,19 +993,36 @@ patch, or NIL."
        (< *burrow-min* distance *burrow-range*)
        (not (target-swimming-p target))))
 
+(defgeneric abreast-p (bloodroot)
+  (:documentation "True if BLOODROOT's burrowing roots come three abreast: the Mother Root's in its phase
+two (below).")
+  (:method ((bloodroot bloodroot)) NIL))
+
+(defparameter *burrow-abreast-gap* 3.4
+  "Metres between burrowing roots that come three abreast: their eruptions, 1.2 m each way, leave a
+metre between them to stand in.")
+
+(defun burrow-lane (from-x y from-z to-x to-z)
+  (list (float from-x 0f0) (float y 0f0) (float from-z 0f0) (float to-x 0f0) (float to-z 0f0) 0.0 0.0 0.0 0))
+
 (defun start-burrow (bloodroot)
   (let* ((target (hunt-target bloodroot))
          (loc (location bloodroot))
          (to (and target (body-feet target))))
     (when to
-      (setf (burrow bloodroot) (list (float (vx loc) 0f0) (float (vy loc) 0f0) (float (vz loc) 0f0)
-                                     (float (vx to) 0f0) (float (vz to) 0f0) 0.0 0.0 0.0 0))
+      (setf (burrow bloodroot) (burrow-lane (vx loc) (vy loc) (vz loc) (vx to) (vz to)))
+      (when (abreast-p bloodroot)
+        (let* ((dx (- (vx to) (vx loc))) (dz (- (vz to) (vz loc)))
+               (d (max 1f-3 (sqrt (+ (* dx dx) (* dz dz)))))
+               (px (* *burrow-abreast-gap* (/ (- dz) d))) (pz (* *burrow-abreast-gap* (/ dx d))))
+          (setf (side-burrows bloodroot)
+                (list (burrow-lane (+ (vx loc) px) (vy loc) (+ (vz loc) pz) (+ (vx to) px) (+ (vz to) pz))
+                      (burrow-lane (- (vx loc) px) (vy loc) (- (vz loc) pz) (- (vx to) px) (- (vz to) pz))))))
       (kick-dust loc 0.5 3 (container bloodroot))
       (play-sound :seed-impact loc))))
 
 (defun end-burrow (bloodroot x y z erupt)
-  "End BLOODROOT's burrowing root at X Y Z: erupting there (ERUPT), or stopped short."
-  (setf (burrow bloodroot) NIL)
+  "End a burrowing root of BLOODROOT's at X Y Z: erupting there (ERUPT), or stopped short."
   (kick-dust (vec x y z) 0.4 (if erupt 4 2) (container bloodroot))
   (kick-grit x y z (if erupt 24 8))
   (when erupt
@@ -1022,33 +1042,42 @@ patch, or NIL."
               (setf (snare player) (list :root bloodroot :phase :tell :left *snare-tell* :at (vcopy feet)))
               (play-sound :snare-tell))))))))
 
+(defun advance-burrow (bloodroot b dt)
+  "Run BLOODROOT's burrowing root B (as BURROW holds it) DT seconds: what it is next, or NIL once it has
+erupted or stopped."
+  (destructuring-bind (x y z gx gz grit dust trail tufts) b
+    (let* ((dx (- gx x)) (dz (- gz z))
+           (d (sqrt (+ (* dx dx) (* dz dz))))
+           (step (* *burrow-speed* dt)))
+      (if (<= d step)
+          (progn (end-burrow bloodroot gx y gz T) NIL)
+          (let* ((nx (+ x (* step (/ dx d)))) (nz (+ z (* step (/ dz d))))
+                 (floor (nav-floor-at nx (+ y 0.5) nz)))
+            (if (or (null floor) (< 0.5 (abs (- floor y)))
+                    (solid-at nx (+ floor 0.3) nz)
+                    (liquid-at nx (+ floor 0.05) nz))
+                (progn (end-burrow bloodroot x y z NIL) NIL)
+                (progn
+                  (when (<= (decf grit dt) 0)
+                    (setf grit *burrow-grit-time*)
+                    (kick-grit nx floor nz 3))
+                  (when (<= (decf dust dt) 0)
+                    (setf dust *burrow-dust-time*)
+                    (floor-sparks nx floor nz 2)
+                    (kick-dust (vec nx floor nz) 0.15 1 (container bloodroot)))
+                  (when (<= (decf trail step) 0)
+                    (setf trail *burrow-trail-step*)
+                    (sprout-trail bloodroot nx floor nz (/ dx d) (/ dz d) (incf tufts)))
+                  (list nx floor nz gx gz grit dust trail tufts))))))))
+
 (defun update-burrow (bloodroot dt)
-  (let ((b (burrow bloodroot)))
-    (when b
-      (destructuring-bind (x y z gx gz grit dust trail tufts) b
-        (let* ((dx (- gx x)) (dz (- gz z))
-               (d (sqrt (+ (* dx dx) (* dz dz))))
-               (step (* *burrow-speed* dt)))
-          (if (<= d step)
-              (end-burrow bloodroot gx y gz T)
-              (let* ((nx (+ x (* step (/ dx d)))) (nz (+ z (* step (/ dz d))))
-                     (floor (nav-floor-at nx (+ y 0.5) nz)))
-                (if (or (null floor) (< 0.5 (abs (- floor y)))
-                        (solid-at nx (+ floor 0.3) nz)
-                        (liquid-at nx (+ floor 0.05) nz))
-                    (end-burrow bloodroot x y z NIL)
-                    (progn
-                      (when (<= (decf grit dt) 0)
-                        (setf grit *burrow-grit-time*)
-                        (kick-grit nx floor nz 3))
-                      (when (<= (decf dust dt) 0)
-                        (setf dust *burrow-dust-time*)
-                        (floor-sparks nx floor nz 2)
-                        (kick-dust (vec nx floor nz) 0.15 1 (container bloodroot)))
-                      (when (<= (decf trail step) 0)
-                        (setf trail *burrow-trail-step*)
-                        (sprout-trail bloodroot nx floor nz (/ dx d) (/ dz d) (incf tufts)))
-                      (setf (burrow bloodroot) (list nx floor nz gx gz grit dust trail tufts)))))))))))
+  (when (burrow bloodroot)
+    (setf (burrow bloodroot) (advance-burrow bloodroot (burrow bloodroot) dt)))
+  (when (side-burrows bloodroot)
+    (setf (side-burrows bloodroot)
+          (loop for b in (side-burrows bloodroot)
+                for next = (advance-burrow bloodroot b dt)
+                when next collect next))))
 
 (define-shader-entity burrow-root (upright-fx)
   ((frame :initarg :frame :initform 0 :reader trail-frame)
@@ -1178,7 +1207,7 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
 (defmethod creature-died :after ((bloodroot bloodroot) by)
   (declare (ignore by))
   (spill-drinks bloodroot)
-  (setf (burrow bloodroot) NIL)
+  (setf (burrow bloodroot) NIL (side-burrows bloodroot) ())
   (when (and *player* (eq bloodroot (getf (snare *player*) :root)))
     (break-snare *player*)))
 
@@ -1186,7 +1215,7 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
   (setf *roots-dirty* T
         (carpet bloodroot) NIL (patches bloodroot) () (glut bloodroot) 0.0 (stand bloodroot) 0.0
         (drain-carry bloodroot) 0.0 (heal-carry bloodroot) 0.0 (last-bloom bloodroot) 100.0
-        (gulp bloodroot) 0.0 (burrow bloodroot) NIL)
+        (gulp bloodroot) 0.0 (burrow bloodroot) NIL (side-burrows bloodroot) ())
   (spill-drinks bloodroot)
   ;; Fresh blood for it on the debug level, so each life shows it feeding.
   (when (eq *level* :test)
@@ -1870,6 +1899,19 @@ void main(){
 (defparameter *mother-root-reach* 20.0 "Metres the Mother Root's roots reach: the whole arena.")
 
 (defmethod root-reach ((boss bloodroot-boss)) *mother-root-reach*)
+
+;; Its phase two, overgrowth: Glut for good (its roots twice as fast, burrowing every 1.5 s, washed
+;; red), and its burrowing roots come three abreast, *BURROW-ABREAST-GAP* apart, a metre between their
+;; eruptions to stand in.
+(define-boss-power :overgrowth
+  :label "Overgrowth" :passive T :deny '(:flyer))
+
+(defmethod abreast-p ((boss bloodroot-boss)) (has-power-p boss :overgrowth))
+
+(defmethod power-tick ((boss bloodroot-boss) dt)
+  (declare (ignore dt))
+  (when (has-power-p boss :overgrowth)
+    (setf (glut boss) (max (glut boss) 1.0))))
 
 ;;; Preloading what appears mid-game.
 
