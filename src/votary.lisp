@@ -317,8 +317,12 @@ shield meets it."))
 FLOOR-SPELL every other live body standing on that floor there (feet within 0.4 m of it, so a jump
 clears it; not in water, which WATER-STRIKE has; not VOTARY), in a clear line from the floor under
 VICTIM. True if it struck anything hostile."
-  (let* ((f (body-feet victim))
-         (fy (or (and *nav-grid* (nav-floor-at (vx f) (+ (vy f) 0.3) (vz f))) (vy f)))
+  (floor-strike-at votary (body-feet victim) victim))
+
+(defun floor-strike-at (votary f victim)
+  "Electrify the floor under point F as FLOOR-STRIKE does, sparing VICTIM (the body the beam struck,
+or NIL). True if it struck anything hostile."
+  (let* ((fy (or (and *nav-grid* (nav-floor-at (vx f) (+ (vy f) 0.3) (vz f))) (vy f)))
          (c (floor-point votary))
          (reach (floor-reach votary))
          (spell (floor-spell votary))
@@ -340,6 +344,20 @@ VICTIM. True if it struck anything hostile."
                     (apply-effect (effect-kind effect) effect body source))))
               (when (hostile-p votary body) (setf hostile T)))))))
     hostile))
+
+(defgeneric stone-carries-p (votary)
+  (:documentation "True if VOTARY's beam, stopped by stone, electrifies the floor at its foot: an Arc
+Hierophant's in its phase two.")
+  (:method (votary) (declare (ignore votary)) NIL))
+
+(defun beam-foot (end dir)
+  "The floor at the foot of the stone a beam stopped on at END, coming along DIR: a little back from the
+face and down, or NIL with no floor within 4 m under it."
+  (let* ((x (- (vx end) (* 0.4 (vx dir))))
+         (y (vy end))
+         (z (- (vz end) (* 0.4 (vz dir))))
+         (floor (and *nav-grid* (nav-floor-at x y z))))
+    (and floor (< (- y floor) 4.0) (vec x floor z))))
 
 (defun arc-bolt (from to &key (life 0.12))
   "Draw a jagged arc of lightning between points FROM and TO."
@@ -410,6 +428,11 @@ round that, and the water. Returns where the beam stops and the body it reached 
           (setf wet-at end))
         (when (and wet-at (water-strike votary wet-at wet-body))
           (setf hit T))
+        ;; Stopped by stone, the Hierophant's in its phase two: the floor at the stone's foot.
+        (when (and (null victim) (null wet-at) (stone-carries-p votary))
+          (let ((foot (beam-foot end dir)))
+            (when (and foot (floor-strike-at votary foot NIL))
+              (setf hit T))))
         (setf (lost-timer votary) (if hit 0.0 (+ (lost-timer votary) *beam-pulse*)))
         (strike-skins :shock end *impact-skin-reach* votary)
         ;; Its burst, but not on or right by the player (on the water they swim in), where it would
@@ -1009,6 +1032,13 @@ what shows of it: the sparks drawn in, and the whine."
 ;;; attacks show its cast.
 
 (defmethod boss-volley ((boss votary-boss)) (values 'arc-spark "Arc volley"))
+
+;; Its phase two: stone carries it. A beam stopped by a pillar or a wall electrifies the floor at
+;; that stone's foot (VOTARY-PULSE), so cover hides the body but not the feet.
+(define-boss-power :stone-carries
+  :label "Stone carries" :passive T :deny '(:flyer :rooted))
+
+(defmethod stone-carries-p ((boss votary-boss)) (has-power-p boss :stone-carries))
 
 (defmethod votary-beam-spell ((boss votary-boss)) 'hierophant-beam)
 (defmethod floor-reach ((boss votary-boss)) 5.0)
