@@ -155,6 +155,48 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
 
 (defmethod boss-volley ((boss hag-boss)) (values 'rime-shard "Shard volley"))
 
+;; The Winter Crone's phase two (boss.lisp): the floor freezes. At half health rime spreads over the
+;; whole arena, patches on a grid of *HOARFROST-GRID* by as many, and every *HOARFROST-STEP* she lays
+;; the next of them again, renewing it, or laying it afresh where fire melted it.
+(defparameter *hoarfrost-grid* 3 "Patches across the arena each way.")
+(defparameter *hoarfrost-radius* 3.7 "Metres each patch reaches: enough to meet its neighbours'.")
+(defparameter *hoarfrost-time* 20.0 "Seconds a patch lasts unless laid again.")
+(defparameter *hoarfrost-step* 0.6 "Seconds between patches laid again.")
+
+(define-boss-power :hoarfrost
+  :label "Hoarfrost" :passive T :deny '(:flyer :rooted))
+
+(defun hoarfrost-point (boss i)
+  "The floor point of the Ith patch of BOSS's hoarfrost, or NIL with no arena."
+  (when *arena*
+    (let* ((low (map-block-low (arena-block *arena*)))
+           (high (map-block-high (arena-block *arena*)))
+           (n *hoarfrost-grid*)
+           (a (mod i n)) (b (mod (floor i n) n))
+           (x (+ (vx low) (* (- (vx high) (vx low)) (/ (+ 0.5 a) n))))
+           (z (+ (vz low) (* (- (vz high) (vz low)) (/ (+ 0.5 b) n)))))
+      (vec x (floor-height-at (vec x (+ (vy (location boss)) 0.5) z)) z))))
+
+(defun lay-hoarfrost (boss i)
+  (let ((at (hoarfrost-point boss i)))
+    (when at
+      (lay-frost-patch at (container boss) :radius *hoarfrost-radius* :time *hoarfrost-time* :caster boss
+                                           :walls NIL))))
+
+(defmethod boss-enraged ((boss hag-boss))
+  (when (has-power-p boss :hoarfrost)
+    (play-sound :freeze (location boss))
+    (dotimes (i (* *hoarfrost-grid* *hoarfrost-grid*))
+      (lay-hoarfrost boss i))
+    (setf (power-run boss) 0.0)))
+
+(defmethod power-tick ((boss hag-boss) dt)
+  (when (and (has-power-p boss :hoarfrost) (<= 0 (power-run boss)))
+    (when (< *hoarfrost-step* (incf (power-run boss) dt))
+      (setf (power-run boss) 0.0)
+      (lay-hoarfrost boss (incf (power-step boss)))
+      (setf (power-step boss) (mod (power-step boss) (* *hoarfrost-grid* *hoarfrost-grid*))))))
+
 (defmethod slips-on-rime-p ((hag rime-hag)) NIL)
 
 ;; Absorb turns her shards into the player's mana, as it did the acolyte's cinders: once it has

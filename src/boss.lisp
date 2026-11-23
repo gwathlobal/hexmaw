@@ -714,6 +714,7 @@ bright, making the lamp when it has none in *LAMPS*."
         (roar boss) 0.0
         (minion-shards boss) 0
         (chain-count boss) 0
+        (power-step boss) 0
         (power-run boss) -1.0
         (power-cooldowns boss) (loop for name in (boss-powers boss) collect name collect 0.0))
   (reset-boss-grammar boss)

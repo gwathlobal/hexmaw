@@ -151,7 +151,7 @@ settlement's), else their values."
 (defmethod saved-slots append ((boss boss))
   '(powers dormant enraged boss-power power-cooldowns power-gap power-point power-from power-run roar
     rotation-index rotation-wait seen-powers move move-released move-first move-window spent area-left
-    break-meter break-threshold broken stagger-guard stagger-idle given-name minion-shards chain-count))
+    break-meter break-threshold broken stagger-guard stagger-idle given-name minion-shards chain-count power-step))
 
 (defmethod saved-slots append ((imp imp))
   '(downed knocked pounce-struck flank-leaping shriek shrieked fleeing cornered stolen))

@@ -277,6 +277,8 @@ void main(){
               :documentation "Seconds since a power that goes on after its release was released (a quake line's
 quakes), or negative for none.")
    (roar :initform 0.0 :accessor roar :documentation "Seconds left of its enraged roar.")
+   (power-step :initform 0 :accessor power-step
+               :documentation "Which step of a power that goes on in turns it is at (the Winter Crone's hoarfrost).")
    (chain-count :initform 0 :accessor chain-count
                 :documentation "Moves of its own since its last power: the Harpy Queen's dives (flyer.lisp).")
    (minion-shards :initform 0 :accessor minion-shards :documentation "Mana shards its minions have dropped this fight.")
