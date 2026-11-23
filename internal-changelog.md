@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The boss's omen cues carry across the arena: full volume to 16 m and 6 dB louder, since at 8 m they were 7 dB under the combat music.
+
 - Bosses fight by a grammar (src/omens.lisp; slice 1 of the boss plan). For players: *every boss move
   now warns the same way: its glow turns red (move away), blue (block or dodge) or green (interrupt
   it), a rising sound plays, the bar names it, and ground strikes are marked; the first time each
