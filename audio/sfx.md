@@ -225,9 +225,9 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 | gate-drop | 1 | P | 1.5 | 3 | `seal-arena` boss.lisp:150 (silent with `:instant`) |
 | gate-rise | 2 | P | 2 | 2 | `unseal-arena` boss.lisp:165, after the boss dies (not on a reset) |
 | boss-enrage | 1 | P | 1.8 | 3 | `enrage` boss.lisp:694 |
-| boss-gather-move | 1 | P | 1 | 3 | `note-move-start` omens.lisp, a wind-up whose omen is Move (cut if the move breaks); take 6 is take 2 reversed |
-| boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; take 6 is take 1 reversed |
-| boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; take 6 is take 2 reversed |
+| boss-gather-move | 1 | P | 1 | 3 | `note-move-start` omens.lisp, a wind-up whose omen is Move (cut if the move breaks); takes 7 on: struck and loud at once, bright (the swells were lost under the music) |
+| boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; takes 7 on: struck and loud at once, bright |
+| boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; takes 10 on: a buzz in the middle range (7 to 9 were hiss over 6 kHz) |
 | boss-spent | 2 | P | 1 | 3 | `end-move` omens.lisp, its window begins |
 | summon-sigil | 2 | P L | 1.5 | 2 | sigil tick boss.lisp:400-404 (stops when the cast breaks, 416) |
 | summon-burst | 2 | P | 1 | 3 | `summon-minions` boss.lisp:335 |
