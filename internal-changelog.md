@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Bosses: three kinds' own lairs, by their kits' `:arena`: the Arc Hierophant's `arena-shallows` (pillars
+  standing in shallow pools, where its beam strikes harder), the Winter Crone's `arena-ice` (an ice cave
+  with frozen ponds and ice columns) and the Mother Root's `arena-hearth` (bare stone and fire pits of
+  lava its roots and burrow stop at). Fixed `run.lisp`'s docstring, which the slice 7 commit broke with
+  an unescaped quote. Over run seeds 1 to 100 at depth 4 every arena still fits and is reached first time.
+
 - Bosses, slice 7: a lair by trait. Three new arenas, as big as `arena` with the same doorway:
   `arena-pit` for the leapers and chargers (Ogre Warlord, Imp Overlord, Black Knight; a new `:charger`
   trait), `arena-sanctum` for the casters (High Acolyte, Archnecromancer, Winter Crone, Arc Hierophant,

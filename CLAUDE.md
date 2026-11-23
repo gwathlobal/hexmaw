@@ -4580,7 +4580,12 @@ leapers' and chargers': open floor, four pillars pushed into the corners, a brok
 `arena-sanctum` (the casters': eight pillars in three rows, one in front of the door, the middle one in a
 moat of grooves) and `arena-aerie` (the flyers': a gallery 1.8 m up along the west and east walls with a
 stair down from each, and four perches 0.9 m high; no grooves). `boss-arena` picks one for a boss's kind:
-its kit's `:arena` (a lair of its own: none yet), else the first of its traits in `*trait-arenas*` (`:flyer`,
+its kit's `:arena`, a lair of its own where its fight needs one (the Arc Hierophant's `arena-shallows`: four
+pools a hand deep, a pillar standing in each, so the cover is where its beam does half again and runs on
+through the water; the Winter Crone's `arena-ice`: an ice cave, ice-rock walls cut off in the corners,
+snow, three frozen ponds and four diamond columns of ice, no liquid for her rime to miss; the Mother
+Root's `arena-hearth`: bare dressed stone and five fire pits of lava, which its roots never grow into
+and its burrowing root stops at; `kit-problems` checks the block exists), else the first of its traits in `*trait-arenas*` (`:flyer`,
 `:caster`, `:charger`, the last the ogre's, imp's and knight's), else `arena` (the Rift Lord). The last
 level's `:exit` `"arena"` becomes that lair, then `arena` (`level-exit`), and the debug level's boss wing
 attaches it; both draw the boss first (`level-boss`, `*drawn-boss*`, which `clear-level` forgets), so the

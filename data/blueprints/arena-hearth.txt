@@ -1,0 +1,58 @@
+; A kind's own lair (boss.lisp, BOSS-ARENA, the kit's :ARENA): the Mother Root's. Bare dressed stone
+; and five fire pits of lava, pointed diamonds 2 m across, one between the root and the door. Its
+; roots never grow into lava, and its burrowing root stops at a liquid, so a pit between the player
+; and the root is cover from the burrow. As arena.txt: 4 x 4 cells, 9 m tall, one doorway from the
+; south, the boss at the north end and a pickup on a block in each corner by the door.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 4 4
+storeys 2
+tags arena
+material stone 0.55 0.52 0.48
+remap wall stone
+material dais 0.58 0.47 0.30
+legend
+  B spawn boss south
+  R box 0 0.8 dais, pickup reward
+  L lava
+  a diagonal / floor -0.4 0 nw, lava
+  b diagonal / floor -0.4 0 se, lava
+  c diagonal \ floor -0.4 0 ne, lava
+  d diagonal \ floor -0.4 0 sw, lava
+
+plan 0
+################################
+#..............................#
+T..............BB..............T
+#..............................#
+#.....aacc............aacc.....#
+#.....LLLL............LLLL.....#
+#.....ddbb............ddbb.....#
+T.............aacc.............T
+#.............LLLL.............#
+#.............ddbb.............#
+T.....aacc............aacc.....T
+#.....LLLL............LLLL.....#
+#.....ddbb............ddbb.....#
+#..............................#
+#RR..........................RR#
+#..............................#
+#########ssssss#################
+
+plan 1
+################################
+#                              #
+#                              #
+#                              #
+T                              T
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+T                              T
+#                              #
+#                              #
+################################
