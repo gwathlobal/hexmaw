@@ -132,6 +132,97 @@ SUMMONER hunts (or the player). Returns it."
 
 (defmethod spares-p ((n necromancer) target) (undead target))
 
+;;; The Archnecromancer (boss.lisp). Its signature is its raise: corpses lie in its arena for it
+;;; (DRESS-ARENA), and while any it raised stands its front is warded, threads of green light running
+;;; from each to it. Its phase two is the grave rise: it sinks into the floor through the wind-up, a
+;;; ring marked under the player (Move), and rises there, bone spikes bursting up round it.
+
+(defparameter *arena-corpses* 4 "Corpses laid in an Archnecromancer's arena for it to raise.")
+(defparameter *thread-interval* 0.06 "Seconds between the motes of light its standing dead send it.")
+(defparameter *grave-rise-radius* 2.5)
+(defparameter *grave-rise-up* 0.5 "Seconds it takes to rise out of the floor.")
+
+(defmethod dress-arena ((boss necromancer-boss) container)
+  ;; Skeletons long dead, fanned out in front of it: its to raise. Built with the level, so not
+  ;; summoned (a save finds them in the rebuild); its as their summoner, so the test level doesn't
+  ;; revive them (STAYS-DEAD-P).
+  (let ((loc (location boss))
+        (yaw (facing boss)))
+    (dotimes (i *arena-corpses*)
+      (let* ((a (+ yaw (* (- i (/ (1- *arena-corpses*) 2.0)) 0.55)))
+             (d (if (evenp i) 5.0 7.5))
+             (p (vec (+ (vx loc) (* d (sin a))) (vy loc) (- (vz loc) (* d (cos a))))))
+        (multiple-value-bind (ci cj ck) (and *nav-grid* (nav-nearest-fitting p 0.4 1.8 :search 3))
+          (when ci
+            (let ((at (nav-point ci cj ck)))
+              (when (same-arena-side-p loc at 0.5)
+                (let ((corpse (make-instance 'skeleton-warrior :location at :facing (random-angle)
+                                                               :summoner boss)))
+                  (setf (dead corpse) 100.0 (health corpse) 0)
+                  (spawn-creature corpse container))))))))))
+
+(defun random-angle () (random (float (* 2 pi) 0f0)))
+
+(defun standing-dead (boss)
+  "True if any of BOSS's raised dead stands."
+  (loop for c across *creatures*
+        thereis (and (eq (summoner c) boss) (undead c) (not (dead c)))))
+
+(defmethod boss-warded-p ((boss necromancer-boss))
+  (or (call-next-method) (standing-dead boss)))
+
+(defmethod power-tick ((boss necromancer-boss) dt)
+  ;; The threads its standing dead feed its ward by: motes of green running from each to it.
+  (when (and (container boss) (< (random 1.0) (/ dt *thread-interval*)))
+    (let ((to (location boss)))
+      (loop for c across *creatures*
+            do (when (and (eq (summoner c) boss) (undead c) (not (dead c)))
+                 (let* ((from (location c))
+                        (k (random 1.0))
+                        (at (vec (+ (vx from) (* k (- (vx to) (vx from))))
+                                 (+ (vy from) 1.0 (* k (- (+ (vy to) 1.6) (vy from) 1.0)))
+                                 (+ (vz from) (* k (- (vz to) (vz from)))))))
+                   (spray-sparks at (v- (vec (vx to) (+ (vy to) 1.6) (vz to)) at) 1 :ramp :grave
+                                 :speed '(3.0 5.0) :spread 0.05))))))
+  ;; Its rise, after the grave rise's release.
+  (when (<= 0 (power-run boss))
+    (when (< *grave-rise-up* (incf (power-run boss) dt))
+      (setf (power-run boss) -1.0))))
+
+(define-boss-power :grave-rise
+  :label "Grave rise" :cooldown 14.0 :frame-times '(0.4 1.1 0.2 0.5) :pause 1.0 :omen :move :area 0.5
+  :deny '(:flyer :rooted)
+  :usable (lambda (boss) (and (boss-sees-target-p boss 14.0) (not (target-swimming-p (hunt-target boss)))))
+  :start (lambda (boss)
+           (v<- (power-point boss) (floor-under (body-feet (hunt-target boss))))
+           (start-power-attack boss :grave-rise)
+           T)
+  :release (lambda (boss) (grave-rise boss)))
+
+(defmethod power-mark ((boss necromancer-boss) (name (eql :grave-rise)))
+  (list :point *grave-rise-radius*))
+
+(defun grave-rise (boss)
+  "The grave rise's release: BOSS comes up at its POWER-POINT, bone spikes bursting round it."
+  (let ((to (power-point boss))
+        (loc (location boss)))
+    (play-sound :skeleton-rise loc)
+    (v<- loc to)
+    (let ((kb (momentum boss))) (setf (vx kb) 0.0 (vy kb) 0.0 (vz kb) 0.0))
+    (setf (path boss) ()
+          (power-run boss) 0.0)
+    (face-target boss)
+    (cast-spell (find-spell 'grave-rise) (vcopy to) (vec 0 0 -1) (container boss) :caster boss)))
+
+(defmethod draw-sink ((boss necromancer-boss))
+  (let ((h (sprite-height boss)))
+    (cond ((and (eq (move boss) :grave-rise) (winding-p boss))
+           ;; Through the wind-up, deeper and deeper: under by the release.
+           (* h (expt (move-progress boss :grave-rise) 2)))
+          ((<= 0 (power-run boss))
+           (* h (max 0.0 (- 1.0 (/ (power-run boss) *grave-rise-up*)))))
+          (T (call-next-method)))))
+
 (defun raisable-p (corpse)
   "True if CORPSE can be raised: dead and done falling, whole, and of flesh or bone."
   (and (dead corpse)

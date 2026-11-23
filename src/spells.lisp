@@ -2019,6 +2019,13 @@ first effect's kind."
 (define-fx-animation grave-circle "sprites/grave/circle" :loop T :size (/ 328 64.0))
 (define-fx-animation grave-spikes "sprites/grave/spikes" :fps 12 :size (/ 115 64.0))
 
+;; The Archnecromancer's grave rise (necromancer.lisp): it comes up out of the floor in the middle,
+;; the spikes bursting at once.
+(define-spell grave-rise (:delivery :circle :windup 0.05 :title "Grave Rise"
+                          :circle-animation 'grave-circle :strike-animation 'grave-spikes)
+  (:damage :magnitude '(14 20) :area 2.5)
+  (:knockback :magnitude '(5 5) :area 2.5))
+
 (define-spell grave-spikes (:delivery :circle :windup 2.5
                             :circle-animation 'grave-circle
                             :strike-animation 'grave-spikes)

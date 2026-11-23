@@ -285,6 +285,11 @@ from *BLOCK-RANDOM*; or *BOSS-OVERRIDE*'s."
       (make-instance (monster-boss (boss-template kind)) :location at :facing facing :kind kind
                                                      :powers powers :given-name name))))
 
+(defun dress-arenas (container)
+  "Let each boss lay what its kind wants in its arena (DRESS-ARENA): from BUILD-LEVEL, the nav grid built."
+  (loop for c across *creatures*
+        do (when (typep c 'boss) (dress-arena c container))))
+
 (defun boss-sees-target-p (boss range)
   (let ((target (hunt-target boss)))
     (and target
@@ -748,8 +753,10 @@ bright, making the lamp when it has none in *LAMPS*."
 ;; Warded: its front turns spells back, as the knight's shield does.
 (defmethod hasted-p ((boss boss)) (has-power-p boss :haste))
 
+(defmethod boss-warded-p ((boss boss)) (has-power-p boss :warded))
+
 (defmethod shield-views ((boss boss))
-  (if (has-power-p boss :warded) (max 1 (or (call-next-method) 0)) (call-next-method)))
+  (if (boss-warded-p boss) (max 1 (or (call-next-method) 0)) (call-next-method)))
 
 (defmethod walk-speed ((boss boss)) (* (move-speed boss) (call-next-method)))
 
@@ -909,7 +916,7 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
     (setf (ward entity) NIL)))
 
 ;; Down while it reels (REEL: the maul knocked it aside, or it is broken), as SHIELDED-P says.
-(defmethod ward-up-p ((boss boss)) (and (has-power-p boss :warded) (<= (reel boss) 0.0)))
+(defmethod ward-up-p ((boss boss)) (and (boss-warded-p boss) (<= (reel boss) 0.0)))
 
 ;; Not while it sleeps: a sound carries up to *HEARING-REACH* through the doorways, so a
 ;; sleeping boss's hum would be heard well before its arena.

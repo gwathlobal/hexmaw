@@ -794,13 +794,14 @@ arena. *BOSS-OVERRIDE* (boss.lisp) picks the boss. It has no save, since its lev
 
 (defun stand-outside-arena (player)
   "Put PLAYER 2 m outside the arena's doorway, facing in, and take every monster but the
-boss out of the level: a test of the boss, not of the level's last rooms."
+boss and its own out of the level: a test of the boss, not of the level's last rooms."
   (when *arena*
     (let* ((door (arena-door *arena*))
            (p (connector-location door))
            (j 0))
       (loop for c across *creatures*
-            do (if (typep c 'boss)
+            ;; The boss and what it has laid in its arena (DRESS-ARENA) stay.
+            do (if (or (typep c 'boss) (typep (summoner c) 'boss))
                    (progn (setf (aref *creatures* j) c) (incf j))
                    (despawn c)))
       (setf (fill-pointer *creatures*) j)

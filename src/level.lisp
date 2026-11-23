@@ -206,6 +206,8 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
                     (return))))
     ;; Before the checks, which count the packs too.
     (spread-packs container *last-level-seed*)
+    ;; What a boss's kind wants lying in its arena (boss.lisp).
+    (dress-arenas container)
     ;; A rooted creature never moves out of a way it stands in (kit.lisp).
     (uproot-blockers)
     (multiple-value-bind (lost stranded blocked) (check-reachable)

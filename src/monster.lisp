@@ -367,6 +367,16 @@ line from its POWER-FROM to its POWER-POINT (QUAKE-LINE-POINT); or NIL.")
 Harpy Queen until three dives are done.")
   (:method (boss) (declare (ignore boss)) NIL))
 
+(defgeneric boss-warded-p (boss)
+  (:documentation "True while BOSS's front turns spells back (its Warded; the Archnecromancer's while its dead
+stand, necromancer.lisp).")
+  (:method (boss) (declare (ignore boss)) NIL))
+
+(defgeneric dress-arena (boss container)
+  (:documentation "Lay what BOSS's kind wants in its arena once the nav grid is built (the corpses the
+Archnecromancer raises). From BUILD-LEVEL: nothing here may need the GL context.")
+  (:method (boss container) (declare (ignore boss container))))
+
 (defgeneric power-tick (boss dt)
   (:documentation "Run what BOSS's powers do after their release DT seconds (a quake line's quakes), from
 its tick while it is awake.")

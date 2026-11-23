@@ -512,8 +512,8 @@ pain roll says (a flyer's dive, flyer.lisp).")
 
 (defgeneric stays-dead-p (creature)
   (:documentation "True if CREATURE never comes back on the test level (*REVIVE-TIME*): one
-summoned mid-game, or a boss (boss.lisp).")
-  (:method ((creature creature)) (summoned creature)))
+summoned mid-game, a corpse laid for a boss (an Archnecromancer's, necromancer.lisp), or a boss.")
+  (:method ((creature creature)) (or (summoned creature) (summoner creature))))
 
 (defgeneric creature-sound (creature event)
   (:documentation "The clip (sound.lisp) CREATURE plays for EVENT: :ALERT on noticing the
@@ -806,12 +806,19 @@ A flyer hovers over it.")
 
 (defvar *sink-offset* (vec3) "Scratch: how far an afloat creature is drawn below its location.")
 
-;; Afloat, drawn sunk: the water's surface, drawn after it, covers what is below. Before
-;; the sprite's own transform, so the offset is in world space.
+(defgeneric draw-sink (creature)
+  (:documentation "Metres CREATURE is drawn below its location: afloat, *FLOAT-SINK* of its height; an
+Archnecromancer sinking through the floor (necromancer.lisp).")
+  (:method ((creature creature))
+    (if (afloat-p creature) (* *float-sink* (sprite-height creature)) 0.0)))
+
+;; Afloat, drawn sunk: the water's surface, drawn after it, covers what is below; the floor, what sinks
+;; through it. Before the sprite's own transform, so the offset is in world space.
 (defmethod apply-transforms :around ((creature creature))
-  (when (afloat-p creature)
-    (setf (vy *sink-offset*) (float (- (* *float-sink* (sprite-height creature))) 0f0))
-    (translate *sink-offset*))
+  (let ((sink (draw-sink creature)))
+    (when (< 0 sink)
+      (setf (vy *sink-offset*) (float (- sink) 0f0))
+      (translate *sink-offset*)))
   (call-next-method))
 
 (defun flounder (creature dt)
