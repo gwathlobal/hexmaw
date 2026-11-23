@@ -81,6 +81,42 @@
                      :kit (:second (:fire-volley :grave-circle) :phase-two :twin-tempest :turn 2.5)
                      :names (("Whis" "Gale" "Sough" "Hol" "Ny" "Zeph") ("per" "wind" "rue" "low" "ra" "ith"))))
 
+;; The Storm Wraith's phase two (boss.lisp): its tempest raises two tornadoes, one under the player and
+;; one *TWIN-OFFSET* to their side, two signs marking them through the cast. Its tempest is its only
+;; standing field, so the budget counts tornadoes, not fields.
+(defparameter *twin-offset* 5.0 "Metres to the player's side the Storm Wraith's second tornado rises.")
+
+(define-boss-power :twin-tempest
+  :label "Twin tempest" :passive T :deny '(:rooted))
+
+(defmethod max-tornadoes ((boss wraith-boss))
+  (if (has-power-p boss :twin-tempest) 2 1))
+
+(defmethod aim-twin ((boss wraith-boss))
+  ;; POWER-FROM holds it (the boss's slot for a power's second point); its Y far down for none.
+  (let ((twin (power-from boss)))
+    (setf (vy twin) -1f6)
+    (when (has-power-p boss :twin-tempest)
+      (let* ((at (tempest-point boss))
+             (loc (location boss))
+             (dx (- (vx at) (vx loc))) (dz (- (vz at) (vz loc)))
+             (d (max 1f-3 (sqrt (+ (* dx dx) (* dz dz)))))
+             (side (if (< (random 1.0) 0.5) 1.0 -1.0)))
+        (loop for k in (list side (- side))
+              for p = (vec (- (vx at) (* k *twin-offset* (/ dz d))) (vy at) (+ (vz at) (* k *twin-offset* (/ dx d))))
+              for floor = (and *nav-grid* (nav-floor-at (vx p) (+ (vy p) 0.5) (vz p)))
+              when (and floor (< (abs (- floor (vy at))) 0.6) (same-arena-side-p at p 1.0)
+                        (clear-path-p at (vec (vx p) floor (vz p)) 1.0))
+                do (setf (vx twin) (vx p) (vy twin) (float floor 0f0) (vz twin) (vz p))
+                   (return))))))
+
+(defmethod twin-point ((boss wraith-boss))
+  (let ((twin (power-from boss)))
+    (and (< -1f5 (vy twin)) twin)))
+
+(defmethod standing-field-p ((boss wraith-boss))
+  (not (tornado-room-p boss)))
+
 ;; A cast, not a flyer's dive; it hangs where it is meanwhile.
 (defmethod attack-step ((wraith gale-wraith) dt)
   (attack wraith dt))
@@ -88,19 +124,40 @@
 (defun own-vortex (wraith)
   (find wraith *vortices* :key #'caster))
 
+(defgeneric max-tornadoes (wraith)
+  (:documentation "How many of WRAITH's own tornadoes may be up at once: one, two for a Storm Wraith in its
+phase two (below).")
+  (:method ((wraith gale-wraith)) 1))
+
+(defun tornado-room-p (wraith)
+  "True if WRAITH may raise another tornado of its own."
+  (< (count wraith *vortices* :key #'caster) (max-tornadoes wraith)))
+
 ;; Its tornado up is a standing field (omens.lisp).
 (defmethod standing-field-p ((wraith gale-wraith))
   (or (and (own-vortex wraith) T) (call-next-method)))
 
+(defgeneric twin-point (wraith)
+  (:documentation "Where WRAITH's cast raises a second tornado beside the first, or NIL: a Storm Wraith's
+in its phase two (below), chosen as the cast begins (AIM-TWIN).")
+  (:method ((wraith gale-wraith)) NIL))
+
+(defgeneric aim-twin (wraith)
+  (:documentation "Choose where WRAITH's cast will raise its second tornado, if it raises one.")
+  (:method ((wraith gale-wraith)) NIL))
+
 (defun begin-tempest (wraith)
-  "Start casting the tornado at the floor under what WRAITH hunts, marked there by a sign."
+  "Start casting the tornado at the floor under what WRAITH hunts, marked there by a sign (and a
+second sign where a second will rise, TWIN-POINT)."
   (v<- (tempest-point wraith) (floor-under (body-feet (hunt-target wraith))))
   (setf (getf (cooldowns wraith) :tempest) *tempest-retry*)
+  (aim-twin wraith)
   (start-ability wraith :tempest)
-  (enter (make-instance 'gale-sign :caster wraith :centre (vcopy (tempest-point wraith))
-                                   :location (vcopy (tempest-point wraith))
-                                   :animation (find-fx-animation 'gale-sign))
-         (container wraith)))
+  (dolist (at (list (tempest-point wraith) (twin-point wraith)))
+    (when at
+      (enter (make-instance 'gale-sign :caster wraith :centre (vcopy at) :location (vcopy at)
+                                       :animation (find-fx-animation 'gale-sign))
+             (container wraith)))))
 
 (defmethod hunt-from-range ((wraith gale-wraith))
   "Back off from a target too close; with one in range and sight, cast a tornado at it if
@@ -110,7 +167,7 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
          (seen (and (< distance (attack-range wraith))
                     (clear-path-p (location wraith) (body-feet target) (cast-height wraith)))))
     (cond ((and (< distance (keep-away wraith)) (retreat wraith)))
-          ((and seen (ready-p wraith :tempest) (not (own-vortex wraith))
+          ((and seen (ready-p wraith :tempest) (tornado-room-p wraith)
                 (not (target-swimming-p target)) (not (whirl target)))
            (begin-tempest wraith))
           (seen (start-ability wraith :gust))
@@ -122,6 +179,9 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
       (:gust (release-attack-spell wraith))
       (:tempest
        (cast-spell (find-spell 'tempest) (tempest-point wraith) (vec 0 0 -1) (container wraith) :caster wraith)
+       (let ((twin (twin-point wraith)))
+         (when (and twin (tornado-room-p wraith))
+           (cast-spell (find-spell 'tempest) twin (vec 0 0 -1) (container wraith) :caster wraith)))
        (setf (getf (cooldowns wraith) :tempest) (* (ability-cooldown ability) (depth-scale :cooldown)))))))
 
 (define-handler (gale-wraith tick :after) (dt)
