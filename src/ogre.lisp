@@ -164,7 +164,7 @@ List it before CREATURE or a subclass in the superclasses."))
 (define-boss-power :quake-line
   :label "Quake line" :cooldown 11.0 :frame-times '(0.45 0.65 0.2 0.5) :pause 1.0 :omen :move :area 1.5
   :deny '(:flyer :rooted)
-  :band (constantly '(:far 4.0 16.0))
+  ;; Any distance: the Warlord is mostly close, and close by a sidestep still clears the line.
   :usable (lambda (boss) (and (boss-sees-target-p boss *quake-line-reach*)
                               (not (target-swimming-p (hunt-target boss)))))
   :start (lambda (boss) (begin-quake-line boss))

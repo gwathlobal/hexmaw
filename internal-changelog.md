@@ -7,6 +7,26 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Each boss kind is one boss with a kit (slice 3 of the boss plan). For players: *every boss has a
+  name and its own fight: a signature move, a second power that changes from run to run, and at half
+  health a power of its own: the Ogre Warlord sends a line of quakes at you, the Black Knight throws
+  down its shield and speeds up, the Harpy Queen pins you low with a downdraft between her dives, the
+  Archnecromancer raises the dead lying in its arena (warded while they stand) and later sinks into the
+  floor to rise under you, the Storm Wraith raises two tornadoes at once, the Rift Lord trades places
+  with its minions, the Winter Crone freezes the whole floor, the Arc Hierophant's beam electrifies the
+  floor at the foot of whatever stone stops it, and the Mother Root grows for good and burrows three
+  roots abreast. Volleys come in the boss's element, and blows from behind hurt most bosses more.*
+  - Kits are template data (`:boss :kit`, `:names`); `pick-boss-powers` is gone. Kind, second power
+    and name come from the run's seed (`boss-for-run`), so the last level's layout no longer depends on
+    the boss's draws: run seeds' last levels change once (depths 1 to 3 are unchanged), and a save made
+    on a last level by an older build is refused as changed.
+  - The Black Knight no longer leaps; a load skips saved slots whose accessor no longer applies.
+  - Summon keeps at most three minions alive; each slain drops a mana shard, four a fight. Every boss
+    turns at its kit's speed; walkers take 1.25× from behind.
+  - New mark kinds (`power-mark`: a ring at a point, a line of rings, rift signs), `power-tick`,
+    `boss-enraged`, `hasted-p`, `holds-powers-p`, `boss-warded-p`, `dress-arena`, `draw-sink`; the
+    player's `pinned`; the bloodroot's `side-burrows`; `tools/boss_grammar.sh` sweeps kits.
+
 - A boss can be broken (src/stagger.lisp; slice 2 of the boss plan). For players: *a thin gold bar
   under a boss's health fills as you answer its moves well: a shield bash or spear sweep as it winds
   up, the spear against its leap or charge, a full maul blow or overcharged spell, Absorb taking its

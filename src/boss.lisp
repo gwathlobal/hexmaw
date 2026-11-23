@@ -2,9 +2,10 @@
 
 ;;; The boss at the end of a run: an empowered form of one of the monsters, waiting
 ;;; in the arena block the last level ends in. It is drawn about 3 m tall, glowing, and
-;;; keeps its kind's own attacks, with three powers on top: two from the start and a third
-;;; when it enrages at half health. Which kind and which powers come from the level's seed
-;;; (MAKE-BOSS, from *BLOCK-RANDOM*), so a run always meets the same boss.
+;;; keeps its kind's own attacks, with its kind's kit of powers on top (KIT-POWERS): its signature
+;;; and a second power from the start, its phase-two power when it enrages at half health. Which
+;;; kind, which second power and its name come from the run's seed (BOSS-FOR-RUN), so a run always
+;;; meets the same boss, and knows it before its last level is built.
 ;;;
 ;;; It sleeps (DORMANT-P: it neither thinks nor takes harm) until the player is
 ;;; *ARENA-TRIGGER-DEPTH* inside the arena's doorway. Then the gate drops behind them
@@ -13,8 +14,10 @@
 ;;;
 ;;; A power is a BOSS-POWER: an attack with its own frame times and cooldown, run through
 ;;; the creature's attack machinery (SPECIAL-ATTACK starts it, the attack readers answer for
-;;; it while BOSS-POWER names it), or a passive that changes the boss while it has it. Each
-;;; power may be denied to kinds or traits (:FLYER, :CASTER), and none copies the kind's own.
+;;; it while BOSS-POWER names it), or a passive that changes the boss while it has it. The shared
+;;; powers are here; a kind's own (its phase two, mostly) are in its file, with DEFINE-BOSS-POWER
+;;; (monster.lisp). DENY says which kinds and traits a power never suits, which *BOSS-OVERRIDE*'s
+;;; tests may still give.
 ;;;
 ;;; Its fight has a grammar (omens.lisp): every announced move (a power, or one of its kind's own
 ;;; that its template's :TELLS names) winds up for one fixed time, at least *BOSS-MIN-WINDUP*,
@@ -235,6 +238,19 @@ screen comes up."
     (not (or (member kind deny :test #'equalp)
              (intersection (monster-boss-traits (boss-template kind)) deny)))))
 
+(defun kit-problems ()
+  "What is wrong with the boss kinds' kits: a power that doesn't exist, or one its kind is denied."
+  (loop for kind in *boss-kinds*
+        for kit = (boss-kit kind)
+        append (loop for name in (list* (getf kit :signature) (getf kit :phase-two) (getf kit :second))
+                     when name
+                       append (cond ((null (gethash name *boss-powers*))
+                                     (list (format NIL "~a's kit names ~s, which is no power" kind name)))
+                                    ((not (power-allowed-p name kind))
+                                     (list (format NIL "~a's kit names ~s, which it is denied" kind name)))))
+        when (null (getf kit :second))
+          collect (format NIL "~a's kit has no second power" kind)))
+
 ;;; Kits: each kind is one boss. Its template's kit (DEFINE-MONSTER's :BOSS :KIT, monster.lisp) names
 ;;; its signature power (or none, when its kind's own abilities are its signature), the second powers
 ;;; one of which a run gives it, and the power it takes on at half health. Its powers are those three in
@@ -248,9 +264,10 @@ screen comes up."
 (defun kit-powers (kind second)
   "The powers KIND's boss has with the second power SECOND: its signature, SECOND, its phase two."
   (let ((kit (boss-kit kind)))
-    ;; Until every phase-two power is written, those not yet defined are left out.
-    (remove-if-not (lambda (name) (and name (gethash name *boss-powers*)))
-                   (list (getf kit :signature) second (getf kit :phase-two)))))
+    (loop for name in (list (getf kit :signature) second (getf kit :phase-two))
+          when name
+            do (find-power name)            ; A kit naming no power is an error now, not mid-fight.
+            and collect name)))
 
 (defun draw-boss-name (kind random)
   (format NIL "~{~a~}" (mapcar (lambda (parts) (nth (random (length parts) random) parts))
@@ -556,7 +573,8 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
 
 (define-boss-power :skull-barrage
   :label "Skull barrage" :cooldown 8.0 :frame-times '(0.5 0.35 0.25 0.35) :omen :guard
-  :band (constantly '(:far 5.0 16.0))
+  ;; A flyer is always close after its dive: any distance for it.
+  :band (lambda (boss) (unless (typep boss 'flyer) '(:far 5.0 16.0)))
   :usable (lambda (boss) (boss-sees-target-p boss 16.0))
   :release (lambda (boss) (cast-fan boss 'grave-skull 3 0.8)))
 

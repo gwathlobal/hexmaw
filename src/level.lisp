@@ -206,8 +206,6 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
                     (return))))
     ;; Before the checks, which count the packs too.
     (spread-packs container *last-level-seed*)
-    ;; What a boss's kind wants lying in its arena (boss.lisp).
-    (dress-arenas container)
     ;; A rooted creature never moves out of a way it stands in (kit.lisp).
     (uproot-blockers)
     (multiple-value-bind (lost stranded blocked) (check-reachable)
@@ -216,7 +214,10 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
                                       :ice-joins (when (eq *level* :generated) (check-ice-joins))))
       (place-pickups container :guards (remove-if-not #'hoard-guard-p stranded)
                                :budget-health (getf *pending-load* :monster-health)))
-    (setf *built-pickups* (length *pickups*))))
+    (setf *built-pickups* (length *pickups*))
+    ;; What a boss's kind wants lying in its arena (boss.lisp): last, so neither the checks nor the
+    ;; pickups' budget count it.
+    (dress-arenas container)))
 
 (defun build-boss-wing (container)
   "South of the hall, a corridor to the arena (arena.txt) and a boss in it, of a random kind

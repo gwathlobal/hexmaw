@@ -554,7 +554,7 @@ real time instead.
   turnaround's `:px`, filling the slot named with it), `:stats` (a slot and a form each), `:abilities`
   (with their `:first` cooldown and wind-up `:sound`), `:sounds`, `:resists`, `:teaches`, `:gold`,
   `:elite` (the class to make for its elite, and `:elite-denies`), `:boss` (that class, its title,
-  scale, traits, extra superclasses, power strip and gold) and `:tells` (its announced moves, label
+  scale, traits, extra superclasses, power strip, gold, kit and name parts) and `:tells` (its announced moves, label
   and omen each, see `src/omens.lisp`: **a new monster's boss needs a tells row**). A kind's class holds only the state its
   behaviour needs, and its behaviour is that class's methods. A creature is filled from its template
   as it is made (`shared-initialize :before`, the stats' forms evaluated then, as initforms are):
@@ -572,7 +572,8 @@ real time instead.
   (`special-attack`, `hunt-from-range`, `release-attack`, `show-own-pose`). Its strips' staging,
   sounds, resistances, glyph, gold, elite, boss and their titles follow from the template. Beyond it:
   its weight in the pools (`*spawn-pool*`, `*run-levels*`) and, if it can be a boss, its place in
-  `*boss-kinds*`, both lists a seed draws from by position, so adding to one changes seeds' levels;
+  `*boss-kinds*` (both lists a seed draws from by position, so adding to one changes seeds' levels and
+  bosses) and its boss's `:kit` and `:names` (a phase-two power of its own in its file);
   `saved-slots` for new state; the debug level's spawn. Renaming a class breaks saves.
 - `src/flyer.lisp`: `flyer`, a creature that keeps to the air, and the `harpy`. See "Flyers"
   under "Creature movement" below. Creature code reaches it through generics with a
@@ -651,7 +652,8 @@ real time instead.
   (`*roll-random*`, spells.lisp), since blood and wandering draw from `random` a number of
   times a frame that varies with the frame rate: so a reload rolls the same as before it.
   An object saves the slots `saved-slots` names (an `append` generic; a name with no slot
-  is an accessor, as `location` is), so **a new slot that changes in play needs adding
+  is an accessor, as `location` is; a load skips one whose accessor no longer applies, as the Black
+  Knight's leaper slots once did), so **a new slot that changes in play needs adding
   there**. Values go through `encode-value`: vecs as `(:vec ...)`, references to the player,
   creatures, spells, abilities and animations as tagged lists, a weapon item as
   `(:weapon-item kind enchantment)`, anything else an error that
@@ -1169,12 +1171,20 @@ real time instead.
 - `src/boss.lisp`: the boss at the end of a run, in the `arena` block the run's last level ends in. It is an
   empowered form of one of the monsters in `*boss-kinds*` (the kinds only, in the order a seed
   draws them; each one's class such as `imp-boss` `(boss imp)`, title such as "Imp Overlord",
-  scale and traits are its template's `:boss`, monster.lisp), every kind as
-  likely, with three powers (`boss-powers`): two from the start, the third when it enrages at
-  `*boss-enrage-at*` (half) health (`active-powers`). `make-boss`, from a `spawn boss` in a
-  blueprint, draws the kind and powers (`pick-boss-powers`, at most one passive) from
-  `*block-random*`, so a seed always gives the same boss. `*boss-override*`, as `'("ogre" :summon
-  :blink :haste)`, forces them for testing (a `defparameter`: reloading boss.lisp clears it, so set
+  scale, traits, kit and name parts are its template's `:boss`, monster.lisp), every kind as
+  likely. **Each kind is one boss**: its powers are its kit's (`:kit`, `kit-powers`): its signature
+  power, or none where its kind's own abilities are the signature; a second power, one of two; and its
+  phase-two power, which comes in as it enrages at `*boss-enrage-at*` (half) health (the last of
+  `boss-powers`; `active-power-count`, `has-power-p`). The kit also gives its `turn-speed` (`:turn`, what
+  lets the player get behind it) and what a blow from behind does to it (`:rear`, 1.25 for the kinds that
+  walk and turn: `rear-scale`, from `hurt`'s `:from`). The kind, the second power and a name from the
+  kit's `:names` parts ("Urmok, Ogre Warlord", `given-name`, `boss-title`) come from the run's seed on a
+  random state of their own (`boss-for-run`), so the run knows its boss before the last level is built and
+  the boss no longer draws from the generator's state; off a run (the debug level) `make-boss` draws them
+  from `*block-random*`, a new boss each build. `kit-problems` (warned as main.lisp loads) checks every
+  kit names powers that exist and suit it. `*boss-override*`: `'("ogre")` (its first second power),
+  `'("ogre" :summon)` (that second power), or `'("ogre" :fire-volley :summon :blink)` (those powers, the
+  last its phase two), for testing (a `defparameter`: reloading boss.lisp clears it, so set
   it again after). Empowered: drawn `scale` times bigger (`size-scale` on
   `creature`, which every strip's `:size` is multiplied by), about 3 m, `*boss-health*` (500),
   `*boss-pain-chance*` (1, the weapon's bonus still added), melee × `*boss-damage-scale*`, knockback at most `*boss-max-knockback*`,
@@ -1188,7 +1198,7 @@ real time instead.
   (`ward-arc`: the billboard views `shield-views` covers, a quarter of pi each, so 135°), turning
   with its facing (`ward-arc-mixin`, which a warded elite has too: `ward-up-p` says whether it
   shows, `ward-hum-p` whether it hums). Powers are
-  `boss-power`s (`define-boss-power`: cooldown, frame times on the kind's `power-animation`, the
+  `boss-power`s (`define-boss-power`, monster.lisp, so a kind's file can define its own: cooldown, frame times on the kind's `power-animation`, the
   4-frame attack or cast strip (its template's boss `:strip`, else its attack's), `usable`, `start`, `release`, and `deny`, the kinds and traits that
   never get it), and its tell: `omen`, `area`, `field`, `band` (where the player must stand for it
   to start) and `fits` (whether its body can ever use it). `special-attack` starts the next power of
@@ -1207,10 +1217,33 @@ real time instead.
   | `:leap` | the ogre's (`try-leap`, `leaper`), its landing ringed; only a leaper's (the Black Knight's), so the Rift Lord's is left out of its rotation | Move, far 4-12 m | flyers, casters, ogre, imp |
   | `:shockwave` | a 1.05 s crouch, then `quake` round itself out to `*boss-quake-radius*`, ringed | Move, near | flyers |
   | `:tornado` | the wraith's cast, sign and tornado; one up at a time (a standing field) | Move | gale wraith, rooted |
-  | `:summon` | 2 of its kind at normal size (3 enraged), `summoned`, while fewer than `*boss-max-minions*` live: a `summon-sigil` draws itself in on the floor at each spot through the 1.1 s cast (`begin-summon`, `summon-spots`), and at the release flame bursts up from each (an `aurora` in `*sigil-flame-colors*`) and a minion rises out of it; a broken cast takes its sigils with it | Strike | |
+  | `:summon` | 2 of its kind at normal size (3 enraged), `summoned`, never more than `*boss-max-minions*` (3) alive, each slain while it lives dropping a mana shard, `*minion-shards*` (4) a fight (`creature-died :before`): a `summon-sigil` draws itself in on the floor at each spot through the 1.1 s cast (`begin-summon`, `summon-spots`), and at the release flame bursts up from each (an `aurora` in `*sigil-flame-colors*`) and a minion rises out of it; a broken cast takes its sigils with it | Strike | |
   | `:blink` | a ranged kind 9 m off a close player, a melee kind behind a far one: chosen as it starts (`power-point`), marked by a `blink-sign`, checked again at the release | none, near or far by kind | riftwalker, rooted |
   | `:warded` (passive) | its front turns spells back (`shield-views`) | | knight, rooted |
   | `:haste` (passive) | walk and attacks (not announced wind-ups) × `*haste-speed*` | | |
+
+  A volley is thrown in its kind's element (`boss-volley`, a generic giving the spell and the bar's
+  label): cinders ("Fire volley") by default, the Winter Crone's rime shards ("Shard volley"), the Arc
+  Hierophant's and the Storm Wraith's `arc-spark`s (votary.lisp). The kits, and each phase two, written in
+  the kind's file:
+
+  | Boss | Signature | Second, one of | Phase two |
+  | --- | --- | --- | --- |
+  | Imp Overlord | `:summon` (its pack) | fire volley, blink | `:haste` |
+  | Ogre Warlord | its own leap, its landing ringed | fire volley, summon | `:quake-line`: rings 1.8 m across every 2.2 m from it through where the player stood, 3 m on (Move), then quakes one by one 0.12 s apart (ogre.lisp) |
+  | Black Knight | its own shield and charge (no Leap: `knight-boss` is `(boss knight)`) | shockwave, grave circle | `:cast-shield` (passive): its shield covers nothing, and it is hasted (`hasted-p`); thrown down as it enrages (`boss-enraged`) |
+  | High Acolyte | its own firestorm | fire volley, blink | grave circle |
+  | Harpy Queen | three dives before each power (`holds-powers-p`, `chain-count`), each announced | tornado, skull barrage | `:downdraft`: a 3 m ring under the player (Move), then 8 to 12 and held low 3.5 s, slowed 45% and no jump (the player's `pinned`) (flyer.lisp) |
+  | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
+  | Storm Wraith | its own tempest | fire volley (sparks), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`) (wraith.lisp) |
+  | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`) | summon, shockwave | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
+  | Winter Crone | her own nova, rime and blizzard | fire volley (shards), grave circle | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while (hag.lisp) |
+  | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
+  | Mother Root | its own roots, snare, burrow and Bloom | shockwave, grave circle | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
+
+  A power's ground marks are `power-mark`'s too (omens.lisp): `(:point radius)`, a ring at its
+  `power-point`; `(:line radius step)`, rings from its `power-from` to its `power-point`; `:rifts`, rift
+  signs. One that goes on after its release runs in `power-tick` (`power-run`, `power-step`).
 
   Its traits (its template's `:boss :traits`): casters are the acolyte, necromancer, wraith, rime
   hag, arc votary and bloodroot; flyers the harpy and wraith; rooted the bloodroot. It sleeps
@@ -1230,9 +1263,9 @@ real time instead.
   `win-run` puts up the victory screen; on any other level (the test level) the gate goes up
   again instead and the boss stays dead (`stays-dead-p`), so a reset brings another. Only a
   generated level's dead boss makes the player unhurtable. `reset-run` raises the gate and puts it back to sleep
-  (`unseal-arena`, `reset-boss`). A save keeps its powers, sleep, enrage and cooldowns, its grammar's
+  (`unseal-arena`, `reset-boss`). A save keeps its powers, name, sleep, enrage and cooldowns, its grammar's
   state and its stagger meter (`saved-slots`) and the seal and the fight's tally (`:arena`). The boss bar across the top of
-  the HUD (hud.lisp) shows its title, health with a mark at half, its stagger meter in a thin gold bar
+  the HUD (hud.lisp) shows its name and title, health with a mark at half, its stagger meter in a thin gold bar
   under it (`boss-stagger-bar`, `stagger-fraction`; pale and flickering, counting down, while it is
   broken), its powers as a row (`boss-row`:
   in the rotation's order, the next in gold with its band, "Fire volley (far)", one winding up in its
@@ -2690,11 +2723,12 @@ time `hunt` asks.
   the run stops dead and it reels `*charge-spear-reel*` (1 s), the crash frame first. The maul's earthshake flinches it out
   of the run, a full blow knocks the guard aside. A bash or sweep from the front glances as ever.
   A flinch, a reel, a vortex (`break-flight :after`) or its death ends a charge.
-- **Boss and elites.** The Black Knight (`knight-boss`, `(boss leaper knight)`) charges too: its
+- **Boss and elites.** The Black Knight (`knight-boss`, `(boss knight)`: it doesn't leap) charges too: its
   powers come first in `special-attack`, then the charge; its damage is × `*boss-damage-scale*`
   (`charge-damage`), its reels shorter (`charge-reel-time`: `*charge-boss-crash-reel*` 0.6 s,
   `*charge-boss-spear-reel*` 0.5), and Haste and enrage speed it through the scaled `dt`, as an
-  elite's haste does. `leaper`'s `charging-p` and `impale` call on when it isn't airborne.
+  elite's haste does. In its phase two it casts the shield aside (`:cast-shield`): from then on its
+  charge meets the spear's counter from the front, not the brace.
 - **Saving**: `charge`, `charge-yaw`, `charge-left`, `charge-stall`, `charge-bowled` and `crash-pose`, besides
   the ability-user's `ability` and `cooldowns`; a save mid-run loads mid-run. `tools/hd status`
   shows `charge:windup` or `charge:running` beside a knight's brain. `*charge-debug*` logs every

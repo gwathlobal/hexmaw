@@ -536,3 +536,7 @@ Quits the process when the window closes."
   (unwind-protect (launch)
     (stop-eval-server)
     (uiop:quit 0)))
+
+;; Every kind's kit, now that every power is defined (the kinds' own load after boss.lisp).
+(dolist (problem (kit-problems))
+  (warn "Boss kit: ~a." problem))

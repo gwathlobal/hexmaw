@@ -156,12 +156,10 @@ SUMMONER hunts (or the player). Returns it."
           (when ci
             (let ((at (nav-point ci cj ck)))
               (when (same-arena-side-p loc at 0.5)
-                (let ((corpse (make-instance 'skeleton-warrior :location at :facing (random-angle)
+                (let ((corpse (make-instance 'skeleton-warrior :location at :facing (+ yaw (* i 1.7))
                                                                :summoner boss)))
                   (setf (dead corpse) 100.0 (health corpse) 0)
                   (spawn-creature corpse container))))))))))
-
-(defun random-angle () (random (float (* 2 pi) 0f0)))
 
 (defun standing-dead (boss)
   "True if any of BOSS's raised dead stands."
