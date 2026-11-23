@@ -388,7 +388,12 @@ power's POWER-MARK, or NIL."
                  (:line (destructuring-bind (radius step) (rest spec)
                           (loop repeat (line-mark-count boss radius step)
                                 collect (make-instance 'aurora :centre (vcopy (power-point boss)) :radius radius
-                                                               :colors colors :spin 0.4 :twist 0.1)))))))
+                                                               :colors colors :spin 0.4 :twist 0.1))))
+                 ;; The Rift Lord's: a rift sign at each end of its move (riftwalker.lisp).
+                 (:rifts (loop repeat (rift-end-count boss)
+                               collect (make-instance 'blink-sign :caster boss :centre (vcopy (location boss))
+                                                                  :location (vcopy (location boss))
+                                                                  :animation (find-fx-animation 'rift-sign)))))))
     (setf (mark boss) mark
           (mark-kind boss) kind)
     (dolist (m (if (listp mark) mark (list mark)))
@@ -402,7 +407,15 @@ power's POWER-MARK, or NIL."
 (defun place-mark (boss)
   (let ((mark (mark boss))
         (kind (mark-kind boss)))
-    (cond ((listp mark)
+    (cond ((eq kind :rifts)
+           (loop for sign in mark
+                 for i from 0
+                 do (multiple-value-bind (x y z) (rift-end boss i)
+                      (when x
+                        (let ((l (location sign)))
+                          (setf (vx l) x (vz l) z
+                                (vy l) (+ 0.01 (floor-height-at (vec x (+ y 0.1) z)))))))))
+          ((listp mark)
            ;; A line of rings (:LINE).
            (let ((step (third (power-mark boss (move boss))))
                  (strength (mark-strength boss)))

@@ -327,6 +327,83 @@ whatever it was doing. True if it went."
   (declare (ignore projectile))
   NIL)
 
+;;; The Rift Lord's signature marks: through the wind-up of its pull, swap or push, a rift sign at
+;;; each end of the move (omens.lisp's :RIFTS), the player's feet and where they would be put (the pull's
+;;; spot in front of it, the swap's its own feet; a push's end is found only as it strikes). Its phase
+;;; two: it swaps places with one of its minions (a Strike: hit it in the wind-up), and with none
+;;; standing it calls them instead.
+
+(defmethod power-mark ((boss riftwalker-boss) name)
+  (case name
+    ((:pull :swap :push :minion-swap) (list :rifts))
+    (T (call-next-method))))
+
+(defun rift-end (boss i)
+  "The Ith end of BOSS's rift move marked now: (values X Y Z), or NIL if there is none."
+  (let ((target (hunt-target boss))
+        (move (move boss))
+        (point NIL))
+    (cond ((eq move :minion-swap)
+           (let ((minion (call-target boss)))
+             (setf point (if (= i 0)
+                             (location boss)
+                             (and minion (not (dead minion)) (location minion))))))
+          ((null target))
+          ((= i 0) (setf point (body-feet target)))
+          ((eq move :swap) (setf point (location boss)))
+          ((eq move :pull)
+           (let* ((loc (location boss))
+                  (yaw (bearing loc (body-feet target)))
+                  (d (+ (body-radius boss) (body-radius target) *rift-pull-gap*)))
+             (return-from rift-end
+               (values (+ (vx loc) (* d (sin yaw))) (vy loc) (- (vz loc) (* d (cos yaw))))))))
+    (and point (values (vx point) (vy point) (vz point)))))
+
+(defun rift-end-count (boss)
+  (if (eq (move boss) :push) 1 2))
+
+(defparameter *minion-swap-reach* 5.0 "Metres from the Rift Lord the player must be for it to swap with a minion.")
+
+(defun swap-minion (boss)
+  "The minion of BOSS's furthest from what it hunts, on its side of the arena, or NIL."
+  (let ((target (hunt-target boss))
+        (best NIL) (far -1.0))
+    (loop for c across *creatures*
+          do (when (and (summoned c) (eq (summoner c) boss) (not (dead c)) (not (whirl c)) (not (flung c))
+                        (same-arena-side-p (location boss) (location c) 0.5))
+               (let ((d (if target (vdistance (location c) (body-feet target)) 0.0)))
+                 (when (< far d)
+                   (setf far d best c)))))
+    best))
+
+(define-boss-power :minion-swap
+  :label "Rift swap" :cooldown 9.0 :frame-times '(0.35 0.75 0.15 0.35) :pause 0.8 :omen :strike
+  :deny '(:rooted)
+  :band (constantly (list :near 0.0 *minion-swap-reach*))
+  :usable (lambda (boss) (or (swap-minion boss) (< (live-minions) *boss-max-minions*)))
+  :start (lambda (boss)
+           (let ((minion (swap-minion boss)))
+             (cond (minion
+                    (setf (call-target boss) minion)
+                    (start-power-attack boss :minion-swap)
+                    (play-sound :rift-call (location minion))
+                    T)
+                   ;; None to trade places with: it calls them.
+                   (T (begin-summon boss)))))
+  :release (lambda (boss) (swap-with-minion boss)))
+
+(defun swap-with-minion (boss)
+  "The rift swap's release: BOSS and the minion it chose trade places."
+  (let ((minion (call-target boss)))
+    (setf (call-target boss) NIL)
+    (when (and minion (not (dead minion)))
+      (let* ((here (vcopy (location boss)))
+             (there (vcopy (location minion)))
+             (target (hunt-target boss)))
+        (rift-move minion here :yaw (and target (bearing here (body-feet target))) :container (container boss))
+        (rift-move boss there :yaw (and target (bearing there (body-feet target))) :container (container boss))
+        (setf (path boss) ())))))
+
 ;;; The call.
 
 (defun callable-p (riftwalker c)
