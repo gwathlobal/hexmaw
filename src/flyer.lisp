@@ -317,4 +317,6 @@ length, against a wall or a body, or on the strike."
   :elite elite-harpy
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:dive "Dive" :move))
-  :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap))
+  :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap
+                    :kit (:second (:tornado :skull-barrage) :phase-two :downdraft :turn 2.5)
+                    :names (("Kree" "Shri" "Ves" "Tal" "Aer" "Cael") ("ka" "ssa" "ona" "rix" "wen" "ith"))))

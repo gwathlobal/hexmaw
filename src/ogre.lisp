@@ -147,7 +147,9 @@ List it before CREATURE or a subclass in the superclasses."))
   :elite elite-ogre
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:leap "Leap" :move :area 0))
-  :boss (ogre-boss :title "Ogre Warlord" :scale 1.3))
+  :boss (ogre-boss :title "Ogre Warlord" :scale 1.3
+                   :kit (:second (:fire-volley :summon) :phase-two :quake-line :turn 1.6 :rear 1.25)
+                   :names (("Gor" "Mag" "Hruk" "Brog" "Ur" "Dun") ("rak" "gul" "dosh" "nar" "gash" "mok"))))
 
 ;;; What a leaper's leap is like: the ogre's, unless its class says otherwise.
 

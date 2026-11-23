@@ -71,7 +71,7 @@ tell, or the boss power of that name."
              (values T label omen area field)))
           ((and name (typep creature 'boss) (gethash name *boss-powers*))
            (let ((power (gethash name *boss-powers*)))
-             (values T (power-label power) (power-omen power) (power-area power) (power-field-p power))))
+             (values T (boss-power-label creature name) (power-omen power) (power-area power) (power-field-p power))))
           (T NIL))))
 
 (defun move-label (creature name)
@@ -226,9 +226,6 @@ ends, and the next power's patience counts while it is ready."
 
 ;;; The rotation: its active powers that are attacks its body can make, in the order they were drawn.
 
-(defun active-power-count (boss)
-  (min (length (boss-powers boss)) (if (enraged boss) 3 2)))
-
 (defun rotation-power-p (boss name)
   (let ((power (find-power name)))
     (and (not (power-passive-p power)) (funcall (power-fits power) boss))))
@@ -335,25 +332,46 @@ floor, drawn in through the wind-up."))
 
 (defun mark-wanted (boss)
   "What should mark the ground BOSS's move will strike: :SELF (a ring round it), :LANDING (a ring
-where its leap comes down), :VOLLEY (an arc over its fan), :BLINK (a sign where it arrives), or NIL."
+where its leap comes down), :VOLLEY (an arc over its fan), :BLINK (a sign where it arrives), its own
+power's POWER-MARK, or NIL."
   (let ((name (move boss)))
     (case name
       (:shockwave (and (winding-p boss) :self))
       (:leap (and (typep boss 'leaper) :landing))
       (:fire-volley (and (winding-p boss) :volley))
-      (:blink (and (winding-p boss) :blink)))))
+      (:blink (and (winding-p boss) :blink))
+      ((NIL) NIL)
+      ;; Its own power's, while it winds up and while what it set off still runs.
+      (T (and (or (winding-p boss) (<= 0 (power-run boss))) (first (power-mark boss name)))))))
 
 (defun drop-mark (boss)
-  (when (mark boss)
-    (despawn (mark boss)))
+  (let ((mark (mark boss)))
+    (if (listp mark)
+        (mapc #'despawn mark)
+        (despawn mark)))
   (setf (mark boss) NIL
         (mark-kind boss) NIL))
 
 (defun floor-height-at (point)
   (float (or (and *nav-grid* (nav-floor-at (vx point) (+ (vy point) 0.3) (vz point))) (vy point)) 0f0))
 
+(defun line-mark-count (boss radius step)
+  "How many rings mark BOSS's line, RADIUS each, STEP apart, from its POWER-FROM to its POWER-POINT."
+  (declare (ignore radius))
+  (let ((from (power-from boss)) (to (power-point boss)))
+    (1+ (floor (sqrt (+ (expt (- (vx to) (vx from)) 2) (expt (- (vz to) (vz from)) 2))) step))))
+
+(defun line-mark-point (boss i step)
+  "The Ith point, STEP apart, along BOSS's line from its POWER-FROM toward its POWER-POINT."
+  (let* ((from (power-from boss)) (to (power-point boss))
+         (dx (- (vx to) (vx from))) (dz (- (vz to) (vz from)))
+         (d (max 1f-3 (sqrt (+ (* dx dx) (* dz dz)))))
+         (k (min 1.0 (/ (* i step) d))))
+    (values (+ (vx from) (* k dx)) (+ (vz from) (* k dz)))))
+
 (defun make-mark (boss kind)
   (let* ((colors (omen-mark-colors (move-omen boss (move boss))))
+         (spec (power-mark boss (move boss)))
          (mark (ecase kind
                  (:self (make-instance 'aurora :centre (vcopy (location boss)) :radius *boss-quake-radius*
                                                :colors colors :spin 0.3 :twist 0.1))
@@ -363,29 +381,51 @@ where its leap comes down), :VOLLEY (an arc over its fan), :BLINK (a sign where 
                                                  :colors colors :spin 0.0 :twist 0.05 :arc *volley-mark-arc*))
                  (:blink (make-instance 'blink-sign :caster boss :centre (vcopy (power-point boss))
                                                     :location (vcopy (power-point boss))
-                                                    :animation (find-fx-animation 'rift-sign))))))
+                                                    :animation (find-fx-animation 'rift-sign)))
+                 (:point (make-instance 'aurora :centre (vcopy (power-point boss)) :radius (second spec)
+                                                :colors colors :spin 0.3 :twist 0.1))
+                 (:line (destructuring-bind (radius step) (rest spec)
+                          (loop repeat (line-mark-count boss radius step)
+                                collect (make-instance 'aurora :centre (vcopy (power-point boss)) :radius radius
+                                                               :colors colors :spin 0.4 :twist 0.1)))))))
     (setf (mark boss) mark
           (mark-kind boss) kind)
-    (enter mark (container boss))))
+    (dolist (m (if (listp mark) mark (list mark)))
+      (enter m (container boss)))))
+
+(defun mark-strength (boss)
+  (let ((p (if (winding-p boss) (move-progress boss (move boss)) 1.0)))
+    (destructuring-bind (low high) *mark-strength*
+      (float (+ low (* p (- high low))) 0f0))))
 
 (defun place-mark (boss)
   (let ((mark (mark boss))
         (kind (mark-kind boss)))
-    (when (typep mark 'aurora)
-      (let ((centre (centre mark))
-            (at (if (eq kind :landing) (leap-to boss) (location boss)))
-            (p (if (winding-p boss) (move-progress boss (move boss)) 1.0)))
-        (setf (vx centre) (vx at) (vy centre) (floor-height-at at) (vz centre) (vz at)
-              (aurora-height mark) *mark-height*)
-        (destructuring-bind (low high) *mark-strength*
-          (setf (aurora-strength mark) (float (+ low (* p (- high low))) 0f0)))
-        (when (eq kind :volley)
-          (let ((target (hunt-target boss)))
-            (when target
-              (let ((feet (body-feet target)))
-                ;; Round the ring from +X toward +Z, about the aim.
-                (setf (aurora-arc-middle mark)
-                      (float (atan (- (vz feet) (vz at)) (- (vx feet) (vx at))) 0f0))))))))))
+    (cond ((listp mark)
+           ;; A line of rings (:LINE).
+           (let ((step (third (power-mark boss (move boss))))
+                 (strength (mark-strength boss)))
+             (loop for ring in mark
+                   for i from 0
+                   do (multiple-value-bind (x z) (line-mark-point boss i (or step 1.0))
+                        (let ((centre (centre ring)))
+                          (setf (vx centre) x (vz centre) z
+                                (vy centre) (floor-height-at (vec x (vy (power-point boss)) z))
+                                (aurora-height ring) *mark-height*
+                                (aurora-strength ring) strength))))))
+          ((typep mark 'aurora)
+           (let ((centre (centre mark))
+                 (at (case kind (:landing (leap-to boss)) (:point (power-point boss)) (T (location boss)))))
+             (setf (vx centre) (vx at) (vy centre) (floor-height-at at) (vz centre) (vz at)
+                   (aurora-height mark) *mark-height*
+                   (aurora-strength mark) (mark-strength boss))
+             (when (eq kind :volley)
+               (let ((target (hunt-target boss)))
+                 (when target
+                   (let ((feet (body-feet target)))
+                     ;; Round the ring from +X toward +Z, about the aim.
+                     (setf (aurora-arc-middle mark)
+                           (float (atan (- (vz feet) (vz at)) (- (vx feet) (vx at))) 0f0)))))))))))
 
 (defun update-boss-mark (boss)
   (let ((kind (and (not (dead boss)) (container boss) (mark-wanted boss))))

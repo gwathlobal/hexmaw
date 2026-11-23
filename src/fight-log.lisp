@@ -35,7 +35,7 @@ was loaded sealed."
     (setf (arena-fight arena)
           (list :run-seed *run-seed* :level-seed *last-level-seed* :level *level*
                 :kind (and boss (boss-kind boss)) :title (and boss (boss-title boss))
-                :powers (and boss (copy-list (boss-powers boss)))
+                :powers (and boss (mapcar (lambda (name) (boss-power-label boss name)) (boss-powers boss)))
                 :start (fight-clock) :enraged NIL :resumed (and resumed T)
                 :dealt () :taken () :moves ()))))
 
@@ -126,7 +126,8 @@ was loaded sealed."
       (format out "  run seed ~a, level seed ~a, ~(~a~) level~:[~;, resumed from a save made before fights were logged~]~%"
               (getf fight :run-seed) (getf fight :level-seed) (getf fight :level) (getf fight :resumed))
       (format out "  powers: ~{~a~^, ~}~@[; enraged at ~,1f s~]~%"
-              (mapcar (lambda (name) (power-label (find-power name))) (getf fight :powers))
+              ;; Labels; a tally saved before they were kept has the powers' names.
+              (mapcar (lambda (p) (if (stringp p) p (power-label (find-power p)))) (getf fight :powers))
               (let ((at (getf fight :enraged))) (and at (- at (getf fight :start 0.0)))))
       (let ((dealt (getf fight :dealt)) (taken (getf fight :taken)))
         (format out "  dealt ~d: " (reduce #'+ dealt :key #'second))

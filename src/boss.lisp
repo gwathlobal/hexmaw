@@ -29,8 +29,9 @@ changes every seed's boss. Every kind is as likely. What each is as a boss (its 
 traits) is its template's (DEFINE-MONSTER's :BOSS, monster.lisp).")
 
 (defparameter *boss-override* NIL
-  "For testing: a kind from *BOSS-KINDS* and, optionally, its three powers, which every boss
-then gets, as (\"ogre\" :fire-volley :summon :blink). NIL for the seed's choice.")
+  "For testing, what every boss then is: a kind from *BOSS-KINDS*, with its kit's first second power,
+(\"ogre\"); with the second power named, (\"ogre\" :summon); or with its powers named whatever its kit,
+the last its phase two, (\"ogre\" :fire-volley :summon :blink). NIL for the run's.")
 
 (defparameter *boss-health* 500)
 (defparameter *boss-pain-chance* 1
@@ -47,7 +48,8 @@ then gets, as (\"ogre\" :fire-volley :summon :blink). NIL for the seed's choice.
 (defparameter *boss-enrage-cooldown* 0.75 "Its powers' cooldowns, enraged, against before.")
 (defparameter *boss-roar-time* 1.0 "Seconds it stands roaring when it enrages.")
 (defparameter *haste-speed* 1.35 "How much faster Haste makes its walk and its attacks.")
-(defparameter *boss-max-minions* 4 "Most summoned creatures alive at once that Summon still calls more with.")
+(defparameter *boss-max-minions* 3 "Most of its minions alive at once: Summon calls no more than makes that.")
+(defparameter *minion-shards* 4 "Most mana shards its minions drop in a fight, one each as they die.")
 (defparameter *boss-quake-radius* 5.0 "Metres its Shockwave reaches.")
 (defparameter *boss-quake-camera-shake* 1.0 "Strength of the camera shake its Shockwave gives up close (KICK-CAMERA-FROM).")
 (defparameter *boss-quake-shake-reach* 20.0 "Metres off its Shockwave shakes the view no more.")
@@ -226,74 +228,62 @@ screen comes up."
     (setf *game-state* :victory)
     (when *player* (release-mouse *player*))))
 
-;;; Powers.
-
-(defclass boss-power ()
-  ((name :initarg :name :reader power-name)
-   (label :initarg :label :reader power-label :documentation "What the boss bar calls it.")
-   (passive :initarg :passive :initform NIL :reader power-passive-p
-            :documentation "True for a power that is no attack, only a change while the boss has it.")
-   (cooldown :initarg :cooldown :initform 8.0 :reader power-cooldown
-             :documentation "Seconds before it can be used again, from when it lands.")
-   (frame-times :initarg :frame-times :initform '(0.4 0.4 0.25 0.35) :reader power-frame-times
-                :documentation "Seconds each frame of the boss's POWER-ANIMATION shows.")
-   (hit-frame :initarg :hit-frame :initform 2 :reader power-hit-frame)
-   (pause :initarg :pause :initform 0.8 :reader power-pause)
-   (deny :initarg :deny :initform () :reader power-deny
-         :documentation "The kinds (strings) and traits (:FLYER, :CASTER) it isn't given to.")
-   (usable :initarg :usable :initform (constantly T) :reader power-usable
-           :documentation "Function of the boss: true if it may start the power now.")
-   (start :initarg :start :initform NIL :reader power-start
-          :documentation "Function of the boss that starts it, true if it did; NIL to start it as an attack.")
-   (release :initarg :release :initform (constantly NIL) :reader power-release
-            :documentation "Function of the boss: what lands on the hit frame.")
-   ;; Its tell (omens.lisp), as a kind's :TELLS entry has it.
-   (omen :initarg :omen :initform NIL :reader power-omen
-         :documentation "What the player should do as it winds up: :MOVE, :GUARD, :STRIKE, or NIL.")
-   (area :initarg :area :initform NIL :reader power-area
-         :documentation "Seconds its strike stays pending on the floor after the release (a circle), or NIL.")
-   (field :initarg :field :initform NIL :reader power-field-p :documentation "True if it raises a standing field.")
-   (band :initarg :band :initform NIL :reader power-band
-         :documentation "Function of the boss: the distance band (WORD LOW HIGH) the player must stand in for
-it to start (WORD :NEAR or :FAR, shown on the bar), or NIL for any distance.")
-   (fits :initarg :fits :initform (constantly T) :reader power-fits
-         :documentation "Function of the boss: true if its body can ever use it (the Leap, a leaper only).")))
-
-(defvar *boss-powers* (make-hash-table :test 'eq))
-
-(defparameter *boss-power-names*
-  '(:fire-volley :skull-barrage :grave-circle :leap :shockwave :tornado :summon :blink :warded :haste)
-  "Every power, in the order a boss's are drawn from.")
-
-(defmacro define-boss-power (name &body initargs)
-  `(setf (gethash ,name *boss-powers*) (make-instance 'boss-power :name ,name ,@initargs)))
-
-(defun find-power (name)
-  (or (gethash name *boss-powers*) (error "No boss power ~s." name)))
+;;; Powers: the class and DEFINE-BOSS-POWER are in monster.lisp, so a kind's file can define its own.
 
 (defun power-allowed-p (name kind)
   (let ((deny (power-deny (find-power name))))
     (not (or (member kind deny :test #'equalp)
              (intersection (monster-boss-traits (boss-template kind)) deny)))))
 
-(defun pick-boss-powers (kind random)
-  "Three powers KIND may have, drawn from RANDOM, at most one of them passive."
-  (let ((left (remove-if-not (lambda (name) (power-allowed-p name kind)) *boss-power-names*))
-        (picked ()))
-    (loop while (and left (< (length picked) 3))
-          do (let ((name (nth (random (length left) random) left)))
-               (setf left (remove name left))
-               (unless (and (power-passive-p (find-power name)) (some (lambda (p) (power-passive-p (find-power p))) picked))
-                 (push name picked))))
-    (nreverse picked)))
+;;; Kits: each kind is one boss. Its template's kit (DEFINE-MONSTER's :BOSS :KIT, monster.lisp) names
+;;; its signature power (or none, when its kind's own abilities are its signature), the second powers
+;;; one of which a run gives it, and the power it takes on at half health. Its powers are those three in
+;;; that order, the last coming in as it enrages (ACTIVE-POWER-COUNT). Kind, second power and name are
+;;; drawn from the run's seed on a random state of their own (BOSS-FOR-RUN), so the run knows its boss
+;;; before the last level is built.
+
+(defun boss-kit (kind)
+  (monster-boss-kit (boss-template kind)))
+
+(defun kit-powers (kind second)
+  "The powers KIND's boss has with the second power SECOND: its signature, SECOND, its phase two."
+  (let ((kit (boss-kit kind)))
+    ;; Until every phase-two power is written, those not yet defined are left out.
+    (remove-if-not (lambda (name) (and name (gethash name *boss-powers*)))
+                   (list (getf kit :signature) second (getf kit :phase-two)))))
+
+(defun draw-boss-name (kind random)
+  (format NIL "~{~a~}" (mapcar (lambda (parts) (nth (random (length parts) random) parts))
+                               (monster-boss-names (boss-template kind)))))
+
+(defun draw-boss (random)
+  "A boss drawn from RANDOM: its kind, its second power and its name."
+  (let* ((kind (nth (random (length *boss-kinds*) random) *boss-kinds*))
+         (seconds (getf (boss-kit kind) :second))
+         (second (and seconds (nth (random (length seconds) random) seconds))))
+    (values kind second (draw-boss-name kind random))))
+
+(defun boss-for-run (&optional (run-seed *run-seed*))
+  "The run's boss: its kind, second power and name, drawn from RUN-SEED alone."
+  (draw-boss (sb-ext:seed-random-state (logxor run-seed #xB055))))
 
 (defun make-boss (at facing)
-  "The boss for a spawn at AT facing FACING: its kind and powers drawn from *BLOCK-RANDOM*,
-or *BOSS-OVERRIDE*'s."
-  (destructuring-bind (kind &rest powers)
-      (or *boss-override* (list (nth (random (length *boss-kinds*) *block-random*) *boss-kinds*)))
-    (make-instance (monster-boss (boss-template kind)) :location at :facing facing :kind kind
-                                                   :powers (or powers (pick-boss-powers kind *block-random*)))))
+  "The boss for a spawn at AT facing FACING: the run's (BOSS-FOR-RUN) on a generated level, else drawn
+from *BLOCK-RANDOM*; or *BOSS-OVERRIDE*'s."
+  (multiple-value-bind (kind second name)
+      (if (and (eq *level* :generated) *run-seed*)
+          (boss-for-run)
+          (draw-boss *block-random*))
+    (let ((powers (kit-powers kind second)))
+      (when *boss-override*
+        (destructuring-bind (o-kind &rest o-powers) *boss-override*
+          (unless (equalp o-kind kind)
+            (setf kind o-kind name (draw-boss-name kind *block-random*)))
+          (setf powers (cond ((null o-powers) (kit-powers kind (first (getf (boss-kit kind) :second))))
+                             ((null (rest o-powers)) (kit-powers kind (first o-powers)))
+                             (T o-powers)))))
+      (make-instance (monster-boss (boss-template kind)) :location at :facing facing :kind kind
+                                                     :powers powers :given-name name))))
 
 (defun boss-sees-target-p (boss range)
   (let ((target (hunt-target boss)))
@@ -322,11 +312,24 @@ or *BOSS-OVERRIDE*'s."
 (defun live-minions ()
   (count-if (lambda (c) (and (summoned c) (not (dead c)))) *creatures*))
 
+;; A minion slain while its boss lives drops a mana shard, up to *MINION-SHARDS* a fight: what a boss
+;; that summons gives back.
+;; :BEFORE, since pickups.lisp has the :AFTER method on CREATURE.
+(defmethod creature-died :before ((creature creature) by)
+  (declare (ignore by))
+  (let ((boss (summoner creature)))
+    (when (and (summoned creature) (typep boss 'boss) (not (dead boss)) (container creature)
+               (< (minion-shards boss) *minion-shards*))
+      (incf (minion-shards boss))
+      (let* ((loc (location creature))
+             (floor (or (and *nav-grid* (nav-floor-at (vx loc) (+ (vy loc) 0.3) (vz loc))) (vy loc))))
+        (drop-loot (container creature) :shard (vx loc) floor (vz loc))))))
+
 (defun summon-spots (boss)
   "Where BOSS's minions will rise: two, three enraged, fanned out in front of it, each on the
 floor a body of its kind fits, or fewer where none does."
   (let* ((class (monster-name (creature-template boss)))
-         (n (if (enraged boss) 3 2))
+         (n (min (if (enraged boss) 3 2) (- *boss-max-minions* (live-minions))))
          (loc (location boss))
          (yaw (facing boss))
          (d (+ (body-radius boss) 1.5))
@@ -540,7 +543,11 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
   :label "Fire volley" :cooldown 6.0 :frame-times '(0.5 0.3 0.25 0.35) :omen :guard
   :band (constantly '(:far 4.0 14.0))
   :usable (lambda (boss) (boss-sees-target-p boss 14.0))
-  :release (lambda (boss) (cast-fan boss 'cinder 5 0.6)))
+  :release (lambda (boss) (cast-fan boss (boss-volley boss) 5 0.6)))
+
+;; A volley in its kind's element (BOSS-VOLLEY): the acolyte's cinders unless its kind has its own.
+(defmethod boss-volley ((boss boss)) (values 'cinder "Fire volley"))
+(defmethod boss-volley ((boss wraith-boss)) (values 'arc-spark "Spark volley"))
 
 (define-boss-power :skull-barrage
   :label "Skull barrage" :cooldown 8.0 :frame-times '(0.5 0.35 0.25 0.35) :omen :guard
@@ -669,8 +676,29 @@ bright, making the lamp when it has none in *LAMPS*."
     (when (attack-damage boss)
       (setf (attack-damage boss) (mapcar (lambda (d) (round (* d *boss-damage-scale*))) (attack-damage boss))))
     (when (member :flyer (monster-boss-traits template))
-      (setf (hover-height boss) (min (hover-height boss) *boss-hover*))))
+      (setf (hover-height boss) (min (hover-height boss) *boss-hover*)))
+    ;; Its kit's turn: what lets the player get behind it.
+    (let ((turn (getf (monster-boss-kit template) :turn)))
+      (when turn
+        (setf (turn-speed boss) (float turn 0f0)))))
   (reset-boss boss))
+
+(defparameter *rear-arc* (float (* 0.6 pi) 0f0)
+  "Radians from its facing past which a blow comes from behind a boss.")
+
+(defmethod rear-scale ((boss boss) from)
+  (let ((scale (getf (monster-boss-kit (creature-template boss)) :rear)))
+    (if (and scale (or from *player*))
+        (let* ((at (or from (feet *player*)))
+               (loc (location boss))
+               (dx (- (vx at) (vx loc))) (dz (- (vz at) (vz loc))))
+          (if (and (< 1f-4 (+ (* dx dx) (* dz dz)))
+                   ;; Facing is (sin, -cos): the angle off it to where the blow came from.
+                   (< (+ (* dx (sin (facing boss))) (* dz (- (cos (facing boss)))))
+                      (* (cos *rear-arc*) (sqrt (+ (* dx dx) (* dz dz))))))
+              scale
+              1.0))
+        1.0)))
 
 (defun reset-boss (boss)
   "BOSS as it waits for the player: asleep, calm, every power ready."
@@ -679,6 +707,8 @@ bright, making the lamp when it has none in *LAMPS*."
         (boss-power boss) NIL
         (power-gap boss) 0.0
         (roar boss) 0.0
+        (minion-shards boss) 0
+        (power-run boss) -1.0
         (power-cooldowns boss) (loop for name in (boss-powers boss) collect name collect 0.0))
   (reset-boss-grammar boss)
   (reset-boss-stagger boss))
@@ -688,16 +718,24 @@ bright, making the lamp when it has none in *LAMPS*."
 ;; On the test level a dead boss stays dead: a reset brings another.
 (defmethod stays-dead-p ((boss boss)) T)
 
-(defun boss-title (boss) (monster-boss-title (creature-template boss)))
+(defun boss-title (boss)
+  "What the boss bar and the victory screen call BOSS: its name and its kind's boss title."
+  (let ((title (monster-boss-title (creature-template boss))))
+    (if (given-name boss) (format NIL "~a, ~a" (given-name boss) title) title)))
+
+(defun active-power-count (boss)
+  "How many of BOSS's powers it has now: all but the last, its phase two, until it enrages."
+  (let ((n (length (boss-powers boss))))
+    (if (enraged boss) n (max 0 (1- n)))))
 
 (defun active-powers (boss)
-  "The powers BOSS has now: the first two, and the third once it is enraged."
-  (if (enraged boss) (boss-powers boss) (subseq (boss-powers boss) 0 (min 2 (length (boss-powers boss))))))
+  "The powers BOSS has now."
+  (subseq (boss-powers boss) 0 (active-power-count boss)))
 
 (defun has-power-p (boss name)
   ;; Asked several times a frame (its walk, its shield, its ward): ACTIVE-POWERS would cons.
   (loop for power in (boss-powers boss)
-        for i from 0 below (if (enraged boss) 3 2)
+        repeat (active-power-count boss)
         thereis (eq power name)))
 
 (defun attack-speed (boss)
@@ -900,6 +938,7 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
                      do (setf (getf (power-cooldowns boss) name) (max 0.0 (- left dt))))
                (follow-move boss dt)
                (update-stagger boss dt)
+               (power-tick boss dt)
                (unless (eq (brain boss) :attacking)
                  (setf (boss-power boss) NIL))
                ;; Between moves, and not while broken: enraging breaks off nothing.

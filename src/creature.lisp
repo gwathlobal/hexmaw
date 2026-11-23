@@ -590,8 +590,13 @@ the meter (stagger.lisp). Not the flinch's STAGGER, which is a timer.")
   (:documentation "True while CREATURE can't be frozen: a boss broken, or just after (stagger.lisp).")
   (:method (creature) (declare (ignore creature)) NIL))
 
-(defun scaled-damage (creature amount)
-  (let ((scale (damage-scale creature)))
+(defgeneric rear-scale (creature from)
+  (:documentation "What a blow struck from point FROM (NIL: from the player) does to CREATURE against one
+from in front: a boss's kit makes one from behind count more (boss.lisp).")
+  (:method (creature from) (declare (ignore creature from)) 1.0))
+
+(defun scaled-damage (creature amount &optional (from NIL from-p))
+  (let ((scale (* (damage-scale creature) (if from-p (rear-scale creature from) 1.0))))
     (if (= scale 1.0) amount (round (* amount scale)))))
 
 (defun hurt (creature amount &key from (pain-bonus 0) by force-pain gib-overkill stagger)
@@ -605,7 +610,7 @@ STAGGER, if given, is what the blow was worth toward breaking a boss (ADD-STAGGE
     (setf (flash creature) *flash-time*)
     (return-from hurt))
   (unless (dead creature)
-    (setf amount (scaled-damage creature amount))
+    (setf amount (scaled-damage creature amount from))
     (decf (health creature) amount)
     ;; The blow on the body, whatever struck it: a pain cry is the flinch's.
     (play-sound (if (bleeds creature) :flesh-hit :bone-hit) (location creature))

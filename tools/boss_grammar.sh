@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks the boss fight's grammar (src/omens.lisp) in the running game: every power each boss kind
-# may have, alone and in pairs, and each kind enraged with three, faster than real time
+# Checks the boss fight's grammar (src/omens.lisp) in the running game: every kit each boss kind
+# may have (one for each second power), calm and enraged, faster than real time
 # (tools/boss_grammar.lisp). Writes one line a trial, with its faults, to OUT.
 #
 #   tools/boss_grammar.sh [OUT] [KIND...]

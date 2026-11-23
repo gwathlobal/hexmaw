@@ -50,7 +50,7 @@ boss perhaps, so such a tick is counted apart and the wind-up may have run that 
     (when enraged
       (setf (health boss) (floor (max-health boss) 3)))
     (setf *game-state* :playing *hit-stop* 0.0
-          *trial* (list :kind kind :powers powers :enraged enraged :time 0.0 :last NIL :started NIL
+          *trial* (list :kind kind :powers (if (rest powers) powers (copy-list (boss-powers boss))) :enraged enraged :time 0.0 :last NIL :started NIL
                         :released NIL :first NIL :spent-from NIL :moves () :faults () :ticks 0))))
 
 (defun trial-fault (format &rest args)
@@ -141,7 +141,8 @@ boss perhaps, so such a tick is counted apart and the wind-up may have run that 
           :errors (length *runtime-errors*))))
 
 (defun grammar-trial (kind powers &key enraged (seconds *grammar-seconds*))
-  "One trial: KIND's boss with POWERS (up to three, the third coming in enraged) for SECONDS of play."
+  "One trial: KIND's boss with POWERS (*BOSS-OVERRIDE*'s: its second power alone, or its powers whole,
+the last coming in enraged) for SECONDS of play."
   (setf *boss-override* (list* kind powers))
   (unless (eq *level* :test) (game (start-debug-level)))
   (reload-scene)
@@ -154,25 +155,12 @@ boss perhaps, so such a tick is counted apart and the wind-up may have run that 
     (push summary *grammar-results*)
     summary))
 
-(defun allowed-powers (kind)
-  (remove-if-not (lambda (name) (power-allowed-p name kind)) *boss-power-names*))
-
-(defun grammar-sweep (&key (pairs T) (kinds *boss-kinds*))
-  "Every power KINDS may have, alone, then (PAIRS) every pair but two passives, and each kind with
-three powers enraged."
+(defun grammar-sweep (&key (kinds *boss-kinds*))
+  "Every kit KINDS may have, one for each second power, calm and enraged (its phase two then in)."
   (dolist (kind kinds)
-    (let ((powers (allowed-powers kind)))
-      (dolist (p powers)
-        (grammar-trial kind (list p)))
-      (when pairs
-        (loop for (a . rest) on powers
-              do (dolist (b rest)
-                   (unless (and (power-passive-p (find-power a)) (power-passive-p (find-power b)))
-                     (grammar-trial kind (list a b))))))
-      (let ((attacks (remove-if (lambda (p) (power-passive-p (find-power p))) powers)))
-        (when (<= 3 (length attacks))
-          (grammar-trial kind (subseq attacks 0 3) :enraged T)
-          (grammar-trial kind (list (first attacks) :haste (second attacks)) :enraged T))))))
+    (dolist (second (getf (boss-kit kind) :second))
+      (grammar-trial kind (list second))
+      (grammar-trial kind (list second) :enraged T))))
 
 (defun write-grammar-results (path)
   (with-open-file (out path :direction :output :if-exists :supersede)

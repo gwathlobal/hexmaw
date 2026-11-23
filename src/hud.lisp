@@ -720,13 +720,13 @@ make it flicker.")
   (and (call-next-method) (shown-boss) (winding-p (shown-boss))))
 
 (defun boss-powers-text (boss)
-  (format NIL "~{~a~^  ~}" (mapcar (lambda (name) (power-label (find-power name))) (active-powers boss))))
+  (format NIL "~{~a~^  ~}" (mapcar (lambda (name) (boss-power-label boss name)) (active-powers boss))))
 
 (defun boss-row-entry (boss name)
   "What BOSS's bar says of its power NAME, and its colour: the next to come in gold with its band,
 one winding up in its omen's colour."
   (let* ((power (find-power name))
-         (label (power-label power)))
+         (label (boss-power-label boss name)))
     (cond ((and (eq name (move boss)) (winding-p boss))
            (values label (getf *omen-hud-colors* (power-omen power) *hud-text-color*)))
           ((eq name (next-power boss))

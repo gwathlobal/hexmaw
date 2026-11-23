@@ -85,6 +85,13 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   (:damage :magnitude '(4 6) :element :shock))
 
 ;; The static recoil's burst: everything round it, its allies too.
+;; Its boss's volley (boss.lisp), and the Storm Wraith's: short bolts of lightning, on the player's
+;; shock look.
+(define-spell arc-spark (:delivery :projectile :projectile-speed 11.0 :title "Arc Spark"
+                         :projectile-animation 'shock-flight :impact-animation 'shock-burst
+                         :light-color (vec 1.6 1.5 0.5) :light-radius 3.5)
+  (:damage :magnitude '(5 8) :element :shock))
+
 (define-spell static-recoil (:delivery :nova :nova-radius 4.0 :title "Static Recoil")
   (:damage :magnitude '(6 9) :element :shock)
   (:knockback :magnitude '(8 8)))
@@ -167,7 +174,9 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   :elite elite-votary
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:arc-beam "Arc beam" :guard :field T) (:static-recoil "Static recoil" :move :area 0))
-  :boss (votary-boss :title "Arc Hierophant" :scale 1.6 :traits (:caster)))
+  :boss (votary-boss :title "Arc Hierophant" :scale 1.6 :traits (:caster)
+                     :kit (:second (:fire-volley :shockwave) :phase-two :stone-carries :turn 2.0 :rear 1.25)
+                     :names (("Ze" "Ka" "Vol" "Ther" "Ion" "Ster") ("ran" "thas" "tric" "mion" "is" "oph"))))
 
 (defgeneric votary-beam-spell (votary)
   (:documentation "The name of the spell VOTARY's beam strikes with.")
@@ -998,6 +1007,8 @@ what shows of it: the sparks drawn in, and the whine."
 
 ;;; As a boss (boss.lisp): the Arc Hierophant, its beam stronger and its jump longer. Its powers'
 ;;; attacks show its cast.
+
+(defmethod boss-volley ((boss votary-boss)) (values 'arc-spark "Arc volley"))
 
 (defmethod votary-beam-spell ((boss votary-boss)) 'hierophant-beam)
 (defmethod floor-reach ((boss votary-boss)) 5.0)

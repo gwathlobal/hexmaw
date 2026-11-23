@@ -149,7 +149,11 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:frost-nova "Frost nova" :move :area 0) (:rime-field "Rime field" :move)
           (:blizzard "Blizzard" NIL :field T))
-  :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)))
+  :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)
+                  :kit (:second (:fire-volley :grave-circle) :phase-two :hoarfrost :turn 1.8 :rear 1.25)
+                  :names (("Grim" "Hes" "Mor" "Bryn" "Isk" "Old Ka") ("alda" "ket" "wen" "gild" "ra" "thra"))))
+
+(defmethod boss-volley ((boss hag-boss)) (values 'rime-shard "Shard volley"))
 
 (defmethod slips-on-rime-p ((hag rime-hag)) NIL)
 

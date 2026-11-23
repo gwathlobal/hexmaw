@@ -149,9 +149,9 @@ settlement's), else their values."
   '(caster centre burst))
 
 (defmethod saved-slots append ((boss boss))
-  '(powers dormant enraged boss-power power-cooldowns power-gap power-point roar
+  '(powers dormant enraged boss-power power-cooldowns power-gap power-point power-from power-run roar
     rotation-index rotation-wait seen-powers move move-released move-first move-window spent area-left
-    break-meter break-threshold broken stagger-guard stagger-idle))
+    break-meter break-threshold broken stagger-guard stagger-idle given-name minion-shards))
 
 (defmethod saved-slots append ((imp imp))
   '(downed knocked pounce-struck flank-leaping shriek shrieked fleeing cornered stolen))
@@ -272,7 +272,13 @@ older save used is read as its new one (*RENAMED-SAVED-SLOTS*). A vector is writ
 some slots have only a reader."
   (loop for (saved . data) in state
         for name = (or (cdr (assoc saved *renamed-saved-slots*)) saved)
-        when (or (slot-exists-p object name) (fboundp name))
+        ;; An accessor counts only if it applies to OBJECT: a slot of a superclass it no longer has
+        ;; (the Black Knight was once a leaper) is skipped too.
+        when (or (slot-exists-p object name)
+                 (and (fboundp name)
+                      (let ((f (fdefinition name)))
+                        (or (not (typep f 'generic-function))
+                            (compute-applicable-methods f (list object))))))
           do (let ((value (decode-value data object))
                    (old (saved-value object name)))
                (if (and (typep old '(or vec2 vec3 vec4)) (eq (class-of old) (class-of value)))

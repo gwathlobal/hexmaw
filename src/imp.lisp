@@ -160,7 +160,9 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
   :elite elite-imp
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:pounce "Pounce" :guard))
-  :boss (imp-boss :title "Imp Overlord" :scale 2.0))
+  :boss (imp-boss :title "Imp Overlord" :scale 2.0
+                  :kit (:signature :summon :second (:fire-volley :blink) :phase-two :haste :turn 4.0 :rear 1.25)
+                  :names (("Skrit" "Vik" "Nazz" "Grib" "Chak" "Zib") ("lash" "ik" "zz" "nik" "snatch" "kle"))))
 
 (defgeneric skittish-p (imp)
   (:documentation "True if IMP breaks, runs, springs back and steals: an imp, but not a boss of its kind.")

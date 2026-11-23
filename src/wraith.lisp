@@ -77,7 +77,9 @@
   :elite elite-wraith
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:tempest "Tempest" :move :area 0 :field T))
-  :boss (wraith-boss :title "Storm Wraith" :scale 1.7 :traits (:flyer :caster) :strip wraith-cast))
+  :boss (wraith-boss :title "Storm Wraith" :scale 1.7 :traits (:flyer :caster) :strip wraith-cast
+                     :kit (:second (:fire-volley :grave-circle) :phase-two :twin-tempest :turn 2.5)
+                     :names (("Whis" "Gale" "Sough" "Hol" "Ny" "Zeph") ("per" "wind" "rue" "low" "ra" "ith"))))
 
 ;; A cast, not a flyer's dive; it hangs where it is meanwhile.
 (defmethod attack-step ((wraith gale-wraith) dt)

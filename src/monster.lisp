@@ -47,6 +47,12 @@ negative fraction, more (RESISTED, magic.lisp).")
    (boss-strip :initarg :boss-strip :reader monster-boss-strip
                :documentation "The strip its boss's powers show (POWER-ANIMATION), or NIL for its attack's.")
    (boss-gold :initarg :boss-gold :reader monster-boss-gold :documentation "Coin its boss drops, or NIL for as much as it does.")
+   (boss-kit :initarg :boss-kit :initform () :reader monster-boss-kit
+             :documentation "Its boss's kit (boss.lisp), a plist: :SIGNATURE, the power it always has (NIL when its
+own abilities are its signature); :SECOND, the powers one of which it is given; :PHASE-TWO, the power it takes
+on at half health; :TURN, radians a second it turns; :REAR, what a blow from behind does to it.")
+   (boss-names :initarg :boss-names :initform () :reader monster-boss-names
+               :documentation "Its boss's name's parts: lists, one part drawn from each, joined.")
    (tells :initarg :tells :initform () :reader monster-tells
           :documentation "Its announced moves (omens.lisp), each (MOVE LABEL OMEN &key AREA FIELD): the name
 STARTING-MOVE gives it, what the boss bar calls it, its omen (:MOVE, :GUARD, :STRIKE or NIL), the seconds
@@ -256,14 +262,22 @@ void main(){
 (define-shader-entity boss (rim-glow ward-arc-mixin)
   ((kind :initarg :kind :reader boss-kind :documentation "Its kind, as in *BOSS-KINDS*.")
    (powers :initarg :powers :initform () :accessor boss-powers
-           :documentation "Its three powers' names; the third comes in when it enrages.")
+           :documentation "Its powers' names, its kit's (boss.lisp); the last comes in when it enrages.")
+   (given-name :initarg :given-name :initform NIL :accessor given-name
+              :documentation "Its own name, drawn with it from the run's seed, or NIL.")
    (dormant :initform T :accessor dormant :documentation "True until its arena is sealed.")
    (enraged :initform NIL :accessor enraged)
    (boss-power :initform NIL :accessor boss-power :documentation "The power its attack is, or NIL for its own.")
    (power-cooldowns :initform () :accessor power-cooldowns :documentation "Seconds left on each power, by name.")
    (power-gap :initform 0.0 :accessor power-gap :documentation "Seconds before it may start another power.")
-   (power-point :initform (vec 0 0 0) :reader power-point :documentation "Where its tornado will form.")
+   (power-point :initform (vec 0 0 0) :reader power-point
+                :documentation "Where its power in hand will strike: its tornado form, its Blink arrive.")
+   (power-from :initform (vec 0 0 0) :reader power-from :documentation "Where a power's line starts (a quake line).")
+   (power-run :initform -1.0 :accessor power-run
+              :documentation "Seconds since a power that goes on after its release was released (a quake line's
+quakes), or negative for none.")
    (roar :initform 0.0 :accessor roar :documentation "Seconds left of its enraged roar.")
+   (minion-shards :initform 0 :accessor minion-shards :documentation "Mana shards its minions have dropped this fight.")
    ;; The grammar of its fight (omens.lisp): which power comes next, the move it is making, and the
    ;; window after it.
    (rotation-index :initform 0 :accessor rotation-index :documentation "How many powers it has started or skipped.")
@@ -289,6 +303,69 @@ void main(){
                 :documentation "Seconds after a break in which nothing fills the meter and nothing freezes it.")
    (stagger-idle :initform 0.0 :accessor stagger-idle :documentation "Seconds since stagger last came."))
   (:documentation "The run's boss: an empowered monster. List it first in the superclasses."))
+
+;;; A boss's powers (boss.lisp): here, before the kinds, so a kind's file can define the power that is
+;;; its boss's own (DEFINE-BOSS-POWER).
+
+(defclass boss-power ()
+  ((name :initarg :name :reader power-name)
+   (label :initarg :label :reader power-label :documentation "What the boss bar calls it.")
+   (passive :initarg :passive :initform NIL :reader power-passive-p
+            :documentation "True for a power that is no attack, only a change while the boss has it.")
+   (cooldown :initarg :cooldown :initform 8.0 :reader power-cooldown
+             :documentation "Seconds before it can be used again, from when it lands.")
+   (frame-times :initarg :frame-times :initform '(0.4 0.4 0.25 0.35) :reader power-frame-times
+                :documentation "Seconds each frame of the boss's POWER-ANIMATION shows.")
+   (hit-frame :initarg :hit-frame :initform 2 :reader power-hit-frame)
+   (pause :initarg :pause :initform 0.8 :reader power-pause)
+   (deny :initarg :deny :initform () :reader power-deny
+         :documentation "The kinds (strings) and traits (:FLYER, :CASTER) it isn't given to.")
+   (usable :initarg :usable :initform (constantly T) :reader power-usable
+           :documentation "Function of the boss: true if it may start the power now.")
+   (start :initarg :start :initform NIL :reader power-start
+          :documentation "Function of the boss that starts it, true if it did; NIL to start it as an attack.")
+   (release :initarg :release :initform (constantly NIL) :reader power-release
+            :documentation "Function of the boss: what lands on the hit frame.")
+   ;; Its tell (omens.lisp), as a kind's :TELLS entry has it.
+   (omen :initarg :omen :initform NIL :reader power-omen
+         :documentation "What the player should do as it winds up: :MOVE, :GUARD, :STRIKE, or NIL.")
+   (area :initarg :area :initform NIL :reader power-area
+         :documentation "Seconds its strike stays pending on the floor after the release (a circle), or NIL.")
+   (field :initarg :field :initform NIL :reader power-field-p :documentation "True if it raises a standing field.")
+   (band :initarg :band :initform NIL :reader power-band
+         :documentation "Function of the boss: the distance band (WORD LOW HIGH) the player must stand in for
+it to start (WORD :NEAR or :FAR, shown on the bar), or NIL for any distance.")
+   (fits :initarg :fits :initform (constantly T) :reader power-fits
+         :documentation "Function of the boss: true if its body can ever use it (the Leap, a leaper only).")))
+
+(defvar *boss-powers* (make-hash-table :test 'eq))
+
+(defmacro define-boss-power (name &body initargs)
+  `(setf (gethash ,name *boss-powers*) (make-instance 'boss-power :name ,name ,@initargs)))
+
+(defun find-power (name)
+  (or (gethash name *boss-powers*) (error "No boss power ~s." name)))
+
+(defgeneric power-mark (boss name)
+  (:documentation "How BOSS's own power NAME marks the ground through its wind-up, besides the marks
+MARK-WANTED knows: (:POINT RADIUS), a ring round its POWER-POINT; (:LINE RADIUS STEP), rings along the
+line from its POWER-FROM to its POWER-POINT (QUAKE-LINE-POINT); or NIL.")
+  (:method (boss name) (declare (ignore boss name)) NIL))
+
+(defgeneric power-tick (boss dt)
+  (:documentation "Run what BOSS's powers do after their release DT seconds (a quake line's quakes), from
+its tick while it is awake.")
+  (:method (boss dt) (declare (ignore boss dt))))
+
+(defgeneric boss-volley (boss)
+  (:documentation "What BOSS's volley throws, in its kind's element and look: the spell's name, and what
+the bar calls the volley. The acolyte's cinders by default (boss.lisp)."))
+
+(defun boss-power-label (boss name)
+  "What BOSS's bar calls its power NAME."
+  (if (eq name :fire-volley)
+      (nth-value 1 (boss-volley boss))
+      (power-label (find-power name))))
 
 (defun grow-creature (creature k)
   "Draw CREATURE K times as big, its blow's reach and its casting hand with it: an elite's and a
@@ -365,10 +442,11 @@ asks of needs it.
 :SOUNDS: clips by event (CREATURE-SOUND). :RESISTS: elements and fractions (RESISTED). :TEACHES: an
 effect. :GOLD: a kill's coin. :TITLE: by default NAME's words.
 :TELLS: its announced moves, as MONSTER-TELLS has them. :ELITE: the class to make for its elite. :ELITE-DENIES: the traits that elite never gets.
-:BOSS (CLASS :TITLE :SCALE :TRAITS :SUPERS :STRIP :GOLD): the class to make for its boss, SUPERS mixed
-in ahead of its own class, and that boss's template values. A kind that can be one is in
+:BOSS (CLASS :TITLE :SCALE :TRAITS :SUPERS :STRIP :GOLD :KIT :NAMES): the class to make for its boss,
+SUPERS mixed in ahead of its own class, and that boss's template values (MONSTER-BOSS-KIT and
+MONSTER-BOSS-NAMES say what the last two are). A kind that can be one is in
 *BOSS-KINDS* (boss.lisp) too, which is the order a seed draws from."
-  (destructuring-bind (boss-class &key ((:title boss-title)) scale traits supers strip ((:gold boss-gold)))
+  (destructuring-bind (boss-class &key ((:title boss-title)) scale traits supers strip ((:gold boss-gold)) kit names)
       (or boss '(NIL))
     (multiple-value-bind (definitions sprite-stats strips) (if sprites (expand-sprites sprites) (values () () ()))
       (let ((kind (string-downcase name))
@@ -393,6 +471,8 @@ in ahead of its own class, and that boss's template values. A kind that can be o
                              :boss-traits ',traits
                              :boss-strip ',strip
                              :boss-gold ',boss-gold
+                             :boss-kit ',kit
+                             :boss-names ',names
                              :tells ',tells)
            (defmethod kind-template ((creature ,name)) (find-monster ',name))
            ,@(when elite
