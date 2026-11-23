@@ -1,0 +1,21 @@
+{
+  "prompt": "A great spell surging up out of the floor: a roaring magical whoosh at full strength from the very first instant, a rushing airy swish rising in pitch with crackling flames and a bright fizz of sparks in it, a light low rumble under it. No slow build. Airy and bright, it carries over loud battle music. Not shrill, no bells, no chimes. Retro 1990s first-person fantasy game sound effect, dry, no words, no music.",
+  "prompt_file": "audio/prompts/sfx-boss-gather-move.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795416030,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}

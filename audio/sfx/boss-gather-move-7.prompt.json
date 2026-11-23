@@ -1,0 +1,21 @@
+{
+  "prompt": "A sharp alarm that the ground is about to be struck: a hard ringing clang at the very first instant, like a huge iron bell or anvil hit with a hammer, and out of it a shrill whistling screech climbing steeply in pitch for the rest of the second. Loud from the first instant and loud throughout. Bright and piercing, metallic, it cuts through loud battle music. Retro 1990s first-person fantasy game sound effect, dry, no words, no music.",
+  "prompt_file": "audio/prompts/sfx-boss-gather-move.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795415357,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}

@@ -9,7 +9,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 - A boss's Blink flashes a rift where it leaves and where it arrives, not the Fire Bolt's burst, matching the rift sign that marks where it will appear.
 
-- The boss's omen cues carry across the arena: full volume to 16 m, 6 dB louder, and generated again as sounds struck loud at once and bright (1 to 6 kHz, where the combat music is 10 dB quieter than below), since the low swells were lost under it.
+- The boss's omen cues carry across the arena: full volume to 16 m, 6 dB louder, and generated again as magical whooshes, loud at once and bright (1 to 6 kHz, where the combat music is 10 dB quieter than below), since the low swells were lost under it.
 
 - Bosses fight by a grammar (src/omens.lisp; slice 1 of the boss plan). For players: *every boss move
   now warns the same way: its glow turns red (move away), blue (block or dodge) or green (interrupt

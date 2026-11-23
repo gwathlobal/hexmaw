@@ -1,0 +1,21 @@
+{
+  "prompt": "A sharp cue that a fragile spell is starting: a crackling, buzzing electric hum at full strength from the very first instant, stuttering rapidly on and off like a sputtering tremolo, nasal and reedy in the mid and high range, unstable as if it could break at any moment. Loud throughout. It cuts through loud battle music. Retro 1990s first-person fantasy game sound effect, dry, no words, no music.",
+  "prompt_file": "audio/prompts/sfx-boss-gather-strike.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795415368,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}
