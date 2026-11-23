@@ -168,6 +168,8 @@ Not saved: it comes back from the status.")
 ;;; vortex threw; the player's own falls hurt only from higher up. Walking, running and
 ;;; sliding on ice stay under it.
 
+(defparameter *crash-stagger* 25.0
+  "Toward breaking a boss (stagger.lisp), a crash into a wall, a ceiling or a body hard enough to hurt it.")
 (defparameter *impact-speed* 8.0
   "Speed in m/s into a wall, ceiling or body below which an actor is unhurt, and onto a floor for one thrown.")
 (defparameter *fall-impact-speed* 13.0 "Speed in m/s onto a floor below which the player's own fall is unhurt: a 4 m drop.")
@@ -575,16 +577,35 @@ coin (pickups.lisp), the watch notes a murder (townsfolk.lisp).")
 rest (the riftwalker blinks away, riftwalker.lisp).")
   (:method ((creature creature)) NIL))
 
-(defun hurt (creature amount &key from (pain-bonus 0) by force-pain gib-overkill)
+(defgeneric add-stagger (creature amount)
+  (:documentation "A right answer struck CREATURE, worth AMOUNT toward breaking it: only a boss keeps
+the meter (stagger.lisp). Not the flinch's STAGGER, which is a timer.")
+  (:method (creature amount) (declare (ignore creature amount)) NIL))
+
+(defgeneric damage-scale (creature)
+  (:documentation "What CREATURE's damage taken is multiplied by: more while a boss is broken.")
+  (:method (creature) (declare (ignore creature)) 1.0))
+
+(defgeneric holds-off-freeze-p (creature)
+  (:documentation "True while CREATURE can't be frozen: a boss broken, or just after (stagger.lisp).")
+  (:method (creature) (declare (ignore creature)) NIL))
+
+(defun scaled-damage (creature amount)
+  (let ((scale (damage-scale creature)))
+    (if (= scale 1.0) amount (round (* amount scale)))))
+
+(defun hurt (creature amount &key from (pain-bonus 0) by force-pain gib-overkill stagger)
   "Take AMOUNT health from CREATURE, struck from point FROM (NIL: from the player), which
 the blood sprays away from, by BY (as for HARMED). It flinches and breaks off what it's
 doing on a pain roll, its PAIN-CHANCE plus PAIN-BONUS percent, or whatever it says with
 FORCE-PAIN (a charge countered by the spear). GIB-OVERKILL, if given, tears it apart on a
-killing blow that overkills by that fraction of its most, if its own needs more (the maul's)."
+killing blow that overkills by that fraction of its most, if its own needs more (the maul's).
+STAGGER, if given, is what the blow was worth toward breaking a boss (ADD-STAGGER)."
   (when (and (dormant-p creature) (not (dead creature)))
     (setf (flash creature) *flash-time*)
     (return-from hurt))
   (unless (dead creature)
+    (setf amount (scaled-damage creature amount))
     (decf (health creature) amount)
     ;; The blow on the body, whatever struck it: a pain cry is the flinch's.
     (play-sound (if (bleeds creature) :flesh-hit :bone-hit) (location creature))
@@ -616,6 +637,8 @@ killing blow that overkills by that fraction of its most, if its own needs more 
     (note-grudge creature by)
     (harmed creature amount by)
     (unless (dead creature)
+      (when stagger
+        (add-stagger creature stagger))
       (react-to-hit creature))))
 
 (defparameter *grudge-strikes* 3
@@ -644,14 +667,16 @@ blow, an ogre's landing or a grave circle, doesn't set the level fighting.")
   (when (< threshold speed)
     (let ((loc (location creature))
           (*damage-source* (or *damage-source* "Impact")))
-      ;; Struck from the side away from what it hit, so the blood sprays onto it.
-      (hurt creature (impact-damage speed threshold) :by by
+      ;; Struck from the side away from what it hit, so the blood sprays onto it. A boss so
+      ;; thrown staggers (stagger.lisp).
+      (hurt creature (impact-damage speed threshold) :by by :stagger *crash-stagger*
             :from (vec (- (vx loc) x) (- (+ (vy loc) (* 0.5 (sprite-height creature))) y) (- (vz loc) z))))))
 
 (defun burn (creature amount &key by)
   "Take AMOUNT health from CREATURE standing in lava or drowning, or whirled by BY's tornado:
 a flash and it notices, but no flinch, blood or hit-stop, which would freeze the game every burn."
   (unless (or (dead creature) (dormant-p creature))
+    (setf amount (scaled-damage creature amount))
     (decf (health creature) amount)
     (setf (flash creature) *flash-time*
           (alert creature) (alert-time))

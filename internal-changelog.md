@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A boss can be broken (src/stagger.lisp; slice 2 of the boss plan). For players: *a thin gold bar
+  under a boss's health fills as you answer its moves well: a shield bash or spear sweep as it winds
+  up, the spear against its leap or charge, a full maul blow or overcharged spell, Absorb taking its
+  projectiles, blows while it stands spent after a move; filled, it reels for a few seconds, its guard
+  and ward down, taking half again as much damage.* Each break makes the next harder, and it can't be
+  frozen or broken again for 2 s after one. The fight log records the breaks; the new `boss-break`
+  sound; saves keep the meter (older saves load with it empty).
+
 - A boss's Blink flashes a rift where it leaves and where it arrives, not the Fire Bolt's burst, matching the rift sign that marks where it will appear.
 
 - The boss's omen cues carry across the arena: full volume to 16 m, 6 dB louder, and generated again as magical whooshes, loud at once and bright (1 to 6 kHz, where the combat music is 10 dB quieter than below), since the low swells were lost under it.

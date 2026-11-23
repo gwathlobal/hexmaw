@@ -452,12 +452,15 @@ frame rate.")
                 (vx door) (vy door) (vz door) (sealed arena)
                 (and boss (format NIL "~(~a~) ~a ~d/~d hp~:[~; dormant~]~:[~; enraged~] powers ~(~{~a~^ ~}~)~@[ using ~(~a~)~]~
                                        ~@[, move ~(~a~)~]~:[~; released~]~:[~; first~] spent ~,2f gap ~,2f area ~,2f~
-                                       , next ~(~a~) #~d waited ~,1f, seen ~(~{~a~^ ~}~)"
+                                       , next ~(~a~) #~d waited ~,1f, seen ~(~{~a~^ ~}~), stagger ~,1f/~,1f~
+                                       ~:[~;~:*, broken ~,2f~]~:[~;~:*, guard ~,2f~]"
                                   (boss-kind boss) (boss-title boss) (max 0 (health boss)) (max-health boss)
                                   (dormant boss) (enraged boss) (boss-powers boss) (boss-power boss)
                                   (move boss) (move-released boss) (move-first boss) (spent boss) (power-gap boss)
                                   (area-left boss) (next-power boss) (rotation-index boss) (rotation-wait boss)
-                                  (seen-powers boss))))))))
+                                  (seen-powers boss) (break-meter boss) (break-threshold boss)
+                                  (and (< 0 (broken boss)) (broken boss))
+                                  (and (< 0 (stagger-guard boss)) (stagger-guard boss)))))))))
 
 (defgeneric brain-label (creature)
   (:documentation "What STATUS shows CREATURE doing: its BRAIN, and a knight's charge.")

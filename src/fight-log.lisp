@@ -80,6 +80,13 @@ was loaded sealed."
   (when (and label (eq boss (and *arena* (arena-boss *arena*))))
     (tally :moves label 1)))
 
+(defun note-fight-break (boss)
+  "BOSS broke (stagger.lisp): when, from the fight's start."
+  (let ((fight (current-fight)))
+    (when (and fight (eq boss (arena-boss *arena*)))
+      (setf (getf (arena-fight *arena*) :breaks)
+            (append (getf fight :breaks) (list (- (fight-clock) (getf fight :start 0.0))))))))
+
 (defun note-fight-enrage (boss)
   (let ((fight (current-fight)))
     (when (and fight (eq boss (arena-boss *arena*)))
@@ -128,6 +135,9 @@ was loaded sealed."
         (format-tally out taken))
       (format out "~%  moves begun (a broken one begun again counts again): ")
       (format-tally out (getf fight :moves))
+      (let ((breaks (getf fight :breaks)))
+        (format out "~%  broken ~d time~:p~@[ (~,1f s), at ~{~,1f~^, ~} s~]"
+                (length breaks) (and breaks (* (length breaks) *boss-break-time*)) breaks))
       (when (eq result :died)
         (format out "~%  killed by: ~a" (actor-label by)))
       (format out "~%~%"))))

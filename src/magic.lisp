@@ -187,6 +187,7 @@ CASTER and those CASTER spares."
                 :pain-bonus (+ (spell-pain-bonus (spell source)) (if (eq element :shock) *shock-pain-bonus* 0)
                                (if (and full boss) *overcharge-pain-bonus* 0))
                 :force-pain (and full (not boss))
+                :stagger (and full *overcharge-stagger*)
                 :by (caster source))))
     (element-rider target element)))
 

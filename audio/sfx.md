@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-160 clips; tier 1: 99 clips, 350 s of takes, tier 2: 35 clips, 97 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 518 s, about 5,180 credits for everything.
+161 clips; tier 1: 99 clips, 350 s of takes, tier 2: 36 clips, 101.5 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 522.5 s, about 5,225 credits for everything.
 
 ## Player: weapons and shield
 
@@ -229,6 +229,7 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 | boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; magical whooshes from take 10, loud at once (7 to 9 are chimes) |
 | boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; magical whooshes from take 13, loud at once (7 to 12 are buzzes) |
 | boss-spent | 2 | P | 1 | 3 | `end-move` omens.lisp, its window begins |
+| boss-break | 2 | P | 1.5 | 3 | `break-boss` stagger.lisp, its stagger meter full: it breaks |
 | summon-sigil | 2 | P L | 1.5 | 2 | sigil tick boss.lisp:400-404 (stops when the cast breaks, 416) |
 | summon-burst | 2 | P | 1 | 3 | `summon-minions` boss.lisp:335 |
 | blink-out | 2 | P | 1.2 | 2 | `blink` boss.lisp:464 |

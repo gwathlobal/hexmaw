@@ -49,6 +49,7 @@
                (:file "knight")
                (:file "boss")
                (:file "omens")
+               (:file "stagger")
                (:file "elite")
                (:file "riftwalker")
                (:file "hag")

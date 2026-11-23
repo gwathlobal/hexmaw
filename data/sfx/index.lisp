@@ -31,6 +31,7 @@
 (:name "bolt-impact" :files ("bolt-impact.ogg") :seconds (1.2) :space T :loop NIL)
 (:name "bone-hit" :files ("bone-hit.ogg") :seconds (0.206) :space T :loop NIL)
 (:name "bone-shatter" :files ("bone-shatter.ogg") :seconds (1.0) :space T :loop NIL)
+(:name "boss-break" :files ("boss-break.ogg") :seconds (1.48) :space T :loop NIL)
 (:name "boss-enrage" :files ("boss-enrage.ogg") :seconds (1.76) :space T :loop NIL)
 (:name "boss-gather-guard" :files ("boss-gather-guard.ogg") :seconds (0.742) :space T :loop NIL)
 (:name "boss-gather-move" :files ("boss-gather-move.ogg") :seconds (0.751) :space T :loop NIL)

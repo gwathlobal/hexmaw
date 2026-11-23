@@ -36,7 +36,7 @@
   ;; The blow lands on frame 4, the blade at full sweep: the nearest creature within 2 m of its
   ;; body's edge and 0.8 rad either side of the view.
   :swing (blow :name :sword :frame-times (0.05 0.07 0.07 0.04 0.06 0.07 0.08 0.08) :hit-frame 4
-               :reach 2.0 :arc 0.8 :damage (10 16) :knockback 3.0 :pain-bonus 0
+               :reach 2.0 :arc 0.8 :damage (10 16) :knockback 3.0 :pain-bonus 0 :stagger 4.0
                :sound :sword-swing :verb "swing"
                :wall (:sparks 8 :grit 4 :speed (3.0 7.0) :spread 0.8
                       :sound :blade-hit-stone :wood-sound :blade-hit-wood)
@@ -51,6 +51,7 @@
   :sound :shield-raise :forge-noun "Bulwark"
   :bash (bash :name :shield :frame-times (0.08 0.06 0.12 0.08) :hit-frame 1
               :reach 1.6 :arc 0.6 :damage (2 4) :knockback 6.0 :sound :shield-bash
+              :stagger 3.0 :windup-stagger 30.0
               :wall (:sparks 3 :grit 5 :speed (2.0 5.0) :spread 0.9
                      :sound :shield-block :wood-sound :shield-block :recoil 1.5)
               ;; Its upper rim in strip frame 5.
@@ -386,7 +387,8 @@ screen (WEAPON-TIP-DIRECTION; the crosshair without one) meets a solid within RE
   (when (shielded-p target (feet player))
     (shield-sparks target))
   (hurt target (roll (blow-damage blow)) :from (feet player) :by player
-                                         :pain-bonus (blow-pain-bonus blow))
+                                         :pain-bonus (blow-pain-bonus blow)
+                                         :stagger (blow-stagger-on blow target))
   (push-creature target (v- (location target) (feet player))
                  (float (blow-knockback blow) 0f0))
   (enchant-strike player (weapon player) target))
@@ -405,10 +407,13 @@ Its enchantment is its guard's, the shield's."
            (break-guard player *bash-recoil-guard*))
           (T
            (let* ((poised (< 0.0 (bash-poise target)))
-                  (bonus (if (and (not poised) (winding-up-p target)) *bash-pain-bonus* -100)))
+                  (bonus (if (and (not poised) (winding-up-p target)) *bash-pain-bonus* -100))
+                  ;; Poised from the last bash, it is worth no more than a plain one.
+                  (stagger (if poised (blow-stagger bash) (blow-stagger-on bash target))))
              (setf (bash-poise target) *bash-poise-time*)
              (play-sound :bash-hit (location target))
-             (hurt target (roll (blow-damage bash)) :from (feet player) :pain-bonus bonus :by player)
+             (hurt target (roll (blow-damage bash)) :from (feet player) :pain-bonus bonus :by player
+                                                    :stagger stagger)
              (push-creature target (v- (location target) (feet player))
                             (float (* (blow-knockback bash) (if poised *poised-bash-knockback* 1.0)) 0f0))
              (enchant-strike player (weapon-guard-name (find-weapon (weapon player))) target))))))

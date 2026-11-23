@@ -680,7 +680,8 @@ bright, making the lamp when it has none in *LAMPS*."
         (power-gap boss) 0.0
         (roar boss) 0.0
         (power-cooldowns boss) (loop for name in (boss-powers boss) collect name collect 0.0))
-  (reset-boss-grammar boss))
+  (reset-boss-grammar boss)
+  (reset-boss-stagger boss))
 
 (defmethod dormant-p ((boss boss)) (and (dormant boss) (not (dead boss))))
 
@@ -820,8 +821,11 @@ template's BOSS-STRIP, or else its attack's).")
                   (T 1.0)))
          (pulse (+ 0.75 (* 0.25 (sin (* (if (enraged boss) 7.0 3.5) *light-clock*)))))
          (strength (* k (min 1.0 (+ pulse (* 1.5 (roar boss)))))))
-    (unless (and (not d) (not (dormant boss)) (light-omen boss))
-      (light-rim boss *boss-glow-color* strength *boss-light-radius*))
+    (cond ((and (not d) (< 0 (broken boss)))
+           ;; Broken (stagger.lisp): its rim gutters like a dying flame.
+           (light-rim boss *boss-glow-color* (+ 0.1 (random 0.45)) *boss-light-radius* 0.5))
+          ((and (not d) (not (dormant boss)) (light-omen boss)))
+          (T (light-rim boss *boss-glow-color* strength *boss-light-radius*)))
     (update-ward boss k)))
 
 (defun ward-arc (entity)
@@ -859,7 +863,8 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
     (despawn (ward entity))
     (setf (ward entity) NIL)))
 
-(defmethod ward-up-p ((boss boss)) (and (has-power-p boss :warded) T))
+;; Down while it reels (REEL: the maul knocked it aside, or it is broken), as SHIELDED-P says.
+(defmethod ward-up-p ((boss boss)) (and (has-power-p boss :warded) (<= (reel boss) 0.0)))
 
 ;; Not while it sleeps: a sound carries up to *HEARING-REACH* through the doorways, so a
 ;; sleeping boss's hum would be heard well before its arena.
@@ -894,10 +899,11 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
                (loop for (name left) on (power-cooldowns boss) by #'cddr
                      do (setf (getf (power-cooldowns boss) name) (max 0.0 (- left dt))))
                (follow-move boss dt)
+               (update-stagger boss dt)
                (unless (eq (brain boss) :attacking)
                  (setf (boss-power boss) NIL))
-               ;; Between moves: enraging breaks off nothing.
-               (when (and (not (enraged boss)) (null (move boss))
+               ;; Between moves, and not while broken: enraging breaks off nothing.
+               (when (and (not (enraged boss)) (null (move boss)) (<= (broken boss) 0.0)
                           (<= (health boss) (* *boss-enrage-at* (max-health boss))))
                  (enrage boss)))))
       (when (and arena (sealed arena) (< (gate-drop arena) 1.0))

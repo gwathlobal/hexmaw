@@ -279,7 +279,15 @@ void main(){
               :documentation "Seconds its last area strike stays pending on the floor (a grave circle).")
    (mark :initform NIL :accessor mark :documentation "What marks the ground its move will strike, or NIL.")
    (mark-kind :initform NIL :accessor mark-kind)
-   (cue :initform NIL :accessor cue :documentation "The voice of its move's gathering cue, until the release."))
+   (cue :initform NIL :accessor cue :documentation "The voice of its move's gathering cue, until the release.")
+   ;; The stagger meter (stagger.lisp): what the right answers fill, and the break it ends in.
+   (break-meter :initform 0.0 :accessor break-meter :documentation "Stagger toward its next break.")
+   (break-threshold :initform 0.0 :accessor break-threshold
+                    :documentation "The stagger that breaks it: *BOSS-BREAK-THRESHOLD*, raised by each break.")
+   (broken :initform 0.0 :accessor broken :documentation "Seconds left of its break.")
+   (stagger-guard :initform 0.0 :accessor stagger-guard
+                :documentation "Seconds after a break in which nothing fills the meter and nothing freezes it.")
+   (stagger-idle :initform 0.0 :accessor stagger-idle :documentation "Seconds since stagger last came."))
   (:documentation "The run's boss: an empowered monster. List it first in the superclasses."))
 
 (defun grow-creature (creature k)

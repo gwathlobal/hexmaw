@@ -480,6 +480,9 @@ and the rooted cells round it grow into it."
                                         (setf (sbit (carpet-queued carpet) nw) 1)
                                         (vector-push-extend nw (frontier carpet)))))))))))))))
 
+(defparameter *root-stagger* 1.0 "Toward breaking a boss bloodroot, each live cell of its roots burnt or torn.")
+(defparameter *root-stagger-most* 25.0 "The most one burning or tearing of its roots is worth.")
+
 (defun touch-carpet (carpet at radius how)
   "Burn (:FIRE), frost (:FROST) or tear (:TEAR) CARPET's rooted cells within RADIUS of AT.
 Returns how many."
@@ -528,8 +531,14 @@ them, :TEAR tears them up."
     (when (and how (< 0 (fill-pointer *creatures*)))
       (let ((touched 0))
         (do-bloodroots (root)
-          (do-carpets (carpet root)
-            (incf touched (touch-carpet carpet at radius how))))
+          (let ((mine 0))
+            (do-carpets (carpet root)
+              (incf mine (touch-carpet carpet at radius how)))
+            ;; Burning or tearing the Mother Root's roots staggers it: it has no wind-up to bash
+            ;; and can't be thrown (stagger.lisp).
+            (when (and (< 0 mine) (not (eq how :frost)))
+              (add-stagger root (min *root-stagger-most* (* *root-stagger* mine))))
+            (incf touched mine)))
         (when (< 0 touched)
           (case how
             (:fire (spray-sparks at NIL (min 24 (+ 4 (floor touched 4))) :kind :ember :ramp :fire)

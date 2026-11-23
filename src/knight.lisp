@@ -44,6 +44,7 @@ shield isn't raised at it; one whose is, it always charges.")
 (defparameter *charge-recover* 0.7 "Seconds it stands after a run that crashed into nothing.")
 (defparameter *charge-bowl-speed* 8.0 "Speed in m/s it bowls another creature in its way aside, before that one's KNOCKBACK-SCALE.")
 (defparameter *charge-bowl-damage* '(3 5))
+(defparameter *charge-crash-stagger* 50.0 "Toward breaking the Black Knight (stagger.lisp), its charge into a wall.")
 (defparameter *charge-crash-reel* 1.5 "Seconds it reels, guard down, after running into a wall.")
 (defparameter *charge-boss-crash-reel* 0.6)
 (defparameter *charge-spear-reel* 1.0 "Seconds it reels after the spear set against it stopped its charge.")
@@ -335,7 +336,9 @@ carries on as its momentum, so it skids."
     (kick-dust (vec (+ (vx loc) (* r fx)) (vy loc) (+ (vz loc) (* r fz))) 0.3 3 (container knight))
     (kick-camera-from loc *charge-camera-shake* *charge-shake-reach*)
     (hit-stop *charge-crash-hit-stop*)
-    (reel-from-charge knight :crash)))
+    (reel-from-charge knight :crash)
+    ;; The Black Knight so stopped is well on its way to breaking (stagger.lisp).
+    (add-stagger knight *charge-crash-stagger*)))
 
 (defun charge-contact-p (knight target body-ahead fx fz step)
   "True if KNIGHT's run, STEP metres on along FX FZ, meets its TARGET: within reach in front, or the

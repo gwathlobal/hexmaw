@@ -558,6 +558,7 @@ WATER it hisses out; QUIET, it makes no sound (a held beam's, which has its own)
 ;;; makes its target flinch.
 
 (defparameter *overcharge-strength* 0.6 "How much stronger a full overcharge makes a spell's magnitudes.")
+(defparameter *overcharge-stagger* 30.0 "Toward breaking a boss (stagger.lisp), a full overcharge's damage striking it.")
 (defparameter *overcharge-pain-bonus* 60 "Percent a full overcharge adds to a boss's pain roll; the rest always flinch.")
 
 (defun full-overcharge-p (spell) (and spell (<= 1.0 (spell-overcharge spell))))

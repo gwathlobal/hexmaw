@@ -1224,14 +1224,17 @@ real time instead.
   its map-block, doorway, boss, gate, and its fight's tally, `arena-fight`) is noted by `place-block`
   for a block tagged `arena`. Enraged (`enrage`, between moves: the tick waits for a move to end): the
   third power, a roar, moves × `*boss-enrage-speed*`, its own attacks' pauses ×
-  `*boss-enrage-pause*`, cooldowns × `*boss-enrage-cooldown*`; never a shorter window or gap. Its summons die with it, nothing hurts the player once it
+  `*boss-enrage-pause*`, cooldowns × `*boss-enrage-cooldown*`; never a shorter window or gap, nor while it is broken
+  (`src/stagger.lisp`). Its summons die with it, nothing hurts the player once it
   is dead (`run-won-p`, asked by `hurt-player`), and `*victory-delay*` after its death animation
   `win-run` puts up the victory screen; on any other level (the test level) the gate goes up
   again instead and the boss stays dead (`stays-dead-p`), so a reset brings another. Only a
   generated level's dead boss makes the player unhurtable. `reset-run` raises the gate and puts it back to sleep
   (`unseal-arena`, `reset-boss`). A save keeps its powers, sleep, enrage and cooldowns, its grammar's
-  state (`saved-slots`) and the seal and the fight's tally (`:arena`). The boss bar across the top of
-  the HUD (hud.lisp) shows its title, health with a mark at half, its powers as a row (`boss-row`:
+  state and its stagger meter (`saved-slots`) and the seal and the fight's tally (`:arena`). The boss bar across the top of
+  the HUD (hud.lisp) shows its title, health with a mark at half, its stagger meter in a thin gold bar
+  under it (`boss-stagger-bar`, `stagger-fraction`; pale and flickering, counting down, while it is
+  broken), its powers as a row (`boss-row`:
   in the rotation's order, the next in gold with its band, "Fire volley (far)", one winding up in its
   omen's colour) and under it the announced move winding up, "Frost nova: Move", over a bar filling
   to its release (`boss-cast`, `boss-cast-bar`, `update-boss-row`, re-uploaded only when what it says
@@ -1295,12 +1298,35 @@ real time instead.
     kind alone and in pairs, and enraged with three, the player unkillable and moved between 3, 7 and
     11 m; a line a trial with each move's count, `:plain` attacks, and its faults (a wind-up off its
     pace, a window under 1.2 s, a move started in a window). About 2.5 s a trial.
+- `src/stagger.lisp` (after omens.lisp): the stagger meter, the opening the player earns against a
+  boss, whose pain chance is 1%. The right answers fill it (`add-stagger`, a generic in creature.lisp
+  that only a boss answers, through `hurt`'s `:stagger` and a few hooks): each blow its template's
+  (weapons.lisp: a blow's `:stagger`, `:windup-stagger` for one landing in a wind-up, `blow-stagger-on`,
+  a charged blow's `:full-stagger`, a thrust's `:counter-stagger` and `:brace-stagger`): the sword 4,
+  the spear's thrust 6, its counter 35, set against the Black Knight's charge 50, the maul 10 to 30 by
+  charge, the earthshake 15, the bash and the sweep 3, or 30 in a wind-up and not poised; a full
+  overcharge's damage (`*overcharge-stagger*`, 30), Absorb swallowing one of its projectiles
+  (`*absorb-stagger*`, 8, `note-absorbed :after`), a crash hard enough to hurt (`*crash-stagger*`, 25,
+  creature.lisp's `hit-surface`), the Black Knight's own charge into a wall (`*charge-crash-stagger*`,
+  50) and the Mother Root's roots burnt or torn (`*root-stagger*`, 1 a cell, at most 25 a time,
+  `touch-roots`). Plain spells give none. Everything is doubled while it stands `spent`
+  (`*spent-stagger-scale*`). It drains at `*stagger-drain*` (15 a second) once `*stagger-hold*` (3 s)
+  passes with none. At `break-threshold` (`*boss-break-threshold*` 100, × `*break-threshold-growth*`
+  1.3 at each break) it breaks (`break-boss`, from `update-stagger` in the tick, waiting out a freeze
+  and a leap or dive in the air, `boss-aloft-p`): its `reel` for `*boss-break-time*` (2.5 s: no
+  thinking, the flinch's stagger frame, `shielded-p` and `ward-up-p` false), its move broken off with
+  no window, damage taken × `*boss-break-damage-scale*` (1.5, `damage-scale`, read by `hurt` and
+  `burn`), its rim guttering, `boss-break` at it, dust and a camera kick. For `*break-guard-time*`
+  (2 s) after, nothing fills it and nothing freezes it (`holds-off-freeze-p`, skins.lisp's `freeze`).
+  The reels that were there stay as they were (the maul's guard break, the charge's crash and brace).
+  `tools/hd status` shows `stagger 34.0/100.0`, and `broken` or `guard` while they run. To try it:
+  `(add-stagger (arena-boss *arena*) 100)`.
 - `src/fight-log.lisp` (after maul.lisp): a boss fight's log. From a real seal (`start-fight-log`;
   a load's `:instant` seal restores the tally, or starts one marked resumed) to the boss's death
   (`harmed :after` on the boss) or the player's (`player-dies`), a tally on the arena, then one record
   appended to `boss-fights.txt` in the user directory: seeds, kind, powers, seconds of play
   (`run-time`), damage dealt by weapon and spell, damage taken by what dealt it, the moves announced,
-  when it enraged. What dealt it is `*damage-source*` (creature.lisp): a blow (`swing-hit`'s swing,
+  when it enraged, and when it broke (`note-fight-break`). What dealt it is `*damage-source*` (creature.lisp): a blow (`swing-hit`'s swing,
   `bash-strike`'s second blow, `*blow-labels*`), an enchantment (`(:enchant spell)`), a spell (bound by
   `apply-effect :around`), a status (its `origin`, saved), a storm's or vortex's burn, "Impact";
   else the actor (`actor-label`), or the boss's announced move for what it deals. In development the
@@ -1852,7 +1878,7 @@ real time instead.
   (distance / min)^-`*sound-rolloff*` (0.75: 4.5 dB a doubling; at 1 and 2 m, as it was, sounds
   were barely heard across a room), no quieter past `*sound-max-distance*` (50 m). A big sound keeps
   full volume further out (`*clip-min-distances*`: the tornado and the ogre's leap roar 12 m, its
-  landing and the firestorm's roar 10, the ogre's footsteps and the blizzard 8, a boss's omen cues 16, so they carry across its arena over the combat music). `tune-voice` sets them on a voice as it connects;
+  landing and the firestorm's roar 10, the ogre's footsteps and the blizzard 8, a boss's omen cues and its break 16, so they carry across its arena over the combat music). `tune-voice` sets them on a voice as it connects;
   `(game (retune-sounds))` re-tunes those connected already after a change.
   **That distance is the way to the sound through the doorways** (`src/hearing.lisp`): a voice
   keeps its `source` and is placed where it is heard from (`hear-voice`: `location`, `gain`,
