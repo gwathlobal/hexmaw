@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The arena's grooves are shallower (0.25 m, 0.15 m of lava) and less rectangular: west and east a
+  channel with 45° ends that bends toward the middle, north and south a pointed diamond. And a leap
+  ignores a step's worth over its feet near either end (`arc-lift`, ogre.lisp), as a walk does: an imp
+  standing in a groove, as wide as its body, had every pounce refused at its first point in the air.
+  For players: *imps no longer get stuck in a boss arena's grooves; leapers take off from pits and
+  ledges' feet as they should.*
+
 - Slice 5 of the boss plan: phase two turns the room. At half health the boss stops for 2.5 s: it
   roars, can't be hurt, and takes a crimson rim for the rest of the fight; then its phase-two power
   comes first, slow as a first use. The arena turns by its kit's `:room`: the ogre's, imp's,

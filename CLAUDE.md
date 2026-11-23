@@ -3066,7 +3066,10 @@ reach still overlaps. The high quarter's stairs are made for it (see "Blueprints
   (`nav-nearest-fitting`) and an arc to it under `*leap-gravity*`, its top `*leap-apex*` (2 m)
   over the higher end, lowered under the lowest ceiling along the way, and refused under
   `*leap-min-apex*` or faster than `*leap-max-speed*`; then it sweeps its body along the arc
-  (`arc-clear-p`), so a leap never passes through a wall or ceiling. In a 4 m room its feet
+  (`arc-clear-p`), so a leap never passes through a wall or ceiling. Near either end it ignores
+  a step's worth over its feet, as a walk does (`arc-lift`, also in `fly-leap`), so a leaper takes off
+  from a pit or lands in one: an imp, as wide as the arena's 1 m grooves, couldn't leap out of one
+  before. In a 4 m room its feet
   rise 1.2 m; in a 3 m corridor it can't leap. It crouches for `*leap-windup*` (the warning),
   then flies (`fly-leap`, from its `keep-height`, which runs every tick, so a hit can't leave
   it hanging), aimed at where the player stood. A wall or body in its way (the player's)
@@ -4556,9 +4559,10 @@ quarry windows onto the plaza and the market. Over run seeds 1 to 30 a level had
 1) to 9.8 windows on average (up to 40), and every settlement 10 (`tools/levelcheck`'s "windows"). The settlement's `town` (8 × 6 cells, two storeys; tagged `town`, never grown into; see "The
 settlement"). The run's ends, tagged so growth never picks them: `descent` (the way down) and `arena` (4 × 4
 cells, 9 m tall, one doorway on the south, four full-height pillars, the boss, `spawn boss`, at
-the north end, a reward spot on a 0.8 m block in each corner by the door, and four dry grooves 1 m wide
-pointing at a plaza in the middle, gaps of 3 m at least between their ends, which some bosses fill with
-lava at half health; see `src/boss.lisp` and `src/turn.lisp`).
+the north end, a reward spot on a 0.8 m block in each corner by the door, and dry grooves 0.25 m deep
+round a plaza in the middle, gaps of 3 m at least between them: west and east a channel 1 m wide with
+45° ends that bends toward the middle, north and south a pointed diamond 2 m across (`diagonal` pits
+with `groove`); some bosses fill them with lava at half health; see `src/boss.lisp` and `src/turn.lisp`).
 The stone caves (`cave`, `grotto`, `cavern`, `cave-passage`, `cave-bend`, `cave-fork`,
 `lava-lake`, `lava-chasm`, `magma-pool`) are tagged `cave`, and the last three `lava` too. The ice caves have walls of
 `ice-rock` and a floor of `snow` (both grip), frozen ponds of slippery ice sunk 0.2 m

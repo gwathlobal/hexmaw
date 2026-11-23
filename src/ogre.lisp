@@ -298,6 +298,13 @@ on, at most *QUAKE-LINE-REACH* from it."
 (defparameter *arc-body-margin* 0.1
   "Metres an arc that must miss bodies (ARC-CLEAR-P's BODIES) keeps from them.")
 
+(defun arc-lift (leaper from to y)
+  "Metres above its feet at height Y that LEAPER's body may ignore on its arc from FROM to TO: a
+step's worth while its feet are within a step of either end's floor, falling to none a step above
+both, so it takes off from a pit or lands in one as it would step out of it walking."
+  (let ((step (float (step-height leaper) 0f0)))
+    (max 0.0 (min step (- (+ (max (vy from) (vy to)) step) y)))))
+
 (defun arc-clear-p (ogre from to apex duration &key bodies)
   "True if OGRE's body fits all along the arc. Bodies don't count (the landing throws them)
 unless BODIES: then its body must also miss every other, the one it hunts too, by
@@ -310,7 +317,8 @@ unless BODIES: then its body must also miss every other, the one it hunts too, b
     ;; Both ends stand on a floor; the points between are in the air.
     (loop for i from 1 below steps
           do (arc-point from to apex duration (* duration (/ i steps)) (leap-gravity ogre) p)
-             (unless (fits-at-p (vx p) (vy p) (vz p) r h)
+             (unless (let ((lift (arc-lift ogre from to (vy p))))
+                       (fits-at-p (vx p) (+ (vy p) lift) (vz p) r (- h lift)))
                (return (leap-refused "arc blocked at ~,2f ~,2f ~,2f" (vx p) (vy p) (vz p))))
              (when (and bodies
                         (body-overlapping (vx p) (- (vy p) *arc-body-margin*) (vz p)
@@ -546,15 +554,16 @@ the leap short: it drops from there."
          (p (arc-point (leap-from ogre) (leap-to ogre) (leap-apex ogre) (leap-duration ogre)
                        (incf (leap-time ogre) dt) (leap-gravity ogre) *arc-point*))
          (floor (and *nav-grid* (nav-floor-at (vx loc) (vy loc) (vz loc))))
-         (y (if floor (max floor (vy p)) (vy p))))
-    (if (fits-at-p (vx loc) y (vz loc) (body-radius ogre) (sprite-height ogre))
+         (y (if floor (max floor (vy p)) (vy p)))
+         (lift (arc-lift ogre (leap-from ogre) (leap-to ogre) y)))
+    (if (fits-at-p (vx loc) (+ y lift) (vz loc) (body-radius ogre) (- (sprite-height ogre) lift))
         (setf (vy loc) (float y 0f0)
               *leap-peak* (max *leap-peak* (vy loc)))
         (setf (falling ogre) T))
     (unless (falling ogre)
       (multiple-value-bind (x-blocked z-blocked)
           (let ((*ignore-bodies* (or *ignore-bodies* (leap-passes-bodies-p ogre))))
-            (move-creature ogre (- (vx p) (vx loc)) (- (vz p) (vz loc)) 0.05))
+            (move-creature ogre (- (vx p) (vx loc)) (- (vz p) (vz loc)) (max 0.05 lift)))
         (when (or x-blocked z-blocked)
           (let ((*leaper* ogre))
             (leap-log "leap cut short at ~,2f ~,2f ~,2f" (vx loc) (vy loc) (vz loc)))

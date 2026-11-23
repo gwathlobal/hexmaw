@@ -1,8 +1,10 @@
 ; The boss's lair at the bottom of a run: a 9 m hall with one way in, from the south, which
 ; shuts behind the player (the gate, boss.lisp). Four full-height pillars for cover from what
 ; it throws, the boss at the north end, and a pickup on a block in each corner by the door.
-; Four dry grooves 1 m wide point at a plaza in the middle, gaps of 3 m at least between their
-; ends for the ogre; some bosses fill them with lava as they turn at half health (turn.lisp).
+; Dry grooves 0.25 m deep round a plaza in the middle, gaps of 3 m at least between them for the
+; ogre: west and east a channel 1 m wide with slanted ends that bends toward the middle, north and
+; south a pointed diamond 2 m across. Some bosses fill them with lava as they turn at half health
+; (turn.lisp).
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -14,23 +16,27 @@ legend
   P wall pillar                     ; the pillar over storey 1, with no slab under it
   B spawn boss south
   R box 0 0.8 dais, pickup reward
-  g pit, groove
+  g pit 0.25, groove
+  a diagonal / floor -0.25 0 nw, pit 0.25, groove
+  b diagonal / floor -0.25 0 se, pit 0.25, groove
+  c diagonal \ floor -0.25 0 ne, pit 0.25, groove
+  d diagonal \ floor -0.25 0 sw, pit 0.25, groove
 
 plan 0
 ################################
 #..............................#
 T..............BB..............T
-#..............gg..............#
-#..............gg..............#
-#.....oooo.....gg.......oooo...#
+#.............aacc.............#
+#.............gggg.............#
+#.....oooo....ddbb......oooo...#
 #.....oooo..............oooo...#
 T..............................T
-#..gggggggg..........gggggggg..#
-#..............................#
+#..aaggcc..............aaggcc..#
+#......ddggcc......aaggbb......#
 T..............................T
-#.....oooo.....gg.......oooo...#
-#.....oooo.....gg.......oooo...#
-#..............gg..............#
+#.....oooo....aacc......oooo...#
+#.....oooo....gggg......oooo...#
+#.............ddbb.............#
 #RR..........................RR#
 #..............................#
 #########ssssss#################
