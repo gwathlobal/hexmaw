@@ -218,6 +218,14 @@ once its shield is gone.")
 (defmethod charge-strip ((boss knight-boss))
   (if (eq (boss-look boss) :bare) 'knight-bare-charge 'knight-charge))
 
+;; Its mace blow is an ability, and an ability names its own strip (monster.lisp), which the look's
+;; attack slot doesn't reach: without its shield it swings the shieldless one.
+(defmethod attack-animation ((boss knight-boss))
+  (let ((animation (call-next-method)))
+    (if (and (eq (boss-look boss) :bare) (eq animation 'knight-attack))
+        'knight-bare-attack
+        animation)))
+
 (defun apply-knight-look (boss look)
   "Dress BOSS in LOOK of *KNIGHT-LOOKS*."
   (destructuring-bind (turnaround atlas-file walk attack hurt death charge block)
