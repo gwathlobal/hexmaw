@@ -1375,8 +1375,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `groove`) fill with lava (`fill-grooves`: `add-liquid`, which returns the liquid, and lava sparks), and
   the nav grid marks those cells as under lava again (`refresh-nav-hazards`), so walkers keep out;
   **`:gutter`** (necromancer, wraith, riftwalker, harpy): its torches' lamps fall to `*gutter-floor*`
-  (0.2) of their light over `*gutter-time*`, wavering by `*gutter-flicker*` (`gutter-torches`,
-  `update-gutter`); **`:rime`** (the Winter Crone): her hoarfrost, her phase-two power, is the rime; the
+  (0.1) of their light over `*gutter-time*`, wavering by `*gutter-flicker*`, and the ambient light to
+  `*gutter-ambient*` (0.35; `*ambient-scale*`, lights.lisp, which `clear-level` and `unturn-room` put
+  back to 1) (`gutter-torches`, `update-gutter`), so the arena goes near black and the boss shows by its
+  glow; **`:rime`** (the Winter Crone): her hoarfrost, her phase-two power, is the rime; the
   Mother Root (`overgrowth`) and the Arc Hierophant (`stone-carries`) have no room of their own, their
   phase two being their turn. It plays `arena-turn` (not made yet; the enrage roar stands in). Its
   phase-two power, if its rotation has it, comes next (`phase-two-first`), slow as any first use. From

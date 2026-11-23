@@ -10,6 +10,9 @@
 (defparameter *ambient-color* (vec 0.65 0.63 0.67)
   "Light on every surface, from no direction. It multiplies the face shading, so 0.65 keeps
 the hall about as bright as with Trial's renderer at 0.5.")
+(defvar *ambient-scale* 1.0
+  "What share of *AMBIENT-COLOR* is sent: less while a boss's arena is guttered (turn.lisp).
+Set back to 1 as a level is cleared.")
 (defparameter *light-falloff* 2.0 "Metres from a light at which it is down to half.")
 ;; Retro looks, per kind of surface: the world grid, in metres, light is worked out on
 ;; (blocky pools), and brightness steps per unit of light (rings). 0 turns either off.
@@ -322,7 +325,11 @@ the rooms and portals they light. A lamp whose room no longer fits is left out."
           (let ((memory (memory-region-pointer (storage block)))
                 (lights (slot-value block 'lights))
                 (color *light-color*))
-            (put-floats memory (slot-offset block 'ambient-light) *ambient-color*)
+            (let ((offset (slot-offset block 'ambient-light))
+                  (k (float *ambient-scale* 0f0)))
+              (setf (cffi:mem-ref memory :float offset) (* k (vx *ambient-color*))
+                    (cffi:mem-ref memory :float (+ offset 4)) (* k (vy *ambient-color*))
+                    (cffi:mem-ref memory :float (+ offset 8)) (* k (vz *ambient-color*))))
             (put-floats memory (slot-offset block 'camera-position) (location camera))
             (setf (cffi:mem-ref memory :float (slot-offset block 'light-falloff)) (float *light-falloff* 0f0))
             (loop for lamp across lit

@@ -103,6 +103,7 @@ grudge. Returns them."
 
 (defun clear-level ()
   "Forget the level last built, ahead of the next."
+  (setf *ambient-scale* 1.0)
   (setf (fill-pointer *solids*) 0
         (fill-pointer *creatures*) 0
         (fill-pointer *lamps*) 0

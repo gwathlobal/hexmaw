@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A guttered arena (the Archnecromancer's, Storm Wraith's, Rift Lord's, Harpy Queen's phase two) is
+  much darker: its torches fall to a tenth of their light, and the ambient light to 0.35 of itself
+  (`*ambient-scale*`, lights.lisp), which was what kept it bright before.
+
 - Save and exit's sound is the quill's scratch alone: the bell after it sounded like a system error.
   A clip's pick takes `end=` (tools/make_sfx.py, kept by the picker), cutting its take there.
 

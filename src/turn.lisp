@@ -18,7 +18,8 @@
 (defparameter *turn-room-at* 1.4 "Seconds left of its turn when the room turns.")
 (defparameter *phase-glow-color* (vec 1.0 0.1 0.12) "Its rim and lamp from its turn on: phase two's crimson.")
 (defparameter *gutter-time* 1.2 "Seconds its arena's torches take to gutter.")
-(defparameter *gutter-floor* 0.2 "What a guttered torch keeps of its light.")
+(defparameter *gutter-floor* 0.1 "What a guttered torch keeps of its light.")
+(defparameter *gutter-ambient* 0.35 "What share of the ambient light a guttered arena keeps (*AMBIENT-SCALE*).")
 (defparameter *gutter-flicker* 0.45 "How far a guttered torch's light wavers, as a fraction.")
 (defparameter *groove-sparks* 10 "Lava sparks a metre of groove throws as it fills.")
 (defparameter *turn-camera-shake* 1.0 "The camera kick as the room turns, full within 2 m.")
@@ -226,7 +227,9 @@ little after the room turns, then settling as the turn ends."
           collect lamp))
 
 (defun light-torches (arena k)
-  "Set ARENA's torches to K of their light, wavering the more the lower it is."
+  "Set ARENA's torches to K of their light, wavering the more the lower it is, and the ambient light
+down as far toward *GUTTER-AMBIENT*."
+  (setf *ambient-scale* (float (+ 1.0 (* (- *gutter-ambient* 1.0) (/ (- 1.0 k) (- 1.0 *gutter-floor*)))) 0f0))
   (dolist (lamp (guttered arena))
     (let ((color (color lamp)))
       (setf (vx color) (* k (vx *torch-color*))
@@ -269,7 +272,8 @@ show: a load."
       (setf (flicker lamp) *torch-flicker*)))
   (setf (guttered arena) ()
         (gutter arena) 0.0
-        (turned arena) NIL))
+        (turned arena) NIL
+        *ambient-scale* 1.0))
 
 ;;; The chain: enraged, a power it has shown before may go straight into the next it has shown
 ;;; before. END-MOVE asks.
