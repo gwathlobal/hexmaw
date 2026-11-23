@@ -151,6 +151,68 @@ List it before CREATURE or a subclass in the superclasses."))
                    :kit (:second (:fire-volley :summon) :phase-two :quake-line :turn 1.6 :rear 1.25)
                    :names (("Gor" "Mag" "Hruk" "Brog" "Ur" "Dun") ("rak" "gul" "dosh" "nar" "gash" "mok"))))
 
+;;; The Ogre Warlord's phase two (boss.lisp): a line of quakes from its maul toward where the player
+;;; stood as it began, each ring marked through the wind-up. Step off the line.
+
+(defparameter *quake-line-step* 2.2 "Metres between the quakes of an Ogre Warlord's quake line.")
+(defparameter *quake-line-radius* 1.8 "Metres each quake of the line reaches.")
+(defparameter *quake-line-reach* 16.0 "Metres from the Warlord the line runs at most.")
+(defparameter *quake-line-past* 3.0 "Metres past where the player stood the line runs on.")
+(defparameter *quake-line-delay* 0.12 "Seconds from one quake of the line to the next.")
+(defparameter *quake-line-damage* '(12 18))
+
+(define-boss-power :quake-line
+  :label "Quake line" :cooldown 11.0 :frame-times '(0.45 0.65 0.2 0.5) :pause 1.0 :omen :move :area 1.5
+  :deny '(:flyer :rooted)
+  :band (constantly '(:far 4.0 16.0))
+  :usable (lambda (boss) (and (boss-sees-target-p boss *quake-line-reach*)
+                              (not (target-swimming-p (hunt-target boss)))))
+  :start (lambda (boss) (begin-quake-line boss))
+  :release (lambda (boss) (setf (power-run boss) 0.0) (line-quake boss 0)))
+
+(defmethod power-mark ((boss ogre-boss) (name (eql :quake-line)))
+  (list :line *quake-line-radius* *quake-line-step*))
+
+(defun begin-quake-line (boss)
+  "Aim BOSS's quake line: from in front of it, through where what it hunts stands, *QUAKE-LINE-PAST*
+on, at most *QUAKE-LINE-REACH* from it."
+  (let* ((target (hunt-target boss))
+         (loc (location boss))
+         (feet (body-feet target))
+         (dx (- (vx feet) (vx loc))) (dz (- (vz feet) (vz loc)))
+         (d (sqrt (+ (* dx dx) (* dz dz)))))
+    (when (< 1f-3 d)
+      (let* ((ux (/ dx d)) (uz (/ dz d))
+             (start (+ (body-radius boss) 1.0))
+             (end (min *quake-line-reach* (+ d *quake-line-past*))))
+        (setf (power-run boss) -1.0)
+        (v<- (power-from boss) (floor-under (vec (+ (vx loc) (* start ux)) (vy loc) (+ (vz loc) (* start uz)))))
+        (v<- (power-point boss) (floor-under (vec (+ (vx loc) (* end ux)) (vy feet) (+ (vz loc) (* end uz)))))
+        (start-power-attack boss :quake-line)
+        T))))
+
+(defmethod power-tick ((boss ogre-boss) dt)
+  ;; The quakes of a released line, one every *QUAKE-LINE-DELAY*, out from the Warlord.
+  (when (<= 0 (power-run boss))
+    (let* ((count (line-mark-count boss *quake-line-radius* *quake-line-step*))
+           (before (floor (power-run boss) *quake-line-delay*))
+           (after (floor (incf (power-run boss) dt) *quake-line-delay*)))
+      (loop for i from (1+ before) to (min (1- count) after)
+            do (line-quake boss i))
+      (when (<= (1- count) after)
+        (setf (power-run boss) -1.0)))))
+
+(defun line-quake (boss i)
+  "The Ith quake of BOSS's quake line."
+  (multiple-value-bind (x z) (line-mark-point boss i *quake-line-step*)
+    (let ((at (vec x (floor-height-at (vec x (vy (power-from boss)) z)) z)))
+      (play-sound :ogre-land at)
+      (quake boss at *quake-line-radius* *quake-line-damage* *quake-shove* *quake-player-shove*
+             *quake-player-lift* :inner 0.6)
+      (kick-dust at (* 0.6 *quake-line-radius*) 3 (container boss))
+      (floor-sparks x (vy at) z 4)
+      (kick-camera-from at 0.6 12.0))))
+
 ;;; What a leaper's leap is like: the ogre's, unless its class says otherwise.
 
 (defgeneric leap-min-distance (leaper) (:method ((leaper leaper)) *leap-min*))
