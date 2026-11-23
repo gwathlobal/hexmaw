@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Save and exit's sound is the quill's scratch alone: the bell after it sounded like a system error.
+  A clip's pick takes `end=` (tools/make_sfx.py, kept by the picker), cutting its take there.
+
 - A boss's turn at half health shows: it holds a roar pose of its own (a frame of its attack or cast
   strip, its kit's `:roar`), swells and shakes, a crimson curtain rises round its feet and bursts out
   across the arena as the room turns, with dust and a full camera kick (the view rumbling through

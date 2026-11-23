@@ -61,7 +61,7 @@
 (:name "footstep-stone" :files ("footstep-stone.ogg") :seconds (0.15) :space NIL :loop NIL)
 (:name "freeze" :files ("freeze.ogg") :seconds (1.0) :space T :loop NIL)
 (:name "frost-nova" :files ("frost-nova.ogg") :seconds (1.2) :space T :loop NIL)
-(:name "game-saved" :files ("game-saved.ogg") :seconds (1.0) :space NIL :loop NIL)
+(:name "game-saved" :files ("game-saved.ogg") :seconds (0.333) :space NIL :loop NIL)
 (:name "gate-drop" :files ("gate-drop.ogg") :seconds (1.066) :space T :loop NIL)
 (:name "gate-rise" :files ("gate-rise.ogg") :seconds (1.931) :space T :loop NIL)
 (:name "gib-bounce" :files ("gib-bounce.ogg") :seconds (0.343) :space T :loop NIL)
