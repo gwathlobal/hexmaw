@@ -1,0 +1,62 @@
+; A kind's own lair (boss.lisp, BOSS-ARENA, the kit's :ARENA): the High Acolyte's. Open floor to walk
+; out of its firestorm and sidestep its volleys, four pillars for cover pushed out to the corners, each
+; in a moat of dry grooves 0.25 m deep, and in the middle its sun wheel cut into the floor: a ring of
+; grooves 5 x 4 m in four arcs, gaps of 2 m at north and south and 1 m at east and west. As it turns at
+; half health (turn.lisp, :channels) every groove fills with lava: four burning islands and a ring of
+; fire, about 45 m2. Between the moats and the ring 1.8 m at least. As arena.txt: 4 x 4 cells, 9 m
+; tall, one doorway from the south, the boss at the north end and a pickup on a block in each corner
+; by the door.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 4 4
+storeys 2
+tags arena
+material pillar 0.62 0.36 0.30
+material dais 0.58 0.47 0.30
+legend
+  o box 0 top pillar
+  P wall pillar                     ; the pillar over storey 1, with no slab under it
+  B spawn boss south
+  R box 0 0.8 dais, pickup reward
+  g pit 0.25, groove
+  a diagonal / floor -0.25 0 nw, pit 0.25, groove
+  b diagonal / floor -0.25 0 se, pit 0.25, groove
+  c diagonal \ floor -0.25 0 ne, pit 0.25, groove
+  d diagonal \ floor -0.25 0 sw, pit 0.25, groove
+
+plan 0
+################################
+#..............................#
+#.aaggggcc.....BB.....aaggggcc.#
+#.ggoooogg............ggoooogg.#
+T.ggoooogg............ggoooogg.T
+#.ddggggbb............ddggggbb.#
+#..........aag....gcc..........#
+#..........gg......gg..........#
+T..............................T
+#..........ddg....gbb..........#
+#.aaggggcc............aaggggcc.#
+#.ggoooogg............ggoooogg.#
+T.ggoooogg............ggoooogg.T
+#.ddggggbb............ddggggbb.#
+#RR..........................RR#
+#..............................#
+#########ssssss#################
+
+plan 1
+################################
+#                              #
+#                              #
+#   PPPP                PPPP   #
+T   PPPP                PPPP   T
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#   PPPP                PPPP   #
+T   PPPP                PPPP   T
+#                              #
+#                              #
+#                              #
+################################

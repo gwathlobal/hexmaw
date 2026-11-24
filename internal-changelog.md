@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The High Acolyte has a lair of its own, `arena-pyre` (its kit's `:arena`), in place of the casters'
+  sanctum, whose eight pillars left it no room to walk out of its firestorm: four pillars pushed out to
+  the corners, each in a moat of grooves, and a broken ring of grooves in the middle, its sun wheel.
+  At its turn they all fill with lava, about 45 m² against the sanctum's 11.
+
 - The boss bar's row of powers no longer changes while a move winds up (it turned the power being
   cast to its omen's colour and moved the gold to the next): the cast line under it says what is
   coming. It changes again at the release.

@@ -4813,7 +4813,10 @@ pools a hand deep, a pillar standing in each, so the cover is where its beam doe
 through the water; the Winter Crone's `arena-ice`: an ice cave, ice-rock walls cut off in the corners,
 snow, three frozen ponds and four diamond columns of ice, no liquid for her rime to miss; the Mother
 Root's `arena-hearth`: bare dressed stone and five fire pits of lava, which its roots never grow into
-and its burrowing root stops at; `kit-problems` checks the block exists), else the first of its traits in `*trait-arenas*` (`:flyer`,
+and its burrowing root stops at; the High Acolyte's `arena-pyre`: open floor to walk out of its
+firestorm, four pillars pushed out to the corners, each in a moat of grooves, and its sun wheel cut in
+the middle, a ring of grooves in four arcs, all of them lava from its turn, about 45 m²; `kit-problems`
+checks the block exists), else the first of its traits in `*trait-arenas*` (`:flyer`,
 `:caster`, `:charger`, the last the ogre's, imp's and knight's), else `arena` (the Rift Lord). The last
 level's `:exit` `"arena"` becomes that lair, then `arena` (`level-exit`), and the debug level's boss wing
 attaches it; both draw the boss first (`level-boss`, `*drawn-boss*`, which `clear-level` forgets), so the
