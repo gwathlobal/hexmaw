@@ -94,9 +94,21 @@ bursts on whatever it strikes as any projectile does."))
 
 ;;; Where it bursts: the burning ground. Not into deep water, which puts it out.
 
+(defmethod projectile-doused-p ((flask flask-projectile) liquid)
+  ;; Water puts it out, deep or shallow: no burst, no fire. Lava doesn't.
+  (member (liquid-kind liquid) '(:water :shallows)))
+
+(defun water-under-p (at)
+  "True if water lies at AT or within half a metre under it: the impact point is pulled back along
+the flight, so over water it is above the surface."
+  (loop for dy in '(0.0 0.25 0.5)
+        thereis (let ((liquid (liquid-at (vx at) (- (vy at) dy) (vz at))))
+                  (and liquid (member (liquid-kind liquid) '(:water :shallows))))))
+
 (defmethod spell-impact ((name (eql 'wildfire)) spell at caster container victim)
   (declare (ignore spell victim))
-  (unless (swim-liquid-at (vx at) (vy at) (vz at))
+  ;; On a body standing in water, or over it: the burst, but no fire on the water.
+  (unless (water-under-p at)
     ;; The fireball's boom, under the flask's smash (its impact sound, *SPELL-SOUNDS*).
     (play-sound :flask-explosion at)
     (lay-fire-patch at container :caster caster)))

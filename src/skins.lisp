@@ -98,8 +98,11 @@ none), row by row. A cell under a liquid is left out: no rime on lava or water."
             (let ((k (nav-layer i j (+ floor *patch-climb*) grid)))
               (when k
                 (let ((h (nav-floor i j k grid)))
+                  ;; Not under a liquid, nor on deep water's surface, which the nav grid takes for
+                  ;; a floor (so the liquid is just under it).
                   (when (and (< (abs (- h floor)) *patch-climb*)
-                             (not (liquid-at cx (+ h 0.05) cz)))
+                             (not (liquid-at cx (+ h 0.05) cz))
+                             (not (liquid-at cx (- h 0.05) cz)))
                     (setf (aref heights (+ a (* b n))) (float h 0f0))))))))))
     (values (float (+ (nav-x0 grid) (* i0 c)) 0f0) (float (+ (nav-z0 grid) (* j0 c)) 0f0) n
             (float c 0f0) heights)))

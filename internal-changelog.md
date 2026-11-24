@@ -17,6 +17,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   6 a second to creatures in it, half that to the player, melting rime and burning bloodroot carpets,
   which frees a snared player. Levels hold 2, 3 and 4 of them, the settlement 1, and the shop sells
   them. The warrior's ranged option and answer to the bloodroot.
+- A wildfire flask that lands in water, deep or shallow, is doused with a hiss: no burst, no
+  explosion, no fire (`projectile-doused-p`). No skin lies on deep water's surface any more, which
+  the nav grid counts as a floor: the burning ground and the rime hag's rime both lay on it.
 - The quickslot takes consumables as well as potions (`quick-kind-p`, `use-item`); Q's action is
   "Use quickslot".
 - An imp's theft takes any consumable from the bag, a potion, scroll or flask, its kind drawn at

@@ -1301,7 +1301,8 @@ real time instead.
   face, the skin's circle its edge in jagged steps of whole texels frosted in the rim colours, and on
   walls a jagged top. A `skin` (class; `lay-skin`) covers the nav grid's 0.5 m cells within its
   radius whose floors are within `*patch-climb*` (1 m) of the floor it was laid on and under no
-  liquid (`skin-floor-cells`: steps, pits and ledges, never lava or water), and the walls round it
+  liquid (`skin-floor-cells`: steps, pits and ledges, never lava or water, nor deep water's surface,
+  which the nav grid counts as a floor), and the walls round it
   (`skin-wall-cells`: square boxes' upright faces turned to its middle, in clear sight from a metre
   over it, from its floor up `*skin-wall-height*` (2.5 m), 0.5 m cells on the world's grid; a
   wedge's diagonal stays bare). Its entry in `*skin-patches*` (greybox.lisp: centre, the radius drawn
@@ -1511,7 +1512,9 @@ real time instead.
   `*flask-loft*`, at `*flask-speed*` (13 m/s). It bursts on whatever it meets as any projectile does: 14
   to 20 fire over `*flask-burst-area*` (2 m) through `burst-spell` (windows break, rime melts, roots
   burn), **the thrower too** (`*self-harming-spells*`, spells.lisp: the burst spares no caster; a death
-  to it reads "your own fire", `:own-fire`). It sounds as two clips, the flask smashing (`flask-shatter`, its impact sound) and the fireball's boom (`flask-explosion`, from its `spell-impact`, not into deep water). Its `spell-impact` lays a **fire patch** (`lay-fire-patch`,
+  to it reads "your own fire", `:own-fire`). It sounds as two clips, the flask smashing (`flask-shatter`, its impact sound) and the fireball's boom (`flask-explosion`, from its `spell-impact`). Water, deep or shallow, puts it out: it is doused
+  where it enters (`projectile-doused-p`, `douse-projectile`, spells.lisp: a hiss, no burst, no fire),
+  and a burst on a body standing in water or over it lays no fire there (`water-under-p`). Its `spell-impact` lays a **fire patch** (`lay-fire-patch`,
   not into deep water): a skin (`src/skins.lisp`) of kind `:wildfire` (`wildfire-pitch`, splashes of
   burning pitch keyed see-through; `:glow` 1.1, its bright greens glowing unlit and flickering;
   `:wall-height` 1 m), `*flask-patch-radius*` (2 m) for `*flask-patch-time*` (7 s). Every

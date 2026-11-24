@@ -734,6 +734,17 @@ or NIL for a wall, floor or liquid (the rime field lays its patch, hag.lisp).")
     (declare (ignore name spell at caster container victim))
     NIL))
 
+(defgeneric projectile-doused-p (projectile liquid)
+  (:documentation "True if PROJECTILE, entering LIQUID from outside, is put out there with nothing
+done (a wildfire flask in water, flask.lisp), rather than bursting on its surface.")
+  (:method (projectile liquid) (declare (ignore projectile liquid)) NIL))
+
+(defgeneric douse-projectile (projectile)
+  (:documentation "Put PROJECTILE out where it entered a liquid that douses it: a hiss, gone.")
+  (:method (projectile)
+    (play-sound :bolt-hiss-water (location projectile))
+    (despawn projectile)))
+
 (defparameter *impact-skin-reach* 1.0
   "Metres round where a projectile strikes that its element reaches the skins (STRIKE-SKINS), at
 least: so the plain Fire Bolt melts rime.")
@@ -783,6 +794,8 @@ least: so the plain Fire Bolt melts rime.")
                  (burst-spell (spell spell-projectile) at (caster spell-projectile))
                  (projectile-landed spell-projectile at victim)
                  (impact spell-projectile :at at)))
+              ((and entered (projectile-doused-p spell-projectile entered))
+               (douse-projectile spell-projectile))
               ((or entered (setf hit (solid-overlapping (vx loc) (- (vy loc) r) (vz loc) r (* 2 r))))
                (let ((at (impact-point spell-projectile)))
                  ;; A window it struck shatters (glass.lisp).
