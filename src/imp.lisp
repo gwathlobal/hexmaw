@@ -118,6 +118,9 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
    (cornered :initform 0.0 :accessor cornered
              :documentation "Seconds it fights on, having found nowhere to run.")
    (stolen :initform NIL :accessor stolen :documentation "The kind of pickup it carries off, or NIL.")
+   (stolen-count :initform NIL :accessor stolen-count
+                 :documentation "How many of its item that pickup holds: one stolen from the bag, a
+floor pickup's own count (a scroll pickup's two); NIL for the kind's usual.")
    (steal-target :initform NIL :accessor steal-target :documentation "The pickup it walks to take, or NIL.")
    (loot-sprite :initform NIL :accessor loot-sprite :documentation "What it shows over its head while it carries loot.")))
 
@@ -492,6 +495,7 @@ walk that comes no nearer it than it is now. NIL if there is none."
     (let ((item (steal-item *player*)))
       (when item
         (setf (stolen imp) (item-pickup-kind item)
+              (stolen-count imp) 1
               (fleeing imp) *thief-flee-time*
               (cornered imp) 0.0
               (slot-yaw imp) NIL)
@@ -524,6 +528,7 @@ walk that comes no nearer it than it is now. NIL if there is none."
                   (< (abs (- (vy loc) (pickup-ground pickup))) 0.6)))
            (setf (taken pickup) T
                  (stolen imp) (pickup-kind pickup)
+                 (stolen-count imp) (pickup-count pickup)
                  (steal-target imp) NIL))
           ((not (eq (brain imp) :walking))
            (setf (steal-target imp) NIL)))))
@@ -537,8 +542,8 @@ walk that comes no nearer it than it is now. NIL if there is none."
   (when (stolen imp)
     (let* ((loc (location imp))
            (floor (or (and *nav-grid* (nav-floor-at (vx loc) (+ (vy loc) 0.1) (vz loc))) (vy loc))))
-      (drop-loot (container imp) (stolen imp) (vx loc) floor (vz loc)))
-    (setf (stolen imp) NIL))
+      (drop-loot (container imp) (stolen imp) (vx loc) floor (vz loc) (stolen-count imp)))
+    (setf (stolen imp) NIL (stolen-count imp) NIL))
   ;; Its pack loses heart.
   (loop for c across *creatures*
         when (and (typep c 'imp) (not (eq c imp)) (not (dead c))
@@ -554,6 +559,7 @@ walk that comes no nearer it than it is now. NIL if there is none."
         (fleeing imp) 0.0
         (cornered imp) 0.0
         (stolen imp) NIL
+        (stolen-count imp) NIL
         (steal-target imp) NIL))
 
 ;;; How it hunts.

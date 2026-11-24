@@ -18,7 +18,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   which frees a snared player. Levels hold 2, 3 and 4 of them, the settlement 1, and the shop sells
   them. The warrior's ranged option and answer to the bloodroot.
 - The quickslot takes consumables as well as potions (`quick-kind-p`, `use-item`); Q's action is
-  "Use quickslot". Imps steal only potions from it.
+  "Use quickslot".
+- An imp's theft takes any consumable from the bag, a potion, scroll or flask, its kind drawn at
+  random from those held, no longer the quickslot's first; wandering imps also lift flask and scroll
+  pickups. An imp keeps how many it carries (`stolen-count`, saved), so a scroll taken from the bag
+  drops as one, a scroll pickup's pair as two.
 - Skin kinds may glow (`:glow`: bright green texels unlit, flickering) and set how far up walls they
   climb (`:wall-height`). New spark ramp `:wildfire`.
 - The shop's selling has a page of its own: with four goods the panel ran off a 720-row screen.

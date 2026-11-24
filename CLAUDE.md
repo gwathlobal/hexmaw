@@ -1521,8 +1521,8 @@ real time instead.
   second), green embers and sparks (the `:wildfire` spark ramp), a flickering green lamp
   (`*wildfire-light*`, made lazily so a loaded patch has one) and the `fire-patch` loop, all dying down
   over its last second (`patch-strength`). A save keeps a flask in flight (a projectile) and the patch
-  (its `skin-record`, the burn timers too); its flames are left out (`level-effects`). Imps don't steal
-  either: a thief takes the quickslot's kind only if it is a potion. To try them on the debug level,
+  (its `skin-record`, the burn timers too); its flames are left out (`level-effects`). Imps steal
+  them as they do potions (see "The imp"). To try them on the debug level,
   which starts with 5 of each (`*debug-starting-items*`, Q on the flask):
   `(game (use-quickslot *player*))`, `(game (cycle-quickslot *player* 1))` for the scroll, and
   `(game (lay-fire-patch (v+ (feet *player*) (vec 0 0 -4)) (scene +main+)))`.
@@ -2737,12 +2737,13 @@ pounce.
   `*flee-safe-distance*` it stands and watches. With nowhere to go it fights (`cornered`). A lone
   imp breaks below half health; one with a packmate below a fifth, or when the mate dies.
 - **Thief**: a claw that lands unblocked, with `*imp-steal-chance*` (35 percent, on
-  `*roll-random*`), takes one potion (`steal-item`, inventory.lisp: of the quickslot's kind first) and the view
-  flashes `*stolen-flash-color*`; a wandering imp goes for a pickup of `*stealable-kinds*` (herbs, shards, potions) within `*thief-sniff-range*`
+  `*roll-random*`), takes one consumable (`steal-item`, inventory.lisp: a potion, scroll or flask, its kind drawn alike
+  from those the bag holds, whatever Q is bound to) and the view
+  flashes `*stolen-flash-color*`; a wandering imp goes for a pickup of `*stealable-kinds*` (herbs, shards, potions, flasks and scrolls) within `*thief-sniff-range*`
   (`wander`, `seek-loot`, `reach-loot`) and takes it (`taken`), but only with the player within
   `*thief-witness-range*` (15 m) on its storey: left to wander unseen, 13 of a level's imps had
   carried off its pickups in three minutes. `stolen` is the pickup kind it
-  carries, shown over its head by a `carried-loot` (pickups.lisp, `*loot-scale*`). Carrying, it
+  carries (`stolen-count` how many of its item: one from the bag, a floor pickup's own count), shown over its head by a `carried-loot` (pickups.lisp, `*loot-scale*`). Carrying, it
   holds back (`holds-back-p`, which `think` asks before striking) and runs from a player within
   `*thief-keep-away*`, fighting only when cornered. Dead (`creature-died`, from `hurt` and `burn`), it
   drops it as a new pickup (`drop-loot`), past `*built-pickups*`; `reset-run` takes those away

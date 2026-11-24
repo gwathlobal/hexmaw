@@ -259,9 +259,10 @@ COUNT how many of its item (or, gold, coins) it gives."
 ;;; Loot: what a thieving imp (imp.lisp) carries off, held over its head, and drops where it
 ;;; dies. The pickup it took stays taken; what it drops is a new one.
 
-(defparameter *stealable-kinds* '(:herbs :health-potion :shard :mana-potion)
+(defparameter *stealable-kinds* '(:herbs :health-potion :shard :mana-potion :wildfire-flask :tornado-scroll)
   "The pickups an imp takes off the floor, and the kinds it can carry: what heals or restores
-mana, one at a time. Gold and dust come in piles, weapons and runes with what they hold.")
+mana, and the consumables (flask.lisp). Gold and dust come in piles, weapons and runes with what
+they hold. Taken off the floor, a scroll pickup's pair goes with it; stolen from the bag, one.")
 
 (defun item-pickup-kind (item)
   "The kind of pickup that gives ITEM, an item kind (*ITEM-KINDS*)."

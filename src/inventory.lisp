@@ -298,13 +298,12 @@ nothing is taken."
     T))
 
 (defun steal-item (player)
-  "Take one potion from PLAYER, as a thief does (imp.lisp): of the quickslot's kind if the bag
-holds any, else of the first kind in the bag. Returns its kind, or NIL if there was none."
-  (let ((kind (or (let ((quick (quickslot player)))
-                    ;; Potions only: a flask or scroll on Q isn't one (*STEALABLE-KINDS*).
-                    (and quick (item-property quick :resource) (< 0 (kind-total player quick)) quick))
-                  (first (find-if (lambda (stack) (and stack (potion-p stack) (< 0 (second stack))))
-                                  (inventory player))))))
+  "Take one consumable from PLAYER, as a thief does (imp.lisp): a potion, a scroll or a flask
+(QUICK-KIND-P), its kind drawn alike from those the bag holds, whatever Q is bound to; one draw
+from *ROLL-RANDOM*, so a load steals the same. Returns its kind, or NIL if there was none."
+  (let* ((kinds (loop for (kind) in *item-kinds*
+                      when (and (quick-kind-p kind) (< 0 (kind-total player kind))) collect kind))
+         (kind (and kinds (nth (random (length kinds) *roll-random*) kinds))))
     (when (and kind (take-item player kind 1))
       kind)))
 
