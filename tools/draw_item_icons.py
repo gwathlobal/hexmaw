@@ -6,7 +6,8 @@ tools/slice_frames.py writes, so the game reads it like any other animation stri
 
 writes items.png (frames left to right, 2 px transparent gaps) and items.lisp. Frames, in
 order: the health potion, the mana potion, arcane dust (a glittering violet heap), gold (a
-pile of coins) and the quest-giver's reliquary. Each is SIZE art pixels square, the weapon icons'
+pile of coins), the quest-giver's reliquary, the Scroll of Tornado (a rolled scroll under a
+storm-grey seal) and the wildfire flask (a squat clay flask, its wick burning green). Each is SIZE art pixels square, the weapon icons'
 size, drawn pixel by pixel in the palette of the potion's pickup sprite, then outlined in
 near-black so it reads on any background. The game draws a stack's count over the bottom-right
 corner and the quickslot's key over the top-left, so the bottle keeps to the middle.
@@ -129,6 +130,71 @@ def relic():
     return px
 
 
+PARCH_LIGHT, PARCH_MID, PARCH_DARK = (240, 222, 172, 255), (204, 172, 114, 255), (142, 108, 62, 255)
+STORM = ((240, 244, 255, 255), (200, 206, 240, 255), (150, 156, 210, 255), (104, 104, 170, 255), (64, 60, 120, 255))
+CLAY_LIGHT, CLAY_MID, CLAY_DARK, CLAY_DEEP = (176, 112, 74, 255), (132, 76, 48, 255), (88, 48, 32, 255), (56, 30, 22, 255)
+GREEN = ((246, 255, 214, 255), (196, 255, 110, 255), (110, 226, 60, 255), (40, 150, 40, 255), (20, 84, 30, 255))
+
+
+def scroll():
+    """The Scroll of Tornado: a sheet of parchment rolled at both ends, lying across, a storm-grey
+    seal in its middle with the tornado's swirl pressed into it."""
+    px = {}
+    # The sheet between the rolls, lit from above.
+    for y in range(6, 15):
+        for x in range(4, 16):
+            px[(x, y)] = PARCH_LIGHT if y < 9 else PARCH_MID if y < 13 else PARCH_DARK
+    # The two rolls: upright cylinders at the ends, lit on the left.
+    for cx in (3, 16):
+        for y in range(4, 17):
+            px[(cx - 1, y)] = PARCH_LIGHT
+            px[(cx, y)] = PARCH_MID
+            px[(cx + 1, y)] = PARCH_DARK
+        px[(cx, 3)] = PARCH_DARK
+        px[(cx, 17)] = PARCH_DARK
+    # Lines of writing.
+    for y in (8, 12):
+        for x in range(6, 14, 2):
+            px[(x, y)] = PARCH_DARK
+    # The seal: a disc of storm-grey wax, a swirl in it.
+    for y in range(7, 14):
+        for x in range(7, 14):
+            d = ((x - 10) ** 2 + (y - 10) ** 2) ** 0.5
+            if d <= 3.3:
+                px[(x, y)] = STORM[3] if d > 2.5 else (STORM[1] if x + y < 20 else STORM[2])
+    for x, y in ((10, 10), (11, 10), (11, 11), (10, 12), (9, 11), (9, 9), (10, 8)):
+        px[(x, y)] = STORM[0] if (x, y) == (10, 10) else STORM[4]
+    return px
+
+
+def flask():
+    """The wildfire flask: a squat round-bellied flask of dark clay, its cracks glowing green, a
+    rag stopper with a green flame burning on it."""
+    px = {}
+    # The belly.
+    for y in range(8, 19):
+        for x in range(3, 17):
+            d = (((x - 9.5) / 6.6) ** 2 + ((y - 13.2) / 5.2) ** 2) ** 0.5
+            if d <= 1.0:
+                shade = (x - 9.5) * 0.5 + (y - 13.2) * 0.6
+                px[(x, y)] = CLAY_LIGHT if shade < -2.5 else CLAY_MID if shade < 1.0 else CLAY_DARK if shade < 3.5 else CLAY_DEEP
+    # The neck and the rag tied round it.
+    for y in range(6, 9):
+        for x in range(8, 12):
+            px[(x, y)] = CLAY_MID if x < 10 else CLAY_DARK
+    for x in range(7, 13):
+        px[(x, 5)] = PARCH_MID if x < 10 else PARCH_DARK
+    px[(8, 4)] = PARCH_LIGHT
+    px[(9, 4)] = PARCH_MID
+    # The green flame on the wick, white at its root.
+    for x, y, i in ((10, 4, 0), (10, 3, 1), (11, 3, 1), (10, 2, 2), (11, 2, 2), (11, 1, 3), (9, 3, 2), (12, 2, 3)):
+        px[(x, y)] = GREEN[i]
+    # Cracks in the clay, glowing.
+    for x, y, i in ((6, 11, 2), (7, 12, 1), (7, 13, 2), (12, 14, 2), (13, 15, 1), (11, 16, 2), (5, 14, 3)):
+        px[(x, y)] = GREEN[i]
+    return px
+
+
 def outlined(px):
     out = dict(px)
     for (x, y) in px:
@@ -147,6 +213,8 @@ def main():
         dust(),
         gold(),
         relic(),
+        scroll(),
+        flask(),
     ]
     strip = Image.new("RGBA", (len(icons) * SIZE + (len(icons) - 1) * GAP, SIZE), (0, 0, 0, 0))
     for i, icon in enumerate(icons):

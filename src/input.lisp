@@ -23,7 +23,7 @@
     (:attack "Attack" (:play) (:mouse-left))
     (:block "Block, alt attack" (:play) (:mouse-right))
     (:interact "Talk, use" (:play) (:e))
-    (:drink "Drink potion" (:play) (:q))
+    (:drink "Use quickslot" (:play) (:q))
     (:inventory "Inventory" (:play) (:i))
     (:map "Automap" (:play :map) (:m))
     (:screenshot "Screenshot" (:global) (:f12))

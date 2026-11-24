@@ -15,6 +15,9 @@
 (define-fx-animation pickup-dust "sprites/pickups/dust" :fps 5 :loop T :size (/ 14 64.0))
 (define-fx-animation pickup-mana-potion "sprites/pickups/mana-potion" :fps 5 :loop T :size (/ 38 64.0))
 (define-fx-animation pickup-gold "sprites/pickups/gold" :fps 4 :loop T :size (/ 14 64.0))
+;; The Scroll of Tornado (tools/draw_loot.py) and the wildfire flask (art/wildfire/, flask.lisp).
+(define-fx-animation pickup-scroll "sprites/pickups/loot-scroll" :fps 4 :loop T :size (/ 16 64.0))
+(define-fx-animation pickup-wildfire-flask "sprites/pickups/wildfire-flask" :fps 8 :loop T :size (/ 38 64.0))
 ;; Glyphs (tools/draw_glyphs.py): each teaches an effect for the spellforge (forge.lisp).
 (define-fx-animation glyph-frost "sprites/pickups/glyph-frost" :fps 4 :loop T :size (/ 30 64.0))
 (define-fx-animation glyph-shock "sprites/pickups/glyph-shock" :fps 4 :loop T :size (/ 30 64.0))
@@ -45,6 +48,11 @@
      :sound :pickup-shard)
     (:dust :animation pickup-dust :item :dust :count T :resource :dust :sound :pickup-shard)
     (:relic :animation pickup-relic :item :relic :sound :pickup-shard)
+    ;; Consumables for the quickslot (flask.lisp): a found scroll pickup holds two.
+    (:tornado-scroll :animation pickup-scroll :item :tornado-scroll :count T :amount 2 :resource :scrolls
+     :sound :pickup-shard)
+    (:wildfire-flask :animation pickup-wildfire-flask :item :wildfire-flask :count T :amount 1 :resource :flasks
+     :sound :pickup-potion)
     ;; A found weapon or rune (loot.lisp): its sprite is its stack's (LOOT-ANIMATION).
     (:loot-weapon :sound :pickup-shard)
     (:loot-rune :sound :pickup-shard))
@@ -251,9 +259,10 @@ COUNT how many of its item (or, gold, coins) it gives."
 ;;; Loot: what a thieving imp (imp.lisp) carries off, held over its head, and drops where it
 ;;; dies. The pickup it took stays taken; what it drops is a new one.
 
-(defparameter *stealable-kinds* '(:herbs :health-potion :shard :mana-potion)
+(defparameter *stealable-kinds* '(:herbs :health-potion :shard :mana-potion :wildfire-flask :tornado-scroll)
   "The pickups an imp takes off the floor, and the kinds it can carry: what heals or restores
-mana, one at a time. Gold and dust come in piles, weapons and runes with what they hold.")
+mana, and the consumables (flask.lisp). Gold and dust come in piles, weapons and runes with what
+they hold. Taken off the floor, a scroll pickup's pair goes with it; stolen from the bag, one.")
 
 (defun item-pickup-kind (item)
   "The kind of pickup that gives ITEM, an item kind (*ITEM-KINDS*)."
@@ -585,8 +594,9 @@ BUDGET-HEALTH is the monster health to budget by, if not the level's own (SCATTE
                                                        *pile-spots*))
      (when *settlement* (place-settlement-pickups container))
      (place-glyphs container)
-     ;; Weapons and runes (loot.lisp) on the reward spots the glyphs left.
+     ;; Weapons and runes (loot.lisp) on the reward spots the glyphs left, then scrolls and flasks.
      (place-loot container)
+     (place-consumables container)
      ;; Gold before dust: dust's piles grow to fill fewer spots, gold's can't.
      (place-gold container)
      (place-dust container)

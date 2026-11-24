@@ -1,0 +1,28 @@
+{
+  "prompt": "A seamless tileable texture, seen flat-on from straight above, for a pixel-art dungeon game: SPLASHES OF BURNING WILDFIRE PITCH spattered over a stone floor, drawn ON PURE MAGENTA (#FF00FF) so the stone can show through.\n\nREFERENCE IMAGES, in the order attached:\n1. The house style anchor: the pixel size (about 64 pixels per metre: the whole image is 2 metres across), lighting from the upper left, and the palette.\n\n- Irregular splashes, pools and spatters of thick black-green tar of many sizes, some joined, some on their own as droplets, burning: bright alchemical green flame glowing in cracks and along the edges of each splash, white-hot yellow-green where it burns hottest, a few clay shards of a broken flask among them.\n- Between the splashes, gaps of flat pure magenta: about a third to half of the image is magenta, in irregular holes of many sizes. The magenta is replaced by the floor in the game.\n- No orange or red fire: the fire is green.\n- It tiles seamlessly on all four sides.\n- Flat lighting, no shadows cast onto the magenta, no perspective, no vignette, no border.\n- Crisp pixel art with hard edges, no anti-aliasing against the magenta, no semi-transparent pixels, no glow painted over the magenta.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1795483013,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "A seamless tileable texture, seen flat-on from straight above, for a pixel-art dungeon game: SPLASHES OF BURNING WILDFIRE PITCH spattered over a stone floor, drawn ON PURE MAGENTA (#FF00FF) so the stone can show through.\n\nREFERENCE IMAGES, in the order attached:\n1. The house style anchor: the pixel size (about 64 pixels per metre: the whole image is 2 metres across), lighting from the upper left, and the palette.\n\n- Irregular splashes, pools and spatters of thick black-green tar of many sizes, some joined, some on their own as droplets, burning: bright alchemical green flame glowing in cracks and along the edges of each splash, white-hot yellow-green where it burns hottest, a few clay shards of a broken flask among them.\n- Between the splashes, gaps of flat pure magenta: about a third to half of the image is magenta, in irregular holes of many sizes. The magenta is replaced by the floor in the game.\n- No orange or red fire: the fire is green.\n- It tiles seamlessly on all four sides.\n- Flat lighting, no shadows cast onto the magenta, no perspective, no vignette, no border.\n- Crisp pixel art with hard edges, no anti-aliasing against the magenta, no semi-transparent pixels, no glow painted over the magenta.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a20b1e-f52b-7a33-8997-95ec799586b1",
+    "01a20b1f-c0bc-7df2-b9dc-42277264aa6c"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}
