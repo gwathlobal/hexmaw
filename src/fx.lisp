@@ -19,7 +19,14 @@
          (atlas (animation-atlas animation))
          (h (float (animation-size animation) 0f0)))
     (setf (texture sprite) (animation-texture animation)
-          (scaling sprite) (vec (* h (/ (getf atlas :cell-width) (getf atlas :cell-height))) h 1))))
+          (scaling sprite) (vec (* h (/ (getf atlas :cell-width) (getf atlas :cell-height))) h 1))
+    ;; Its first frame and facing now, not at its first tick: one entered during a tick is drawn
+    ;; before it, and showed the whole strip squeezed into one cell (the wildfire's flames, many a
+    ;; second, as vertical stripes).
+    (strip-uv (frame-uv sprite) atlas 0 (getf atlas :frames))
+    (let ((camera (and +main+ (scene +main+) (camera (scene +main+)))))
+      (when (typep camera 'fps-camera)
+        (face-camera sprite camera)))))
 
 (defun swap-animation (sprite animation)
   "Show ANIMATION's strip on SPRITE from now on. Its texture must be loaded already: in use by
