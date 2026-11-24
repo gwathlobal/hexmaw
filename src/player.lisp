@@ -142,6 +142,9 @@ plist :ROOT (the bloodroot), :PHASE (:TELL, then :HELD), :LEFT (seconds of it) a
             :documentation "The footing (*FOOTINGS*) of the floor it stood on last tick, or NIL.")
    (eye :initform *eye-height* :accessor eye)
    (mouse-look :initform NIL :accessor mouse-look)
+   (look-resync :initform NIL :accessor look-resync
+                :documentation "True from a capture of the mouse until the next mouse move, whose
+delta is dropped (CAPTURE-MOUSE).")
    (health :initform *player-max-health* :accessor health)
    (pain :initform 0.0 :accessor pain :documentation "Seconds of the pain flash left.")
    (restore-flash :initform 0.0 :accessor restore-flash
@@ -287,8 +290,13 @@ a beam stays on, a spell overcharges.")
     (translate-by (- (vx loc)) (- (vy loc)) (- (vz loc)) (view-matrix))))
 
 (defun capture-mouse (player)
+  "Lock the cursor and look with the mouse. The first move after is only a resync: locked, GLFW
+reports a virtual position that drifts far from the window, and on locking again starts it afresh
+where the cursor is, while Trial still holds the last virtual one as the old position, so that
+move's delta turned the view a long way (after Esc twice, with no move on the pause menu between)."
   (lock-cursor (context +main+))
-  (setf (mouse-look player) T))
+  (setf (mouse-look player) T
+        (look-resync player) T))
 
 (defun release-mouse (player)
   (show-cursor (context +main+))
@@ -621,6 +629,9 @@ overcharged), or a nova bursts round the player."
   (player-release player key))
 
 (define-handler (player mouse-move) (old-pos pos)
+  (when (look-resync player)
+    (setf (look-resync player) NIL)
+    (return-from handle))
   (when (mouse-look player)
     (let ((rot (rotation player)))
       ;; Mouse Y grows upward here, while positive pitch looks down; hence the minus.
