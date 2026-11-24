@@ -20,8 +20,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 - Resuming from the pause menu no longer turns the view: the first mouse move after the mouse is
   captured only resyncs (`look-resync`), since GLFW starts the locked cursor's virtual position
   afresh while Trial kept the last one, and that move's delta was a long turn.
-- A wildfire flask that lands in water, deep or shallow, is doused with a hiss: no burst, no
-  explosion, no fire (`projectile-doused-p`). No skin lies on deep water's surface any more, which
+- A wildfire flask that lands in water, deep or shallow, is doused: no burst, no explosion, no
+  fire (`projectile-doused-p`), but a splash with a puff of steam on the surface (a generated
+  animation), droplets (the `:water` spark ramp) and a `flask-splash` sound. No skin lies on deep water's surface any more, which
   the nav grid counts as a floor: the burning ground and the rime hag's rime both lay on it.
 - The quickslot takes consumables as well as potions (`quick-kind-p`, `use-item`); Q's action is
   "Use quickslot".
@@ -39,7 +40,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   `flask-throw`, `flask-flight`, `flask-shatter`, `fire-patch-ignite` (the spell-secondary branch's
   prompt) and the `fire-patch` loop. The flask's burst was made again with more weight (a punchy
   mid-range blast, not sub-bass, take 8 at +10 dB, picked by ear), and is heard at full volume to 10 m. Under it the
-  fireball's own boom plays, `flask-explosion` (+8 dB, full volume to 12 m).
+  fireball's own boom plays, `flask-explosion` (take 6 at +12 dB, picked by ear; full volume to 12 m).
 - Levels' pickups are scattered differently (the flasks and scrolls take spots), so saves made
   before this are refused as changed.
 - **Saves from earlier builds won't load (`*save-version*` 5), so the next release is a minor

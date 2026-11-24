@@ -1513,7 +1513,10 @@ real time instead.
   to 20 fire over `*flask-burst-area*` (2 m) through `burst-spell` (windows break, rime melts, roots
   burn), **the thrower too** (`*self-harming-spells*`, spells.lisp: the burst spares no caster; a death
   to it reads "your own fire", `:own-fire`). It sounds as two clips, the flask smashing (`flask-shatter`, its impact sound) and the fireball's boom (`flask-explosion`, from its `spell-impact`). Water, deep or shallow, puts it out: it is doused
-  where it enters (`projectile-doused-p`, `douse-projectile`, spells.lisp: a hiss, no burst, no fire),
+  where it enters (`projectile-doused-p`, `douse-projectile`, spells.lisp: no burst, no fire; the
+  flask's method stands a splash with a puff of steam on the surface, `wildfire-splash`, its waterline
+  `*splash-waterline*` art pixels under its middle, throws `*splash-droplets*` droplets of the
+  `:water` spark ramp, which the water swallows again, and plays `flask-splash`),
   and a burst on a body standing in water or over it lays no fire there (`water-under-p`). Its `spell-impact` lays a **fire patch** (`lay-fire-patch`,
   not into deep water): a skin (`src/skins.lisp`) of kind `:wildfire` (`wildfire-pitch`, splashes of
   burning pitch keyed see-through; `:glow` 1.1, its bright greens glowing unlit and flickering;
@@ -4132,7 +4135,10 @@ pickup stands on its feet. Its burst is `art/wildfire/burst-2.png` (`wildfire-bu
 sheet and the anchor), the burning ground's pitch `art/textures/wildfire-2.png`
 (`texture-wildfire.txt`, on magenta, keyed), and its flames are the torch's flame turned green (the
 spell-secondary branch's `data/sprites/fire/flame`, `git show ab8f5b3:data/sprites/fire/flame.png`).
-The Scroll of Tornado's pickup is drawn by `tools/draw_loot.py` (`loot-scroll`), and both items'
+The splash where water puts a flask out is `art/wildfire/splash-2.png` (`wildfire-splash.txt`, the
+bolt sheet, the water texture and the anchor): the generator drew a band of water along every cell's
+foot, which the second command cuts away at the waterline (row 437 of each cell), so the real water
+shows under the splash; its eighth frame, ripples only, is left empty by that. The Scroll of Tornado's pickup is drawn by `tools/draw_loot.py` (`loot-scroll`), and both items'
 icons by `tools/draw_item_icons.py` (frames 5 and 6):
 
 ```bash
@@ -4144,6 +4150,10 @@ python3 tools/slice_frames.py art/wildfire/burst-2.png data/sprites/wildfire --p
 tools/gen_image.py art/textures/wildfire.png --prompt-file art/prompts/texture-wildfire.txt --ref art/style/anchor.png --size 1024x1024 -n 2
 tools/make_texture.py art/textures/wildfire-2.png data/textures/wildfire --metres 2 --palette art/style/palette.txt --key
 tools/recolor_hue.py <torch flame strip> data/sprites/wildfire/tongue --from 30 --reach 60 --hue 105 --spread 0.5
+P=art/prompts; tools/gen_image.py art/wildfire/splash.png --prompt "$(cat $P/wildfire-splash.txt $P/style-common.txt)" --ref art/spells/bolt.webp --ref art/textures/water-1.png --ref art/style/anchor.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; import numpy as np; a=np.array(Image.open('art/wildfire/splash-2.png').convert('RGB')); [a.__setitem__((slice(y+437,y+505),slice(x,x+376)),(255,0,255)) for y in (4,516) for x in (5,388,772,1156)]; Image.fromarray(a).save('/tmp/splash-cut.png')"
+python3 tools/slice_frames.py /tmp/splash-cut.png data/sprites/wildfire --pixel 5 --filter box splash:7
+tools/restyle.py --house data/sprites/wildfire/splash.png
 tools/restyle.py --house data/sprites/pickups/wildfire-flask.png data/sprites/wildfire/flight.png data/sprites/wildfire/burst.png data/sprites/wildfire/tongue.png
 ```
 

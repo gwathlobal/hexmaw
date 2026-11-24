@@ -74,6 +74,7 @@ First-person, so stereo is fine (`:speech`).
 | flask-flight | 1 | P L | 2 | 2 | `launch-projectile` spells.lisp, `wildfire`, until it bursts |
 | flask-shatter | 1 | P | 1.4 | 4 | `impact` spells.lisp, `wildfire`: the flask smashing (heard at full volume to 10 m) |
 | flask-explosion | 1 | P | 1.4 | 5 | `spell-impact` on `wildfire` flask.lisp, with the shatter: the fireball's boom (not into deep water; full volume to 12 m) |
+| flask-splash | 1 | P | 1.0 | 3 | `douse-projectile` on a `flask-projectile` flask.lisp: a flask put out in water, splash and hiss |
 | fire-patch-ignite | 1 | P | 1.2 | 3 | `lay-fire-patch` flask.lisp, the floor catching fire (the spell-secondary branch's `fire-patch` prompt) |
 | fire-patch | 1 | P L | 4 | 2 | `skin-tick` on a `fire-patch` flask.lisp, while the ground burns; volume by its strength |
 

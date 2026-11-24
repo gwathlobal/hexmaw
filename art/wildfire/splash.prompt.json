@@ -1,0 +1,30 @@
+{
+  "prompt": "A sprite sheet of a splash animation for a 1990s first-person dark fantasy dungeon game, in the same chunky hand-pixelled style as the attached references. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no glow painted into the background.\n\nREFERENCE IMAGES, in the order attached:\n1. The fire bolt's sheet: match its pixel size, its hard-edged shapes and how its burst grows and breaks apart over its frames.\n2. The dungeon's water texture: the water's colours, dark teal and slate blue with pale foam.\n3. The house style anchor: the pixel size, the palette.\n\nThe effect: a small burning clay flask dropping into dark dungeon water and being put out, seen from the side at water level, standing on the water's surface (the bottom edge of each cell is the water line). Two rows of four frames, read left to right, top row first:\n1. a ring of water bursting up where it hit, a few droplets, a last lick of green flame vanishing into it;\n2. a crown of water thrown up, droplets flying out;\n3. the column of water at its tallest, about as tall as it is wide, droplets spraying out, a puff of white steam rising from its middle;\n4. the column collapsing, droplets falling, the steam rising higher;\n5. the water falling back into ripples, steam drifting up;\n6. low ripples and a few droplets, a thin wisp of steam;\n7. faint ripples, the last wisp;\n8. almost nothing: a few pale ripple pixels.\n\nColours: dark teal and slate blue water, pale blue-white foam and droplets, white-grey steam, a touch of green only in frame 1. Each frame stands on the bottom of its cell, centred, clear magenta all round. Nothing crosses a cyan line.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/spells/bolt.webp",
+    "art/textures/water-1.png",
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1795487780,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "A sprite sheet of a splash animation for a 1990s first-person dark fantasy dungeon game, in the same chunky hand-pixelled style as the attached references. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no glow painted into the background.\n\nREFERENCE IMAGES, in the order attached:\n1. The fire bolt's sheet: match its pixel size, its hard-edged shapes and how its burst grows and breaks apart over its frames.\n2. The dungeon's water texture: the water's colours, dark teal and slate blue with pale foam.\n3. The house style anchor: the pixel size, the palette.\n\nThe effect: a small burning clay flask dropping into dark dungeon water and being put out, seen from the side at water level, standing on the water's surface (the bottom edge of each cell is the water line). Two rows of four frames, read left to right, top row first:\n1. a ring of water bursting up where it hit, a few droplets, a last lick of green flame vanishing into it;\n2. a crown of water thrown up, droplets flying out;\n3. the column of water at its tallest, about as tall as it is wide, droplets spraying out, a puff of white steam rising from its middle;\n4. the column collapsing, droplets falling, the steam rising higher;\n5. the water falling back into ripples, steam drifting up;\n6. low ripples and a few droplets, a thin wisp of steam;\n7. faint ripples, the last wisp;\n8. almost nothing: a few pale ripple pixels.\n\nColours: dark teal and slate blue water, pale blue-white foam and droplets, white-grey steam, a touch of green only in frame 1. Each frame stands on the bottom of its cell, centred, clear magenta all round. Nothing crosses a cyan line.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a20b66-f268-7561-9448-b0ed35b33f3e",
+    "01a20b68-2483-7283-88a3-a879cdca1b0e"
+  ],
+  "sizes": [
+    [
+      1536,
+      1024
+    ],
+    [
+      1536,
+      1024
+    ]
+  ]
+}

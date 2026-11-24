@@ -54,6 +54,7 @@
 (:name "flask-explosion" :files ("flask-explosion.ogg") :seconds (1.36) :space T :loop NIL)
 (:name "flask-flight" :files ("flask-flight.ogg") :seconds (2.25) :space T :loop T)
 (:name "flask-shatter" :files ("flask-shatter.ogg") :seconds (0.888) :space T :loop NIL)
+(:name "flask-splash" :files ("flask-splash.ogg") :seconds (0.87) :space T :loop NIL)
 (:name "flask-throw" :files ("flask-throw.ogg") :seconds (0.218) :space NIL :loop NIL)
 (:name "flesh-hit" :files ("flesh-hit.ogg") :seconds (0.48) :space T :loop NIL)
 (:name "flesh-wet" :files ("flesh-wet.ogg") :seconds (0.48) :space T :loop NIL)

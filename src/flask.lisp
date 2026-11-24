@@ -25,6 +25,12 @@
 ;; The torch's flame (art/torch/strips/flame) turned green.
 (define-fx-animation wildfire-tongue "sprites/wildfire/tongue" :fps 10 :loop T :size (/ 48 64.0))
 
+;; Its splash where water puts it out (art/wildfire/splash-2.png, the water band under it cut away):
+;; its waterline is *SPLASH-WATERLINE* art pixels under the cell's middle.
+(define-fx-animation wildfire-splash "sprites/wildfire/splash" :fps 12 :size (/ 86 64.0))
+(defparameter *splash-waterline* 37 "Art pixels from the splash's middle down to its waterline.")
+(defparameter *splash-droplets* 18 "Droplets a doused flask throws up.")
+
 (define-asset (hexmaw wildfire-pitch) image #p"textures/wildfire.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 
@@ -97,6 +103,19 @@ bursts on whatever it strikes as any projectile does."))
 (defmethod projectile-doused-p ((flask flask-projectile) liquid)
   ;; Water puts it out, deep or shallow: no burst, no fire. Lava doesn't.
   (member (liquid-kind liquid) '(:water :shallows)))
+
+(defmethod douse-projectile ((flask flask-projectile) liquid)
+  ;; A splash standing on the surface, its steam where the fire goes out, droplets thrown up.
+  (let* ((loc (location flask))
+         (surface (aref (liquid-bounds liquid) 4))
+         (at (vec (vx loc) surface (vz loc))))
+    (enter (make-instance 'upright-fx :animation (find-fx-animation 'wildfire-splash)
+                                      :location (vec (vx loc) (+ surface (/ *splash-waterline* 64.0)) (vz loc)))
+           (container flask))
+    (incf (vy at) 0.05)
+    (spray-sparks at NIL *splash-droplets* :kind :grit :ramp :water :speed '(1.5 3.5))
+    (play-sound :flask-splash at)
+    (despawn flask)))
 
 (defun water-under-p (at)
   "True if water lies at AT or within half a metre under it: the impact point is pulled back along
@@ -312,4 +331,5 @@ skins and roots under it."
                                             :animation (find-fx-animation 'wildfire-flight))
            scene)
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'wildfire-burst)) scene)
+  (preload (make-instance 'upright-fx :animation (find-fx-animation 'wildfire-splash)) scene)
   (preload (make-instance 'ground-flame :animation (find-fx-animation 'wildfire-tongue)) scene))

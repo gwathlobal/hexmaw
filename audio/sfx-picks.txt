@@ -149,6 +149,7 @@ shield-scrape 13 even      # metal on metal: steadiest screech, no clipping
 flask-throw 3
 flask-flight 1
 flask-shatter 8 gain=10
-fire-patch-ignite 1
+fire-patch-ignite 2
 fire-patch 2
-flask-explosion 10 gain=8
+flask-explosion 6 gain=12
+flask-splash 3
