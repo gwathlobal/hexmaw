@@ -2177,7 +2177,13 @@ real time instead.
   and no creature can path through it (the player just steps over the gap), and
   `check-reachable` warns.
 - `src/main.lisp`: `main`, `setup-scene` and its passes, the tick cap, `status`, `launch`,
-  `dev-launch`.
+  `dev-launch`. `launch` carries on past GLFW's harmless errors (`*passing-glfw-errors*`, `pass-glfw-error`: logged,
+  the first ten and every hundredth): GLFW holds an error until the next call asks for it, mostly the
+  input loop's event polling, and a clipboard another program owned in a format GLFW couldn't read as
+  text (FORMAT-UNAVAILABLE, X11) stopped the main thread in the debugger and froze the game. Trial
+  ignores polling errors only in a `:trial-release` build, which this isn't. Don't ask Trial for the
+  clipboard (`clipboard` of the context): its `await-event-queue` waits on the request's argument where
+  the input loop marks its type, so the asker never returns.
 - `src/dist.lisp`: the standalone build's entry point (`dist-main`) and its Deploy hooks; see
   "Standalone build" above.
 

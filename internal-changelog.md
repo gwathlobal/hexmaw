@@ -17,6 +17,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   6 a second to creatures in it, half that to the player, melting rime and burning bloodroot carpets,
   which frees a snared player. Levels hold 2, 3 and 4 of them, the settlement 1, and the shop sells
   them. The warrior's ranged option and answer to the bloodroot.
+- A GLFW error the game can live with no longer freezes it: one from reading a clipboard another
+  program owned in a format GLFW couldn't take as text (X11's FORMAT-UNAVAILABLE) stopped the main
+  thread in the debugger as the window got focus back, and in a build it would have ended in an
+  error box. `launch` logs such errors and carries on (`*passing-glfw-errors*`); a window that can't
+  be made still fails.
 - Resuming from the pause menu no longer turns the view: the first mouse move after the mouse is
   captured only resyncs (`look-resync`), since GLFW starts the locked cursor's virtual position
   afresh while Trial kept the last one, and that move's delta was a long turn.
