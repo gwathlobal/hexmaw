@@ -520,8 +520,8 @@ new one only by then.")
         ((eq killed-by :fall) "a fall")
         ((eq killed-by :impact) "being thrown")
         ((null killed-by) "something")
-        ;; The boss's title (PLAYER-DIES).
-        ((stringp killed-by) (format NIL "the ~a" killed-by))
+        ;; A creature, named as it died (KILLER-PHRASE, player.lisp).
+        ((stringp killed-by) killed-by)
         (T (let ((name (substitute #\Space #\- (string-downcase killed-by))))
              (format NIL "~:[a~;an~] ~a" (find (char name 0) "aeiou") name)))))
 
@@ -561,7 +561,10 @@ victory screens share."
 way out. Death ends the run: its save is gone by then (PLAYER-DIES)."))
 (defmethod panel-title ((panel death-screen)) "YOU DIED")
 (defmethod panel-splash ((panel death-screen)) "death")
-(defmethod panel-width ((panel death-screen)) 440)
+;; Wide enough for the longest killer or boss beside its label: "Threngorn, Archnecromancer" needs
+;; about 520 (measured over every name, kind and elite).
+(defparameter *run-screen-width* 560 "How wide the death and victory screens' column is.")
+(defmethod panel-width ((panel death-screen)) *run-screen-width*)
 (defmethod panel-lines ((panel death-screen)) (death-stats))
 (defmethod panel-buttons ((panel death-screen)) '(("Return to main menu" exit-to-title)))
 
@@ -569,7 +572,7 @@ way out. Death ends the run: its save is gone by then (PLAYER-DIES)."))
   (:documentation "Up once the boss is dead (:VICTORY, boss.lisp): the run is won. How it went, and the way out."))
 (defmethod panel-title ((panel victory-screen)) "VICTORY")
 (defmethod panel-splash ((panel victory-screen)) "victory")
-(defmethod panel-width ((panel victory-screen)) 440)
+(defmethod panel-width ((panel victory-screen)) *run-screen-width*)
 (defmethod panel-lines ((panel victory-screen)) (victory-stats))
 (defmethod panel-buttons ((panel victory-screen)) '(("Return to main menu" exit-to-title)))
 

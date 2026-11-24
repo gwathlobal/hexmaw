@@ -1798,11 +1798,13 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   released: `death-stats` (killed by, time survived, monsters slain, areas explored, damage
   taken, the seed) and one button, back to the main menu: death ends the run, and its save went
   with the killing blow (`delete-run-save`). Esc does nothing there.
-  `hurt-player`'s `:by` says what killed the player (a creature, `:lava`,
+  `hurt-player`'s `:by` says what killed the player (a creature, named as it kills them by `killer-phrase`:
+  a named boss by its name and title, "Miredam, Mother Root", any other by its kind, "an elite gale wraith"; `:lava`,
   `:drowning`, `:tornado`): a new source of damage passes it. `run-time` and `damage-taken` are saved.
   Killing the boss sets `:victory` (`win-run`, boss.lisp) and the `victory-screen` comes up:
   `victory-stats` (the boss slain, then `run-stat-lines`, the rows it shares with the death
-  screen) over the `victory` splash, and the same button back. Esc does nothing there.
+  screen) over the `victory` splash, and the same button back. Both columns are `*run-screen-width*` (560) wide: the longest
+  killer beside its label, "Threngorn, Archnecromancer", needs about 520. Esc does nothing there.
   A new menu is a `menu-panel` subclass with `panel-title` and `panel-buttons` (the
   loading screen is one with no buttons). A `panel-buttons` row is `(label action)`, a
   button, `(label :toggle variable)`, a checkbox (`menu-toggle`) that sets that special

@@ -1300,13 +1300,24 @@ PLAYER falls (FALL-DEAD) and the death screen comes up. Elsewhere the run starts
          ;; A vortex lets go of the dead: they fall, with no wind across the view.
          (clear-whirl player)
          (setf *game-state* :dead
-               ;; A boss by its title (boss.lisp), a string; any other creature by its kind.
-               (killed-by player) (typecase by
-                                    (boss (boss-title by))
-                                    (creature (type-of by))
-                                    (T by))
+               ;; A creature as the death screen names it (KILLER-PHRASE), a string; else a keyword.
+               (killed-by player) (if (typep by 'creature) (killer-phrase by) by)
                (death-time player) 0.0
                (vy (velocity player)) (min 0f0 (vy (velocity player)))))))
+
+(defun killer-phrase (creature)
+  "What the death screen says killed the player: a named boss by its name and title, any other
+creature by its kind, elite or not, with an article: \"Urmok, Ogre Warlord\", \"an elite gale wraith\"."
+  (let ((template (creature-template creature)))
+    (if (typep creature 'boss)
+        (if (given-name creature)
+            (boss-title creature)
+            (format NIL "the ~a" (monster-boss-title template)))
+        (let* ((kind (string-downcase (if template
+                                          (monster-title template)
+                                          (substitute #\Space #\- (string (type-of creature))))))
+               (name (if (typep creature 'elite) (format NIL "elite ~a" kind) kind)))
+          (format NIL "~:[a~;an~] ~a" (find (char name 0) "aeiou") name)))))
 
 (defun hurt-player (player amount from &key (shove T) lift guard-break unblockable blockable block-cost by)
   "Take AMOUNT health from PLAYER, struck from point FROM: a red flash, a shove away

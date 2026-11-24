@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The death screen names a boss without "the" in front of its name ("Killed by Miredam, Mother Root";
+  "the Winter Crone" when it has none), and any other creature by its kind's title, elite or not
+  ("an elite gale wraith", where it said "an elite wraith"): `killer-phrase`. The death and victory
+  screens are 560 wide, not 440: measured over all 396 boss names and every kind, 143 overran their row.
+
 - Bosses roar with poses of their own: each of the eleven has a generated front-only roar strip
   (gathering, then two roaring frames that take turns), played through its turn at half health in place
   of a borrowed attack frame (kit `:roar (STRIP :front)`, `roar-frame`).
