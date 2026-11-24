@@ -754,7 +754,11 @@ real time instead.
   `quarry` 1 × 1.5, and one for each faction of the settlement: the Ashen Temple's `lancet-ash` (a
   censer's smoke and embers under a sun of cinders) and the Deepwardens' `lancet-warden` (a lantern on
   a staff and a key over a stair into the deep), 1 × 2.5, and the Free Company's `company` (a halved
-  shield, sword and spear, a coin), 1 × 1.5) and `*glass-looks*` (its texture, its shards' spark ramps, its lamp's colour).
+  shield, sword and spear, a coin), 1 × 1.5; and the augury shrines' (`src/augury.lisp`): a lancet,
+  1 × 2.5, for each boss kind, `augury-imp` .. `augury-bloodroot`, and a 1 × 1.5 window for each second
+  power, `augury-fire-volley` .. `augury-blink`, with the two slots `augury-kind` and `augury-power` a
+  blueprint draws them with) and `*glass-looks*` (its texture, its shards' spark ramps, its lamp's
+  colour). A design's two textures are `define-glass-assets` (its picture and its piece map).
   It is drawn by a `glass-pane`, a quad its texture lies on a texel of the 64-a-metre grid at a
   time from its corner (so a window is exactly its design's size), twice, writing no depth: a
   filter (`:zero :src-color`) multiplying what is behind by the glass's hue (`*glass-tint*`,
@@ -775,7 +779,8 @@ real time instead.
   pane itself: `make_texture.py --glass` cuts each design along its lead, cracks pieces bigger than
   about 70 texels, gives each the lead within two texels of it, and writes the piece map
   (`data/textures/glass/glass-<design>-pieces.png`, a texel's piece in red + 256 × green) and the
-  pieces' boxes (`glass-<design>.lisp`, `glass-pieces`): 100 to 180 a pane. Each design has a
+  pieces' boxes (`glass-<design>.lisp`, `glass-pieces`): 100 to 180 a pane. Each design on the level
+  (25 in all, so only those the level's panes have) has a
   `shard-pool` (`*shard-pools*`, `add-shard-pools` in `setup-scene`, `*max-glass-shards*` slots,
   `clear-shards` on a reset; not saved): plain arrays, written each frame into one stream-draw
   buffer and drawn in one call, every shard a quad of its piece's box in the pane's texture, the
@@ -1403,6 +1408,41 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `apply-effect :around`), a status (its `origin`, saved), a storm's or vortex's burn, "Impact";
   else the actor (`actor-label`), or the boss's announced move for what it deals. In development the
   user directory is shared: test with `XDG_DATA_HOME`.
+- `src/augury.lisp` (after bloodroot.lisp): augury shrines, an evil cult's shrines whose stained
+  glass foretells the run's boss, partly and with a lie. Each shows five windows: two bosses in
+  lancets, the true one and a false one, and three second powers in small windows (the power a kit's
+  `:second` draws for a run; a kind's own abilities show on its ordinary monsters, and its phase two
+  follows from them): the true boss's, the false boss's and a decoy (two when they share one), in an
+  order of the shrine's own. **What they show is the run's** (`run-augury`): the boss `make-boss` will
+  make (`planned-boss`, boss.lisp, so `*boss-override*` is foretold too), a false kind drawn evenly from
+  the rest of `*boss-kinds*` with a second drawn from its kit as a run draws one, and decoys drawn from
+  the second powers of every kit (`augury-powers`) that both kinds are allowed (`power-allowed-p`), all
+  from the run's seed (`#xA06`), so every shrine of a run shows the same five, each in its own order
+  (`augury-order-random`: two shrines with different lies would give the truth away). The draw is
+  symmetric: swap which kind is true and the same windows are as likely, so a player who knows the kits
+  narrows the boss to two, each with its second power, and no more. (Never showing a false power the
+  true kind is denied would leak: a power one kind is denied could then only be the other's true one.)
+  Off a run (the gallery, `check-kit`) the boss and lies come from `*block-random*`, once a build
+  (`*augury*`). The windows are drawn in a blueprint with two slot designs, `augury-kind` (a lancet,
+  1 × 2.5) and `augury-power` (1 × 1.5), and `place-block` gives each slot its design (`augury-designs`,
+  noting the shrine in `*augury-shrines*`; `clear-level` forgets both). Designs are `augury-<kind>` and
+  `augury-<power>` (`augury-design`). **Where**: `*run-levels*`' `:augury-chance` (0.6 on levels 1 and 2,
+  none on the last and the settlement's own `NIL`), rolled from the run seed for each such level, at
+  least one a run (`run-augury-depths`; `*augury-everywhere*` for all); `build-generated-level` adds
+  `:augury T` to a picked level's entry, so a save (`:level`) builds it again and saves from before keep
+  loading. `generate-level` places one last, after the altar room, on an open doorway 40% to 90% of
+  the way to the deepest (`door-depth`), trying `*augury-blocks*` (`augury-nave`, `augury-sanctum`,
+  `augury-gallery`, tagged only `augury`) in a shuffled order, and `level-needs-rebuilding-p` tries the
+  next seed when a level that must have one has none the player can walk into (`augury-reached-p`: its
+  floor pickup spots). No new saved state: the windows come from the run seed and broken ones are kept
+  by index (`:panes`). `tools/hd status` names the shrines and the augury; `tools/levelcheck` reports the
+  augury, the shrines' windows and the boss built, and `--strict` fails a mismatch ("augury mismatch").
+  Over run seeds 1 to 30, 40 shrines (20 runs with one, 10 with two; 18 galleries, 12 naves, 10
+  sanctums), every one placed on the first seed, and every last level's boss the one foretold; over
+  runs 31 to 130 at depths 1 and 2, 92 more, none needing another seed. A sanctum in view costs about
+  6 ms of GPU a frame in the crowded kit gallery (its 4 torches, 2 pits and windows' lamps among 22
+  sent), the chapel's facade 3.4 ms there. The boss plan's slice 6 (a tablet at the arena, town
+  rumours) should read `planned-boss` and `run-augury` rather than draw its own.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
   below): the `settlement` class (`*settlement*`, defined in run.lisp, NIL on any other level),
   `*factions*`, `*conditions*`, prices (`price`, `*base-prices*`) and reputation
@@ -3405,6 +3445,35 @@ tools/make_texture.py art/glass/lancet-warden-2.png data/textures/glass-lancet-w
 tools/make_texture.py art/glass/company-1.png data/textures/glass-company --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 ```
 
+The augury shrines' 18 designs (`src/augury.lisp`, a lancet per boss kind and a small window per
+second power) add `art/prompts/glass-augury-common.txt` (an evil cult's glass: crimson and bruised
+violet grounds, a border of fangs, one bold subject that reads at 64 px) and `glass-augury-<name>.txt`,
+with the house's lancet as a second reference for the lead and the monster's turnaround, or the
+power's effect, as the third. `art/glass/gen-augury.sh` makes them all (or those named), two takes
+each, about two minutes an image; the chosen takes:
+
+```bash
+art/glass/gen-augury.sh
+tools/make_texture.py art/glass/augury-imp-1.png data/textures/glass-augury-imp --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-acolyte-2.png data/textures/glass-augury-acolyte --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-knight-1.png data/textures/glass-augury-knight --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-harpy-1.png data/textures/glass-augury-harpy --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-necromancer-2.png data/textures/glass-augury-necromancer --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-ogre-1.png data/textures/glass-augury-ogre --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-gale-wraith-1.png data/textures/glass-augury-gale-wraith --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-riftwalker-1.png data/textures/glass-augury-riftwalker --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-rime-hag-1.png data/textures/glass-augury-rime-hag --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-arc-votary-1.png data/textures/glass-augury-arc-votary --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-bloodroot-1.png data/textures/glass-augury-bloodroot --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-fire-volley-1.png data/textures/glass-augury-fire-volley --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-skull-barrage-1.png data/textures/glass-augury-skull-barrage --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-grave-circle-1.png data/textures/glass-augury-grave-circle --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-shockwave-1.png data/textures/glass-augury-shockwave --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-tornado-1.png data/textures/glass-augury-tornado --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-summon-1.png data/textures/glass-augury-summon --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-blink-2.png data/textures/glass-augury-blink --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+```
+
 A room's windows mix the designs of their size, no more than two of one in a room: the chapel's
 facade flame, ash, warden and frost; the temple's front ash, flame, frost and warden, and warden and
 ash onto the recess; the barracks and the outpost two quarry and two company windows each.
@@ -4592,7 +4661,13 @@ the doorways, then a hall whose long walls each hold two sealed niches behind a 
 up in the wall as Hexen's are (the niche's floor is the 1 m sill, its roof the windows' top), a
 torch in each niche and a reward on its floor, reached only by breaking the glass and jumping onto
 the sill; pilasters between the pairs, a stone plinth, an altar stone on a dais; drawn turned, so the windows stand in 0.5 m walls and the rewards lie within the 2 m a
-reward spot may be from walkable floor, `spot-reached-p`); the `reliquary`'s screen has a rose
+reward spot may be from walkable floor, `spot-reached-p`); the augury shrines (`src/augury.lisp`,
+tagged only `augury`, placed by the generator), each with two boss lancets and three power windows in
+sealed niches or a gallery lit by torches, the room side dark but for lava fire pits, cultists
+(`acolyte|necromancer`) at an altar stone with a reward: `augury-nave` (3 × 4: a narthex, a nave with a
+lancet and a power window in each side wall and the third power over the altar), `augury-sanctum` (3 ×
+3: a sanctum with a 45° head, two lancets and a power over the altar and a power each side) and
+`augury-gallery` (3 × 2: all five in a row behind the altar, a torchlit gallery behind them); the `reliquary`'s screen has a rose
 window, and in the town the temple and the barracks are buildings, walled to their 5 m flat roofs
 (a plan-1 slab over them, under the 9 m vault) with a 2 m doorway each: the temple has four lancets
 in its front onto the plaza and two in its east wall onto the descent's recess, the barracks four
@@ -4929,7 +5004,8 @@ small, or, at an `:altar-chance` of 1, no altar the player can walk up to (`alta
 floor round its stone in reach of `near-altar-p`). Then it empties the scene (`clear`) and tries
 the next seed, up to `*max-level-attempts*`; a loaded level is never retried, its seed having
 passed. So the first level always has a spellforge: over run seeds 1 to 100 its altar fit, and could
-be reached, on the first seed every time.
+be reached, on the first seed every time. After the altar, a level whose entry says `:augury` gets an
+augury shrine foretelling the boss (`src/augury.lisp`), placed the same way and checked as the altar is.
 `level-settings` and the seed are what a save keeps, so a save needs only the level it's on.
 
 Standing on the landing (`at-level-exit-p`: within `*exit-reach*` across and `*exit-height*` of its

@@ -93,11 +93,34 @@ same in any process and thread."
             do (incf (gethash (string-downcase resource) table 0) (pickup-amount pickup)))
     table))
 
+(defun augury-problems (augury depth boss)
+  "What is wrong with the level just built's augury (augury.lisp): a shrine where the run has none, none
+where it has one, a shrine whose windows aren't AUGURY's five, or a boss that isn't the one it foretells."
+  (let ((chosen (member depth (run-augury-depths))))
+    (append (when (and chosen (zerop (length *augury-shrines*)))
+              (list "the run has an augury shrine here, and the level none"))
+            (when (and (not chosen) (plusp (length *augury-shrines*)))
+              (list "the level has an augury shrine the run doesn't"))
+            (loop for (nil designs) across *augury-shrines*
+                  unless (equal (sort (copy-list designs) #'string<) (augury-designs-expected augury))
+                    collect (format NIL "a shrine shows ~{~a~^ ~}, not ~{~a~^ ~}" designs (augury-designs-expected augury)))
+            (when (and boss (not (and (string-equal (boss-kind boss) (getf augury :kind))
+                                      (eq (kit-second (boss-kind boss) (boss-powers boss)) (getf augury :second)))))
+              (list (format NIL "the boss is ~a with ~(~a~), the augury foretold ~a with ~(~a~)"
+                            (boss-kind boss) (kit-second (boss-kind boss) (boss-powers boss))
+                            (getf augury :kind) (getf augury :second)))))))
+
+(defun augury-report (augury)
+  (json-object "kind" (getf augury :kind) "second" (string-downcase (getf augury :second))
+               "false_kind" (getf augury :false-kind) "false_second" (string-downcase (getf augury :false-second))
+               "decoys" (coerce (mapcar #'string-downcase (getf augury :decoys)) 'vector)))
+
 (defun level-report (run-seed depth seconds collector)
   "What the generated level just built holds and what its checks found, as a JSON object."
   (let* ((checks *last-level-checks*)
          (monsters (remove-if-not #'monster-p *creatures*))
-         (boss (and *arena* (arena-boss *arena*))))
+         (boss (and *arena* (arena-boss *arena*)))
+         (augury (run-augury)))
     (json-object
      "run" run-seed "depth" depth "seed" *last-level-seed*
      "attempts" (getf checks :attempts)
@@ -125,6 +148,13 @@ same in any process and thread."
      "townsfolk" (count-if (lambda (c) (typep c 'townsfolk)) *creatures*)
      "creature_order" (sxhash (format NIL "~{~a~^ ~}" (map 'list #'class-label *creatures*)))
      "boss" (if boss (boss-kind boss) 'null)
+     "boss_powers" (if boss (coerce (mapcar #'string-downcase (boss-powers boss)) 'vector) 'null)
+     "augury" (augury-report augury)
+     "augury_shrines" (coerce (loop for (block designs) across *augury-shrines*
+                                    collect (json-object "block" (map-block-name block)
+                                                         "windows" (coerce designs 'vector)))
+                              'vector)
+     "augury_problems" (coerce (augury-problems augury depth boss) 'vector)
      "pickups" (length *pickups*)
      "pickup_kinds" (pickup-report)
      "pickup_order" (sxhash (format NIL "~{~a~^ ~}" (map 'list (lambda (p) (string (pickup-kind p))) *pickups*)))

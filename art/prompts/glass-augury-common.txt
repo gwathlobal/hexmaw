@@ -1,0 +1,7 @@
+
+THIS SERIES: the stained glass of an EVIL CULT's shrine deep in the dungeon, which foretells the monstrous lord waiting at its bottom. Unholy, not holy:
+- The background glass behind the subject is deep blood-crimson and bruised violet, cut into small jagged shard-like pieces.
+- A narrow border band of small pointed ivory-yellow FANG pieces runs round the panel inside the outer lead, the fangs pointing inward, between thin strips of dark ruby.
+- Ember gold and orange only for highlights.
+- The SUBJECT is ONE large bold figure or sign filling most of the panel, built of big simple pieces of glass with thick lead round its outline, so it reads at a glance from across a dark room: its silhouette must stay clear when the whole panel is shrunk to 64 pixels wide. Few large pieces inside the subject rather than many small ones; no fine detail.
+- The second reference image is another window from this game: match its lead width, piece size and pixel style, not its subject. The third reference, when given, shows the creature or the effect to depict: keep its silhouette, its colours (as saturated glass) and its features.

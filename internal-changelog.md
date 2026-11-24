@@ -7,6 +7,19 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Augury shrines (`src/augury.lisp`): an evil cult's shrines whose stained glass foretells the run's
+  boss, with a lie. Each shows two bosses in lancets, the true one and a false one, and three second
+  powers (the true boss's, the false boss's and a decoy) in an order of its own; every shrine of a run
+  shows the same five, drawn from the run seed beside `boss-for-run`, the false boss as a run would draw
+  one and decoys allowed to both, so the draw is symmetric and narrows the boss to two. Three blocks,
+  `augury-nave`, `augury-sanctum` and `augury-gallery` (the windows in sealed niches or a gallery lit by
+  torches, the room dark but for lava pits, cultists at the altar), placed by the generator after the
+  altar room on levels 1 and 2 (`:augury-chance` 0.6 each, at least one a run; `:augury` in the level's
+  entry, so saves from before keep loading). 18 new glass designs, one per boss kind and one per second
+  power, and two slot designs a blueprint draws them with. `make-boss`'s draw is `planned-boss` now;
+  shard pools are made only for the designs on the level. `tools/levelcheck` reports the augury, the
+  shrines' windows and the boss built, and `--strict` fails a mismatch.
+
 - A boss's enrage roar is new and as long as its turn (2.8 s: the hit-stop and the 2.5 s turn): a breath,
   then a roar of fury held through it, 6 dB up like its other cues. Every take of the old roar clipped,
   and so did seven of eight new ones; take 12 is take 6 with its ten clipped runs (3 samples at most)

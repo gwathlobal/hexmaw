@@ -1,0 +1,44 @@
+; An augury shrine: an evil cult's nave whose stained glass foretells the run's boss (augury.lisp).
+; Its narthex has the doorways; the nave behind is dark but for two fire pits. Each side wall
+; holds a lancet (a boss, true or false) and a power window, in sealed niches lit by torches,
+; and a third power window stands over the altar stone at the far end. No tag growth picks:
+; the generator places it itself (*RUN-LEVELS* :augury-chance).
+cells 3 4
+tags augury
+material stone 0.42 0.36 0.38
+material dais 0.45 0.18 0.16
+material pillar 0.36 0.26 0.28
+legend
+  K glass augury-kind 1.0                             ; a boss, true or false
+  Q glass augury-kind 1.0
+  p glass augury-power 1.5                            ; a second power, true or false
+  q glass augury-power 1.5
+  r glass augury-power 1.5
+  o box 0 1.0 wall, deco 3.5 top wall                 ; a sealed niche: floor at the sill
+  t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
+  P box 0 top pillar
+  L lava
+  % box 0 0.4 dais
+  a box 0 0.4 dais, spawn acolyte|necromancer north
+  A box 0 0.4 dais, box 0 1.1 stone, pickup reward    ; the altar stone
+  M spawn any-rime-hag south 30
+  $ pickup floor
+
+plan 0
+#####T###nnnnnn###T#####
+w......................e
+w..$$..............$$..e
+w..........MM..........e
+#......................#
+#########......#########
+######............######
+#ooooK............Qoooo#
+#oooo#P..........P#oooo#
+#tooo#..LL....LL..#ooot#
+#oooop............qoooo#
+#oooo#P..........P#oooo#
+######...%%aa%%...######
+######...%%AA%%...######
+###########rr###########
+#########ootooo#########
+########################

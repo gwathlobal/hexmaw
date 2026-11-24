@@ -444,7 +444,18 @@ frame rate.")
                       (loop for (at) across *level-exits*
                             append (list (vx at) (vy at) (vz at))))
               (format NIL "level ~(~a~)" *level*))
-          (or (arena-status) (settlement-status))))
+          (let ((parts (remove NIL (list (arena-status) (settlement-status) (augury-status)))))
+            (and parts (format NIL "~{~a~^; ~}" parts)))))
+
+(defun augury-status ()
+  "The level's augury shrines and what they foretell (augury.lisp), for STATUS, or NIL without one."
+  (when (plusp (length *augury-shrines*))
+    (format NIL "~d augury shrine~:p (~{~a~^, ~}) foretelling ~a"
+            (length *augury-shrines*)
+            (loop for (block) across *augury-shrines*
+                  collect (let ((c (v* (v+ (map-block-low block) (map-block-high block)) 0.5)))
+                            (format NIL "~a at (~,1f ~,1f)" (map-block-name block) (vx c) (vz c))))
+            (augury-summary))))
 
 (defun arena-status ()
   "The arena and its boss, for STATUS, or NIL without one."
