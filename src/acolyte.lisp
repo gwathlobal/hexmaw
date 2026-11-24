@@ -94,6 +94,8 @@ far they lean. Read when a storm is lit.")
                      (attack-animation "cast" :cell 125)
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its
                      ;; cells are 116 px tall, at the turnaround's scale.
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 118)
                      (hurt-animation "hurt" :cell 116)
                      ;; The fire inside burns it away, leaving the empty robe as the corpse. Its cells
                      ;; are 133 px tall to fit the flames, the jolted acolyte in frame 1 115 px.
@@ -124,7 +126,7 @@ far they lean. Read when a storm is lit.")
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:firestorm "Firestorm" :move :area 0 :field T))
   :boss (acolyte-boss :title "High Acolyte" :scale 1.7 :traits (:caster)
-                      :kit (:roar (acolyte-cast 1) :second (:fire-volley :blink) :phase-two :grave-circle :room :channels :turn 2.2 :rear 1.25)
+                      :kit (:roar (acolyte-roar :front) :second (:fire-volley :blink) :phase-two :grave-circle :room :channels :turn 2.2 :rear 1.25)
                       :names (("Ash" "Ember" "Cind" "Pyr" "Sol" "Kal") ("eth" "is" "ora" "ane" "ix" "ume"))))
 
 (defmethod note-absorbed ((acolyte acolyte) projectile)

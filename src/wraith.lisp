@@ -50,6 +50,8 @@
                      ;; the floating wraith 115.
                      (NIL "cast" :cell 143)
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 108)
                      (hurt-animation "hurt" :cell 116)
                      ;; The wind dies and the rags settle into an empty heap, the corpse. Front view
                      ;; only; its cells are 114 px tall, the jolted wraith in frame 1 at the
@@ -78,7 +80,7 @@
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:tempest "Tempest" :move :area 0 :field T))
   :boss (wraith-boss :title "Storm Wraith" :scale 1.7 :traits (:flyer :caster) :strip wraith-cast
-                     :kit (:roar (wraith-cast 1) :second (:fire-volley :grave-circle) :phase-two :twin-tempest :room :gutter :turn 2.5)
+                     :kit (:roar (wraith-roar :front) :second (:fire-volley :grave-circle) :phase-two :twin-tempest :room :gutter :turn 2.5)
                      :names (("Whis" "Gale" "Sough" "Hol" "Ny" "Zeph") ("per" "wind" "rue" "low" "ra" "ith"))))
 
 ;; The Storm Wraith's phase two (boss.lisp): its tempest raises two tornadoes, one under the player and

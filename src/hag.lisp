@@ -115,6 +115,8 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
                      ;; deeper, the burst, recover.
                      (NIL "nova" :cell 114)
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 109)
                      (hurt-animation "hurt" :cell 110)
                      ;; Her icicle mantle cracks and she sinks into a heap of frosted fur: the corpse.
                      ;; Front only.
@@ -150,7 +152,7 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
   :tells ((:frost-nova "Frost nova" :move :area 0) (:rime-field "Rime field" :move)
           (:blizzard "Blizzard" NIL :field T))
   :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)
-                  :kit (:arena "arena-ice" :roar (hag-nova 2) :second (:fire-volley :grave-circle) :phase-two :hoarfrost :room :rime :turn 1.8 :rear 1.25)
+                  :kit (:arena "arena-ice" :roar (hag-roar :front) :second (:fire-volley :grave-circle) :phase-two :hoarfrost :room :rime :turn 1.8 :rear 1.25)
                   :names (("Grim" "Hes" "Mor" "Bryn" "Isk" "Old Ka") ("alda" "ket" "wen" "gild" "ra" "thra"))))
 
 (defmethod boss-volley ((boss hag-boss)) (values 'rime-shard "Shard volley"))

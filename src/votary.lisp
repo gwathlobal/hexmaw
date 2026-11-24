@@ -149,6 +149,8 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
                      ;; for a boss's powers (POWER-ANIMATION, boss.lisp); the ability answers otherwise.
                      (attack-animation "cast" :cell 130)
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 130)
                      (hurt-animation "hurt")
                      ;; Lightning crawls over it along the wire, and it falls face down. Front view only.
                      (death-animation "death" :fps 9 :cell 129)))
@@ -175,7 +177,7 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:arc-beam "Arc beam" :guard :field T) (:static-recoil "Static recoil" :move :area 0))
   :boss (votary-boss :title "Arc Hierophant" :scale 1.6 :traits (:caster)
-                     :kit (:arena "arena-shallows" :roar (votary-cast 1) :second (:fire-volley :shockwave) :phase-two :stone-carries :turn 2.0 :rear 1.25)
+                     :kit (:arena "arena-shallows" :roar (votary-roar :front) :second (:fire-volley :shockwave) :phase-two :stone-carries :turn 2.0 :rear 1.25)
                      :names (("Ze" "Ka" "Vol" "Ther" "Ion" "Ster") ("ran" "thas" "tric" "mion" "is" "oph"))))
 
 (defgeneric votary-beam-spell (votary)

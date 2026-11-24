@@ -102,10 +102,22 @@ little after the room turns, then settling as the turn ends."
           (smooth (/ u *roar-rise*))
           (- 1.0 (smooth (/ (- u settle) (- 0.95 settle))))))))
 
+(defparameter *roar-gather* 0.22 "Share of its turn a roar strip shows its gathering frame before it roars.")
+(defparameter *roar-beat-rate* 7.0 "How often a second a roar strip's two roaring frames take turns.")
+
 (defun roar-pose (boss)
-  "The strip and frame BOSS's roar shows: its kit's :ROAR, :ATTACK naming its attack strip now."
+  "The strip and frame BOSS's roar shows: its kit's :ROAR, (STRIP :FRONT) a roar strip of its own,
+front view only (gathering, then two roaring frames in turn: ROAR-FRAME), else (STRIP FRAME) a frame
+of one of its view strips, :ATTACK naming its attack strip now."
   (destructuring-bind (&optional strip (frame 0)) (getf (monster-boss-kit (creature-template boss)) :roar)
     (values (if (eq strip :attack) (attack-animation boss) strip) frame)))
+
+(defun roar-frame (boss)
+  "The frame of its roar strip BOSS shows now: gathering, then its two roaring frames in turn."
+  (let ((u (- 1.0 (/ (turning boss) *turn-time*))))
+    (if (< u *roar-gather*)
+        0
+        (+ 1 (mod (floor (* (turning boss) *roar-beat-rate*)) 2)))))
 
 (defmethod show-own-pose :around ((boss boss) squash)
   (if (roaring-p boss)
@@ -113,7 +125,9 @@ little after the room turns, then settling as the turn ends."
         (if strip
             (let ((k (+ 1.0 (* *roar-swell* (roar-k boss))))
                   (scale (scaling boss)))
-              (show-view-frame boss strip frame 0.0)
+              (if (eq frame :front)
+                  (show-front-frame boss strip (roar-frame boss) 0.0)
+                  (show-view-frame boss strip frame 0.0))
               (setf (vx scale) (* k (vx scale)) (vy scale) (* k (vy scale)))
               T)
             (call-next-method)))

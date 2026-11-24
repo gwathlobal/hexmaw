@@ -1362,10 +1362,11 @@ real time instead.
 - `src/turn.lisp` (after stagger.lisp): phase two turns the room. As it enrages at half health the boss
   stops between moves for `*turn-time*` (2.5 s, `begin-turn`, its `turning`): it roars, can't be hurt
   (`dormant-p` is true, so it neither thinks nor takes harm, a hit only flashing it), and from then on its
-  rim and lamp are phase two's crimson (`boss-glow-color`, `*phase-glow-color*`). Through it the boss **roars**: it holds its kit's
-`:roar` (a frame of its own attack or cast strip: the ogre's maul overhead, the acolyte's fireball raised,
-the Mother Root's open Bloom; `:attack` names its attack strip now, so the bare Black Knight raises its
-mace; `kit-problems` checks the strip), drawn `*roar-swell*` bigger and shaking by whole art pixels
+  rim and lamp are phase two's crimson (`boss-glow-color`, `*phase-glow-color*`). Through it the boss **roars**: its kit's `:roar`,
+`(STRIP :front)`, is a roar strip of its own, front view only (`<prefix>-roar`, "Monster sprites"): its
+gathering frame for the turn's first `*roar-gather*`, then its two roaring frames in turn,
+`*roar-beat-rate*` a second (`roar-frame`); `(STRIP FRAME)` would hold a frame of one of its view strips
+(`:attack` its attack strip now). `kit-problems` checks the strip. It is drawn `*roar-swell*` bigger and shaking by whole art pixels
 (`show-own-pose :around` and `apply-transforms :around` on `boss`, from `roar-k`); a crimson curtain (its
 mark, `:turn`, `make-turn-ring`, `place-turn-ring`) closes and rises round its feet, and as the room turns
 bursts out to `*turn-ring-reach*` with dust and a full camera kick (`roar-bursts`); the view rumbles at
@@ -4237,6 +4238,32 @@ python3 tools/slice_frames.py art/status/regen-1.png data/sprites/status --pixel
 python3 tools/slice_frames.py art/status/burn-1.png data/sprites/status --pixel 5 --filter box burn:8
 python3 tools/slice_frames.py art/status/snow-2.png data/sprites/status --pixel 5 --filter box --cold frost:8
 python3 tools/slice_frames.py art/status/shock-2.png data/sprites/status --pixel 5 --filter box --cold shock:8
+```
+
+A boss's **roar** (its turn at half health, `src/turn.lisp`) is a front-only strip of three frames:
+gathering, roaring, and a second roaring frame to shake between. Each is one generated row of four
+cells, the first a copy of the standing front view to set the scale (`art/prompts/roar-common.txt`,
+`roar-<who>.txt` and `style-common.txt`; the turnaround, its `stand-front.png` and the anchor as
+references; the Black Knight's from its bare look, the Mother Root's design standing for both). The
+slicer scales each sheet so that cell is the turnaround's height (`--pixel` = its height ÷ that), drops
+it, and keys as the monster's other strips are; the Hierophant's then goes through `yellow_sparks.py`. A
+strip's `:cell` in its template (`(NIL "roar" :cell N)`) is the sliced cell height:
+
+```bash
+P=art/prompts; tools/gen_image.py art/ogre/roar.png --prompt "$(cat $P/roar-common.txt $P/roar-ogre.txt $P/style-common.txt)" --ref art/ogre/turnaround-2.png --ref art/ogre/stand-front.png --ref art/style/anchor.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/imp/roar-1.png data/sprites/imp --pixel 6.417 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/ogre/roar-2.png data/sprites/ogre --pixel 3.139 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/knight-bare/roar-1.png data/sprites/knight-bare --pixel 4.248 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/harpy/roar-2.png data/sprites/harpy --pixel 6.026 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/acolyte/roar-1.png data/sprites/acolyte --pixel 5.087 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/necromancer/roar-2.png data/sprites/necromancer --pixel 5.844 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/wraith/roar-1.png data/sprites/wraith --pixel 6.217 --anchor bottom --filter box --violet scale:1 roar:3
+python3 tools/slice_frames.py art/riftwalker/roar-1.png data/sprites/riftwalker --pixel 4.591 --anchor bottom --filter box --violet scale:1 roar:3
+python3 tools/slice_frames.py art/hag/roar-2.png data/sprites/hag --pixel 5.266 --anchor bottom --filter box --cold scale:1 roar:3
+python3 tools/slice_frames.py art/votary/roar-1.png data/sprites/votary --pixel 6.148 --anchor bottom --filter box --violet scale:1 roar:3
+python3 tools/slice_frames.py art/bloodroot/roar-1.png data/sprites/bloodroot --pixel 5.144 --anchor bottom --filter box scale:1 roar:3
+rm data/sprites/*/scale.*; tools/yellow_sparks.py data/sprites/votary/roar.png
+for k in imp ogre knight-bare harpy acolyte necromancer wraith riftwalker hag votary bloodroot; do tools/restyle.py --house data/sprites/$k/roar.png; done
 ```
 
 A monster's death is one 8-frame strip, front view only, cut from a 2 × 4 generated sheet

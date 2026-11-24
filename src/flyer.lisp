@@ -296,6 +296,8 @@ length, against a wall or a body, or on the strike."
                      ;; The flinch in mid-air: jolt (snapped back, screeching, talons clenched), then
                      ;; stagger (sagging, a wing drooping), two frames per view over *STAGGER-TIME*.
                      ;; Its cells are 108 px tall, at the turnaround's scale.
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 118)
                      (hurt-animation "hurt" :cell 108)))
   :stats (max-health 20
           pain-chance 25
@@ -318,7 +320,7 @@ length, against a wall or a body, or on the strike."
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:dive "Dive" :move))
   :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap
-                    :kit (:roar (harpy-dive 0) :second (:tornado :skull-barrage) :phase-two :downdraft :room :gutter :turn 2.5)
+                    :kit (:roar (harpy-roar :front) :second (:tornado :skull-barrage) :phase-two :downdraft :room :gutter :turn 2.5)
                     :names (("Kree" "Shri" "Ves" "Tal" "Aer" "Cael") ("ka" "ssa" "ona" "rix" "wen" "ith"))))
 
 ;;; The Harpy Queen (boss.lisp). Her signature is her dive, announced each time: three of them before

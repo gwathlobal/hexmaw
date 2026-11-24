@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Bosses roar with poses of their own: each of the eleven has a generated front-only roar strip
+  (gathering, then two roaring frames that take turns), played through its turn at half health in place
+  of a borrowed attack frame (kit `:roar (STRIP :front)`, `roar-frame`).
+
 - Bosses: three kinds' own lairs, by their kits' `:arena`: the Arc Hierophant's `arena-shallows` (pillars
   standing in shallow pools, where its beam strikes harder), the Winter Crone's `arena-ice` (an ice cave
   with frozen ponds and ice columns) and the Mother Root's `arena-hearth` (bare stone and fire pits of

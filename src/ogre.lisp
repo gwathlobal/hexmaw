@@ -112,6 +112,8 @@ List it before CREATURE or a subclass in the superclasses."))
                      ;; stands on its cell's ground line; the arc lifts the ogre itself.
                      (leap-animation "leap" :cell 207)
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 241)
                      (hurt-animation "hurt" :cell 180)
                      ;; It falls face down beside its maul, the corpse. Front view only.
                      (death-animation "death" :fps 9 :cell 172)))
@@ -148,7 +150,7 @@ List it before CREATURE or a subclass in the superclasses."))
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:leap "Leap" :move :area 0))
   :boss (ogre-boss :title "Ogre Warlord" :scale 1.3 :traits (:charger)
-                   :kit (:roar (ogre-slam 0) :second (:fire-volley :summon) :phase-two :quake-line :room :channels :turn 1.6 :rear 1.25)
+                   :kit (:roar (ogre-roar :front) :second (:fire-volley :summon) :phase-two :quake-line :room :channels :turn 1.6 :rear 1.25)
                    :names (("Gor" "Mag" "Hruk" "Brog" "Ur" "Dun") ("rak" "gul" "dosh" "nar" "gash" "mok"))))
 
 ;;; The Ogre Warlord's phase two (boss.lisp): a line of quakes from its maul toward where the player

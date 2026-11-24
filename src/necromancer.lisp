@@ -100,6 +100,8 @@ SUMMONER hunts (or the player). Returns it."
                      ;; blazing (the release), follow-through, recover. Cells 142 px tall.
                      (NIL "thrust" :cell 142)
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 146)
                      (hurt-animation "hurt" :cell 130)))
   :stats (max-health 35
           ;; Frail: a hit usually breaks its cast, the raise's channel too.
@@ -127,7 +129,7 @@ SUMMONER hunts (or the player). Returns it."
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5))
   :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast
-                          :kit (:roar (necromancer-cast 1) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
+                          :kit (:roar (necromancer-roar :front) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
                           :names (("Mor" "Vel" "Ossu" "Thren" "Kaz" "Ulm") ("dath" "gorn" "ary" "odin" "mire" "esk"))))
 
 (defmethod spares-p ((n necromancer) target) (undead target))

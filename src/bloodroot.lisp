@@ -163,6 +163,8 @@ abreast in its phase two.")
                      (NIL "idle" :fps 6 :loop T :size (/ 92 64.0))
                      (attack-animation "spit" :size (/ 91 64.0))
                      (NIL "bloom" :size (/ 91 64.0))
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :size (/ 101 64.0))
                      (hurt-animation "hurt" :size (/ 90 64.0))
                      (death-animation "death" :fps 8 :size (/ 90 64.0))))
   :stats (max-health 110
@@ -198,7 +200,7 @@ abreast in its phase two.")
   :tells ((:bloom "Bloom" :strike :area 0) (:burrow "Burrowing root" :move))
   ;; Rooted: no power that moves it; it hunts from range as a caster does.
   :boss (bloodroot-boss :title "Mother Root" :scale 1.7 :traits (:caster :rooted)
-                        :kit (:arena "arena-hearth" :roar (bloodroot-bloom 2) :second (:shockwave :grave-circle) :phase-two :overgrowth :turn 1.5)
+                        :kit (:arena "arena-hearth" :roar (bloodroot-roar :front) :second (:shockwave :grave-circle) :phase-two :overgrowth :turn 1.5)
                         :names (("Gnarl" "Vein" "Bram" "Thorn" "Mire" "Rue") ("heart" "mother" "wyrd" "maw" "blood" "dam"))))
 
 (defmethod rooted-p ((bloodroot bloodroot)) T)

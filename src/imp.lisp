@@ -137,7 +137,9 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its
                      ;; cells are 80 px tall, the buckled jolt at the walk's scale (standing imp 96
                      ;; px). Knocked down, it holds the stagger.
-                     (hurt-animation "hurt" :cell 80)))
+                     (hurt-animation "hurt" :cell 80)
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 115)))
   :stats (max-health 30
           pain-chance 30
           attack-damage '(6 10)
@@ -161,7 +163,7 @@ floor: the player sees it happen, and the level's pickups don't drain away out o
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:pounce "Pounce" :guard))
   :boss (imp-boss :title "Imp Overlord" :scale 2.0 :traits (:charger)
-                  :kit (:roar (imp-attack 0) :signature :summon :second (:fire-volley :blink) :phase-two :haste :room :channels :turn 4.0 :rear 1.25)
+                  :kit (:roar (imp-roar :front) :signature :summon :second (:fire-volley :blink) :phase-two :haste :room :channels :turn 4.0 :rear 1.25)
                   :names (("Skrit" "Vik" "Nazz" "Grib" "Chak" "Zib") ("lash" "ik" "zz" "nik" "snatch" "kle"))))
 
 (defgeneric skittish-p (imp)

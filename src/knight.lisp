@@ -167,7 +167,7 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
   :tells ((:shield-charge "Shield charge" :move))
   ;; It leaps as a boss, so LEAPER is mixed in.
   :boss (knight-boss :title "Black Knight" :scale 1.6 :traits (:charger)
-                     :kit (:roar (:attack 0) :second (:shockwave :grave-circle) :phase-two :cast-shield :room :channels :turn 1.8 :rear 1.25)
+                     :kit (:roar (knight-bare-roar :front) :second (:shockwave :grave-circle) :phase-two :cast-shield :room :channels :turn 1.8 :rear 1.25)
                      :names (("Sir Ve" "Sir Mor" "Lord Ca" "Sir Ath" "Dame Ser" "Lord Ul") ("dric" "vane" "drel" "mont" "wyn" "brand"))))
 
 ;; The Black Knight's phase two (boss.lisp): at half health it casts its shield aside and takes the
@@ -199,6 +199,8 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
 (define-fx-animation knight-bare-hurt "sprites/knight-bare/hurt" :size (* *knight-height* 127/125))
 (define-fx-animation knight-bare-charge "sprites/knight-bare/charge" :size (* *knight-height* 120/125))
 (define-fx-animation knight-bare-death "sprites/knight-bare/death" :fps 9 :size *knight-height*)
+;; The Black Knight's roar as it turns at half health (turn.lisp), its shield thrown down: front view only.
+(define-fx-animation knight-bare-roar "sprites/knight-bare/roar" :size (* *knight-height* 143/125))
 ;; The shield thrown down, seen from above, 110 px long at the monsters' 64 a metre.
 (define-fx-animation knight-shield-fallen "sprites/knight-bare/shield" :loop T :size (/ 110 64.0))
 
@@ -289,7 +291,7 @@ look puts it down again after a load (APPLY-KNIGHT-LOOK)."))
 (defun preload-bare-knight (scene)
   "Load the Black Knight's look without its shield, which it takes on mid-fight."
   (preload (make-instance 'fallen-shield :animation (find-fx-animation 'knight-shield-fallen)) scene)
-  (dolist (name '(knight-bare-walk knight-bare-attack knight-bare-hurt knight-bare-death knight-bare-charge))
+  (dolist (name '(knight-bare-walk knight-bare-attack knight-bare-hurt knight-bare-death knight-bare-charge knight-bare-roar))
     (preload (make-instance 'fx-sprite :animation (find-fx-animation name)) scene))
   (preload (make-instance 'billboard :texture (// 'hexmaw 'knight-bare-turnaround)
                                     :atlas (read-atlas "sprites/knight-bare/turnaround.lisp"))
