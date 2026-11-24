@@ -1166,7 +1166,7 @@ from the middle, harder the nearer it; the cluster stands there after."
   (v<- (squall-centre boss) (power-point boss))
   (setf (squall boss) *squall-time*
         (squall-sense boss) (if (< (random 1.0) 0.5) 1.0 -1.0))
-  (play-sound :gust-cast (squall-centre boss)))
+  (play-sound :squall-rise (squall-centre boss)))
 
 (defun squall-strength (boss)
   "0 (none) to 1 (full): rising over *SQUALL-FORM*, dying down over its last *SQUALL-FADE*."
@@ -1406,6 +1406,8 @@ blow its snow, and in her phase two chill the player in it."
 (defun begin-effigies (boss)
   ;; Her blizzard dies down in the whiteout: round her, it would show where she went.
   (setf (blizzard boss) (min (blizzard boss) *blizzard-fade*))
+  ;; The whiteout's hiss, round the player: from where she stands it would say where she was.
+  (play-sound :whiteout)
   (start-ability boss :effigies))
 
 (defmethod special-attack :around ((boss crone-mixin))
@@ -1581,8 +1583,7 @@ her body fits on her side of the arena's walls."
         (attach-glow middle (vcopy *effigy-shatter-light*) 9.0))
       ;; Bursts filling a ball the size of its body, as a big spell's do (BURST-SHELLS).
       (burst-shells 'frost-burst (v+ at (vec 0 (* 0.5 height) 0)) (* 0.55 height) container))
-    (play-sound :glass-shatter at)
-    (play-sound :freeze at)
+    (play-sound :effigy-shatter at)
     (kick-camera-from at 0.35 12.0)))
 
 (defmethod leave :after ((effigy crone-effigy) container)

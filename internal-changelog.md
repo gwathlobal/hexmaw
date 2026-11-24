@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Sounds for the Winter Crone's new moves: `squall-rise` as her squall rises, `whiteout` (round the
+  player, so it gives nothing away) as the whiteout closes in, `effigy-shatter` as a copy bursts apart.
+
 - Every boss waits 1.5 s, not 2, after its window before its next power, and its window makes no sound
   (`boss-spent` is gone).
 

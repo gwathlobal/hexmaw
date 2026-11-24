@@ -174,6 +174,9 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | shard-flight | 1 | P L | 1.5 | 3 | `launch-projectile` spells.lisp, `rime-shard` and `rime-field` |
 | shard-impact | 1 | P | 0.6 | 3 | `impact` spells.lisp, `rime-shard` |
 | blizzard | 1 | P L | 4 | 2 | `light-blizzard` hag.lisp, the rime hag's blizzard, until it dies down; volume by `blizzard-strength` |
+| squall-rise | 1 | P | 1.5 | 3 | `raise-squall` hag.lisp, the Winter Crone's squall rising round the player (its loop is `blizzard`) |
+| whiteout | 1 | 1P | 2.5 | 3 | `begin-effigies` hag.lisp, the whiteout closing in through her effigies' wind-up |
+| effigy-shatter | 1 | P | 1.5 | 3 | `creature-died` hag.lisp, one of the Winter Crone's copies bursting apart |
 | votary-alert | 1 | P | 1.2 | 3 | alert: arc votary |
 | votary-pain | 1 | P | 0.5 | 3 | pain: arc votary |
 | votary-death | 1 | P | 1.8 | 3 | death: arc votary |

@@ -1,0 +1,21 @@
+{
+  "prompt": "A ghostly ice statue of a witch bursting apart: a brittle, hollow crack like a frozen shell splitting, a bright glassy shatter of ice shards spraying out and tinkling down, with a short eerie spectral sigh fading inside it. Bright and punchy, it carries over loud battle music. Retro 1990s first-person fantasy game sound effect, dry, no words, no music.",
+  "prompt_file": "audio/prompts/sfx-effigy-shatter.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 1.5,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795558139,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.48,
+    1.48,
+    1.48
+  ]
+}
