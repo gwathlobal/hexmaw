@@ -1246,7 +1246,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
   | Storm Wraith | its own tempest | fire volley (sparks), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`) (wraith.lisp) |
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`) | summon, shockwave | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
-  | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 7 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while (hag.lisp) |
+  | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 7 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp) |
   | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
   | Mother Root | its own roots, snare, burrow and Bloom | shockwave, grave circle | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
@@ -1771,11 +1771,13 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   as a row of icons in the top-left corner, under the frame counter while it shows. One cell per
   status in `*status-order*` (damage, slow, heal, ward; one of each kind at most, so four cells,
   and a fifth, `:bless`, for the priest's blessing, which isn't a status but shows as one, from
-  the player's `blessed` over `*bless-time*`, and a sixth, first in the row, `:snare`, while a
-  bloodroot's roots close on or hold the player, from their `snare`; the unneeded ones not drawn), like a hotbar slot: its border and time bar in the status's colour
+  the player's `blessed` over `*bless-time*`, a sixth, `:snare`, while a
+  bloodroot's roots close on or hold the player, from their `snare`, and a seventh, first in the row,
+  `:chill`, the Winter Crone's freeze meter, its number the chill and, blinking, the seconds left
+  frozen; the unneeded ones not drawn), like a hotbar slot: its border and time bar in the status's colour
   (`*status-colors*`, by element for damage), its icon (`*status-icon-frames*`, a frame of
   `data/sprites/icons/statuses`, drawn by `tools/draw_status_icons.py data/sprites/icons/statuses`, then `tools/restyle.py --house data/sprites/icons/statuses.png`:
-  burn, frost, shock, regen, slow, ward, bless, snare), the seconds left (a ward's points instead, which run out
+  burn, frost, shock, regen, slow, ward, bless, snare, chill), the seconds left (a ward's points instead, which run out
   first) over the bottom-right corner, re-uploaded only when they change, and a bar along the
   bottom for `left` over `duration`. In its last `*status-warn-time*` (3 s) the icon blinks. An
   instant heal or ward-less spell leaves no status and so no icon; its flash is the feedback.
@@ -1795,7 +1797,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   and a ward, the priest's blessing and healing over time also show as **veils** at the screen's
   edges (`status-veil`, one each, `update-veils`): a ward's honeycomb along the left and right
   edges, the blessing's rays in the corners (blinking over its last `*veil-warn-time*`), healing's
-  motes rising along the bottom, each `*veil-band*` deep and fading inward in four steps, faint at
+  motes rising along the bottom, chill's frost crystals along all four edges, deeper as it builds and
+  glassed over (its flared tile, held) while the player is frozen, each `*veil-band*` deep and fading inward in four steps, faint at
   rest and flaring for `*veil-flare-time*` when the effect acts (`flare-veil`: from `absorb-ward`,
   `hurt-player`'s blessing and the heal tick). They are tiles of `data/sprites/veils/veils.png`,
   drawn by `tools/draw_status_veils.py data/sprites/veils`, repeated by the fragment shader at the
@@ -2300,7 +2303,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (a ford's sill, a waterfall's lip), climbs out (`climb-out`, `ledge-ahead-p`). `breath`
   (`*breath-time*`, 20 s) runs down while the eye is under water and comes back at
   `*breath-refill*`; with none left the player drowns, `*drown-damage*` a second
-  (`update-breath`, through `burn-due`). **Camera shake** for heavy blows: `(kick-camera strength)`
+  (`update-breath`, through `burn-due`). **Chill** (the Winter Crone's phase two, hag.lisp): `chill`, 0 to
+  100, built by `add-chill`, slows the walk by up to `*chill-slow*` (0.45) of it (`chilled-slow-factor`,
+  with the slows and winds, no slower than `*chill-slowest*`, 0.35); it holds `*chill-hold*` (6 s) after
+  the last gain, then drains at `*chill-drain*` (20 a second). Full, the player freezes solid for
+  `*frozen-time*` (1.5 s, `frozen`, `freeze-player`): no walk or jump, on ice too, no look, no press of a
+  button or drink (`player-press`, the mouse-move handler, inventory.lisp's drink), a held Absorb or beam
+  dropped, the shield down, the hands and weapon suspended where they are (the tick skips casting and
+  `update-weapons`); then `*freeze-guard-time*` (2.5 s) in which no chill builds, so a freeze can't
+  chain. All four are saved. To try it: `(game (add-chill *player* 100))`. **Camera shake** for heavy blows: `(kick-camera strength)`
   (0 to 1; a kick weaker than what is left of the running one does nothing) jerks the view's pitch and
   yaw up to `*camera-shake-angle*` (0.045 rad, about 21 screen pixels at 720 rows) and its roll up to
   `*camera-shake-roll*` (0.03 rad), to and fro `*camera-shake-rate*` (15) times a second, each swing at
@@ -3288,6 +3299,13 @@ a spear's (12, 13, 10), or two Fire Bolts: fire does it double and frost nothing
 magic.lisp, which the forge doesn't list). Struck, it shows its cracked frame, and below half its health
 keeps it (`show-own-pose`); dead, it shatters into chips and sparks and nothing stays. `preload-hag`
 stages its strips. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).
+
+**Her freeze meter**, phase two's Hoarfrost (`hoarfrost-p`): her cold builds the player's chill
+(`add-chill`, player.lisp: it slows them, and full freezes them solid 1.5 s, the frost veil glassing over,
+2.5 s of guard after). What builds it: her spells' hits (`*chill-gains*`, through an `apply-effect :after`
+on the player's damage: her shard or volley shard 12, her nova 35, through a raised shield 8 and 25), a
+shard swallowed by Absorb (`*absorbed-chill*`, 8), her icicles' eruption (`*icicle-chill*`, 30) and a touch
+of them (`*icicle-touch-chill*`, 8), and her blizzard, `*blizzard-chill*` (4) a second on the player in it.
 
 ## Generating art
 

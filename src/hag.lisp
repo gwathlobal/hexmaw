@@ -207,6 +207,29 @@ the Winter Crone's wider and longer."
       (lay-frost-patch at (container boss) :radius *hoarfrost-radius* :time *hoarfrost-time* :caster boss
                                            :walls NIL))))
 
+(defparameter *chill-gains* '(crone-shard (12 8) hag-nova-boss (35 25))
+  "Chill (ADD-CHILL, player.lisp) a hit of each of the Winter Crone's spells builds once she has
+Hoarfrost: struck, and through a raised shield.")
+(defparameter *absorbed-chill* 8 "Chill a shard of hers swallowed by Absorb builds all the same.")
+(defparameter *icicle-chill* 30 "Chill her icicles' eruption builds.")
+(defparameter *icicle-touch-chill* 8 "Chill touching her icicles builds.")
+(defparameter *blizzard-chill* 4.0 "Chill a second her blizzard builds on the player in it.")
+
+(defun hoarfrost-p (creature)
+  "True if CREATURE is a Winter Crone in her phase two, whose cold freezes (ADD-CHILL)."
+  (and (typep creature 'hag-boss) (has-power-p creature :hoarfrost)))
+
+;; Her spells chill the player who takes them, a raised shield only lessening it.
+(defmethod apply-effect :after ((kind (eql :damage)) effect (target player) source)
+  (let ((caster (caster source)))
+    (when (hoarfrost-p caster)
+      (let ((gain (getf *chill-gains* (spell-name (spell source)))))
+        (when gain
+          (add-chill target (if (and (not (effect-unblockable-p source))
+                                     (shield-blocks-p target (effect-origin source)))
+                                (second gain)
+                                (first gain))))))))
+
 (defmethod boss-enraged ((boss hag-boss))
   (when (has-power-p boss :hoarfrost)
     (play-sound :freeze (location boss))
@@ -229,7 +252,9 @@ the Winter Crone's wider and longer."
 (defmethod note-absorbed ((hag rime-hag) projectile)
   (setf (wary hag) *hag-wary-time*)
   (when (and (container projectile) *player*)
-    (lay-shard-rime (floor-under (feet *player*)) (container projectile) hag)))
+    (lay-shard-rime (floor-under (feet *player*)) (container projectile) hag)
+    (when (hoarfrost-p hag)
+      (add-chill *player* *absorbed-chill*))))
 
 (defun shuns-target-p (hag target)
   "True if HAG feeds TARGET no shards now: it holds Absorb at her, or swallowed one lately."
@@ -375,7 +400,11 @@ nova. Else back off from one too close, and with one in range and sight throw a 
   (unless (frozen-p)
     (run-cooldowns rime-hag dt)
     (setf (wary rime-hag) (max 0.0 (- (wary rime-hag) dt)))
-    (update-gather rime-hag dt))
+    (update-gather rime-hag dt)
+    ;; Her storm, in her phase two, chills the player in it.
+    (when (and *player* (hoarfrost-p rime-hag) (< 0.5 (blizzard-strength rime-hag))
+               (in-blizzard-p rime-hag (feet *player*)))
+      (add-chill *player* (* *blizzard-chill* dt))))
   (update-blizzard rime-hag dt))
 
 (defmethod leave :after ((hag rime-hag) container)
@@ -633,7 +662,9 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
                    (< -0.5 (- (vy feet) (vy at)) 1.5))
           (setf (touch-gap icicles) *icicle-touch-gap*)
           (hurt-player player *icicle-touch-damage* (vcopy at) :shove *icicle-touch-shove*
-                                                                 :unblockable T :by crone))))))
+                                                                 :unblockable T :by crone)
+          (when (hoarfrost-p crone)
+            (add-chill player *icicle-touch-chill*)))))))
 
 (defmethod creature-died :after ((icicles icicles) by)
   (declare (ignore by))
@@ -669,7 +700,9 @@ from the middle, harder the nearer it; the cluster stands there after."
                  (radius (+ reach *player-radius*)))
             (when (and (< d radius) (< -0.6 (- (vy feet) (vy at)) 2.0))
               (hurt-player player (roll *icicle-damage*) (vec (vx at) (vy feet) (vz at))
-                           :shove (shove-at d radius) :lift *icicle-lift* :unblockable T :by boss)))))
+                           :shove (shove-at d radius) :lift *icicle-lift* :unblockable T :by boss)
+              (when (hoarfrost-p boss)
+                (add-chill player *icicle-chill*))))))
       (loop for c across *creatures*
             do (unless (or (eq c boss) (eq c icicles) (dead c) (typep c 'icicles))
                  (let* ((feet (body-feet c))

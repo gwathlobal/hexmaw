@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Winter Crone's phase two, Hoarfrost, freezes: her shards (12, 8 through a shield or swallowed),
+  nova (35, 25), icicles (30, a touch 8) and blizzard (4 a second) build the player's chill (`add-chill`,
+  player.lisp), 0 to 100, which slows the walk by up to 45% and full freezes the player solid for 1.5 s
+  (no walk, look, blow, cast or drink; Absorb and beams dropped), then 2.5 s of guard; it drains at 20 a
+  second after 6 s with no gain. A frost veil creeps in from every edge as it builds and glasses over
+  while frozen (`:frost` veil, `tools/draw_status_veils.py`), and a chill icon leads the status row.
 - The Winter Crone's new signature, the icicles: a ring and creeping rime under the player through a
   1.8 s wind-up, then a cluster of ice spires erupts (14 to 20, no shield, a throw out of the ring) and
   stands 7 s as a wall that hurts what touches it (6) and breaks to a full maul blow, three sword or spear

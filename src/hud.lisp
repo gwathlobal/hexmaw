@@ -349,10 +349,10 @@ void main(){
 (define-asset (hexmaw veils) image #p"sprites/veils/veils.png"
   :min-filter :nearest :mag-filter :nearest)
 
-(defparameter *veil-kinds* '(:ward :bless :heal) "The veils, in the strip's order, two tiles each.")
+(defparameter *veil-kinds* '(:ward :bless :heal :frost) "The veils, in the strip's order, two tiles each.")
 (defparameter *veil-tile* 32 "HUD art pixels across a veil's tile.")
 (defparameter *veil-gap* 2 "Pixels between the strip's tiles.")
-(defparameter *veil-band* '(:ward 48 :bless 80 :heal 40)
+(defparameter *veil-band* '(:ward 48 :bless 80 :heal 40 :frost 56)
   "HUD art pixels in from its edge or corner a veil reaches, fading in four steps.")
 (defparameter *veil-alpha* 0.45 "A resting veil's opacity at the edge.")
 (defparameter *veil-flare-alpha* 0.85 "A flared veil's opacity at the edge.")
@@ -360,7 +360,7 @@ void main(){
 (defparameter *veil-warn-time* 3.0 "Seconds of the blessing left from which its veil blinks.")
 (defparameter *veil-rise* 10.0 "HUD art pixels a second healing's motes rise.")
 
-(defvar *veil-flares* (list :ward 0.0 :bless 0.0 :heal 0.0) "Seconds each veil still shows flared.")
+(defvar *veil-flares* (list :ward 0.0 :bless 0.0 :heal 0.0 :frost 0.0) "Seconds each veil still shows flared.")
 
 (defun flare-veil (kind)
   "KIND's effect just acted on the player: its veil flares."
@@ -395,9 +395,9 @@ void main(){
           (uniform program "tile") *veil-tile*
           (uniform program "gap") *veil-gap*
           (uniform program "rise") (float (* *veil-rise* (veil-clock veil)) 0f0)
-          (uniform program "flared") (if (< 0 (getf *veil-flares* kind)) 1 0)
+          (uniform program "flared") (if (< 0 (getf *veil-flares* kind 0.0)) 1 0)
           (uniform program "alpha") (float (* (strength veil)
-                                              (if (< 0 (getf *veil-flares* kind)) *veil-flare-alpha* *veil-alpha*))
+                                              (if (< 0 (getf *veil-flares* kind 0.0)) *veil-flare-alpha* *veil-alpha*))
                                            0f0))))
 
 (define-class-shader (status-veil :fragment-shader)
@@ -422,6 +422,7 @@ void main(){
   vec2 t = a;
   if(kind == 0) d = edge.x;                       // the left and right edges
   else if(kind == 1) d = length(edge);            // the corners
+  else if(kind == 3) d = min(edge.x, edge.y);     // all four edges
   else { d = a.y; t.y = a.y - floor(rise); }      // the bottom edge, rising
   if(band <= d) discard;
   float fade = 1.0 - floor(4.0 * d / band) / 4.0;
@@ -907,7 +908,10 @@ heals."
                       (cond ((<= left 0.0) 0.0)
                             ((< left *veil-warn-time*) (if (evenp (floor left 0.25)) 1.0 0.3))
                             (T 1.0))))
-            (:heal (if (status-of *player* :heal) 1.0 0.0))))))
+            (:heal (if (status-of *player* :heal) 1.0 0.0))
+            ;; Chill creeps in as it builds; frozen, the rime glasses over (its flared tile).
+            (:frost (cond ((player-frozen-p *player*) (flare-veil :frost) 1.0)
+                          (T (min 1.0 (/ (chill *player*) 70.0)))))))))
 
 (defun update-boss-row (hud)
   "Keep the boss's row of powers and its winding move in step with it: the texts change only when

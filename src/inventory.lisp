@@ -873,7 +873,7 @@ title, its cells and its hint's lines."
       (case *game-state*
         (:playing (case action
                     (:inventory (open-inventory))
-                    (:drink (when *player*
+                    (:drink (when (and *player* (not (player-frozen-p *player*)))
                               (play-sound (if (use-quickslot *player*) :potion-drink :refused))))))
         (:inventory (when (eq action :inventory) (close-inventory)))))))
 

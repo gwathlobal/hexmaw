@@ -728,7 +728,11 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
         (max-stamina player) *max-stamina*
         (blessed player) 0.0
         (snare player) NIL
-        (snare-guard player) 0.0)
+        (snare-guard player) 0.0
+        (chill player) 0.0
+        (chill-hold player) 0.0
+        (frozen player) 0.0
+        (freeze-guard player) 0.0)
   ;; A fresh bag: the starting kit, bound to its keys.
   (give-starting-kit player)
   (let ((rot (rotation player))) (setf (vx rot) 0f0 (vy rot) 0f0 (vz rot) 0f0))

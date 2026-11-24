@@ -11,16 +11,17 @@
 
 (define-fx-animation status-strip "sprites/icons/statuses")
 
-(defparameter *status-icon-frames* '(:fire 0 :frost 1 :shock 2 :heal 3 :slow 4 :ward 5 :bless 6 :snare 7)
+(defparameter *status-icon-frames* '(:fire 0 :frost 1 :shock 2 :heal 3 :slow 4 :ward 5 :bless 6 :snare 7 :chill 8)
   "The strip frame for a damage status by its element, and for the other kinds by kind.")
 (defparameter *status-colors*
   (list :fire (vec4 1.0 0.55 0.15 1) :frost (vec4 0.45 0.75 1.0 1) :shock (vec4 0.95 0.85 0.25 1)
         :heal (vec4 0.4 0.85 0.35 1) :slow (vec4 0.6 0.7 0.95 1) :ward (vec4 0.7 0.45 1.0 1)
-        :bless (vec4 1.0 0.85 0.4 1) :snare (vec4 0.85 0.15 0.12 1))
+        :bless (vec4 1.0 0.85 0.4 1) :snare (vec4 0.85 0.15 0.12 1) :chill (vec4 0.65 0.88 1.0 1))
   "The border and time bar of each status, keyed as *STATUS-ICON-FRAMES* is.")
-(defparameter *status-order* '(:snare :damage :slow :heal :ward :bless)
+(defparameter *status-order* '(:chill :snare :damage :slow :heal :ward :bless)
   "Left to right, the kinds of status shown; :BLESS is the priest's blessing, :SNARE a bloodroot's
-roots closing on the player (the icon blinking) or holding them.")
+roots closing on the player (the icon blinking) or holding them, :CHILL the Winter Crone's freeze
+meter (its number the chill; blinking, the seconds left frozen).")
 (defparameter *status-warn-time* 3.0 "Seconds left from which a status's icon blinks.")
 (defparameter *status-blink-rate* 4.0 "Blinks a second in the last *STATUS-WARN-TIME*.")
 (defparameter *status-bar-height* 3 "HUD art pixels: the time bar along a cell's bottom, its frame included.")
@@ -131,6 +132,15 @@ with LEFT of WHOLE seconds to run, showing COUNT. BLINK is :WARN to blink in its
                (when (< 0.0 left)
                  (show-status-cell (nth index cells) :bless left *bless-time* (ceiling left) x y)
                  (incf index))))
+            (:chill
+             (let ((frozen (frozen *player*))
+                   (chill (chill *player*)))
+               (cond ((< 0.0 frozen)
+                      (show-status-cell (nth index cells) :chill frozen *frozen-time* (ceiling frozen) x y :blink T)
+                      (incf index))
+                     ((< 0.0 chill)
+                      (show-status-cell (nth index cells) :chill chill 100.0 (ceiling chill) x y :blink NIL)
+                      (incf index)))))
             (:snare
              (let ((snare (snare *player*)))
                (when snare

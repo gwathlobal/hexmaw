@@ -37,6 +37,12 @@
 (defparameter *cast-release* 0.2
   "Seconds from the click until the spell leaves the hands: the cast animation's release frame.")
 (defparameter *player-knockback* 3.0 "Speed in m/s a blow shoves the player away from it.")
+(defparameter *chill-hold* 6.0 "Seconds chill holds after the last gain before it drains (ADD-CHILL).")
+(defparameter *chill-drain* 20.0 "Chill a second it drains by once it holds no longer.")
+(defparameter *chill-slow* 0.45 "Share of the walk's speed a full chill takes, in proportion.")
+(defparameter *chill-slowest* 0.35 "The slowest chill and slows together leave the walk.")
+(defparameter *frozen-time* 1.5 "Seconds a full chill freezes the player solid.")
+(defparameter *freeze-guard-time* 2.5 "Seconds after a thaw that no chill builds, so a freeze can't chain.")
 (defparameter *block-arc* 1.0 "Radians either side of the view the raised shield covers.")
 (defparameter *block-damage-scale* 0.25 "Fraction of a blocked blow's damage that gets through.")
 (defparameter *block-shove-scale* 0.4 "Fraction of a blocked blow's shove that gets through.")
@@ -137,6 +143,14 @@ plist :ROOT (the bloodroot), :PHASE (:TELL, then :HELD), :LEFT (seconds of it) a
                 :documentation "Seconds until roots may close on the player again, after a snare.")
    (pinned :initform 0.0 :accessor pinned
            :documentation "Seconds left of a Harpy Queen's downdraft holding the player low: no jump (flyer.lisp).")
+   (chill :initform 0.0 :accessor chill
+          :documentation "0 to 100: the Winter Crone's freeze meter (ADD-CHILL; hag.lisp): it slows the walk,
+and full it freezes the player solid.")
+   (chill-hold :initform 0.0 :accessor chill-hold :documentation "Seconds before chill starts to drain.")
+   (frozen :initform 0.0 :accessor frozen
+           :documentation "Seconds left frozen solid: no walk, jump, look, blow, cast or drink.")
+   (freeze-guard :initform 0.0 :accessor freeze-guard
+                 :documentation "Seconds left after a thaw that no chill builds.")
    (footing :initform NIL :accessor footing
             :documentation "The footing (*FOOTINGS*) of the floor it stood on last tick, or NIL.")
    (eye :initform *eye-height* :accessor eye)
@@ -579,7 +593,7 @@ overcharged), or a nova bursts round the player."
   (let ((action (input-action input :play :global)))
     (if (eq action :screenshot)
         (screenshot)
-        (when (eq *game-state* :playing)
+        (when (and (eq *game-state* :playing) (not (player-frozen-p player)))
           (case action
             (:attack (setf (attack-held player) T)
              (player-attack player))
@@ -618,7 +632,7 @@ overcharged), or a nova bursts round the player."
   (player-release player key))
 
 (define-handler (player mouse-move) (old-pos pos)
-  (when (mouse-look player)
+  (when (and (mouse-look player) (not (player-frozen-p player)))
     (let ((rot (rotation player)))
       ;; Mouse Y grows upward here, while positive pitch looks down; hence the minus.
       (setf (vx rot) (max -1.55 (min 1.55 (- (vx rot) (* (mouse-sensitivity) (- (vy pos) (vy old-pos)))))))
@@ -1010,6 +1024,7 @@ and not the last step of the stair.")
     (return))
   (incf (run-time player) dt)
   (setf (blessed player) (max 0.0 (- (blessed player) dt)))
+  (update-chill player dt)
   (setf (cast-timer player) (max 0.0 (- (cast-timer player) dt))
         (pain player) (max 0.0 (- (pain player) dt))
         (restore-flash player) (max 0.0 (- (restore-flash player) dt))
@@ -1022,16 +1037,18 @@ and not the last step of the stair.")
       (break-snare player NIL)))
   (when (statuses player)
     (update-statuses player dt))
-  (when (cast-time player)
-    (if (overcharging-p player)
-        (overcharge-step player dt)
-        (progn
-          (incf (cast-time player) dt)
-          (when (and (pending-spell player) (<= *cast-release* (cast-time player)) (not (overcharging-p player)))
-            (release-spell player)))))
-  (update-channel player dt)
-  (start-held-casts player)
-  (update-weapons player dt)
+  ;; Frozen solid, the hands and the weapon in them stop where they are (ADD-CHILL).
+  (unless (player-frozen-p player)
+    (when (cast-time player)
+      (if (overcharging-p player)
+          (overcharge-step player dt)
+          (progn
+            (incf (cast-time player) dt)
+            (when (and (pending-spell player) (<= *cast-release* (cast-time player)) (not (overcharging-p player)))
+              (release-spell player)))))
+    (update-channel player dt)
+    (start-held-casts player)
+    (update-weapons player dt))
   (let* ((dt (min dt 0.05))
          (yaw (vy (rotation player)))
          (crouching (held-p :crouch))
@@ -1064,9 +1081,9 @@ and not the last step of the stair.")
                          (T 1.0))
                    (if (< iz 0.0) *backpedal-scale* 1.0)
                    (if kind (liquid-property kind :speed) 1.0)
-                   (slow-factor player)
-                   ;; Held by a bloodroot's roots: no walk, though the hands still work.
-                   (if (snared-p player) 0.0 1.0))))
+                   (chilled-slow-factor player)
+                   ;; Held by a bloodroot's roots: no walk, though the hands still work. Frozen: neither.
+                   (if (or (snared-p player) (player-frozen-p player)) 0.0 1.0))))
     (when (< 1.0 wlen)
       (setf wx (/ wx wlen) wz (/ wz wlen)))
     (whirl-transitions player dt)
@@ -1175,6 +1192,51 @@ while they slide on ice, nor a floor under water, and their own falls only from 
     (when (and (flung player) (or (grounded player) (swimming player)))
       (setf (flung player) NIL))))
 
+;;; Chill and freezing (the Winter Crone's phase two, hag.lisp): her hits and her storm build chill
+;;; from 0 to 100, which slows the walk in proportion; full, it freezes the player solid for
+;;; *FROZEN-TIME*, no walk, jump, look, blow, cast or drink, the frost veil glassed over (hud.lisp);
+;;; then *FREEZE-GUARD-TIME* of no chill, so a freeze can't chain into another. Chill holds
+;;; *CHILL-HOLD* after the last gain, then drains.
+
+(defun player-frozen-p (player)
+  (< 0.0 (frozen player)))
+
+(defun add-chill (player amount)
+  "Build AMOUNT of chill on PLAYER, unless frozen or just thawed; full, they freeze."
+  (when (and (< 0 (health player)) (<= (frozen player) 0.0) (<= (freeze-guard player) 0.0) (< 0 amount))
+    (setf (chill-hold player) *chill-hold*
+          (chill player) (min 100.0 (+ (chill player) (float amount 0f0))))
+    (when (<= 100.0 (chill player))
+      (freeze-player player))))
+
+(defun freeze-player (player)
+  "PLAYER freezes solid: what the hands hold drops, the shield comes down, and they stop dead."
+  (setf (chill player) 0.0 (chill-hold player) 0.0 (frozen player) *frozen-time*
+        (block-raise player) 0.0)
+  (when (channel player)
+    (end-channel player))
+  (let ((v (velocity player)))
+    (setf (vx v) 0f0 (vz v) 0f0))
+  (play-sound :freeze (feet player)))
+
+(defun update-chill (player dt)
+  (cond ((< 0.0 (frozen player))
+         (when (<= (decf (frozen player) dt) 0.0)
+           (setf (frozen player) 0.0 (freeze-guard player) *freeze-guard-time*)
+           (play-sound :glass-shatter (feet player))))
+        (T
+         (setf (freeze-guard player) (max 0.0 (- (freeze-guard player) dt)))
+         (if (< 0.0 (chill-hold player))
+             (setf (chill-hold player) (max 0.0 (- (chill-hold player) dt)))
+             (setf (chill player) (max 0.0 (- (chill player) (* *chill-drain* dt))))))))
+
+(defun chilled-slow-factor (player)
+  "The share of its speed PLAYER walks at for slows, winds and chill together."
+  (let ((slow (slow-factor player)))
+    (if (< 0.0 (chill player))
+        (max (min slow *chill-slowest*) (* slow (- 1.0 (* *chill-slow* (/ (chill player) 100.0)))))
+        slow)))
+
 (defun snared-p (player)
   "True while a bloodroot's roots hold PLAYER (bloodroot.lisp): no walk, run or jump."
   (eq :held (getf (snare player) :phase)))
@@ -1221,11 +1283,11 @@ at SPEED, out of liquid KIND if any."
                (setf dvx (* dvx (/ max-dv dlen)) dvz (* dvz (/ max-dv dlen))))
              (incf (vx vel) dvx)
              (incf (vz vel) dvz))))
-    ;; Roots hold the feet, on ice too.
-    (when (snared-p player)
+    ;; Roots hold the feet, on ice too, and so does being frozen solid.
+    (when (or (snared-p player) (player-frozen-p player))
       (setf (vx vel) 0f0 (vz vel) 0f0))
     (when (and (grounded player) (held-p :jump) (not crouching) (not (heaving-p player)) (not (overcharging-p player))
-               (not (snared-p player)) (<= (pinned player) 0)
+               (not (snared-p player)) (not (player-frozen-p player)) (<= (pinned player) 0)
                (<= *jump-stamina* (stamina player)))
       (decf (stamina player) *jump-stamina*)
       (play-sound :jump)

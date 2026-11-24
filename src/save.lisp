@@ -88,7 +88,7 @@ settlement's), else their values."
     block-raise bash-time bash-pending weapon-jolt guard-broken run-time damage-taken level-records
     reputation max-health max-mana max-stamina blessed
     known-effects hotbar-cells offhand-cells wanted-slot held-rune enchantments cast-hand cast-held overcharge
-    snare snare-guard pinned))
+    snare snare-guard pinned chill chill-hold frozen freeze-guard))
 
 ;; Preserve the spell on screen independently of a queued switch. A forged spell in
 ;; the bag must remain the very same object for WEAPON-IN-HAND-P after loading.

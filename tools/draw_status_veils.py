@@ -10,7 +10,9 @@ screen's edge, fading inward in steps (STATUS-VEIL, hud.lisp). Frames, in order:
 
   0, 1  ward: a lattice of hexagons in ward gold, laid along the left and right edges;
   2, 3  blessing: warm white rays of light, laid in the four corners;
-  4, 5  healing over time: green motes and small crosses, laid along the bottom edge and rising.
+  4, 5  healing over time: green motes and small crosses, laid along the bottom edge and rising;
+  6, 7  chill (the Winter Crone's freeze meter): frost crystals, laid along all four edges, and
+        flared, thick glassy rime: the player frozen.
 
 Each tile wraps (its left edge meets its right, its top its bottom), so the repeats join. Only
 the lines are drawn; the rest is transparent. The colours go through the master palette.
@@ -30,6 +32,7 @@ GAP = 2
 WARD = ((255, 236, 160), (226, 186, 90), (150, 110, 40))
 BLESS = ((255, 250, 232), (250, 226, 170), (210, 170, 110))
 HEAL = ((210, 255, 190), (110, 220, 100), (50, 140, 60))
+FROST = ((240, 252, 255), (160, 215, 245), (70, 130, 190))
 
 
 def put(img, x, y, color):
@@ -98,12 +101,41 @@ def heal(flare):
     return img
 
 
+def frost(flare):
+    """Frost crystals: six-armed stars with short side branches, scattered so the repeats don't
+    line up; flared, more of them, joined by streaks of rime, the player frozen."""
+    img = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
+    light, mid, dark = FROST
+    stars = [(7, 8, 4), (23, 20, 5), (24, 4, 2), (9, 25, 3)]
+    if flare:
+        stars += [(16, 14, 3), (2, 17, 2), (29, 28, 2)]
+    # The six arms at 0, 60, ... degrees, on a pixel grid: steps of (2, 0), (1, 2) and (-1, 2).
+    arms = ((1, 0), (-1, 0), (0.5, 0.87), (-0.5, -0.87), (0.5, -0.87), (-0.5, 0.87))
+    for cx, cy, r in stars:
+        put(img, cx, cy, light)
+        for ax, ay in arms:
+            for i in range(1, r + 1):
+                x, y = cx + round(ax * i), cy + round(ay * i)
+                put(img, x, y, light if i == 1 else mid)
+                # A side branch from the middle of a long arm.
+                if r >= 4 and i == r // 2 + 1:
+                    put(img, x + round(-ay), y + round(ax), dark)
+                    put(img, x + round(ay), y + round(-ax), dark)
+    if flare:
+        # Rime: short glassy streaks between the crystals.
+        for x0, y0, dx, dy, n in ((0, 3, 1, 0, 6), (12, 30, 1, 0, 8), (30, 10, 0, 1, 5), (14, 2, 1, 1, 4)):
+            for i in range(n):
+                put(img, x0 + dx * i, y0 + dy * i, mid if i % 3 else light)
+    return img
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    frames = [ward(False), ward(True), bless(False), bless(True), heal(False), heal(True)]
+    frames = [ward(False), ward(True), bless(False), bless(True), heal(False), heal(True),
+              frost(False), frost(True)]
     palette = read_palette(HOUSE_PALETTE)
     strip = Image.new("RGBA", (len(frames) * (TILE + GAP), TILE), (0, 0, 0, 0))
     for i, frame in enumerate(frames):
