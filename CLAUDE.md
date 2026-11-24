@@ -1279,8 +1279,8 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   the HUD (hud.lisp) shows its name and title, health with a mark at half, its stagger meter in a thin gold bar
   under it (`boss-stagger-bar`, `stagger-fraction`; pale and flickering, counting down, while it is
   broken), its powers as a row (`boss-row`:
-  in the rotation's order, the next in gold with its band, "Fire volley (far)", one winding up in its
-  omen's colour) and under it the announced move winding up, "Frost nova: Move", over a bar filling
+  in the rotation's order, the next in gold with its band, "Fire volley (far)", left as it was through
+  a wind-up) and under it the announced move winding up, "Frost nova: Move", over a bar filling
   to its release (`boss-cast`, `boss-cast-bar`, `update-boss-row`, re-uploaded only when what it says
   changes), from the seal until it dies, and before it while the player stands within
   `*boss-foretell-reach*` outside the doorway (`foretold-p`); an elite the player aims at takes its

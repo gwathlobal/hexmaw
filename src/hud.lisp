@@ -724,13 +724,10 @@ make it flicker.")
   (format NIL "~{~a~^  ~}" (mapcar (lambda (name) (boss-power-label boss name)) (active-powers boss))))
 
 (defun boss-row-entry (boss name)
-  "What BOSS's bar says of its power NAME, and its colour: the next to come in gold with its band,
-one winding up in its omen's colour."
-  (let* ((power (find-power name))
-         (label (boss-power-label boss name)))
-    (cond ((and (eq name (move boss)) (winding-p boss))
-           (values label (getf *omen-hud-colors* (power-omen power) *hud-text-color*)))
-          ((eq name (next-power boss))
+  "What BOSS's bar says of its power NAME, and its colour: the next to come in gold with its band.
+The move winding up is the cast line's, under the row (UPDATE-BOSS-ROW keeps the row as it was)."
+  (let ((label (boss-power-label boss name)))
+    (cond ((eq name (next-power boss))
            (let ((band (power-band-of boss name)))
              (values (if band (format NIL "~a (~a)" label (getf *band-words* (first band))) label)
                      *boss-next-color*)))
@@ -915,7 +912,9 @@ heals."
 
 (defun update-boss-row (hud)
   "Keep the boss's row of powers and its winding move in step with it: the texts change only when
-what they say does (another boss, the next power, a move starting or released, enraged)."
+what they say does (another boss, the next power, a move starting or released, enraged). Through a
+wind-up the row stays as it was, the next power still in gold, though starting it moved the rotation
+on: the cast line under it says what is coming."
   (let ((boss (shown-boss))
         (state (shown-row-state hud)))
     (when boss
@@ -924,15 +923,16 @@ what they say does (another boss, the next power, a move starting or released, e
             (released (or (move-released boss) (and (enraged boss) :enraged))))
         (unless (and (eq boss (first state)) (eql index (second state)) (eq move (third state))
                      (eq released (fourth state)))
+          (when (or (not (eq boss (first state))) (not (winding-p boss)))
+            (let ((names (active-powers boss)))
+              (loop for text in (boss-row hud)
+                    for i from 0
+                    for name = (nth i names)
+                    do (if name
+                           (multiple-value-bind (label color) (boss-row-entry boss name)
+                             (setf (text text) label (foreground text) color))
+                           (setf (text text) "")))))
           (setf (first state) boss (second state) index (third state) move (fourth state) released)
-          (let ((names (active-powers boss)))
-            (loop for text in (boss-row hud)
-                  for i from 0
-                  for name = (nth i names)
-                  do (if name
-                         (multiple-value-bind (label color) (boss-row-entry boss name)
-                           (setf (text text) label (foreground text) color))
-                         (setf (text text) ""))))
           (let ((cast (boss-cast hud)))
             (if (winding-p boss)
                 (let ((omen (move-omen boss move)))

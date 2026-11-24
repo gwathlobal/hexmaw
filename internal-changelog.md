@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The boss bar's row of powers no longer changes while a move winds up (it turned the power being
+  cast to its omen's colour and moved the gold to the next): the cast line under it says what is
+  coming. It changes again at the release.
+
 - Sounds for the Winter Crone's new moves: `squall-rise` as her squall rises, `whiteout` (round the
   player, so it gives nothing away) as the whiteout closes in, `effigy-shatter` as a copy bursts apart.
 
