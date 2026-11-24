@@ -3215,7 +3215,11 @@ a long shot can't be aimed off for it; `blow-projectile`). So the Fire Bolt at h
 3 m every time, from 4 m about four in ten, and from 5 m or the rim never (measured, 10 shots each).
 Her foes inside it walk at `*blizzard-slow*` (0.6) of their speed (`slow-factor`, magic.lisp, takes the
 winds with the statuses, down to `*slowest*`), and the player hears the tornado's rushing wind,
-quieter (`*wind-volume*`). While it blows and her nova is ready, a target it holds back draws her in
+quieter (`*wind-volume*`). Its wind also pushes everyone in it but rime hags round her the way it
+turns (`wind-push`, spells.lisp, summed by `wind-push-on` into the player's `walk` and a creature's
+`slide` before their grip): `*blizzard-push*` (1.5 m/s²; the Winter Crone's `*blizzard-boss-push*`,
+2.5), which a floor's grip takes whole, but on ice (her rime, a frozen pond) it carries them round her,
+toward 1.5 m/s standing (2.6 for the Crone's; a walk against it still wins). While it blows and her nova is ready, a target it holds back draws her in
 (`chase`) instead of a shard or a retreat: close in to hit her and she walks in with the nova. A beam
 isn't bent, nor a touch or a blow. Each cast turns it clockwise or counterclockwise at random
 (`blizzard-sense`, saved), its flakes and the way it bends projectiles alike. All that shows of it is

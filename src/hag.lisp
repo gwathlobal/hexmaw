@@ -42,6 +42,11 @@ and not on them, where Absorb would swallow it.")
 Fire Bolt from 3 m always strikes her, from 4 m a third of the time, and from 5 m or its rim (6 m) it
 goes 0.5 to 1.4 m wide. Not her own.")
 (defparameter *blizzard-slow* 0.6 "Fraction of their speed it leaves her foes inside it.")
+(defparameter *blizzard-push* 1.5
+  "M/s² its wind pushes everyone inside it but rime hags the way it turns (WIND-PUSH): a floor's grip
+takes it, but on ice it carries them round her, toward 1.5 m/s standing.")
+(defparameter *blizzard-boss-push* 2.5
+  "The Winter Crone's: toward 2.6 m/s on ice, a walk against it (4 m/s² in her storm) still winning.")
 (defparameter *blizzard-flakes* 1200.0 "Flakes a second it throws up round her, at full strength.")
 (defparameter *blizzard-flake-life* '(0.5 1.3) "Least and most seconds a flake lasts.")
 (defparameter *blizzard-flake-speed* 12.0 "M/s the wind carries a flake round her, times the flake's own speed.")
@@ -442,6 +447,22 @@ range and sight throw a rime field ahead of it if she may, else a shard; or clos
            (in-blizzard-p hag (body-feet actor)))
       *blizzard-slow*
       1.0))
+
+;; It pushes round her the way it turns, as WIND-CARRY carries the snow: (-z, x) of the way out from
+;; her. No grip on a floor gives to it; on ice it builds up and slides them round.
+(defmethod wind-push ((hag rime-hag) actor)
+  (let ((k (blizzard-strength hag)))
+    (if (and (< 0.0 k) (not (typep actor 'rime-hag)))
+        (let* ((feet (body-feet actor))
+               (c (blizzard-centre hag))
+               (rx (- (vx feet) (vx c)))
+               (rz (- (vz feet) (vz c)))
+               (r (sqrt (+ (* rx rx) (* rz rz)))))
+          (if (and (< 0.3 r) (in-blizzard-p hag feet))
+              (let ((a (/ (* k (blizzard-sense hag) (if (typep hag 'boss) *blizzard-boss-push* *blizzard-push*)) r)))
+                (values (* a (- rz)) (* a rx)))
+              (values 0.0 0.0)))
+        (values 0.0 0.0))))
 
 (defmethod wind-carry ((hag rime-hag) x y z speed dt)
   (let ((k (blizzard-strength hag)))

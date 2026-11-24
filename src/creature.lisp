@@ -783,6 +783,14 @@ friction: on ice by the footing's, and while it walks there it climbs steps as i
         (when (or (not walking)
                   (< (walk-top-speed creature footing) (sqrt (+ (* hit-x hit-x) (* hit-z hit-z)))))
           (hit-across creature hit-x hit-z dt))))
+    ;; A wind's push (a blizzard's), before friction: on a floor the friction takes it, on ice it
+    ;; builds up.
+    (multiple-value-bind (ax az) (wind-push-on creature)
+      (setf (vx kb) (+ (vx kb) (* ax dt))
+            (vz kb) (+ (vz kb) (* az dt)))
+      ;; Pushed, it doesn't come to a stop on ice: the push is under the stop speed a tick.
+      (when (or (/= ax 0.0) (/= az 0.0))
+        (setf walking T)))
     (if footing
         (footing-drag kb footing dt (not walking))
         (let* ((speed (sqrt (+ (expt (vx kb) 2) (expt (vz kb) 2))))

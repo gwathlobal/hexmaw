@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The rime hag's blizzard pushes everyone in it but rime hags round her the way it turns (`wind-push`):
+  1.5 m/s², the Winter Crone's 2.5. A floor's grip takes it all; on ice, her rime among it, it slides the
+  player and creatures round her, toward 1.5 m/s standing (the Crone's 2.6).
 - Casters no longer back away from a melee player for good: after two steps back with the player still
   close, a caster stands its ground for 4 s and casts at point-blank (`backs-off-p`), and a caster boss
   never backs off. The Archnecromancer and the Winter Crone had spent a fight walking away, attacking only

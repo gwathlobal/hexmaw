@@ -660,6 +660,22 @@ way round); 0 where it doesn't reach it.")
 it doesn't reach it.")
   (:method (wind actor) (declare (ignore wind actor)) 1.0))
 
+(defgeneric wind-push (wind actor)
+  (:documentation "The push WIND gives ACTOR (the player or a creature), in m/s² along X and Z, as two
+values; 0 0 where it doesn't reach it. Small enough that a grip on the floor takes it (the walk, or a
+creature's knockback friction): it shows on ice (a blizzard's).")
+  (:method (wind actor) (declare (ignore wind actor)) (values 0.0 0.0)))
+
+(defun wind-push-on (actor)
+  "The push the winds give ACTOR, in m/s² along X and Z (two values)."
+  (let ((ax 0.0) (az 0.0))
+    (declare (type single-float ax az))
+    (loop for wind across *winds*
+          do (multiple-value-bind (x z) (wind-push wind actor)
+               (incf ax (float x 0f0))
+               (incf az (float z 0f0))))
+    (values ax az)))
+
 (defun add-wind (wind)
   (unless (find wind *winds*) (vector-push-extend wind *winds*)))
 

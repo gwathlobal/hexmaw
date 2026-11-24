@@ -1191,12 +1191,19 @@ while they slide on ice, nor a floor under water, and their own falls only from 
 (defun walk (player dt wx wz wlen speed kind crouching)
   "Move PLAYER on foot or through the air for DT seconds, wishing along WX WZ (WLEN long)
 at SPEED, out of liquid KIND if any."
-  (let ((vel (velocity player)))
+  (let ((vel (velocity player))
+        (pushed NIL))
     (setf (footing player) (and (grounded player)
                                 (let ((feet (feet player))) (floor-footing (vx feet) (vy feet) (vz feet) *player-radius*))))
+    ;; A wind's push (a blizzard's): the grip below takes it on a floor, on ice it builds up.
+    (multiple-value-bind (ax az) (wind-push-on player)
+      (unless (and (= ax 0.0) (= az 0.0))
+        (setf pushed T)
+        (incf (vx vel) (* ax dt))
+        (incf (vz vel) (* az dt))))
     (cond ((footing player)
            ;; On ice the wish only pushes the momentum (footing.lisp).
-           (footing-drag vel (footing player) dt (= 0 wlen))
+           (footing-drag vel (footing player) dt (and (= 0 wlen) (not pushed)))
            (footing-push vel wx wz speed (footing player) dt))
           ;; Thrown by a vortex, no wish means no change: nothing slows the flight.
           ((and (flung player) (= 0 wlen)))
