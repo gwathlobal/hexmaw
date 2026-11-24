@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A boss's enrage roar is new and as long as its turn (2.8 s: the hit-stop and the 2.5 s turn): a breath,
+  then a roar of fury held through it, 6 dB up like its other cues. Every take of the old roar clipped,
+  and so did seven of eight new ones; take 12 is take 6 with its ten clipped runs (3 samples at most)
+  rebuilt by cubic fits and the whole take put 1 dB under full scale.
+
 - The room's turn at half health has its sound, `arena-turn`: a grinding rumble, a gust and a low boom
   (take 1 of 3, cut under 120 Hz, since every take was nearly all sub-bass, and 12 dB up), one for every kind.
 
