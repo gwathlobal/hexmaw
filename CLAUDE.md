@@ -1246,7 +1246,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
   | Storm Wraith | its own tempest | fire volley (sparks), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`) (wraith.lisp) |
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`) | summon, shockwave | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
-  | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp) |
+  | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp); and her **effigies** (below "The rime hag"): a whiteout, then she and three pale copies of her round the player. From the start she also raises a **squall** round a player who keeps off |
   | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
   | Mother Root | its own roots, snare, burrow and Bloom | shockwave, grave circle | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
@@ -3324,7 +3324,49 @@ makes its mesh and lamp, a load's too. It is saved as a summoned creature (`cron
 2.5 s of guard after). What builds it: her spells' hits (`*chill-gains*`, through an `apply-effect :after`
 on the player's damage: her shard or volley shard 12, her nova 35, through a raised shield 8 and 25), a
 shard swallowed by Absorb (`*absorbed-chill*`, 8), her icicles' eruption (`*icicle-chill*`, 30) and a touch
-of them (`*icicle-touch-chill*`, 8), and her blizzard, `*blizzard-chill*` (4) a second on the player in it.
+of them (`*icicle-touch-chill*`, 8), her blizzard, `*blizzard-chill*` (4) a second on the player in it,
+her squall, `*squall-chill*` (5) a second anywhere in it, eye too, and her copies' shards (as hers).
+
+**The squall** (`:squall`, Move, one of her kind's own moves: an ability only the Crone starts,
+`squall-ready-p`), her answer to a player who keeps off: with her target over `*squall-trigger*` (8 m) off,
+in sight within 30 m and on a floor, every `*squall-cooldown*` (14 s, from 4 s), a 0.8 s cast with a ring
+(`power-mark`, `*squall-radius*` 4.5 m) where they stand, then a whirl of wind and snow there for
+`*squall-time*` (8 s) that follows them at `*squall-follow*` (3 m/s: a walk outgoes it, slowly). Its eye
+(`*squall-eye*`, 1.5 m) is calm; in its wind the player is pushed round it (`*squall-push*`, her blizzard's,
+so on ice it slides them) and every projectile but a rime hag's crossing it is swerved once, the way it
+blows: `wind-kick` (spells.lisp), a generic beside `wind-turn` that `blow-projectile` adds whole, here
+`*squall-kick*` (0.6 rad) times the projectile's gust, so 21° to 48° wherever in it it was fired from (six
+Fire Bolts from its eye at her 10 m off: none struck, five of five without it). It is a wind of its own
+(`squall-wind`, its `swerved` list), so it may blow beside her blizzard, which it does: snow in its band only
+(`*squall-flakes*` 1000 a second), the `blizzard` loop at its middle. Saved: `squall`, `squall-centre`,
+`squall-sense` (the Crone's state is the `crone-mixin`, her boss class's `:supers`).
+
+**Effigies** (`:effigies`, no omen, her phase two): first straight after her turn (`boss-enraged` sets its
+cooldown to 0, and `special-attack :around` starts it before her rotation), then every
+`*effigies-cooldown*` (30 s) from its cast once none stand. Through its 1.2 s wind-up (1.8 the first time) a
+**whiteout** closes in: `*whiteout*` (greybox.lisp, 0 to 1, which `clear-level` resets) mixes the fog
+toward `*whiteout-color*` and closes every fog distance in to `*whiteout-fog-end*` (0.4 m;
+`fog-color`, `whiteout-fog`, `set-fog-uniforms`), so at its height nothing shows but the unfogged effects
+and torches; her blizzard dies down in it. At the release (`raise-effigies`) she steps unseen and unheard to
+one of four spots round the player (`effigy-spots`: one a quarter, 7 to 11 m off, nearer or anywhere round
+them where the arena has no room, her body fitting on her side of its walls) and `*effigy-count*` (3)
+copies stand at the others, and the whiteout clears over `*whiteout-clear*` (1.2 s). A copy is a
+`crone-effigy`, a subclass of her boss class, summoned with no summoner (no gold, glyph or minion shard),
+`*effigy-health*` (24: one starter Fire Bolt doesn't break it, two do) and nothing else apart: she and
+they are washed pale (`own-tint`, `*effigy-tint*`, and `rim-shade`, `*effigy-shade*`, for the boss's warm
+cast), with the same glow, flinch, blood and casts. While they stand (`effigies-up-p`): all throw shards,
+each on a beat of its own (`*effigy-shard-jitter*`); a copy's shard only chills (`apply-effect :around` on
+the player's `:damage` and `:knockback`) and gives Absorb its mana as hers does, and no shard swallowed
+makes any of them wary; she casts no nova, blizzard or second power (`special-attack :around` skips her
+rotation to the icicles), and when she casts her icicles or squall every copy shows the cast with her, at
+her pace (`note-move-start :after`, `mimic-move`, their release doing nothing, `power-mark` NIL on a
+copy); her stagger meter stands still (`add-stagger :around`); and her body's harm comes off a pool,
+`*effigy-pool*` (60), not her health (`soak-damage`, creature.lisp, a generic `hurt` and `burn` ask for the
+part of a blow the health loses; the blood, flash and flinch are the whole blow's). The copies all broken,
+it ends; her pool emptied, they shatter and she breaks for `*effigy-break-time*` (1.5 s, `effigy-break`:
+a stagger break, shorter, the meter left as it was); her death shatters them too. A dead copy shatters into
+chips and is gone (`crone-effigy` tick, `despawn`). Saved: her `effigy-pool` and `whiteout-clear`, a copy's
+`crone`.
 
 ## Generating art
 

@@ -666,6 +666,12 @@ values; 0 0 where it doesn't reach it. Small enough that a grip on the floor tak
 creature's knockback friction): it shows on ice (a blizzard's).")
   (:method (wind actor) (declare (ignore wind actor)) (values 0.0 0.0)))
 
+(defgeneric wind-kick (wind projectile)
+  (:documentation "Radians WIND turns PROJECTILE's flight about +Y at once, the first time it may (the
+Winter Crone's squall, hag.lisp, swerves a projectile leaving it, wherever in it it was fired from);
+0 otherwise. WIND keeps track of what it has kicked.")
+  (:method (wind projectile) (declare (ignore wind projectile)) 0.0))
+
 (defun wind-push-on (actor)
   "The push the winds give ACTOR, in m/s² along X and Z (two values)."
   (let ((ax 0.0) (az 0.0))
@@ -695,9 +701,10 @@ creature's knockback friction): it shows on ice (a blizzard's).")
   "Turn PROJECTILE's flight by the winds it is in, for DT seconds."
   (when (< 0 (fill-pointer *winds*))
     (let ((turn 0.0))
-      (loop for wind across *winds* do (incf turn (wind-turn wind projectile)))
+      (loop for wind across *winds*
+            do (incf turn (+ (* (wind-turn wind projectile) dt) (wind-kick wind projectile))))
       (unless (= turn 0.0)
-        (let* ((a (* turn (gust projectile) dt))
+        (let* ((a (* turn (gust projectile)))
                (c (cos a)) (s (sin a))
                (v (projectile-velocity projectile))
                (x (vx v)) (z (vz v)))

@@ -112,6 +112,56 @@ the Winter Crone's wider and longer."
   (declare (ignore spell))
   (lay-shard-rime (if victim (body-feet victim) at) container caster))
 
+;;; The Winter Crone's squall and effigies (below): their numbers, and the state she keeps for them.
+
+(defparameter *squall-eye* 1.5 "Metres across from its middle that the squall's eye is calm.")
+(defparameter *squall-radius* 4.5 "Metres across from its middle that its wind reaches.")
+(defparameter *squall-height* 3.5 "Metres over its floor that it reaches.")
+(defparameter *squall-time* 8.0 "Seconds it blows.")
+(defparameter *squall-form* 0.5 "Seconds it takes to rise to full strength.")
+(defparameter *squall-fade* 0.8 "Seconds it takes to die down at its end or her death.")
+(defparameter *squall-follow* 3.0 "M/s it follows the player at: a walk outgoes it, slowly.")
+(defparameter *squall-trigger* 8.0 "Metres off a target must be for her to raise one round it.")
+(defparameter *squall-sight* 30.0 "Metres she raises one at, in sight.")
+(defparameter *squall-cooldown* 14.0 "Seconds from raising one to the next.")
+(defparameter *squall-first* 4.0 "Seconds of cooldown it starts with.")
+(defparameter *squall-kick* 0.6
+  "Radians it swerves a projectile crossing its wind, once, times the projectile's own gust
+(*WIND-GUST*): 0.36 to 0.84, which way it blows.")
+(defparameter *squall-push* 2.5 "M/s² its wind pushes round its middle, as her blizzard's does.")
+(defparameter *squall-chill* 5.0 "Chill a second it builds on the player in it, eye too, in her phase two.")
+(defparameter *squall-flakes* 600.0 "Flakes a second it throws up in its wind, at full strength.")
+(defparameter *squall-volume* 0.8 "How loud its roar (the `blizzard' loop) is at full strength.")
+(defparameter *squall-mark-height* 1.6 "Metres its ring's curtain rises through the wind-up.")
+
+(defparameter *effigy-count* 3 "Copies of herself she leaves.")
+(defparameter *effigy-health* 24 "A copy's: one starter Fire Bolt doesn't break it, two do.")
+(defparameter *effigy-pool* 60
+  "Harm her own body takes off a pool apart from her health while they stand: emptied, they all
+shatter and she breaks for *EFFIGY-BREAK-TIME*.")
+(defparameter *effigy-distance* '(7.0 11.0) "Least and most metres from the player she and her copies stand.")
+(defparameter *effigy-hold* '(1.2 2.0) "Least and most seconds a copy stands after the whiteout.")
+(defparameter *effigies-cooldown* 30.0 "Seconds from raising them to the next time.")
+(defparameter *effigy-break-time* 1.5 "Seconds she reels when her pool is emptied: a break, shorter.")
+(defparameter *effigy-tint* (vec4 0.9 0.95 1.0 0.5) "The pale wash she and her copies take.")
+(defparameter *effigy-shade* (vec 1.1 1.2 1.35)
+  "What their bodies are multiplied by meanwhile, for a boss's warm cast (RIM-SHADE): a cold one.")
+(defparameter *whiteout-clear* 1.2 "Seconds the whiteout takes to clear after she has gone.")
+
+(define-shader-entity crone-mixin ()
+  ((squall :initform 0.0 :accessor squall :documentation "Seconds left of her squall, 0 with none.")
+   (squall-centre :initform (vec 0 0 0) :reader squall-centre :documentation "Its middle, on the floor.")
+   (squall-sense :initform 1.0 :accessor squall-sense :documentation "The way it turns, as her blizzard's.")
+   (squall-wind :initform NIL :accessor squall-wind)
+   (squall-sound :initform NIL :accessor squall-sound)
+   (squall-debt :initform 0.0 :accessor squall-debt :documentation "Flakes owed to the pool.")
+   (effigy-pool :initform 0 :accessor effigy-pool
+                :documentation "What her body still takes off the pool kept apart from her health (*EFFIGY-POOL*);
+over 0 while her copies stand.")
+   (effigy-broken :initform NIL :accessor effigy-broken :documentation "Her pool has just been emptied.")
+   (whiteout-clear :initform 0.0 :accessor whiteout-clear :documentation "Seconds left of the whiteout clearing."))
+  (:documentation "The Winter Crone's state besides a rime hag's: her squall and her effigies."))
+
 (define-shader-entity rime-hag (ability-user creature)
   ((gather-lamp :initform NIL :accessor gather-lamp :documentation "Her lamp, lit through the nova's gather.")
    (mote-timer :initform 0.0 :accessor mote-timer)
@@ -162,15 +212,24 @@ the Winter Crone's wider and longer."
               ;; The gather is the tell: 1.0 s to the burst.
               (:frost-nova :spell 'hag-nova :animation 'hag-nova :sound :hag-gather
                            :frame-times '(0.3 0.7 0.25 0.4) :hit-frame 2 :pause 1.2
-                           :cooldown *hag-nova-cooldown* :first 0.0))
+                           :cooldown *hag-nova-cooldown* :first 0.0)
+              ;; The Winter Crone's only: the staff swung at a far target, and the wind rises round it.
+              (:squall :animation 'hag-cast :sound :hag-cast
+                       :frame-times '(0.3 0.5 0.25 0.3) :hit-frame 2 :pause 0.4
+                       :cooldown *squall-cooldown* :first *squall-first*)
+              ;; Hers in her phase two: the whiteout closes in through the wind-up (the gather).
+              (:effigies :animation 'hag-nova :sound :hag-gather
+                         :frame-times '(0.3 0.9 0.25 0.5) :hit-frame 2 :pause 0.6
+                         :cooldown *effigies-cooldown* :first 100000.0))
   :sounds (:alert :hag-alert :pain :hag-pain :death :hag-death :step :step-light)
   :resists (:frost 0.75 :fire -0.5)
   :teaches :frost
   :gold 9
   :elite elite-hag
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:frost-nova "Frost nova" :move :area 0) (:blizzard "Blizzard" NIL :field T))
-  :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)
+  :tells ((:frost-nova "Frost nova" :move :area 0) (:blizzard "Blizzard" NIL :field T)
+          (:squall "Squall" :move) (:effigies "Effigies" NIL))
+  :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster) :supers (crone-mixin)
                   :kit (:arena "arena-ice" :roar (hag-roar :front) :signature :icicles :second (:fire-volley :blink) :phase-two :hoarfrost :room :rime :turn 1.8 :rear 1.25)
                   :names (("Grim" "Hes" "Mor" "Bryn" "Isk" "Old Ka") ("alda" "ket" "wen" "gild" "ra" "thra"))))
 
@@ -219,6 +278,14 @@ Hoarfrost: struck, and through a raised shield.")
   "True if CREATURE is a Winter Crone in her phase two, whose cold freezes (ADD-CHILL)."
   (and (typep creature 'hag-boss) (has-power-p creature :hoarfrost)))
 
+(defgeneric effigies-up-p (hag)
+  (:documentation "True while HAG's effigies stand (the Winter Crone's), or HAG is one.")
+  (:method (hag) (declare (ignore hag)) NIL))
+
+(defun chills-p (hag)
+  "True if HAG's shards build the player's chill: the Winter Crone's in her phase two, and her copies'."
+  (or (hoarfrost-p hag) (typep hag 'crone-effigy)))
+
 ;; Her spells chill the player who takes them, a raised shield only lessening it.
 (defmethod apply-effect :after ((kind (eql :damage)) effect (target player) source)
   (let ((caster (caster source)))
@@ -231,6 +298,8 @@ Hoarfrost: struck, and through a raised shield.")
                                 (first gain))))))))
 
 (defmethod boss-enraged ((boss hag-boss))
+  ;; Her effigies come first after the turn, then on their cooldown.
+  (setf (getf (cooldowns boss) :effigies) 0.0)
   (when (has-power-p boss :hoarfrost)
     (play-sound :freeze (location boss))
     (dotimes (i (* *hoarfrost-grid* *hoarfrost-grid*))
@@ -250,10 +319,12 @@ Hoarfrost: struck, and through a raised shield.")
 ;; swallowed one, or she sees it held at her, she throws no more for a while and comes for them.
 ;; The shard's rime spills under the one who swallowed it all the same.
 (defmethod note-absorbed ((hag rime-hag) projectile)
-  (setf (wary hag) *hag-wary-time*)
+  ;; While her effigies stand Absorb is a mana spring again, paid for in chill.
+  (unless (effigies-up-p hag)
+    (setf (wary hag) *hag-wary-time*))
   (when (and (container projectile) *player*)
     (lay-shard-rime (floor-under (feet *player*)) (container projectile) hag)
-    (when (hoarfrost-p hag)
+    (when (chills-p hag)
       (add-chill *player* *absorbed-chill*))))
 
 (defun shuns-target-p (hag target)
@@ -301,17 +372,22 @@ swallowed a shard lately (SHUNS-TARGET-P), throw it no shard: close in to *HAG-W
 nova. Else back off from one too close, and with one in range and sight throw a shard; or close in."
   (let* ((distance (target-distance hag))
          (target (hunt-target hag))
+         ;; While the Winter Crone's effigies stand, she and they throw only shards (and she her
+         ;; squall and icicles, which they show too): no nova, no blizzard, no shunning.
+         (effigies (effigies-up-p hag))
          (seen (and (< distance (attack-range hag))
                     (clear-path-p (location hag) (body-feet target) (cast-height hag)))))
-    (cond ((and seen (hag-nova-ready-p hag target distance))
+    (cond ((and seen (not effigies) (hag-nova-ready-p hag target distance))
            (start-ability hag :frost-nova))
-          ((and seen (blizzard-ready-p hag distance))
+          ((and seen (not effigies) (blizzard-ready-p hag distance))
            (start-ability hag :blizzard))
+          ((squall-ready-p hag target distance)
+           (begin-squall hag))
           ;; Her wind holds it back: come in for the nova.
-          ((and (< 0.0 (blizzard hag)) (ready-p hag :frost-nova) (on-a-floor-p target)
+          ((and (not effigies) (< 0.0 (blizzard hag)) (ready-p hag :frost-nova) (on-a-floor-p target)
                 (< (wind-slow hag target) 1.0))
            (chase hag))
-          ((shuns-target-p hag target)
+          ((and (not effigies) (shuns-target-p hag target))
            ;; Come in for the nova, and wait close for it.
            (cond ((< *hag-wary-reach* distance) (chase hag))
                  (T (face-target hag) (stop-walking hag 0.3))))
@@ -362,7 +438,9 @@ nova. Else back off from one too close, and with one in range and sight throw a 
       ;; Absorb raised at her in her wind-up: she keeps the shard.
       (:shard (unless (shuns-target-p hag (hunt-target hag)) (throw-shard hag)))
       (:frost-nova (burst-hag-nova hag))
-      (:blizzard (raise-blizzard hag)))
+      (:blizzard (raise-blizzard hag))
+      (:squall (raise-squall hag))
+      (:effigies (raise-effigies hag)))
     (when (< 0 (ability-cooldown ability))
       (setf (getf (cooldowns hag) (ability-name ability))
             (* (ability-cooldown ability) (depth-scale :cooldown))))))
@@ -862,7 +940,11 @@ void main(){
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-burst)) scene)
   ;; The Winter Crone's icicles, raised mid-fight: every shape of their mesh, its program and texture.
   (dolist (mesh (icicle-meshes))
-    (preload (make-instance 'icicle-mesh :vertex-array mesh) scene)))
+    (preload (make-instance 'icicle-mesh :vertex-array mesh) scene))
+  ;; The cluster itself, whose atlas is drawn by nothing but must be loaded all the same (Trial binds
+  ;; a creature's textures whatever its render does), and her copies' program.
+  (preload (make-instance 'icicles) scene)
+  (preload (make-instance 'crone-effigy) scene))
 
 ;;; The Winter Crone's signature (boss.lisp): icicles erupt from the floor where her target stood.
 ;;; Through a long wind-up her rime creeps over the spot and the Move omen's ring stands round it,
@@ -1014,7 +1096,7 @@ from the middle, harder the nearer it; the cluster stands there after."
               (when (hoarfrost-p boss)
                 (add-chill player *icicle-chill*))))))
       (loop for c across *creatures*
-            do (unless (or (eq c boss) (eq c icicles) (dead c) (typep c 'icicles))
+            do (unless (or (eq c boss) (eq c icicles) (dead c) (typep c 'icicles) (typep c 'rime-hag))
                  (let* ((feet (body-feet c))
                         (d (sqrt (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2))))
                         (radius (+ reach (body-radius c))))
@@ -1047,3 +1129,440 @@ from the middle, harder the nearer it; the cluster stands there after."
 
 (defmethod power-mark ((boss hag-boss) (name (eql :icicles)))
   (list :point *icicle-radius* :height *icicle-mark-height* :boost *icicle-mark-boost*))
+
+;;; The squall, the Winter Crone's answer to a player who keeps off: a whirl of wind and snow she
+;;; raises round where they stand, *SQUALL-RADIUS* across, for *SQUALL-TIME*, which then follows them
+;;; at *SQUALL-FOLLOW*. Its eye, *SQUALL-EYE* across, is calm; in its wind the player is pushed round
+;;; as in her blizzard (on ice, slid round), and every projectile but hers crossing it is swerved once,
+;;; the way it blows (WIND-KICK, spells.lisp), wherever in it it was fired from. Her shards fly through
+;;; it straight. In her phase two being anywhere in it, eye too, builds the player's chill. It is a
+;;; wind of its own (SQUALL-WIND), beside her blizzard, which may blow at the same time.
+
+(defclass squall-wind ()
+  ((crone :initarg :crone :reader crone)
+   (swerved :initform () :accessor swerved :documentation "The projectiles it has swerved."))
+  (:documentation "The Winter Crone's squall, in *WINDS*."))
+
+(defgeneric squall-ready-p (hag target distance)
+  (:documentation "True if HAG raises a squall round TARGET, DISTANCE off, now.")
+  (:method (hag target distance) (declare (ignore hag target distance)) NIL))
+
+(defmethod squall-ready-p ((boss crone-mixin) target distance)
+  (and (< *squall-trigger* distance)
+       (<= (squall boss) 0.0)
+       (ready-p boss :squall)
+       (on-a-floor-p target)
+       (boss-sees-target-p boss *squall-sight*)))
+
+(defun begin-squall (boss)
+  ;; Where it rises is where they stand now: the ring (POWER-MARK) shows it through the wind-up.
+  (v<- (power-point boss) (floor-under (body-feet (hunt-target boss))))
+  (start-ability boss :squall))
+
+(defmethod power-mark ((boss hag-boss) (name (eql :squall)))
+  (list :point *squall-radius* :height *squall-mark-height*))
+
+(defun raise-squall (boss)
+  (v<- (squall-centre boss) (power-point boss))
+  (setf (squall boss) *squall-time*
+        (squall-sense boss) (if (< (random 1.0) 0.5) 1.0 -1.0))
+  (play-sound :gust-cast (squall-centre boss)))
+
+(defun squall-strength (boss)
+  "0 (none) to 1 (full): rising over *SQUALL-FORM*, dying down over its last *SQUALL-FADE*."
+  (let ((left (squall boss)))
+    (if (<= left 0.0)
+        0.0
+        (max 0.0 (min 1.0 (/ (- *squall-time* left) *squall-form*) (/ left *squall-fade*))))))
+
+(defun squall-reach (boss point)
+  "Metres across from BOSS's squall's middle to POINT, or NIL if POINT is above or below it."
+  (let* ((c (squall-centre boss))
+         (h (- (vy point) (vy c))))
+    (when (< -0.5 h *squall-height*)
+      (let ((dx (- (vx point) (vx c)))
+            (dz (- (vz point) (vz c))))
+        (sqrt (+ (* dx dx) (* dz dz)))))))
+
+(defun in-squall-wind-p (boss point)
+  (let ((r (squall-reach boss point)))
+    (and r (< *squall-eye* r *squall-radius*))))
+
+(defmethod wind-kick ((wind squall-wind) projectile)
+  (let ((boss (crone wind)))
+    (if (and (< 0.3 (squall-strength boss))
+             (not (typep (caster projectile) 'rime-hag))
+             (in-squall-wind-p boss (location projectile))
+             (not (member projectile (swerved wind))))
+        (progn (push projectile (swerved wind))
+               (* (squall-sense boss) *squall-kick*))
+        0.0)))
+
+(defmethod wind-push ((wind squall-wind) actor)
+  (let* ((boss (crone wind))
+         (k (squall-strength boss)))
+    (if (and (< 0.0 k) (not (typep actor 'rime-hag)))
+        (let* ((feet (body-feet actor))
+               (c (squall-centre boss))
+               (rx (- (vx feet) (vx c)))
+               (rz (- (vz feet) (vz c)))
+               (r (sqrt (+ (* rx rx) (* rz rz)))))
+          (if (and (< *squall-eye* r *squall-radius*) (< -0.5 (- (vy feet) (vy c)) *squall-height*))
+              (let ((a (/ (* k (squall-sense boss) *squall-push*) r)))
+                (values (* a (- rz)) (* a rx)))
+              (values 0.0 0.0)))
+        (values 0.0 0.0))))
+
+(defmethod wind-carry ((wind squall-wind) x y z speed dt)
+  (let* ((boss (crone wind))
+         (k (squall-strength boss)))
+    (when (< 0.0 k)
+      (let* ((c (squall-centre boss))
+             (rx (- x (vx c)))
+             (rz (- z (vz c)))
+             (h (- y (vy c)))
+             (r2 (+ (* rx rx) (* rz rz)))
+             (reach (* 1.15 *squall-radius*)))
+        (when (and (< -0.5 h (+ 0.5 *squall-height*)) (< r2 (* reach reach)))
+          (let* ((r (max 0.4 (sqrt r2)))
+                 (a (/ (* k (squall-sense boss) *blizzard-flake-speed* speed dt) r))
+                 (ca (cos a)) (sa (sin a)))
+            (values (- (- (* ca rx) (* sa rz)) rx)
+                    (- (+ (* sa rx) (* ca rz)) rz)
+                    T)))))))
+
+(defun blow-squall-snow (boss dt)
+  "Throw up the flakes BOSS's squall owes the pool for DT seconds, in its wind: none in its eye."
+  (when *spark-pool*
+    (let* ((c (squall-centre boss))
+           (outer (* 1.1 *squall-radius*))
+           (ramp (spark-ramp-index :snow))
+           (rises (pool-rises *spark-pool*)))
+      (incf (squall-debt boss) (* dt *squall-flakes* (squall-strength boss)))
+      (loop while (<= 1.0 (squall-debt boss))
+            do (decf (squall-debt boss))
+               (let* ((r (+ *squall-eye* (* (- outer *squall-eye*) (sqrt (random 1.0)))))
+                      (a (random (float (* 2 pi) 0f0)))
+                      (x (+ (vx c) (* r (cos a))))
+                      (y (+ (vy c) 0.1 (random *squall-height*)))
+                      (z (+ (vz c) (* r (sin a)))))
+                 (unless (solid-at x y z)
+                   (let ((i (spawn-spark 7 ramp x y z 0.0 0.0 0.0 (range-random *blizzard-flake-life*)
+                                         :chip 1 :ambient T)))
+                     (when i
+                       (setf (aref rises i) (range-random *blizzard-flake-speeds*))))))))))
+
+(defvar *squall-probe* (vec 0 0 0))
+
+(defun follow-player (boss dt)
+  "Move BOSS's squall DT seconds toward the player, along the floor."
+  (let ((player *player*))
+    (when player
+      (let* ((c (squall-centre boss))
+             (feet (feet player))
+             (dx (- (vx feet) (vx c)))
+             (dz (- (vz feet) (vz c)))
+             (d (sqrt (+ (* dx dx) (* dz dz))))
+             (step (* *squall-follow* dt)))
+        (if (<= d step)
+            (setf (vx c) (vx feet) (vz c) (vz feet))
+            (setf (vx c) (+ (vx c) (* step (/ dx d)))
+                  (vz c) (+ (vz c) (* step (/ dz d)))))
+        (let ((probe *squall-probe*))
+          (setf (vx probe) (vx c) (vy probe) (vy feet) (vz probe) (vz c))
+          (setf (vy c) (floor-height-at probe)))))))
+
+(defun douse-squall (boss)
+  (let ((wind (squall-wind boss)))
+    (when wind
+      (remove-wind wind)
+      (setf (swerved wind) ())))
+  (setf (squall-sound boss) (stop-loop (squall-sound boss))))
+
+(defun update-squall (boss dt)
+  "Run DT seconds of BOSS's squall: count it down (down to its fade at her death), follow the player,
+blow its snow, and in her phase two chill the player in it."
+  (let ((frozen (frozen-p)))
+    (when (and (dead boss) (< *squall-fade* (squall boss)))
+      (setf (squall boss) *squall-fade*))
+    (unless frozen
+      (setf (squall boss) (max 0.0 (- (squall boss) dt))))
+    (cond ((and (< 0.0 (squall boss)) (container boss))
+           (let ((wind (or (squall-wind boss) (setf (squall-wind boss) (make-instance 'squall-wind :crone boss)))))
+             (unless (find wind *winds*)
+               (add-wind wind)
+               (setf (squall-sound boss) (start-loop :blizzard (squall-centre boss) 0.0)))
+             (unless frozen
+               (follow-player boss dt)
+               (setf (swerved wind) (delete-if-not #'container (swerved wind)))
+               (blow-squall-snow boss dt)
+               (when (and *player* (hoarfrost-p boss) (< 0.5 (squall-strength boss)))
+                 (let ((r (squall-reach boss (feet *player*))))
+                   (when (and r (< r *squall-radius*))
+                     (add-chill *player* (* *squall-chill* dt))))))
+             (move-loop (squall-sound boss) (squall-centre boss) (* (squall-strength boss) *squall-volume*))))
+          ((and (squall-wind boss) (find (squall-wind boss) *winds*))
+           (douse-squall boss)))))
+
+(defmethod leave :after ((boss crone-mixin) container)
+  (declare (ignore container))
+  (douse-squall boss))
+
+;;; Her effigies, in her phase two: first straight after her turn, then on *EFFIGIES-COOLDOWN*. Through
+;;; the wind-up a whiteout closes in from every side (*WHITEOUT*, greybox.lisp) until nothing shows; at
+;;; its height she steps unseen to a spot round the player and leaves *EFFIGY-COUNT* copies of herself
+;;; at others, and it clears over *WHITEOUT-CLEAR*. She and they are pale (OWN-TINT) and otherwise one:
+;;; the same glow, flinch, blood and casts. All throw shards: hers harm, theirs only chill (and give
+;;; Absorb its mana, as hers do, for the chill). When she casts her icicles or squall they all show
+;;; the cast with her (MIMIC-MOVE); she casts no nova, blizzard or second power, and her stagger meter
+;;; stands still. A copy breaks to *EFFIGY-HEALTH*; her body's harm comes off a pool of *EFFIGY-POOL*
+;;; instead of her health (SOAK-DAMAGE). All copies broken, it ends; her pool emptied, the copies
+;;; shatter and she breaks for *EFFIGY-BREAK-TIME*.
+
+(define-shader-entity crone-effigy (hag-boss)
+  ((crone :initarg :crone :initform NIL :accessor crone :documentation "The Winter Crone it is a copy of."))
+  (:documentation "A copy of the Winter Crone, left as her effigies rise."))
+
+(defmethod effigies-up-p ((boss crone-mixin)) (< 0 (effigy-pool boss)))
+(defmethod effigies-up-p ((effigy crone-effigy)) T)
+(defmethod squall-ready-p ((effigy crone-effigy) target distance)
+  (declare (ignore target distance))
+  NIL)
+
+(defmethod initialize-instance :after ((effigy crone-effigy) &key)
+  (setf (max-health effigy) *effigy-health*
+        (health effigy) *effigy-health*
+        (dormant effigy) NIL
+        (enraged effigy) T
+        (slot-value effigy 'death-blood) 0))
+
+(defmethod saved-slots append ((effigy crone-effigy))
+  '(crone))
+
+(defmethod saved-slots append ((boss crone-mixin))
+  '(squall squall-centre squall-sense effigy-pool whiteout-clear))
+
+(defmethod taught-effect ((effigy crone-effigy)) NIL)
+;; Hers and her copies' spells pass each other by.
+(defmethod spares-p ((boss hag-boss) (target rime-hag)) T)
+;; Its marks are hers: a copy draws none of its own.
+(defmethod power-mark ((effigy crone-effigy) name)
+  (declare (ignore name))
+  NIL)
+
+(defun crone-effigies (boss)
+  "BOSS's standing copies."
+  (loop for c across *creatures*
+        when (and (typep c 'crone-effigy) (eq (crone c) boss) (not (dead c)) (container c))
+          collect c))
+
+;; Pale while they stand, she and they alike.
+(defmethod own-tint ((boss crone-mixin) tint)
+  (when (effigies-up-p boss)
+    (let ((k (vw *effigy-tint*)))
+      (when (< (vw tint) k)
+        (setf (vx tint) (vx *effigy-tint*) (vy tint) (vy *effigy-tint*) (vz tint) (vz *effigy-tint*)
+              (vw tint) k)))))
+
+(defmethod rim-shade ((boss hag-boss))
+  (if (effigies-up-p boss) *effigy-shade* (call-next-method)))
+
+;; Her meter stands still while they stand: what fills it would show which is she.
+(defmethod add-stagger :around ((boss crone-mixin) amount)
+  (declare (ignore amount))
+  (unless (effigies-up-p boss)
+    (call-next-method)))
+
+(defmethod soak-damage ((boss crone-mixin) amount)
+  (let ((pool (effigy-pool boss)))
+    (cond ((<= pool 0) amount)
+          (T
+           (when (<= (setf (effigy-pool boss) (max 0 (- pool amount))) 0)
+             (setf (effigy-broken boss) T))
+           0))))
+
+;; A copy's shard chills and does nothing else.
+(defmethod apply-effect :around ((kind (eql :damage)) effect (target player) source)
+  (if (typep (caster source) 'crone-effigy)
+      (let ((gain (getf *chill-gains* (spell-name (spell source)))))
+        (when gain
+          (add-chill target (if (and (not (effect-unblockable-p source))
+                                     (shield-blocks-p target (effect-origin source)))
+                                (second gain)
+                                (first gain)))))
+      (call-next-method)))
+
+(defmethod apply-effect :around ((kind (eql :knockback)) effect (target player) source)
+  (unless (typep (caster source) 'crone-effigy)
+    (call-next-method)))
+
+(defun effigies-ready-p (boss)
+  (and (not (typep boss 'crone-effigy))
+       (hoarfrost-p boss)
+       (not (dead boss))
+       (not (effigies-up-p boss))
+       (ready-p boss :effigies)))
+
+(defun begin-effigies (boss)
+  ;; Her blizzard dies down in the whiteout: round her, it would show where she went.
+  (setf (blizzard boss) (min (blizzard boss) *blizzard-fade*))
+  (start-ability boss :effigies))
+
+(defmethod special-attack :around ((boss crone-mixin))
+  (cond ((effigies-ready-p boss)
+         (begin-effigies boss)
+         T)
+        (T
+         ;; While they stand she casts only her icicles of her powers: her second would show her.
+         (when (effigies-up-p boss)
+           (loop for name = (next-power boss)
+                 repeat (rotation-count boss)
+                 while (and name (not (eq name :icicles)))
+                 do (incf (rotation-index boss))))
+         (call-next-method))))
+
+(defun effigy-spots (boss target)
+  "Up to *EFFIGY-COUNT* + 1 floor points round TARGET, in four quarters, *EFFIGY-DISTANCE* off, that
+her body fits on her side of the arena's walls."
+  (let* ((feet (body-feet target))
+         (r (body-radius boss))
+         (h (sprite-height boss))
+         (base (random (float (* 2 pi) 0f0)))
+         (spots ()))
+    (dotimes (k (1+ *effigy-count*))
+      (loop for d in (let ((d (range-random *effigy-distance*))) (list d (- d 2.0) (- d 4.0)))
+            for yaw = (+ base (* k (/ pi 2)) (- (random 0.8) 0.4))
+            for p = (vec (+ (vx feet) (* d (sin yaw))) (vy feet) (- (vz feet) (* d (cos yaw))))
+            for to = (free-spot p r h :search 4 :ignore boss :from (location boss))
+            when (and to (every (lambda (s) (< 3.0 (vdistance s to))) spots))
+              do (push to spots) (return)))
+    ;; A player by a wall leaves some quarters no room: try anywhere round them.
+    (loop repeat 16
+          while (< (length spots) (1+ *effigy-count*))
+          do (let* ((yaw (random (float (* 2 pi) 0f0)))
+                    (d (range-random *effigy-distance*))
+                    (p (vec (+ (vx feet) (* d (sin yaw))) (vy feet) (- (vz feet) (* d (cos yaw)))))
+                    (to (free-spot p r h :search 4 :ignore boss :from (location boss))))
+               (when (and to (every (lambda (s) (< 3.0 (vdistance s to))) spots))
+                 (push to spots))))
+    spots))
+
+(defun raise-effigies (boss)
+  "The whiteout's height: BOSS steps to one of the spots, her copies stand at the others."
+  (let ((target (hunt-target boss)))
+    (when target
+      (let ((spots (effigy-spots boss target)))
+        (when (<= 2 (length spots))
+          (let ((mine (nth (random (length spots)) spots))
+                (container (container boss)))
+            ;; Unseen and unheard: the fog is white.
+            (v<- (location boss) mine)
+            (let ((kb (momentum boss))) (setf (vx kb) 0.0 (vz kb) 0.0))
+            (setf (path boss) ())
+            (face-target boss)
+            (dolist (spot spots)
+              (unless (eq spot mine)
+                (let ((effigy (make-instance 'crone-effigy :location (vcopy spot) :summoned T :crone boss)))
+                  (spawn-creature effigy container)
+                  (setf (seen-powers effigy) (copy-list (seen-powers boss))
+                        (alert effigy) 30.0)
+                  (face-target effigy)
+                  (stop-walking effigy (range-random *effigy-hold*)))))
+            (setf (effigy-pool boss) *effigy-pool*
+                  (effigy-broken boss) NIL
+                  (wary boss) 0.0))))))
+  (setf (whiteout-clear boss) *whiteout-clear*))
+
+(defun mimic-move (effigy boss name)
+  "Set EFFIGY showing BOSS's move NAME, her icicles or squall, at her pace: a cast with nothing in it."
+  (setf (seen-powers effigy) (copy-list (seen-powers boss)))
+  (if (eq name :squall)
+      (start-ability effigy :squall)
+      (start-power-attack effigy name)))
+
+(defmethod note-move-start :after ((boss crone-mixin) &optional name)
+  (declare (ignore name))
+  (when (and (not (typep boss 'crone-effigy)) (effigies-up-p boss) (member (move boss) '(:icicles :squall)))
+    (dolist (effigy (crone-effigies boss))
+      (mimic-move effigy boss (move boss)))))
+
+;; While they stand each throws on a beat of its own, she too, so they never volley as one.
+(defparameter *effigy-shard-jitter* 0.8 "Most seconds added to the wait before each one's next shard.")
+
+(defmethod release-attack :after ((boss crone-mixin))
+  (when (and (effigies-up-p boss) (ability-p boss :shard) (null (boss-power boss)))
+    (setf (getf (cooldowns boss) :shard) (random *effigy-shard-jitter*))))
+
+;; What a copy shows of her moves has nothing in it; its shards are its own.
+(defmethod release-attack ((effigy crone-effigy))
+  (if (or (boss-power effigy) (ability-p effigy :squall))
+      (note-move-release effigy)
+      (call-next-method)))
+
+(defun effigy-break (boss)
+  "BOSS's pool is emptied: she breaks, as a full stagger meter breaks her, for *EFFIGY-BREAK-TIME*."
+  (let ((time (float *effigy-break-time* 0f0)))
+    (setf (broken boss) time
+          (reel boss) (max (reel boss) time)
+          (brace boss) 0.0)
+    (stop-walking boss time)
+    (play-sound :boss-break (location boss))
+    (kick-dust (location boss) (* 0.4 *boss-quake-radius*) 6 (container boss))
+    (kick-camera-from (location boss) *break-camera-shake* *break-shake-reach*)
+    (hit-stop *break-hit-stop*)
+    (note-fight-break boss)))
+
+(defun whiteout-wanted (boss)
+  "How far BOSS's whiteout should be closed in now: through her wind-up, then clearing."
+  (if (and (not (dead boss)) (ability-p boss :effigies) (null (boss-power boss)) (winding-up-p boss))
+      (min 1.0 (/ (attack-time boss) (max 0.01 (attack-hit-time boss))))
+      (/ (whiteout-clear boss) *whiteout-clear*)))
+
+(defun update-effigies (boss dt)
+  (unless (frozen-p)
+    (setf (whiteout-clear boss) (max 0.0 (- (whiteout-clear boss) dt)))
+    (let ((want (float (whiteout-wanted boss) 0f0)))
+      ;; A wind-up broken off clears as the whiteout does after it.
+      (setf *whiteout* (if (< want *whiteout*) (max want (- *whiteout* (/ dt *whiteout-clear*))) want)))
+    (when (and (effigies-up-p boss) (or (dead boss) (null (crone-effigies boss))))
+      (setf (effigy-pool boss) 0))
+    (when (effigy-broken boss)
+      (setf (effigy-broken boss) NIL)
+      (unless (dead boss)
+        (effigy-break boss)))))
+
+(define-handler (hag-boss tick :after) (dt)
+  (update-squall hag-boss dt)
+  (unless (typep hag-boss 'crone-effigy)
+    (update-effigies hag-boss dt)))
+
+(define-handler (crone-effigy tick :before) ()
+  (when (dead crone-effigy)
+    (despawn crone-effigy)))
+
+(define-handler (crone-effigy tick :after) ()
+  (let ((boss (crone crone-effigy)))
+    (when (and (not (dead crone-effigy)) (not (frozen-p))
+               (or (null boss) (dead boss) (null (container boss)) (not (effigies-up-p boss))))
+      (burn crone-effigy (health crone-effigy)))))
+
+;; A dead copy is gone at once: it shatters, and nothing is left.
+(defmethod render :around ((effigy crone-effigy) (program shader-program))
+  (unless (dead effigy)
+    (call-next-method)))
+
+(defmethod creature-died :after ((effigy crone-effigy) by)
+  (declare (ignore by))
+  (let ((at (location effigy)))
+    (dolist (rise '(0.5 1.5 2.5))
+      (let ((p (v+ at (vec 0 rise 0))))
+        (spray-sparks p NIL 30 :kind :grit :ramp :snow-chips :speed '(3.0 8.0))
+        (spray-sparks p NIL 20 :kind :spark :ramp :glass-blue :speed '(4.0 10.0))))
+    (play-sound :glass-shatter at)
+    (play-sound :freeze at)))
+
+(defmethod leave :after ((effigy crone-effigy) container)
+  (declare (ignore container))
+  (when (glow-lamp effigy)
+    (remove-lamp (glow-lamp effigy))
+    (setf (glow-lamp effigy) NIL)))

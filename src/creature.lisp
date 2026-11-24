@@ -595,6 +595,12 @@ the meter (stagger.lisp). Not the flinch's STAGGER, which is a timer.")
   (:documentation "What CREATURE's damage taken is multiplied by: more while a boss is broken.")
   (:method (creature) (declare (ignore creature)) 1.0))
 
+(defgeneric soak-damage (creature amount)
+  (:documentation "The part of AMOUNT, already scaled, that CREATURE's health loses: a pool kept apart
+from it takes the rest (the Winter Crone's while her effigies stand, hag.lisp). The blow's blood, flash
+and flinch are the whole blow's.")
+  (:method (creature amount) (declare (ignore creature)) amount))
+
 (defgeneric holds-off-freeze-p (creature)
   (:documentation "True while CREATURE can't be frozen: a boss broken, or just after (stagger.lisp).")
   (:method (creature) (declare (ignore creature)) NIL))
@@ -620,7 +626,7 @@ STAGGER, if given, is what the blow was worth toward breaking a boss (ADD-STAGGE
     (return-from hurt))
   (unless (dead creature)
     (setf amount (scaled-damage creature amount from))
-    (decf (health creature) amount)
+    (decf (health creature) (soak-damage creature amount))
     ;; The blow on the body, whatever struck it: a pain cry is the flinch's.
     (play-sound (if (bleeds creature) :flesh-hit :bone-hit) (location creature))
     (when (bleeds creature)
@@ -690,7 +696,7 @@ blow, an ogre's landing or a grave circle, doesn't set the level fighting.")
   "Take AMOUNT health from CREATURE standing in lava or drowning, or whirled by BY's tornado:
 a flash and it notices, but no flinch, blood or hit-stop, which would freeze the game every burn."
   (unless (or (dead creature) (dormant-p creature))
-    (setf amount (scaled-damage creature amount))
+    (setf amount (soak-damage creature (scaled-damage creature amount)))
     (decf (health creature) amount)
     (setf (flash creature) *flash-time*
           (alert creature) (alert-time))

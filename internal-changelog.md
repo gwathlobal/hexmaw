@@ -7,6 +7,20 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Winter Crone's squall: from the start, at a player over 8 m off, a 0.8 s cast and a ring where they
+  stand, then a whirl of wind and snow 4.5 m across for 8 s that follows them at 3 m/s. Its eye is calm;
+  its wind pushes them round and swerves every projectile but hers crossing it once, 21° to 48°
+  (`wind-kick`, a new generic in spells.lisp's winds). In her phase two being in it builds chill.
+- The Winter Crone's effigies, in her phase two, first straight after her turn, then every 30 s: a whiteout
+  closes in over 1.2 s (`*whiteout*`, the fog turning white and closing to nothing), she steps unseen to a
+  spot round the player and three pale copies of her stand at others. All throw shards; the copies' only
+  chill, and every shard gives Absorb its mana. She casts only shards, icicles and squall meanwhile, the
+  copies showing her casts with her. A copy breaks to 24; her harm comes off a hidden pool of 60
+  (`soak-damage`, a new generic `hurt` and `burn` ask); all copies broken, it ends; her pool emptied, they
+  shatter and she breaks for 1.5 s. Her stagger meter stands still while they stand.
+- The icicles' atlas is preloaded (`preload-hag`): a fresh game had every frame's render fail once they
+  rose (Trial binds a creature's textures whatever its render does).
+
 - The Winter Crone's icicles are a 3D mesh instead of a flat sprite: a field of faceted ice crystals,
   a 2.6 m core and twelve smaller clusters round it, in the ice caves' ice, lit by the lamps with a faint
   cold glow and lighter edges, growing out of the floor and going pale below half health (`icicle-mesh`,
