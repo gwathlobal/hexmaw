@@ -72,7 +72,7 @@ First-person, so stereo is fine (`:speech`).
 | freeze | 1 | P | 1.0 | 3 | `freeze-patch` skins.lisp, a frost patch forming (a rime hag's ice) |
 | flask-throw | 1 | 1P | 0.6 | 3 | `throw-flask` flask.lisp, a wildfire flask thrown (Q) |
 | flask-flight | 1 | P L | 2 | 2 | `launch-projectile` spells.lisp, `wildfire`, until it bursts |
-| flask-shatter | 1 | P | 1.2 | 3 | `impact` spells.lisp, `wildfire`: the flask bursting |
+| flask-shatter | 1 | P | 1.4 | 4 | `impact` spells.lisp, `wildfire`: the flask bursting (heard at full volume to 10 m) |
 | fire-patch-ignite | 1 | P | 1.2 | 3 | `lay-fire-patch` flask.lisp, the floor catching fire (the spell-secondary branch's `fire-patch` prompt) |
 | fire-patch | 1 | P L | 4 | 2 | `skin-tick` on a `fire-patch` flask.lisp, while the ground burns; volume by its strength |
 

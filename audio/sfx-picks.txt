@@ -148,6 +148,6 @@ roots-burn 1
 shield-scrape 13 even      # metal on metal: steadiest screech, no clipping
 flask-throw 3
 flask-flight 1
-flask-shatter 2
+flask-shatter 10 gain=10
 fire-patch-ignite 1
 fire-patch 2

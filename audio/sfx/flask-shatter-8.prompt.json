@@ -1,0 +1,23 @@
+{
+  "prompt": "A firebomb exploding the instant it hits the floor: a sharp crack of a clay pot smashing and at the same moment a loud punchy explosion, a fat mid-range boom with bite, not a low rumble, then a roaring rush of flames bursting outward that crackles and hisses as it dies down, like a grenade going off in a classic 1990s shooter. Loud, punchy, starts immediately with no silence. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "audio/prompts/sfx-flask-shatter.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.4,
+  "output_format": "pcm_44100",
+  "n": 4,
+  "created": 1795484682,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.36,
+    1.36,
+    1.36,
+    1.36
+  ]
+}
