@@ -4243,7 +4243,7 @@ python3 tools/slice_frames.py art/status/shock-2.png data/sprites/status --pixel
 A boss's **roar** (its turn at half health, `src/turn.lisp`) is a front-only strip of three frames:
 gathering, roaring, and a second roaring frame to shake between. Each is one generated row of four
 cells, the first a copy of the standing front view to set the scale (`art/prompts/roar-common.txt`,
-`roar-<who>.txt` and `style-common.txt`; the turnaround, its `stand-front.png` and the anchor as
+`roar-<who>.txt` and `style-common.txt`; the turnaround, `art/<who>/stand-front.png` and the anchor as
 references; the Black Knight's from its bare look, the Mother Root's design standing for both). The
 slicer scales each sheet so that cell is the turnaround's height (`--pixel` = its height ÷ that), drops
 it, and keys as the monster's other strips are; the Hierophant's then goes through `yellow_sparks.py`. A
