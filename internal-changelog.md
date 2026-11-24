@@ -22,6 +22,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   thread in the debugger as the window got focus back, and in a build it would have ended in an
   error box. `launch` logs such errors and carries on (`*passing-glfw-errors*`); a window that can't
   be made still fails.
+- Reading the clipboard through Trial (`(clipboard context)`) returns instead of waiting for ever:
+  Trial's GLFW backend waited on the request's argument where its input loop marks the type.
+  main.lisp redefines its `await-event-queue`. Nothing in the game read the clipboard yet.
 - Resuming from the pause menu no longer turns the view: the first mouse move after the mouse is
   captured only resyncs (`look-resync`), since GLFW starts the locked cursor's virtual position
   afresh while Trial kept the last one, and that move's delta was a long turn.

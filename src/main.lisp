@@ -523,6 +523,27 @@ the log."
         (v:warn :hexmaw "Carrying on past a GLFW error (~d so far): ~a" n error)))
     (continue error)))
 
+;; Trial's GLFW backend answers a request for the input thread (only the clipboard's read,
+;; `(clipboard context)`, asks one) by setting the request's argument to the answer and its type to
+;; T, but its AWAIT-EVENT-QUEUE waited for the argument to be T: so the asker waited for ever, unless
+;; the answer happened to be T. This one waits on the type, as the input loop marks it, then frees
+;; the cell. Redefined here rather than in the library, which isn't checked in; it isn't inlined, so
+;; REQUEST-EVENT-QUEUE's callers take it.
+(in-package #:org.shirakumo.fraf.trial.glfw)
+
+(defun await-event-queue (queue i)
+  (declare (type (simple-vector 128) queue))
+  (declare (type (integer 0 127) i))
+  (loop for cell = (the request (svref queue i))
+        do (if (eq (request-type cell) T)
+               (let ((result (shiftf (request-arg cell) +none+)))
+                 (setf (request-await cell) NIL
+                       (request-type cell) +none+)
+                 (return result))
+               (sleep 0.0001))))
+
+(in-package #:hexmaw)
+
 (defun launch (&rest args)
   ;; The player's settings (settings.lisp), before the window and the player exist.
   (load-settings-file)
