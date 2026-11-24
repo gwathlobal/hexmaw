@@ -254,7 +254,7 @@ else throw skulls, or close in."
          (target (hunt-target necromancer))
          (feet (body-feet target))
          (corpse NIL))
-    (cond ((and (< distance (keep-away necromancer)) (retreat necromancer)))
+    (cond ((and (backs-off-p necromancer distance) (retreat necromancer)))
           ((and (ready-p necromancer :raise) (setf corpse (corpse-to-raise necromancer)))
            (setf (raise-target necromancer) corpse)
            (start-ability necromancer :raise))

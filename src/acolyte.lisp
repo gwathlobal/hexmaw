@@ -187,7 +187,7 @@ may and wants to, else throw a cinder; or close in."
          (target (hunt-target acolyte))
          (seen (and (< distance (attack-range acolyte))
                     (clear-path-p (location acolyte) (body-feet target) (cast-height acolyte)))))
-    (cond ((and (< distance (keep-away acolyte)) (retreat acolyte)))
+    (cond ((and (backs-off-p acolyte distance) (retreat acolyte)))
           ((and seen (< distance *firestorm-range*)
                 (firestorm-ready-p acolyte target) (wants-firestorm-p acolyte target))
            (begin-firestorm acolyte))

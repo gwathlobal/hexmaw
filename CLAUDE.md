@@ -2521,7 +2521,13 @@ casts, turning to follow the player until `attack-hit-frame`, when the spell lea
 where the player stands then (no leading, so a sidestep dodges it), from `cast-offset` to the
 right of its centre line, where the casting hand is. Closer than `keep-away` it backs off
 `*retreat-step*` metres along a straight walk the nav grid allows (`retreat`), and casts
-point-blank when cornered; out of range or sight it closes in as a melee creature does. At zero health the player dies on a generated level (the death screen, see `src/menu.lisp`), and elsewhere the run starts over (`reset-run`).
+point-blank when cornered; after `*retreat-steps*` (2) steps back running with the target still that
+close it stands its ground for `*hold-ground-time*` (4 s) and casts at point-blank (`backs-off-p`,
+`retreat-count`, `hold-ground`): a player on foot outwalks its steps back, and it had done nothing
+else. A caster boss (`:caster` trait) never backs off: it fights a player on top of it with its
+attacks and its powers. Kept 2 m in front of it for 12 s, the Archnecromancer had walked away 9
+samples in 60 and thrown no skull, the Winter Crone walked 21 and threw no shard; now neither walks,
+and they threw 4 skulls and 16 shards; out of range or sight it closes in as a melee creature does. At zero health the player dies on a generated level (the death screen, see `src/menu.lisp`), and elsewhere the run starts over (`reset-run`).
 
 ### Flyers
 

@@ -168,7 +168,7 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
          (target (hunt-target wraith))
          (seen (and (< distance (attack-range wraith))
                     (clear-path-p (location wraith) (body-feet target) (cast-height wraith)))))
-    (cond ((and (< distance (keep-away wraith)) (retreat wraith)))
+    (cond ((and (backs-off-p wraith distance) (retreat wraith)))
           ((and seen (ready-p wraith :tempest) (tornado-room-p wraith)
                 (not (target-swimming-p target)) (not (whirl target)))
            (begin-tempest wraith))

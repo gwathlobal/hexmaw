@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Casters no longer back away from a melee player for good: after two steps back with the player still
+  close, a caster stands its ground for 4 s and casts at point-blank (`backs-off-p`), and a caster boss
+  never backs off. The Archnecromancer and the Winter Crone had spent a fight walking away, attacking only
+  when an ability's timer came round, while the Imp Overlord, which never retreats, was the deadliest.
+
 - Augury shrines (`src/augury.lisp`): an evil cult's shrines whose stained glass foretells the run's
   boss, with a lie. Each shows two bosses in lancets, the true one and a false one, and three second
   powers (the true boss's, the false boss's and a decoy) in an order of its own; every shrine of a run

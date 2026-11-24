@@ -275,7 +275,7 @@ range and sight throw a rime field ahead of it if she may, else a shard; or clos
                   (start-ability hag :rime-field))
                  ((< *hag-wary-reach* distance) (chase hag))
                  (T (face-target hag) (stop-walking hag 0.3))))
-          ((and (< distance (keep-away hag)) (retreat hag)))
+          ((and (backs-off-p hag distance) (retreat hag)))
           ((and seen (rime-field-ready-p hag target distance))
            (start-ability hag :rime-field))
           (seen (start-ability hag :shard))

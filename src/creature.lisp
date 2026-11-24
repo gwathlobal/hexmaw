@@ -57,6 +57,11 @@ the weapon's bonus: some hits always pass it by, so it can't be held in its flin
 is a long walk round by the stairs.")
 (defparameter *sent-max-walk* 60.0 "Metres the walk may be for a creature SENT at its quarry, or to the player for a fine.")
 (defparameter *retreat-step* 3.0 "Metres a ranged creature backs off at a time when the player is too close.")
+(defparameter *retreat-steps* 2
+  "Times running a caster backs off from a target that stays inside its KEEP-AWAY before it stands its
+ground (BACKS-OFF-P): a player on foot outwalks its steps back, and it did nothing else.")
+(defparameter *hold-ground-time* 4.0
+  "Seconds a caster that has backed off *RETREAT-STEPS* times stands its ground and casts at point-blank.")
 (defparameter *cast-aim-height* 1.1 "Height above the player's feet a creature's spell is aimed at.")
 (defparameter *block-time* 0.3 "Seconds a shielded creature shows its block pose after a spell hits the shield.")
 (defparameter *block-hit-stop* 0.04 "Seconds of hit-stop when a spell hits a shield.")
@@ -276,6 +281,10 @@ attack releases the spell on ATTACK-HIT-FRAME.")
                  :documentation "Metres within which a caster starts casting at a player it can see.")
    (keep-away :initarg :keep-away :initform 4.0 :accessor keep-away
               :documentation "Metres a caster backs off to keep between itself and the player.")
+   (retreat-count :initform 0 :accessor retreat-count
+                  :documentation "Steps back it has taken running from a target still too close (BACKS-OFF-P).")
+   (hold-ground :initform 0.0 :accessor hold-ground
+                :documentation "Seconds left that it stands its ground and casts however close its target is.")
    (cast-offset :initarg :cast-offset :initform 0.0 :accessor cast-offset
                 :documentation "Metres to its right of its centre line that its spell leaves
 from: where the casting hand is on the release frame.")
@@ -1548,7 +1557,26 @@ allows a straight walk. Returns NIL if every way back is blocked."
               do (setf (path creature) (list to)
                        (brain creature) :walking
                        (replan-timer creature) *chase-replan*)
+                 (incf (retreat-count creature))
                  (return T)))))
+
+(defun backs-off-p (creature distance)
+  "True if CREATURE, a caster hunting, should back off (RETREAT) from its target DISTANCE away rather
+than cast: while the target is inside its KEEP-AWAY, but after *RETREAT-STEPS* steps back running with
+it still that close, it stands its ground for *HOLD-GROUND-TIME* and casts at point-blank. A caster
+boss never backs off: it answers a player on top of it with its powers, as a boss answers position."
+  (cond ((<= (keep-away creature) distance)
+         (setf (retreat-count creature) 0)
+         NIL)
+        ((and (typep creature 'boss)
+              (member :caster (monster-boss-traits (creature-template creature))))
+         NIL)
+        ((< 0.0 (hold-ground creature)) NIL)
+        ((<= *retreat-steps* (retreat-count creature))
+         (setf (hold-ground creature) *hold-ground-time*
+               (retreat-count creature) 0)
+         NIL)
+        (T T)))
 
 (defgeneric hunt-from-range (creature)
   (:documentation "Hunt as a caster does: back off from a target too close, attack one in
@@ -1556,7 +1584,7 @@ range and in sight, else close in."))
 
 (defmethod hunt-from-range ((creature creature))
   (let ((distance (target-distance creature)))
-    (cond ((and (< distance (keep-away creature)) (retreat creature)))
+    (cond ((and (backs-off-p creature distance) (retreat creature)))
           ((and (< distance (attack-range creature))
                 (clear-path-p (location creature) (body-feet (hunt-target creature)) (cast-height creature)))
            (start-attack creature))
@@ -2026,6 +2054,7 @@ frozen too.")
             (brace creature) (max 0.0 (- (brace creature) dt))
             (reel creature) (max 0.0 (- (reel creature) dt))
             (bash-poise creature) (max 0.0 (- (bash-poise creature) dt))
+            (hold-ground creature) (max 0.0 (- (hold-ground creature) dt))
             (flank-timer creature) (max 0.0 (- (flank-timer creature) dt))
             (slot-ban-timer creature) (max 0.0 (- (slot-ban-timer creature) dt))
             (stirring creature) (max 0.0 (- (stirring creature) dt))

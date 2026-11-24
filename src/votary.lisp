@@ -230,7 +230,7 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   "Back off from a target too close; with one in range and sight, charge the beam; or close in."
   (let ((distance (target-distance votary))
         (target (hunt-target votary)))
-    (cond ((and (< distance (keep-away votary)) (retreat votary)))
+    (cond ((and (backs-off-p votary distance) (retreat votary)))
           ((and (< distance (attack-range votary))
                 (clear-path-p (location votary) (body-feet target) (cast-height votary)))
            ;; A boss with a standing field up (a tornado) holds its beam, and stands (omens.lisp).
