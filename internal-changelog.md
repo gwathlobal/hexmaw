@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A boss's enrage roar (and the room's turn, when its sound is made) carries at full volume to 16 m, as its
+  omen cues do, so it isn't lost under the combat music across the arena.
+
 - The death screen names a boss without "the" in front of its name ("Killed by Miredam, Mother Root";
   "the Winter Crone" when it has none), and any other creature by its kind's title, elite or not
   ("an elite gale wraith", where it said "an elite wraith"): `killer-phrase`. The death and victory
