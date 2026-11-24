@@ -1,9 +1,10 @@
 (in-package #:hexmaw)
 
 ;;; The rime hag: a stooped crone of the ice caves, the first monster whose element is frost and
-;;; the first caster that punishes a player who closes in. She throws rime shards (frost, a chill);
-;;; from level 2 of a run she throws a ball of rime at the floor ahead of where her target is going,
-;;; which bursts into a rime patch (skins.lisp: ice underfoot, and on the walls round it); and when
+;;; the first caster that punishes a player who closes in. She throws rime shards (frost, a chill)
+;;; low, at the shins: one that misses bursts on the floor where its target stood, and from level 2
+;;; of a run each lays a rime patch where it bursts (skins.lisp: ice underfoot, and on the walls round
+;;; it), round its target's feet if it strikes, under them if Absorb swallows it; and when
 ;;; her target comes within *HAG-NOVA-TRIGGER* she gathers the cold for a second, hunched, rime
 ;;; crawling up her, a cold lamp swelling and frost drawn in, then bursts a frost nova round her
 ;;; that leaves a patch round her feet. A run, a bash or the earthshake in the gather beats it. She
@@ -14,21 +15,20 @@
 (defparameter *hag-height* 1.7 "Rime hag height in metres, hood to feet, stooped.")
 (defparameter *hag-nova-trigger* 3.0 "Metres from her that her target sets off the frost nova.")
 (defparameter *hag-nova-cooldown* 9.0)
-(defparameter *rime-patch-radius* 3.5 "Metres round where her rime lands that the floor and walls ice over.")
-(defparameter *rime-patch-time* 10.0 "Seconds her rime lasts; it shrinks away over its last second.")
+(defparameter *rime-patch-radius* 3.5 "Metres round her feet that her nova's rime ices the floor and walls.")
+(defparameter *rime-patch-time* 10.0 "Seconds her nova's rime lasts; it shrinks away over its last second.")
 (defparameter *rime-freeze* 1.0 "Seconds her rime freezes her foes as it forms.")
-(defparameter *rime-field-cooldown* 12.0)
-(defparameter *rime-field-first* 4.0 "Seconds of cooldown the rime field starts with, so a fight opens with shards.")
-(defparameter *rime-field-lead* 1.5 "Metres at most ahead of where her target moves that the rime field is aimed.")
-(defparameter *rime-field-lead-time* 0.5 "Seconds of the target's movement the rime field leads it by.")
-(defparameter *rime-field-range* 11.0 "Metres from her her target may be for a rime field.")
+(defparameter *shard-aim-height* 0.25
+  "Metres over its target's feet that a rime shard is aimed at: the shins, so one that misses a
+target that moved bursts on the floor near where it stood.")
+(defparameter *shard-rime-radius* 2.5 "Metres round where a rime hag's shard bursts that it ices over.")
+(defparameter *shard-rime-time* 6.0 "Seconds a shard's rime lasts.")
+(defparameter *crone-rime-radius* 3.5 "The Winter Crone's shards': metres they ice over.")
+(defparameter *crone-rime-time* 8.0 "The Winter Crone's shards': seconds their rime lasts.")
 (defparameter *hag-wary-time* 10.0
   "Seconds after the player's Absorb swallows one of her shards, or she sees it held at her, that she
-throws none and comes in for the nova instead, icing the floor short of them where she may.")
+throws none and comes in for the nova instead.")
 (defparameter *hag-wary-reach* 2.5 "Metres from a target she shuns that she comes in to and waits at.")
-(defparameter *rime-field-short* 1.3
-  "Metres short of a target holding Absorb that she drops the rime field, so it lands on the floor
-and not on them, where Absorb would swallow it.")
 (defparameter *blizzard-radius* 6.0 "Metres round her the blizzard reaches across; a boss's *BLIZZARD-BOSS-SCALE* times it.")
 (defparameter *blizzard-boss-scale* 1.25)
 (defparameter *blizzard-height* 3.5 "Metres over her feet it reaches.")
@@ -64,18 +64,17 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
 (defparameter *hag-gather-motes* 40.0 "Frost motes a second drawn in toward her through the gather.")
 (defparameter *hag-gather-ring* '(1.2 2.2) "Least and most metres from her they start.")
 
-;;; Her spells. The shard flies on the player's frost look; the rime field is a slower ball that
-;;; lays its patch where it bursts (SPELL-IMPACT); the nova reaches 5 m, a boss's 7.
+;;; Her spells. The shard flies on the player's frost look and lays its rime where it bursts
+;;; (SPELL-IMPACT); the nova reaches 5 m, a boss's 7.
 
 (define-spell rime-shard (:delivery :projectile :projectile-speed 10.0 :title "Rime Shard"
                           :projectile-animation 'frost-flight :impact-animation 'frost-burst
                           :light-color (vec 0.45 1.0 1.8) :light-radius 3.0)
   (:damage :magnitude '(4 6) :element :frost))
 
-(define-spell rime-field (:delivery :projectile :projectile-speed 9.0 :title "Rime Field"
-                          :projectile-animation 'frost-flight :impact-animation 'frost-burst
-                          :light-color (vec 0.5 1.1 2.0) :light-radius 3.5)
-  (:damage :magnitude '(2 4) :area 1.5 :element :frost))
+;; The rime field, a ball she once threw apart from her shards, is the shard now: a save with one
+;; in flight finds this.
+(setf (gethash 'rime-field *spells*) (find-spell 'rime-shard))
 
 (define-spell hag-nova (:delivery :nova :nova-radius 5.0 :title "Frost Nova")
   (:damage :magnitude '(8 12) :element :frost)
@@ -87,12 +86,19 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
   (:slow :magnitude '(35 35) :duration 3)
   (:knockback :magnitude '(4 4)))
 
-(defmethod spell-impact ((name (eql 'rime-field)) spell at caster container victim)
+(defun lay-shard-rime (at container caster)
+  "Lay the rime of CASTER's shard round AT, from level 2 of a run (LEVEL-ABILITY-P :RIME-FIELD):
+the Winter Crone's wider and longer."
+  (when (level-ability-p :rime-field)
+    (let ((boss (typep caster 'boss)))
+      (lay-frost-patch at container :radius (if boss *crone-rime-radius* *shard-rime-radius*)
+                                    :time (if boss *crone-rime-time* *shard-rime-time*)
+                                    :freeze *rime-freeze* :caster caster))))
+
+(defmethod spell-impact ((name (eql 'rime-shard)) spell at caster container victim)
   (declare (ignore spell))
   ;; On a body, round its feet; on a floor or wall, where it burst.
-  (let ((at (if victim (body-feet victim) at)))
-    (lay-frost-patch at container :radius *rime-patch-radius* :time *rime-patch-time*
-                                  :freeze *rime-freeze* :caster caster)))
+  (lay-shard-rime (if victim (body-feet victim) at) container caster))
 
 (define-shader-entity rime-hag (ability-user creature)
   ((gather-lamp :initform NIL :accessor gather-lamp :documentation "Her lamp, lit through the nova's gather.")
@@ -137,9 +143,6 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
           gibs '((:flesh 0 0 1 2 4 5 6 7)))
   :abilities ((:shard :spell 'rime-shard :animation 'hag-cast :sound :hag-cast
                       :frame-times '(0.3 0.2 0.25 0.3) :hit-frame 2 :pause 1.0)
-              (:rime-field :spell 'rime-field :animation 'hag-cast :sound :hag-cast
-                           :frame-times '(0.35 0.35 0.25 0.3) :hit-frame 2 :pause 1.0
-                           :cooldown *rime-field-cooldown* :first *rime-field-first*)
               ;; From level 3: the staff raised, and the storm rises round her.
               (:blizzard :animation 'hag-cast :sound :hag-cast
                          :frame-times '(0.3 0.45 0.25 0.3) :hit-frame 2 :pause 0.4
@@ -154,8 +157,7 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
   :gold 9
   :elite elite-hag
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:frost-nova "Frost nova" :move :area 0) (:rime-field "Rime field" :move)
-          (:blizzard "Blizzard" NIL :field T))
+  :tells ((:frost-nova "Frost nova" :move :area 0) (:blizzard "Blizzard" NIL :field T))
   :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)
                   :kit (:arena "arena-ice" :roar (hag-roar :front) :second (:fire-volley :grave-circle) :phase-two :hoarfrost :room :rime :turn 1.8 :rear 1.25)
                   :names (("Grim" "Hes" "Mor" "Bryn" "Isk" "Old Ka") ("alda" "ket" "wen" "gild" "ra" "thra"))))
@@ -208,9 +210,11 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
 
 ;; Absorb turns her shards into the player's mana, as it did the acolyte's cinders: once it has
 ;; swallowed one, or she sees it held at her, she throws no more for a while and comes for them.
+;; The shard's rime spills under the one who swallowed it all the same.
 (defmethod note-absorbed ((hag rime-hag) projectile)
-  (declare (ignore projectile))
-  (setf (wary hag) *hag-wary-time*))
+  (setf (wary hag) *hag-wary-time*)
+  (when (and (container projectile) *player*)
+    (lay-shard-rime (floor-under (feet *player*)) (container projectile) hag)))
 
 (defun shuns-target-p (hag target)
   "True if HAG feeds TARGET no shards now: it holds Absorb at her, or swallowed one lately."
@@ -243,12 +247,6 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
        (ready-p hag :frost-nova)
        (on-a-floor-p target)))
 
-(defun rime-field-ready-p (hag target distance)
-  (and (level-ability-p :rime-field)
-       (< distance *rime-field-range*)
-       (ready-p hag :rime-field)
-       (on-a-floor-p target)))
-
 (defun blizzard-ready-p (hag distance)
   (and (level-ability-p :blizzard)
        (<= (blizzard hag) 0.0)
@@ -259,9 +257,8 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
   "Burst a frost nova at a target come too close, if it is ready. Raise a blizzard at one further
 off, if she may and it is ready; and while it blows, with the nova ready, walk in on a target it
 holds back instead of backing off. If it holds Absorb at her or
-swallowed a shard lately (SHUNS-TARGET-P), throw it no shard: a rime field short of it if she may,
-else close in to *HAG-WARY-REACH* for the nova. Else back off from one too close, and with one in
-range and sight throw a rime field ahead of it if she may, else a shard; or close in."
+swallowed a shard lately (SHUNS-TARGET-P), throw it no shard: close in to *HAG-WARY-REACH* for the
+nova. Else back off from one too close, and with one in range and sight throw a shard; or close in."
   (let* ((distance (target-distance hag))
          (target (hunt-target hag))
          (seen (and (< distance (attack-range hag))
@@ -275,14 +272,10 @@ range and sight throw a rime field ahead of it if she may, else a shard; or clos
                 (< (wind-slow hag target) 1.0))
            (chase hag))
           ((shuns-target-p hag target)
-           ;; Ice the floor short of them, then come in for the nova, and wait close for it.
-           (cond ((and seen (rime-field-ready-p hag target distance))
-                  (start-ability hag :rime-field))
-                 ((< *hag-wary-reach* distance) (chase hag))
+           ;; Come in for the nova, and wait close for it.
+           (cond ((< *hag-wary-reach* distance) (chase hag))
                  (T (face-target hag) (stop-walking hag 0.3))))
           ((and (backs-off-p hag distance) (retreat hag)))
-          ((and seen (rime-field-ready-p hag target distance))
-           (start-ability hag :rime-field))
           (seen (start-ability hag :shard))
           (T (chase hag)))))
 
@@ -299,42 +292,17 @@ range and sight throw a rime field ahead of it if she may, else a shard; or clos
          (+ (vy loc) (cast-height creature))
          (+ (vz loc) (- (* out (cos yaw))) (* side (sin yaw))))))
 
-(defun rime-field-point (target)
-  "The floor ahead of where TARGET moves, *RIME-FIELD-LEAD-TIME* of its movement and at most
-*RIME-FIELD-LEAD* metres on, under its feet if it stands still."
-  (let* ((feet (body-feet target))
-         (velocity (if (typep target 'player) (velocity target) (momentum target)))
-         (dx (* *rime-field-lead-time* (vx velocity)))
-         (dz (* *rime-field-lead-time* (vz velocity)))
-         (d (sqrt (+ (* dx dx) (* dz dz))))
-         (k (if (< *rime-field-lead* d) (/ *rime-field-lead* d) 1.0))
-         (point (vec (+ (vx feet) (* k dx)) (+ (vy feet) 0.3) (+ (vz feet) (* k dz)))))
-    ;; Ahead only where there is floor to ice; else at its feet.
-    (if (and *nav-grid* (nav-floor-at (vx point) (vy point) (vz point)) (clear-line-p feet point))
-        (floor-under point)
-        (floor-under feet))))
+(defgeneric shard-spell (hag)
+  (:documentation "The spell HAG's shards are.")
+  (:method ((hag rime-hag)) 'rime-shard))
 
-(defun rime-field-short-point (hag target)
-  "The floor *RIME-FIELD-SHORT* metres short of TARGET toward HAG, or NIL if there is none there."
-  (let* ((feet (body-feet target))
-         (loc (location hag))
-         (dx (- (vx loc) (vx feet)))
-         (dz (- (vz loc) (vz feet)))
-         (d (sqrt (+ (* dx dx) (* dz dz)))))
-    (when (and *nav-grid* (< *rime-field-short* d))
-      (let ((point (vec (+ (vx feet) (* *rime-field-short* (/ dx d))) (+ (vy feet) 0.3)
-                        (+ (vz feet) (* *rime-field-short* (/ dz d))))))
-        (when (and (nav-floor-at (vx point) (vy point) (vz point)) (clear-line-p feet point))
-          (floor-under point))))))
-
-(defun throw-rime-field (hag)
+(defun throw-shard (hag)
+  "Throw HAG's shard at its target's shins (*SHARD-AIM-HEIGHT*), where it stands now."
   (let* ((origin (cast-origin hag))
-         (target (hunt-target hag))
-         (aim (v- (or (and (< 0.0 (wary hag)) (rime-field-short-point hag target))
-                      (rime-field-point target))
-                  origin)))
+         (feet (body-feet (hunt-target hag)))
+         (aim (v- (vec (vx feet) (+ (vy feet) *shard-aim-height*) (vz feet)) origin)))
     (when (< 1f-4 (vlength aim))
-      (let ((spell (find-spell 'rime-field)))
+      (let ((spell (find-spell (shard-spell hag))))
         (play-sound (spell-sound spell :cast) origin)
         (cast-spell spell origin (nvunit aim) (container hag) :caster hag)))))
 
@@ -351,8 +319,7 @@ range and sight throw a rime field ahead of it if she may, else a shard; or clos
   (let ((ability (current-ability hag)))
     (case (ability-name ability)
       ;; Absorb raised at her in her wind-up: she keeps the shard.
-      (:shard (unless (shuns-target-p hag (hunt-target hag)) (release-attack-spell hag)))
-      (:rime-field (throw-rime-field hag))
+      (:shard (unless (shuns-target-p hag (hunt-target hag)) (throw-shard hag)))
       (:frost-nova (burst-hag-nova hag))
       (:blizzard (raise-blizzard hag)))
     (when (< 0 (ability-cooldown ability))

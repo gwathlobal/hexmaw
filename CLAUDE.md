@@ -1295,7 +1295,7 @@ real time instead.
   OMEN &key AREA FIELD)`, read by `move-tell`, which falls back to the power of that name): the imp's
   pounce, the ogre's leap, the knight's shield charge, the harpy's dive, the acolyte's firestorm, the
   necromancer's raise and grave circle (`:nova`), the wraith's tempest, the riftwalker's pull, swap,
-  push and call, the rime hag's frost nova, rime field and blizzard, the votary's beam and static
+  push and call, the rime hag's frost nova and blizzard, the votary's beam and static
   recoil, the bloodroot's Bloom and burrow. Plain attacks (claw, slam, mace, stab, cinder, skull,
   gust, shard) aren't. Its **omen** (`*omen-colors*`) says what to do as it winds up: **Move**
   (crimson: get off where it lands), **Guard** (blue: shield, sidestep or Absorb what comes through
@@ -3191,17 +3191,17 @@ the first caster that punishes a player who closes in. Her `hunt-from-range` tak
   and the bash's 50, at most `*max-pain-chance*`), and the earthshake's flinch always does.
   The spear's 3.5 m reaches her from outside the trigger.
 - Backing off a target within `keep-away` (`retreat`).
-- **Rime field** (`:rime-field`, cooldown `*rime-field-cooldown*`, 12 s, from `*rime-field-first*`;
-  `(level-ability-p :rime-field)`, so from level 2 of a run): a slower ball (`rime-field`, 9 m/s,
-  2 to 4 frost over 1.5 m) at the floor `*rime-field-lead-time*` of its movement ahead of the target,
-  at most `*rime-field-lead*` (1.5 m; `rime-field-point`), within `*rime-field-range*` (11 m). Where it
-  bursts, on a body (round its feet), the floor or a wall, `spell-impact` lays a rime patch
-  (`lay-frost-patch`, skins.lisp): `*rime-patch-radius*` (3.5 m) for `*rime-patch-time*` (10 s),
-  freezing her foes on it for `*rime-freeze*` (1 s), and icing the walls round it. Absorb takes it
-  only if the player walks into it.
-- **Rime shard** (`:shard`, `rime-shard`): a frost projectile, 10 m/s, 4 to 6 and frost's chill, on
-  the player's frost look. Absorb swallows it for mana, once: then she **shuns** the player
-  (`shuns-target-p`).
+- **Rime shard** (`:shard`, `rime-shard`, `throw-shard`; `shard-spell` names it): a frost projectile,
+  10 m/s, 4 to 6 and frost's chill, on the player's frost look, aimed at the shins
+  (`*shard-aim-height*`, 0.25 m over the feet), so one that misses a target that moved bursts on the
+  floor near where it stood. From level 2 of a run (`(level-ability-p :rime-field)`) every shard lays
+  a rime patch where it bursts, on a body round its feet (`spell-impact`, `lay-shard-rime`;
+  `lay-frost-patch`, skins.lisp): `*shard-rime-radius*` (2.5 m) for `*shard-rime-time*` (6 s), the
+  Winter Crone's `*crone-rime-radius*` (3.5) for `*crone-rime-time*` (8), freezing her foes on it for
+  `*rime-freeze*` (1 s) and icing the walls round it; a shard landing by her own patch renews it. Her
+  rime field, once a slower ball apart from the shards, is gone (`rime-field` is kept as a name for the
+  shard, for saves). Absorb swallows a shard for mana, but its rime spills under the player all the
+  same (`note-absorbed`); then she **shuns** the player (`shuns-target-p`).
 
 Before all but the nova, from level 3 of a run (`(level-ability-p :blizzard)`), with her target 3 m
 off or more: the **blizzard** (`:blizzard`, cooldown `*blizzard-cooldown*`, 18 s from its cast, from
@@ -3237,11 +3237,9 @@ wind (`*blizzard-volume*`, full within 8 m, `*clip-min-distances*`). Her
 the acolyte was. So for `*hag-wary-time*` (10 s, her `wary`, saved) after Absorb swallows one of her
 shards (`note-absorbed`), or while she sees it held at her (`absorbing-at-p`, acolyte.lisp, renewing
 it; not the Winter Crone, who grows wary only of shards swallowed), she throws no shards: one in its wind-up when Absorb comes up is kept (`release-attack`). She
-throws the rime field where she may, dropped `*rime-field-short*` (1.3 m) short of the target toward
-her (`rime-field-short-point`), so it bursts on the floor and not on them, and otherwise comes in to
-`*hag-wary-reach*` (2.5 m), inside the nova's trigger, and waits there facing them for the nova. So a
-player holding Absorb at her gets one shard's mana (about 4.5) and her nova, and one timing Absorb to
-her shards' flight one shard every 10 s.
+comes in to `*hag-wary-reach*` (2.5 m), inside the nova's trigger, and waits there facing them for
+the nova. So a player holding Absorb at her gets one shard's mana (about 4.5), its rime underfoot and
+her nova, and one timing Absorb to her shards' flight one shard every 10 s.
 
 Her rime is ice underfoot for the player and every creature but her (`slips-on-rime-p`), so imps
 skid on it and are knocked into walls; fire melts it (`strike-skins`: the Fire Bolt's impact, a
@@ -3262,8 +3260,7 @@ counted and bosses not, none in a block with lava, none stranded. A rime patch f
 half the view cost about 0.9 ms of GPU a frame in the test hall (2.5 to 2.9 ms without, vsync off,
 world frozen), her nova over it 0.6 more. On the debug level she stands by the north wall between the necromancer and the
 wraith (`(setf *debug-level-monsters* (list 'rime-hag))`). To try her:
-`(setf (alert hag) 30.0)` with the player 8 m off for shards, within 3 m for the nova, and
-`(setf (getf (cooldowns hag) :rime-field) 0.0)` for a field.
+`(setf (alert hag) 30.0)` with the player 8 m off for shards and their rime, within 3 m for the nova.
 
 ## Generating art
 
@@ -4229,7 +4226,7 @@ skin, a staff of black ice with a frozen lantern in her left hand) is `art/hag/t
 (`art/prompts/hag-turnaround.txt`, the imp's, acolyte's, necromancer's and wraith's sheets and
 `art/style/anchor.png` as style references), sliced at `--height 109` for her 1.7 m, staff included.
 No view needed mirroring. Her walk (a hobble on the staff), cast (the staff swung forward, a shard at
-its lantern: the shard and the rime field), nova (the gather, hunched with rime crawling up her: what
+its lantern: the shard), nova (the gather, hunched with rime crawling up her: what
 the tell holds, deeper, the burst, recover) and flinch are made with `EXTRA_REFS=art/style/anchor.png
 tools/gen_monster_views.sh hag <anim> ...` (`EXTRA_REFS` attaches images after the others), from her
 standing cells (`tools/cut_stands.py art/hag/turnaround-1.png art/hag`); the death (`hag-death.txt`,
@@ -4988,7 +4985,7 @@ harder going down, by keys in each entry (none are flat stat multipliers):
   acolyte's abilities, the knight's charge and the ogre's leap (not the boss's powers). 1, 1.15 and 1.3 the sight; pauses 1, 0.85 and 0.7.
   `:abilities` names the abilities a level's monsters may use beyond their first (`level-ability-p`):
   none on level 1, the acolyte's `:firestorm`, the pack imp's `:flank-leap` (see "The imp") and the
-  rime hag's `:rime-field` and the knight's `:shield-charge` (see "The knight") on levels 2 and 3
+  rime hag's `:rime-field` (her shards lay rime) and the knight's `:shield-charge` (see "The knight") on levels 2 and 3
   (and so in the settlement), and her `:blizzard` and the
   arc votary's `:static-recoil` on level 3 (and in the settlement when it is at depth 3).
 
