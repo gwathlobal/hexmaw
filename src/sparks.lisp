@@ -73,6 +73,7 @@ seconds: (values DX DZ T), or NIL where it doesn't reach. Allocates nothing.")
     (:snow "f9f9f3" "deebfd" "a9d4fa")    ; A blizzard's flakes.
     (:shock "f9f9f3" "f8ec3b" "d8aa38")   ; A shock nova's sparks.
     (:drain "f98497" "f52a5a" "7e2225")   ; A drain nova's motes.
+    (:wildfire "96ff77" "32c110" "225411") ; A wildfire flask's burning ground (flask.lisp).
     ;; Grit takes the second and third colours: fresh splinters are paler than the timber.
     (:wood "e0a16f" "c39e76" "8c6d54")    ; Splinters off a beam or planks.
     (:snow-chips "f9f9f3" "deebfd" "b5c3cc") ; Snow struck loose.

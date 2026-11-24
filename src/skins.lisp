@@ -34,13 +34,14 @@ ledge, not the storey above.")
 ;;; Kinds.
 
 (defvar *skin-kinds* ()
-  "(NAME :TEXTURE asset :RIM (r g b) :INNER (r g b) :FOOTING key :EDGE mode): what each kind of
-skin is drawn with, the colour its rim is frosted, the one just inside it, the footing it is
-underfoot (a key of *FOOTINGS*, or NIL for a look only), and how its edge is found (:CIRCLE or
-:COVER). DEFINE-SKIN-KIND adds one.")
+  "(NAME :TEXTURE asset :RIM (r g b) :INNER (r g b) :FOOTING key :EDGE mode :GLOW strength
+:WALL-HEIGHT metres): what each kind of skin is drawn with, the colour its rim is frosted, the one
+just inside it, the footing it is underfoot (a key of *FOOTINGS*, or NIL for a look only), how its
+edge is found (:CIRCLE or :COVER), how brightly its texture's hot texels glow (NIL for none), and
+how far up the walls it climbs. DEFINE-SKIN-KIND adds one.")
 
 (defmacro define-skin-kind (name &key texture (rim ''(0.78 0.89 0.96)) (inner ''(0.59 0.77 0.9)) footing
-                                      (edge :circle))
+                                      (edge :circle) glow (wall-height '*skin-wall-height*))
   "Define skin kind NAME (a keyword): drawn with the hexmaw pool's image TEXTURE (an asset name,
 laid at 64 texels a metre; texels under half alpha are see-through), its rim RIM and just inside
 it INNER (linear RGB lists), underfoot FOOTING. EDGE :CIRCLE cuts it at the skin's circle (entry
@@ -48,16 +49,24 @@ index 3, the radius drawn now) in jagged texel steps; :COVER at its cells' own o
 that grows cell by cell (roots): each floor cell's corner carries the share of the four cells
 round it that are laid, on its floor (SKIN-CORNER-COVER), and the shader cuts where that share
 plus hashed noise falls under a half, so a lone cell shows nothing and a carpet's edge runs ragged
-half a cell inside its outer cells; wall cells are whole. ADD-SKIN-FLOORS gives each kind its own
+half a cell inside its outer cells; wall cells are whole. GLOW, a number, makes the texture's
+bright green texels (a wildfire's flames, flask.lisp) glow unlit at that strength, fogged as lamp
+light and flickering in blocks of texels; WALL-HEIGHT, metres above its floor it climbs the walls
+(*SKIN-WALL-HEIGHT* by default). ADD-SKIN-FLOORS gives each kind its own
 drawer, so a kind defined after the scene was set up shows from the next one."
   `(progn
      (setf *skin-kinds* (remove ,name *skin-kinds* :key #'first))
      (setf *skin-kinds* (append *skin-kinds* (list (list ,name :texture ',texture :rim ,rim :inner ,inner
-                                                          :footing ,footing :edge ,edge))))
+                                                          :footing ,footing :edge ,edge :glow ,glow
+                                                          :wall-height ,wall-height))))
      ,name))
 
 (defun skin-kind-property (kind property)
   (getf (rest (assoc kind *skin-kinds*)) property))
+
+(defun skin-wall-height (kind)
+  "Metres above its floor a skin of KIND climbs the walls."
+  (or (skin-kind-property kind :wall-height) *skin-wall-height*))
 
 (define-skin-kind :ice :texture ice :footing :ice)
 
@@ -190,7 +199,8 @@ the middle a metre up reaches them; a wedge's diagonal is left bare, as blood le
             (aref entry 4) ox (aref entry 5) oz (aref entry 6) n (aref entry 7) c (aref entry 8) heights
             (aref entry 9) (skin-kind-property (skin-kind skin) :footing)
             (aref entry 10) (if (and (skin-walls-p skin) (< 0 (length *solids*)))
-                                (skin-wall-cells (vx at) base (vz at) radius)
+                                (skin-wall-cells (vx at) base (vz at) radius
+                                                 :height (skin-wall-height (skin-kind skin)))
                                 (make-array 0 :element-type 'single-float))
             (aref entry 11) (skin-kind skin)
             (aref entry 12) base))
@@ -503,7 +513,7 @@ cells, HEIGHTS row by row, that are laid, on about the floor of the first laid o
                    (setf q 1f0)
                    ;; Its wall cells, a hair out from their faces, jagged where they end: their
                    ;; base's height up, which over a drop is under its floor's (COMPUTE-SKIN-CELLS).
-                   (let ((top (float (+ (aref entry 12) *skin-wall-height*) 0f0)))
+                   (let ((top (float (+ (aref entry 12) (skin-wall-height kind)) 0f0)))
                      (loop for w from 0 below (length walls) by 7
                            while (<= (+ k (* 6 *skin-vertex-floats*)) most)
                            do (let* ((normal (round (aref walls (+ w 6))))
@@ -540,6 +550,8 @@ cells, HEIGHTS row by row, that are laid, on about the floor of the first laid o
         (destructuring-bind (r g b) (skin-kind-property (skin-kind floor) :inner)
           (setf (uniform program "inner_color") (vec r g b)))
         (setf (uniform program "cover_edge") (if (eq :cover (skin-kind-property (skin-kind floor) :edge)) 1.0 0.0))
+        (setf (uniform program "glow") (float (or (skin-kind-property (skin-kind floor) :glow) 0.0) 0f0))
+        (setf (uniform program "clock") (float *light-clock* 0f0))
         (render-array (skin-vao floor) :vertex-count count)))))
 
 (define-class-shader (skin-floor :vertex-shader)
@@ -580,6 +592,8 @@ uniform float texels_per_metre;
 uniform vec3 rim_color;
 uniform vec3 inner_color;
 uniform float cover_edge;
+uniform float glow;
+uniform float clock;
 out vec4 color;
 
 float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
@@ -617,5 +631,13 @@ void main(){
   vec3 normal = normalize(v_normal);
   vec3 light = band_light(light_at(snap_position(v_world_position), normal, 1.0, v_world_position + normal * 0.05));
   vec3 lamp = lamp_part(light);
-  color = vec4(fog_lit(surface * (light - lamp), surface * lamp, length(v_view_position)), 1.0);
+  // A burning kind's hot texels (bright greens) glow on their own, flickering in blocks of 3 texels,
+  // stepped as the aurora's light is; dying down with the skin's last second (its radius).
+  vec3 own = vec3(0.0);
+  if(glow > 0.0 && tex.g > 0.4 && tex.g > 1.15 * tex.r && tex.g > 1.3 * tex.b){
+    vec2 block = floor(texel / 3.0);
+    float flicker = hash(block.x * 13.1 + block.y * 71.7 + floor(clock * 7.0) * 3.7);
+    own = tex.rgb * floor(glow * (0.55 + 0.45 * flicker) * 4.0) / 4.0;
+  }
+  color = vec4(fog_lit(surface * (light - lamp), surface * lamp + own, length(v_view_position)), 1.0);
 }")

@@ -305,7 +305,7 @@ altars' sigils, which the level is built with, or status auras, which come back 
       (for:for ((entity over (scene +main+)))
         (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup altar-sigil status-aura
                                                                        carried-loot storm-flame falling-cinder
-                                                                       snare-sprite burrow-root)))
+                                                                       snare-sprite burrow-root ground-flame)))
                    (container entity))
           (push entity effects))))
     (nreverse effects)))
@@ -789,6 +789,7 @@ was made with."
     (migrate-weapon-items *player*)
     (migrate-enchantments *player*)
     (migrate-known-effects *player*)
+    (migrate-tempest-runes *player*)
     ;; A save keeps what is on screen (HELD-RUNE) apart from a switch queued to the wanted slot.
     ;; One older than that kept only the wanted slot's rune: take what that slot holds in hand,
     ;; or its weapon and spell might not agree (the casting hands up with no spell).

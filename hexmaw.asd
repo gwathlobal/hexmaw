@@ -69,6 +69,7 @@
                (:file "forge")
                (:file "settings")
                (:file "loot")
+               (:file "flask")
                (:file "music")
                (:file "map-view")
                (:file "level")

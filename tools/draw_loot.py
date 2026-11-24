@@ -8,7 +8,8 @@ writes loot-sword, loot-spear, loot-maul and loot-rune-<look> (.png and .lisp) f
 (*SPELL-LOOKS*, spells.lisp, and the tornado's storm), at the monsters' 64 px per metre. The sword
 stands planted point down, 0.75 m; the spear upright, 1.25 m; the maul upright on its head, 0.9 m; a rune is a round stone the size of
 a palm, a sign cut into it glowing in its look's colours, apart from the glyphs' upright tablets.
-4 frames each: a glint runs down the weapons' steel, and a rune's sign pulses. Every frame goes
+Also loot-scroll, the Scroll of Tornado (pickups.lisp): a parchment rolled at both ends, its
+storm-grey seal pulsing. 4 frames each: a glint runs down the weapons' steel, and a rune's sign pulses. Every frame goes
 through pixelart.house_finish (upper-left light, the sign a groove, grain, sel-out, the palette).
 """
 
@@ -191,6 +192,40 @@ def rune(look, step):
     return house_finish(image, glow=glowing(), seed=7, speckle=0.3, grain=6.0)
 
 
+PARCH_LIGHT = (240, 222, 172, 255)
+PARCH_MID = (204, 172, 114, 255)
+PARCH_DARK = (142, 108, 62, 255)
+
+
+def scroll(step):
+    """The Scroll of Tornado standing as a pickup: a parchment sheet between two rolls, writing on
+    it, and a seal of storm-grey wax in its middle, the tornado's swirl pressed in, pulsing."""
+    w, h = 26, 16
+    shades = LOOKS["storm"]
+    pulse = (0.0, 0.5, 1.0, 0.5)[step]
+    px = {}
+    for y in range(3, 13):
+        for x in range(4, 22):
+            px[(x, y)] = PARCH_LIGHT if y < 6 else PARCH_MID if y < 10 else PARCH_DARK
+    for cx in (3, 22):
+        for y in range(1, 15):
+            px[(cx - 1, y)] = PARCH_LIGHT
+            px[(cx, y)] = PARCH_MID
+            px[(cx + 1, y)] = PARCH_DARK
+    for y in (5, 9):
+        for x in list(range(6, 10, 2)) + list(range(17, 21, 2)):
+            px[(x, y)] = PARCH_DARK
+    glow = tuple(round(shades[1][i] + (shades[0][i] - shades[1][i]) * pulse) for i in range(3))
+    for y in range(3, 13):
+        for x in range(8, 18):
+            d = math.hypot(x - 12.5, y - 7.5)
+            if d <= 4.4:
+                px[(x, y)] = (*shades[3], 255) if d > 3.5 else (*(shades[1] if x + y < 20 else shades[2]), 255)
+    for x, y in ((12, 7), (13, 7), (14, 8), (13, 9), (12, 9), (11, 8), (11, 6), (12, 5), (14, 6)):
+        px[(x, y)] = (*glow, 255) if (x, y) in ((12, 7), (13, 7)) else (*shades[4], 255)
+    return house_finish(from_pixels(outlined(px, w, h), w, h), glow=glowing(), seed=11, speckle=0.2)
+
+
 def from_pixels(px, w, h):
     image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     pixels = image.load()
@@ -219,6 +254,7 @@ def main():
     write(out, "loot-maul", [house_finish(from_pixels(*maul(s)), seed=5) for s in range(FRAMES)])
     for look in LOOKS:
         write(out, f"loot-rune-{look}", [rune(look, s) for s in range(FRAMES)])
+    write(out, "loot-scroll", [scroll(s) for s in range(FRAMES)])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,29 @@
+{
+  "prompt": "A sprite sheet of an explosion animation for a 1990s first-person dark fantasy dungeon game, in the same chunky hand-pixelled style as the attached references. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no glow painted into the background, no smoke haze over the magenta.\n\nREFERENCE IMAGES, in the order attached:\n1. The fire bolt's sheet: match its pixel size, its hard-edged flame shapes and how its burst grows and breaks apart over its frames.\n2. The house style anchor: the pixel size, the palette.\n\nThe effect: a thrown clay flask of WILDFIRE bursting, alchemical green fire. Two rows of four frames, read left to right, top row first:\n1. the clay flask cracking apart, green fire bursting out of the cracks;\n2. a small bright ball of green fire, white-hot at its core, clay shards flying out;\n3. the ball at its biggest, a rough round fireball of bright green and yellow-green flame, white at its heart, splashes of burning green liquid flung outward from it;\n4. the fireball breaking up into tongues of green flame, the splashes falling;\n5. ragged green flames, darker, the core gone;\n6. smaller tongues of green flame and drifting embers;\n7. a few licks of dark green flame and embers;\n8. the last embers going out.\n\nColours: poisonous bright green, yellow-green and white-hot white for the flame, deep green and near-black green at its edges, a few terracotta clay shards. No orange or red flame at all. Each frame fills most of its cell, centred, clear magenta at the cell's edges. Nothing crosses a cyan line.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/spells/bolt.webp",
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1795482907,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "A sprite sheet of an explosion animation for a 1990s first-person dark fantasy dungeon game, in the same chunky hand-pixelled style as the attached references. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no glow painted into the background, no smoke haze over the magenta.\n\nREFERENCE IMAGES, in the order attached:\n1. The fire bolt's sheet: match its pixel size, its hard-edged flame shapes and how its burst grows and breaks apart over its frames.\n2. The house style anchor: the pixel size, the palette.\n\nThe effect: a thrown clay flask of WILDFIRE bursting, alchemical green fire. Two rows of four frames, read left to right, top row first:\n1. the clay flask cracking apart, green fire bursting out of the cracks;\n2. a small bright ball of green fire, white-hot at its core, clay shards flying out;\n3. the ball at its biggest, a rough round fireball of bright green and yellow-green flame, white at its heart, splashes of burning green liquid flung outward from it;\n4. the fireball breaking up into tongues of green flame, the splashes falling;\n5. ragged green flames, darker, the core gone;\n6. smaller tongues of green flame and drifting embers;\n7. a few licks of dark green flame and embers;\n8. the last embers going out.\n\nColours: poisonous bright green, yellow-green and white-hot white for the flame, deep green and near-black green at its edges, a few terracotta clay shards. No orange or red flame at all. Each frame fills most of its cell, centred, clear magenta at the cell's edges. Nothing crosses a cyan line.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a20b1d-3b88-7443-a44d-41c1c661519b",
+    "01a20b1e-0d45-7810-aa55-0c992d1fc9a6"
+  ],
+  "sizes": [
+    [
+      1536,
+      1024
+    ],
+    [
+      1536,
+      1024
+    ]
+  ]
+}

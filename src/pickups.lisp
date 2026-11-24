@@ -15,6 +15,9 @@
 (define-fx-animation pickup-dust "sprites/pickups/dust" :fps 5 :loop T :size (/ 14 64.0))
 (define-fx-animation pickup-mana-potion "sprites/pickups/mana-potion" :fps 5 :loop T :size (/ 38 64.0))
 (define-fx-animation pickup-gold "sprites/pickups/gold" :fps 4 :loop T :size (/ 14 64.0))
+;; The Scroll of Tornado (tools/draw_loot.py) and the wildfire flask (art/wildfire/, flask.lisp).
+(define-fx-animation pickup-scroll "sprites/pickups/loot-scroll" :fps 4 :loop T :size (/ 16 64.0))
+(define-fx-animation pickup-wildfire-flask "sprites/pickups/wildfire-flask" :fps 8 :loop T :size (/ 38 64.0))
 ;; Glyphs (tools/draw_glyphs.py): each teaches an effect for the spellforge (forge.lisp).
 (define-fx-animation glyph-frost "sprites/pickups/glyph-frost" :fps 4 :loop T :size (/ 30 64.0))
 (define-fx-animation glyph-shock "sprites/pickups/glyph-shock" :fps 4 :loop T :size (/ 30 64.0))
@@ -45,6 +48,11 @@
      :sound :pickup-shard)
     (:dust :animation pickup-dust :item :dust :count T :resource :dust :sound :pickup-shard)
     (:relic :animation pickup-relic :item :relic :sound :pickup-shard)
+    ;; Consumables for the quickslot (flask.lisp): a found scroll pickup holds two.
+    (:tornado-scroll :animation pickup-scroll :item :tornado-scroll :count T :amount 2 :resource :scrolls
+     :sound :pickup-shard)
+    (:wildfire-flask :animation pickup-wildfire-flask :item :wildfire-flask :count T :amount 1 :resource :flasks
+     :sound :pickup-potion)
     ;; A found weapon or rune (loot.lisp): its sprite is its stack's (LOOT-ANIMATION).
     (:loot-weapon :sound :pickup-shard)
     (:loot-rune :sound :pickup-shard))
@@ -585,8 +593,9 @@ BUDGET-HEALTH is the monster health to budget by, if not the level's own (SCATTE
                                                        *pile-spots*))
      (when *settlement* (place-settlement-pickups container))
      (place-glyphs container)
-     ;; Weapons and runes (loot.lisp) on the reward spots the glyphs left.
+     ;; Weapons and runes (loot.lisp) on the reward spots the glyphs left, then scrolls and flasks.
      (place-loot container)
+     (place-consumables container)
      ;; Gold before dust: dust's piles grow to fill fewer spots, gold's can't.
      (place-gold container)
      (place-dust container)

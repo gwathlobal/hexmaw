@@ -66,10 +66,15 @@ First-person, so stereo is fine (`:speech`).
 | beam-channel | 1 | 1P L | 2 | 2 | `update-beam` player.lisp, while a beam is held |
 | absorb-channel | 1 | 1P L | 3 | 3 | `update-channel` player.lisp, while Absorb Projectiles is held |
 | absorb-take | 1 | 1P | 1 | 4 | `absorb-projectile` magic.lisp, a projectile swallowed |
-| tempest-cast | 1 | 1P | 1.2 | 3 | `release-spell` player.lisp:176, tempest |
+| tempest-cast | 1 | 1P | 1.2 | 3 | `release-spell` player.lisp:176, tempest; `use-item :tornado` flask.lisp, a Scroll of Tornado read |
 | tornado | 1 | P L | 4 | 2 | `start-vortex` vortex.lisp:332 until `leave :after` 380; volume by `vortex-strength` |
 | whirl-wind | 2 | 1P L | 3 | 2 | `note-caught` vortex.lisp:687 while `(whirl player)` |
 | freeze | 1 | P | 1.0 | 3 | `freeze-patch` skins.lisp, a frost patch forming (a rime hag's ice) |
+| flask-throw | 1 | 1P | 0.6 | 3 | `throw-flask` flask.lisp, a wildfire flask thrown (Q) |
+| flask-flight | 1 | P L | 2 | 2 | `launch-projectile` spells.lisp, `wildfire`, until it bursts |
+| flask-shatter | 1 | P | 1.2 | 3 | `impact` spells.lisp, `wildfire`: the flask bursting |
+| fire-patch-ignite | 1 | P | 1.2 | 3 | `lay-fire-patch` flask.lisp, the floor catching fire (the spell-secondary branch's `fire-patch` prompt) |
+| fire-patch | 1 | P L | 4 | 2 | `skin-tick` on a `fire-patch` flask.lisp, while the ground burns; volume by its strength |
 
 ## Player: body and movement
 

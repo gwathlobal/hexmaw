@@ -157,6 +157,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
         (migrate-weapon-items new)
         (migrate-enchantments new)
         (migrate-known-effects new)
+        (migrate-tempest-runes new)
         (settle-held new)
         (setf *carried-state* NIL))
       ;; A run's level as it is reached, the first too (a load is the moment its save already has).
@@ -201,6 +202,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (preload-hag scene)
   ;; And an acolyte's firestorm.
   (preload-firestorm scene)
+  (preload-flask scene)
   ;; And a bloodroot's seeds and snare.
   (preload-bloodroot scene)
   ;; So are raised skeletons.

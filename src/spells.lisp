@@ -321,9 +321,14 @@ hit-stop, and its own stamina against a raised shield."))
 (defmethod effect-shove ((source beam-pulse)) NIL)
 (defmethod effect-block-cost ((source beam-pulse)) (beam-pulse-block-cost source))
 
+(defparameter *self-harming-spells* '(wildfire)
+  "Spells whose burst strikes their caster too (the wildfire flask's, flask.lisp): BURST-SPELL spares
+no one, though the blow is still the caster's.")
+
 (defun burst-spell (spell point caster)
   "Burst SPELL's effects that have an area over every body within it of POINT, and over the skins
-it reaches (STRIKE-SKINS, skins.lisp: fire melts rime)."
+it reaches (STRIKE-SKINS, skins.lisp: fire melts rime). The caster and those it spares are left out,
+unless SPELL is one of *SELF-HARMING-SPELLS*."
   (dolist (effect (spell-effects spell))
     (when (and (target-effect-p effect) (< 0 (effect-area effect)))
       ;; Windows within it shatter, whatever it is made of (glass.lisp).
@@ -331,7 +336,8 @@ it reaches (STRIKE-SKINS, skins.lisp: fire melts rime)."
       (when (effect-element effect)
         (strike-skins (effect-element effect) point (effect-area effect) caster))
       (let ((burst (make-instance 'strike :spell spell :caster caster :origin point)))
-        (dolist (body (burst-victims point (effect-area effect) caster))
+        (dolist (body (burst-victims point (effect-area effect)
+                                     (unless (member (spell-name spell) *self-harming-spells*) caster)))
           (apply-effect (effect-kind effect) effect body burst))))))
 
 (defun strike-with-spell (spell victim origin caster &optional (at origin))
@@ -398,6 +404,7 @@ projectile about to reach it, so each is asked once.")
 (defparameter *spell-sounds*
   '(bolt (:flight :bolt-flight :impact :bolt-impact)
     cinder (:flight :cinder-flight :impact :cinder-impact)
+    wildfire (:flight :flask-flight :impact :flask-shatter)
     grave-skull (:cast :skull-cast :flight :skull-flight :impact :skull-impact)
     grave-spikes (:circle :grave-circle :strike :grave-spikes)
     firestorm (:circle :firestorm-sign :ignite :firestorm-ignite :storm :firestorm-roar)

@@ -146,3 +146,8 @@ burrow-rumble 1           # take 2 clips
 burrow-erupt 2            # take 1 clips
 roots-burn 1
 shield-scrape 13 even      # metal on metal: steadiest screech, no clipping
+flask-throw 3
+flask-flight 1
+flask-shatter 2
+fire-patch-ignite 1
+fire-patch 2

@@ -7,6 +7,29 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The tornado is a consumable: the Scroll of Tornado (`:tornado-scroll`), read from the quickslot
+  (Q), raises it where the aim meets the floor for no mana; one scroll, one tornado. It is no longer
+  a rune (`*loot-spells*` is empty); levels 2 and 3 each hold a pickup of two, the shop sells one, and
+  an older save's tornado rune becomes three scrolls (`migrate-tempest-runes`).
+- New consumable, the wildfire flask (Hexen's flechette, `src/flask.lisp`): Q throws it on an arc; it
+  bursts in green fire, 14 to 20 over 2 m, hurting the thrower too (`*self-harming-spells*`; death
+  reads "your own fire"), breaks windows, and leaves the ground burning 7 s (a `fire-patch` skin):
+  6 a second to creatures in it, half that to the player, melting rime and burning bloodroot carpets,
+  which frees a snared player. Levels hold 2, 3 and 4 of them, the settlement 1, and the shop sells
+  them. The warrior's ranged option and answer to the bloodroot.
+- The quickslot takes consumables as well as potions (`quick-kind-p`, `use-item`); Q's action is
+  "Use quickslot". Imps steal only potions from it.
+- Skin kinds may glow (`:glow`: bright green texels unlit, flickering) and set how far up walls they
+  climb (`:wall-height`). New spark ramp `:wildfire`.
+- The shop's selling has a page of its own: with four goods the panel ran off a 720-row screen.
+- The debug level's key 4 is empty (the tornado rune was there) and the bag starts with 5 flasks and
+  5 scrolls (`*debug-starting-items*`); a starting kit entry may be NIL.
+- Art: the flask (pickup and tumbling flight), its burst and the burning pitch texture generated;
+  the green flame is the torch's turned green; the scroll's pickup and both icons drawn. Sounds:
+  `flask-throw`, `flask-flight`, `flask-shatter`, `fire-patch-ignite` (the spell-secondary branch's
+  prompt) and the `fire-patch` loop.
+- Levels' pickups are scattered differently (the flasks and scrolls take spots), so saves made
+  before this are refused as changed.
 - **Saves from earlier builds won't load (`*save-version*` 5), so the next release is a minor
   version, 0.2.0.** At launch the game deletes their `slot-1.sav` .. `slot-3.sav` and `quick.sav`
   (`remove-old-saves`).
