@@ -122,7 +122,8 @@ def write_pick(clip, takes, gain):
         if words and words[0] == clip:
             entry += "".join(f" {w}" for w in words[1:] if w == "even" or w.startswith(("lowcut=", "start=", "end=")))
             comment = line[line.index("#"):] if "#" in line else ""
-            lines[i] = f"{entry:<24}{comment}".rstrip() if comment else entry
+            # At least one space before the comment, however long the entry.
+            lines[i] = f"{entry:<24} {comment}".rstrip() if comment else entry
             break
     else:
         lines.append(entry)

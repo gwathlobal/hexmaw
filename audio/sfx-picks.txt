@@ -152,4 +152,4 @@ burrow-erupt 2            # take 1 clips
 roots-burn 1
 shield-scrape 13 even      # metal on metal: steadiest screech, no clipping
 game-saved 1 end=0.45      # the quill only: the bell after it sounded like a system error
-arena-turn 1 lowcut=120 gain=12  # the most above 150 Hz; takes 2 and 3 were nearly all sub-bass
+arena-turn 1 gain=12 lowcut=120  # the most above 150 Hz; takes 2 and 3 were nearly all sub-bass
