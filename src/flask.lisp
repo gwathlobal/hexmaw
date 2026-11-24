@@ -97,6 +97,8 @@ bursts on whatever it strikes as any projectile does."))
 (defmethod spell-impact ((name (eql 'wildfire)) spell at caster container victim)
   (declare (ignore spell victim))
   (unless (swim-liquid-at (vx at) (vy at) (vz at))
+    ;; The fireball's boom, under the flask's smash (its impact sound, *SPELL-SOUNDS*).
+    (play-sound :flask-explosion at)
     (lay-fire-patch at container :caster caster)))
 
 (defclass fire-patch (skin)

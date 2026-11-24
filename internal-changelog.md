@@ -32,7 +32,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   the green flame is the torch's turned green; the scroll's pickup and both icons drawn. Sounds:
   `flask-throw`, `flask-flight`, `flask-shatter`, `fire-patch-ignite` (the spell-secondary branch's
   prompt) and the `fire-patch` loop. The flask's burst was made again with more weight (a punchy
-  mid-range blast, not sub-bass, take 10 at +10 dB), and is heard at full volume to 10 m.
+  mid-range blast, not sub-bass, take 8 at +10 dB, picked by ear), and is heard at full volume to 10 m. Under it the
+  fireball's own boom plays, `flask-explosion` (+8 dB, full volume to 12 m).
 - Levels' pickups are scattered differently (the flasks and scrolls take spots), so saves made
   before this are refused as changed.
 - **Saves from earlier builds won't load (`*save-version*` 5), so the next release is a minor

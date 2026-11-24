@@ -1508,7 +1508,7 @@ real time instead.
   `*flask-loft*`, at `*flask-speed*` (13 m/s). It bursts on whatever it meets as any projectile does: 14
   to 20 fire over `*flask-burst-area*` (2 m) through `burst-spell` (windows break, rime melts, roots
   burn), **the thrower too** (`*self-harming-spells*`, spells.lisp: the burst spares no caster; a death
-  to it reads "your own fire", `:own-fire`). Its `spell-impact` lays a **fire patch** (`lay-fire-patch`,
+  to it reads "your own fire", `:own-fire`). It sounds as two clips, the flask smashing (`flask-shatter`, its impact sound) and the fireball's boom (`flask-explosion`, from its `spell-impact`, not into deep water). Its `spell-impact` lays a **fire patch** (`lay-fire-patch`,
   not into deep water): a skin (`src/skins.lisp`) of kind `:wildfire` (`wildfire-pitch`, splashes of
   burning pitch keyed see-through; `:glow` 1.1, its bright greens glowing unlit and flickering;
   `:wall-height` 1 m), `*flask-patch-radius*` (2 m) for `*flask-patch-time*` (7 s). Every
@@ -1822,7 +1822,7 @@ real time instead.
   (distance / min)^-`*sound-rolloff*` (0.75: 4.5 dB a doubling; at 1 and 2 m, as it was, sounds
   were barely heard across a room), no quieter past `*sound-max-distance*` (50 m). A big sound keeps
   full volume further out (`*clip-min-distances*`: the tornado and the ogre's leap roar 12 m, its
-  landing, the firestorm's roar and the wildfire flask's burst 10, the ogre's footsteps and the blizzard 8). `tune-voice` sets them on a voice as it connects;
+  landing, the firestorm's roar and the wildfire flask's smash 10, its explosion 12, the ogre's footsteps and the blizzard 8). `tune-voice` sets them on a voice as it connects;
   `(game (retune-sounds))` re-tunes those connected already after a change.
   **That distance is the way to the sound through the doorways** (`src/hearing.lisp`): a voice
   keeps its `source` and is placed where it is heard from (`hear-voice`: `location`, `gain`,
