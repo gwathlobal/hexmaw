@@ -41,7 +41,7 @@ gust-cast 2
 flesh-wet 2
 bone-shatter 3
 gate-drop 2
-boss-enrage 12 gain=6      # take 6 with its clipped peaks rebuilt: a breath, then a roar held through the whole turn
+boss-enrage 9 gain=6       # chosen by ear in the picker; clips on 38 samples (runs of 6 at most)
 boss-gather-move 10 gain=6
 boss-gather-guard 12 gain=6
 boss-gather-strike 15 gain=6
