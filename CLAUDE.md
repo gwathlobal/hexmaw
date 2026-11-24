@@ -3313,9 +3313,8 @@ along each crack and a darker one beside it (a pale blue, not white: white stood
 and a finer set as it nears breaking (`crack`, 0 at half health to 1), and a little paler
 (`*icicle-cracked-tint*`). It grows out of the floor over `*icicle-erupt-time*` (0.3 s) and
 lights its surroundings from a metre up its middle (`*icicle-light*`); dead, it shatters into chips
-and sparks at three heights, five frost bursts and a flash of light (`*icicle-shatter-light*`), and its
-crystals blast apart (`shatter-icicle-mesh`): each flies out from the middle and up (the outer ones
-furthest, the core mostly toppling), tumbling, falls to the floor and shrinks away over
+and sparks at three heights and a flash of light (`*icicle-shatter-light*`), and its crystals blast
+apart (`shatter-icicle-mesh`): each, the core's too, flies out from the middle and up, tumbling, falls to the floor and shrinks away over
 `*icicle-shatter-time*` (1.5 s), in the vertex shader, from its crystal's middle, which the mesh
 carries in the normal's place (`crystals-vertex-array`), then the mesh leaves. The creature's tick
 makes its mesh and lamp, a load's too. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).

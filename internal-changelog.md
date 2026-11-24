@@ -13,7 +13,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   hag.lisp; three shapes made once and staged by `preload-hag`). The sprite's eruption and cracked strips
   are gone. Below half health it cracks, lines a texel wide a shade lighter than the ice, more and finer
   as it nears breaking. It stands 12 s (was 7). Broken, its crystals blast apart, tumbling and falling
-  to the floor, with a flash of light and frost bursts. Its wind-up ring is ice blue and 1.6 m tall (a
+  to the floor, with a flash of light. Its wind-up ring is ice blue and 1.6 m tall (a
   boss power's `:point` mark may now give its own `:colors` and `:height`, omens.lisp).
 - The Winter Crone's phase two, Hoarfrost, freezes: her shards (12, 8 through a shield or swallowed),
   nova (35, 25), icicles (30, a touch 8) and blizzard (4 a second) build the player's chill (`add-chill`,

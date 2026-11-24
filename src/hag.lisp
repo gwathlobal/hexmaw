@@ -759,13 +759,12 @@ void main(){
                             dot(c, vec3(73.156, 52.235, 19.31)))) * 43758.5453);
     vec2 out_dir = length(c.xz) > 0.05 ? normalize(c.xz) : normalize(h.xy - 0.5);
     float t = shatter;
-    // The outer crystals fly furthest; the core, big and in the middle, mostly topples.
-    float out_k = clamp(length(c.xz) / 1.1, 0.25, 1.0);
-    vec3 move = vec3(out_dir * (1.5 + 4.0 * h.x) * out_k, (1.5 + 3.5 * h.y) * out_k) * t;
-    move.y -= 7.0 * t * t;
+    vec2 spread = out_dir * (2.0 + 4.5 * h.x);
+    vec3 move = vec3(spread.x, 4.0 + 4.0 * h.y, spread.y) * t;
+    move.y -= 9.0 * t * t;
     move.y = max(move.y, 0.12 - c.y);
     vec3 axis = normalize(h - 0.5 + vec3(0.0, 0.001, 0.0));
-    float angle = (2.0 + 7.0 * h.z) * t * mix(0.5, 1.0, out_k);
+    float angle = (2.0 + 7.0 * h.z) * t;
     vec3 d = position - c;
     d = d * cos(angle) + cross(axis, d) * sin(angle) + axis * dot(axis, d) * (1.0 - cos(angle));
     float k = 1.0 - smoothstep(0.55, 1.0, t / shatter_time);
@@ -974,15 +973,13 @@ void main(){
 
 (defmethod creature-died :after ((icicles icicles) by)
   (declare (ignore by))
-  ;; Shattered: its crystals blast apart (the mesh), with a burst of light, frost bursts, chips and
+  ;; Shattered: its crystals blast apart (the mesh), with a burst of light, chips and
   ;; glints all through where it stood, and a crash.
   (let ((at (location icicles)))
     (dolist (rise '(0.4 1.2 2.0))
       (let ((p (v+ at (vec 0 rise 0))))
         (spray-sparks p NIL 40 :kind :grit :ramp :snow-chips :speed '(3.0 9.0))
         (spray-sparks p NIL 25 :kind :spark :ramp :glass-blue :speed '(5.0 12.0))))
-    (loop for (dx dy dz) in '((0 1.2 0) (0.8 0.6 0.3) (-0.6 0.7 0.6) (0.2 0.8 -0.8) (-0.5 1.8 -0.3))
-          do (spawn-fx 'frost-burst (v+ at (vec dx dy dz)) (container icicles)))
     (play-sound :freeze at)
     (kick-camera-from at 0.45 12.0))
   (drop-icicle-look icicles :shatter T))
