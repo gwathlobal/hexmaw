@@ -1219,7 +1219,7 @@ real time instead.
 
   | Power | What | Omen, band | Denied to |
   | --- | --- | --- | --- |
-  | `:fire-volley` | 5 cinders fanned over 0.6 rad, a 0.8 s wind-up, its arc marked | Guard, far 4-14 m | |
+  | `:fire-volley` | 5 cinders fanned over 0.6 rad, a 0.8 s wind-up, its arc marked | Guard, far 4-14 m (`volley-band`; the High Acolyte's anywhere in sight) | |
   | `:skull-barrage` | 3 homing grave skulls | Guard, far 5-16 m | |
   | `:grave-circle` | `grave-spikes` under the player, pending 2.5 s after the release | Move | necromancer |
   | `:leap` | the ogre's (`try-leap`, `leaper`), its landing ringed; only a leaper's (the Black Knight's), so the Rift Lord's is left out of its rotation | Move, far 4-12 m | flyers, casters, ogre, imp |

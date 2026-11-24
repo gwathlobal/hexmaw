@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The High Acolyte's fire volley has no range: it throws it at a player anywhere in its sight, point
+  blank too (`volley-band`, boss.lisp, NIL for it; every other boss keeps 4 to 14 m). Up close it had
+  skipped the volley every time and fought with cinders and storms alone.
+
 - The High Acolyte has a lair of its own, `arena-pyre` (its kit's `:arena`), in place of the casters'
   sanctum, whose eight pillars left it no room to walk out of its firestorm: four pillars pushed out to
   the corners, each in a moat of grooves, and a broken ring of grooves in the middle, its sun wheel.

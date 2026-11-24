@@ -628,10 +628,16 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
       (face-target boss)
       (rift-flash boss (container boss)))))
 
+(defgeneric volley-band (boss)
+  (:documentation "Where BOSS's target must stand for its volley: a band (WORD LOW HIGH), or NIL for
+anywhere in sight (the High Acolyte's).")
+  (:method ((boss boss)) '(:far 4.0 14.0))
+  (:method ((boss acolyte-boss)) NIL))
+
 (define-boss-power :fire-volley
   :label "Fire volley" :cooldown 6.0 :frame-times '(0.5 0.3 0.25 0.35) :omen :guard
-  :band (constantly '(:far 4.0 14.0))
-  :usable (lambda (boss) (boss-sees-target-p boss 14.0))
+  :band #'volley-band
+  :usable (lambda (boss) (boss-sees-target-p boss (or (third (volley-band boss)) 1000.0)))
   :release (lambda (boss) (cast-fan boss (boss-volley boss) 5 0.6)))
 
 ;; A volley in its kind's element (BOSS-VOLLEY): the acolyte's cinders unless its kind has its own.
