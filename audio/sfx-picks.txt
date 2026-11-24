@@ -45,7 +45,6 @@ boss-enrage 9 gain=6       # chosen by ear in the picker; clips on 38 samples (r
 boss-gather-move 10 gain=6
 boss-gather-guard 12 gain=6
 boss-gather-strike 15 gain=6
-boss-spent 3 gain=6
 boss-break 1 gain=6
 cinder-flight 3
 shield-deflect 4

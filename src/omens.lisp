@@ -173,8 +173,7 @@ its ATTACK-SPEED (Haste, enrage)."
           (setf (chained boss) chain))
         (when (< 0 window)
           (setf (spent boss) window)
-          (stop-walking boss window)
-          (play-sound :boss-spent (location boss)))
+          (stop-walking boss window))
         (when (and (move-power-p boss name) (not chain))
           (setf (power-gap boss) (max (power-gap boss) (+ window *boss-power-gap*))))
         (when first

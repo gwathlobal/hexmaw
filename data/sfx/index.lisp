@@ -37,7 +37,6 @@
 (:name "boss-gather-guard" :files ("boss-gather-guard.ogg") :seconds (0.742) :space T :loop NIL)
 (:name "boss-gather-move" :files ("boss-gather-move.ogg") :seconds (0.751) :space T :loop NIL)
 (:name "boss-gather-strike" :files ("boss-gather-strike.ogg") :seconds (1.0) :space T :loop NIL)
-(:name "boss-spent" :files ("boss-spent.ogg") :seconds (0.999) :space T :loop NIL)
 (:name "burrow-erupt" :files ("burrow-erupt.ogg") :seconds (0.417) :space T :loop NIL)
 (:name "burrow-rumble" :files ("burrow-rumble.ogg") :seconds (2.25) :space T :loop T)
 (:name "cast-fizzle" :files ("cast-fizzle.ogg") :seconds (0.48) :space NIL :loop NIL)

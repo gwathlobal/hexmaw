@@ -43,7 +43,7 @@ the last its phase two, (\"ogre\" :fire-volley :summon :blink). NIL for the run'
 (defparameter *boss-max-knockback* 0.2 "Most of a blow's knockback it takes.")
 (defparameter *boss-max-radius* 1.3 "Widest its body gets, scaled up.")
 (defparameter *boss-hover* 1.0 "Metres over the floor a flying boss keeps, so its body is in the sword's reach.")
-(defparameter *boss-power-gap* 2.0 "Seconds after a power before it may start another: its own attacks get a turn.")
+(defparameter *boss-power-gap* 1.5 "Seconds after a power before it may start another: its own attacks get a turn.")
 (defparameter *boss-enrage-at* 0.5 "Share of its health at which it enrages.")
 (defparameter *boss-enrage-speed* 1.25 "How much faster it moves enraged.")
 (defparameter *boss-enrage-attack-speed* 1.15 "How much faster its attacks run enraged.")

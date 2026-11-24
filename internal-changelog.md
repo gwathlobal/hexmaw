@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Every boss waits 1.5 s, not 2, after its window before its next power, and its window makes no sound
+  (`boss-spent` is gone).
+
 - Every boss has 15% more health (575) and deals 15% more to the player, whatever it hits with
   (`*boss-harm-scale*`, in `hurt-player`), and its window after a move is a quarter shorter (at least
   0.9 s, `*boss-window-scale*`), so a player it froze or threw has something coming.

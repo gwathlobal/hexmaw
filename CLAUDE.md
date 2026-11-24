@@ -1315,8 +1315,8 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
     beat is `recoil-beat`, the boss's 0.8 s.
   - **Window**: a released move leaves it `spent` for `move-window` (`*boss-min-window*` 0.9 s, or `*boss-window-scale*` (0.75) of its wind-up or a
     power's pause, the longer): `special-attack` stands it, `holds-back-p` keeps it from striking, its
-    `turn-speed` is `*boss-spent-turn*`, its rim dims, `boss-spent` sounds. Then a power waits
-    `*boss-power-gap*` (2 s) more, `*first-use-gap*` (3 s) after any first use. A broken move leaves
+    `turn-speed` is `*boss-spent-turn*`, its rim dims. Then a power waits
+    `*boss-power-gap*` (1.5 s) more, `*first-use-gap*` (3 s) after any first use. A broken move leaves
     no window. The kind's own moves wait only for the window: the powers are asked first and would
     leave them no turn.
   - **Rotation**: its active powers that `fits` its body, in the order they were drawn
