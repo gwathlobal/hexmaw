@@ -872,7 +872,9 @@ void main(){
 ;;; of a sword's or spear's, two Fire Bolts (fire does it double). Her own shards and nova pass it by.
 
 (defparameter *icicle-radius* 2.0 "Metres round the spot the icicles erupt over: their ring, and what they strike.")
-(defparameter *icicle-body-radius* 1.5 "Metres the standing cluster's body reaches: what blocks and what touches.")
+(defparameter *icicle-body-radius* 1.3
+  "Metres the standing cluster's body reaches, out to its square's sides (bodies are upright boxes):
+what blocks and what touches. Its corners reach 1.8, about where its crystals end.")
 (defparameter *icicle-height* 2.4 "Metres the cluster stands, for hit tests: its core's tip is about 2.6.")
 (defparameter *icicle-health* 32 "A maul's full blow, two or three of a sword's or spear's, two Fire Bolts.")
 (defparameter *icicle-damage* '(14 20) "Their eruption's harm; no shield takes it.")
@@ -963,7 +965,9 @@ void main(){
       (let* ((at (location icicles))
              (feet (feet player))
              (reach (+ (body-radius icicles) *player-radius* 0.15)))
-        (when (and (< (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2)) (* reach reach))
+        ;; Its body is a square, as every body is (BODY-OVERLAPPING), so whoever it stops at its side
+        ;; or its corner is touching it.
+        (when (and (< (abs (- (vx feet) (vx at))) reach) (< (abs (- (vz feet) (vz at))) reach)
                    (< -0.5 (- (vy feet) (vy at)) 1.5))
           (setf (touch-gap icicles) *icicle-touch-gap*)
           (hurt-player player *icicle-touch-damage* (vcopy at) :shove *icicle-touch-shove*

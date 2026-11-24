@@ -3293,10 +3293,10 @@ the rim, `*icicle-lift*` up), with ice chips and glass-blue sparks, `freeze` and
 camera kick. The cluster is summoned (`:summoned T`, out of the gold and pickup budgets) with no
 summoner, so a boss's minion shards never come of it; `crone` names her. It is rooted (`rooted-p`, its
 momentum zeroed, no wander, no attack), stands `*icicle-time*` (12 s) and shatters, or at once when she
-is gone, and is a wall: its body (`*icicle-body-radius*`, 1.5 m) blocks the player and her foes' bolts
+is gone, and is a wall: its body (`*icicle-body-radius*`, 1.3 m to its square's sides, 1.8 to its corners) blocks the player and her foes' bolts
 (her own shards and nova pass it, `spares-p`). Touching it (thrown or slid against it) costs
 `*icicle-touch-damage*` (6, no shield) and a 3 m/s throw, once each `*icicle-touch-gap*` (0.75 s,
-`touch-icicles`). `*icicle-health*` (32) breaks to a maul's full blow, three of a sword's (10, 14, 16) or
+`touch-icicles`), anywhere along its square body (a round reach missed a player stopped at its corners). `*icicle-health*` (32) breaks to a maul's full blow, three of a sword's (10, 14, 16) or
 a spear's (12, 13, 10), or two Fire Bolts: fire does it double and frost nothing (`element-resistance`,
 magic.lisp, which the forge doesn't list). It is drawn as a mesh, not its sprite (`icicle-mesh`, its
 own `render :around` drawing nothing): a field of faceted crystals about 2.6 m tall at the core and
