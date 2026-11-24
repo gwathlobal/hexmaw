@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Winter Crone's shards (`crone-shard`, her own and her Shard Volley's, aimed at the shins through
+  the new `volley-aim-height`) knock back 5 m/s, and her nova's knockback is 6 (was 4): on her rime a
+  hit slides you to its edge.
 - The rime hag's rime field is merged into her rime shard: every shard is aimed at the shins, so one
   that misses a mover bursts on the floor where they stood, and from level 2 of a run every shard lays
   a rime patch where it bursts (2.5 m for 6 s; the Winter Crone's 3.5 m for 8 s), under the player

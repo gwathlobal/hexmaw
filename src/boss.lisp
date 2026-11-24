@@ -371,6 +371,11 @@ MAKE-BOSS draws one then. What the augury shrines foretell (augury.lisp)."
          (< (target-distance boss target) range)
          (clear-path-p (location boss) (body-feet target) (cast-height boss)))))
 
+(defgeneric volley-aim-height (boss target)
+  (:documentation "Metres over TARGET's feet that BOSS's volley is aimed at: its chest, but the Winter
+Crone's shards go at the shins (hag.lisp).")
+  (:method ((boss boss) target) (aim-height target)))
+
 (defun cast-fan (boss spell count spread)
   "Cast COUNT of SPELL from in front of BOSS at what it hunts, fanned over SPREAD radians."
   (let* ((loc (location boss))
@@ -379,7 +384,7 @@ MAKE-BOSS draws one then. What the augury shrines foretell (augury.lisp)."
          (out (+ (body-radius boss) 0.15))
          (yaw (facing boss))
          (origin (vec (+ (vx loc) (* out (sin yaw))) (+ (vy loc) (cast-height boss)) (- (vz loc) (* out (cos yaw)))))
-         (aim (v- (vec (vx feet) (+ (vy feet) (aim-height target)) (vz feet)) origin)))
+         (aim (v- (vec (vx feet) (+ (vy feet) (volley-aim-height boss target)) (vz feet)) origin)))
     (when (< 1f-4 (vlength aim))
       (nvunit aim)
       (dotimes (i count)

@@ -84,7 +84,15 @@ so under 1 crowds them to the middle; some start past the edge (*BLIZZARD-FLAKE-
 (define-spell hag-nova-boss (:delivery :nova :nova-radius 7.0 :title "Frost Nova")
   (:damage :magnitude '(8 12) :element :frost)
   (:slow :magnitude '(35 35) :duration 3)
-  (:knockback :magnitude '(4 4)))
+  (:knockback :magnitude '(6 6)))
+
+;; The Winter Crone's shard knocks its target back: on her rime it slides them a few metres, on
+;; stone it barely moves them, and a raised shield takes most of it (*BLOCK-SHOVE-SCALE*).
+(define-spell crone-shard (:delivery :projectile :projectile-speed 10.0 :title "Rime Shard"
+                           :projectile-animation 'frost-flight :impact-animation 'frost-burst
+                           :light-color (vec 0.45 1.0 1.8) :light-radius 3.0)
+  (:damage :magnitude '(4 6) :element :frost)
+  (:knockback :magnitude '(5 5)))
 
 (defun lay-shard-rime (at container caster)
   "Lay the rime of CASTER's shard round AT, from level 2 of a run (LEVEL-ABILITY-P :RIME-FIELD):
@@ -98,6 +106,10 @@ the Winter Crone's wider and longer."
 (defmethod spell-impact ((name (eql 'rime-shard)) spell at caster container victim)
   (declare (ignore spell))
   ;; On a body, round its feet; on a floor or wall, where it burst.
+  (lay-shard-rime (if victim (body-feet victim) at) container caster))
+
+(defmethod spell-impact ((name (eql 'crone-shard)) spell at caster container victim)
+  (declare (ignore spell))
   (lay-shard-rime (if victim (body-feet victim) at) container caster))
 
 (define-shader-entity rime-hag (ability-user creature)
@@ -162,7 +174,10 @@ the Winter Crone's wider and longer."
                   :kit (:arena "arena-ice" :roar (hag-roar :front) :second (:fire-volley :grave-circle) :phase-two :hoarfrost :room :rime :turn 1.8 :rear 1.25)
                   :names (("Grim" "Hes" "Mor" "Bryn" "Isk" "Old Ka") ("alda" "ket" "wen" "gild" "ra" "thra"))))
 
-(defmethod boss-volley ((boss hag-boss)) (values 'rime-shard "Shard volley"))
+(defmethod boss-volley ((boss hag-boss)) (values 'crone-shard "Shard volley"))
+(defmethod volley-aim-height ((boss hag-boss) target)
+  (declare (ignore target))
+  *shard-aim-height*)
 
 ;; The Winter Crone's phase two (boss.lisp): the floor freezes. At half health rime spreads over the
 ;; whole arena, patches on a grid of *HOARFROST-GRID* by as many, and every *HOARFROST-STEP* she lays
@@ -294,7 +309,8 @@ nova. Else back off from one too close, and with one in range and sight throw a 
 
 (defgeneric shard-spell (hag)
   (:documentation "The spell HAG's shards are.")
-  (:method ((hag rime-hag)) 'rime-shard))
+  (:method ((hag rime-hag)) 'rime-shard)
+  (:method ((hag hag-boss)) 'crone-shard))
 
 (defun throw-shard (hag)
   "Throw HAG's shard at its target's shins (*SHARD-AIM-HEIGHT*), where it stands now."

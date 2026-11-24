@@ -1231,7 +1231,8 @@ real time instead.
   | `:haste` (passive) | walk and attacks (not announced wind-ups) × `*haste-speed*` | | |
 
   A volley is thrown in its kind's element (`boss-volley`, a generic giving the spell and the bar's
-  label): cinders ("Fire volley") by default, the Winter Crone's rime shards ("Shard volley"), the Arc
+  label, and `volley-aim-height` where it is aimed, the chest by default): cinders ("Fire volley") by
+default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   Hierophant's and the Storm Wraith's `arc-spark`s (votary.lisp). The kits, and each phase two, written in
   the kind's file:
 
@@ -3253,7 +3254,11 @@ lava spawns her**: the eight that have lava and monsters (`cave`, `forge`, `ice-
 for the spawns that costs her. The rule is the block's, so she can still start in a room next door to
 a river or stream (a `grotto`'s spawn can be 2 m from one). Kill gold 9. As
 an elite, `elite-hag`; as a boss, the Winter Crone (scale 1.7, traits `(:caster)`), her nova
-`hag-nova-boss`, 7 m. Over run seeds 1 to 60 (`tools/levelcheck --runs 1-60`), 1.78 a level on the
+`hag-nova-boss`, 7 m and knockback 6, her shards `crone-shard` (`shard-spell`), with knockback 5, and
+her Shard Volley the same, aimed at the shins too (`volley-aim-height`, boss.lisp). A shard that strikes
+lays its rime under its target before the shove has died, so the target slides to the patch's edge:
+measured on stone, about 2.5 m for a rime hag's shard (only the 3 m/s shove of any hit) and 3.8 m for
+the Crone's, 2.75 m behind a raised shield. Over run seeds 1 to 60 (`tools/levelcheck --runs 1-60`), 1.78 a level on the
 first level (51 of 60 had one), 1.8 to 2.2 on the second, 17 on the 60 last levels (the ice caves'),
 14 in the 33 settlements at depth 2 (none at depth 3, which takes the last level's pool), elites
 counted and bosses not, none in a block with lava, none stranded. A rime patch filling
