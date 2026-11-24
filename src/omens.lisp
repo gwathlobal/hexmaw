@@ -28,7 +28,10 @@
 
 (defparameter *boss-min-windup* 0.8 "Seconds every announced move winds up at least, at any speed.")
 (defparameter *first-use-slowdown* 1.5 "How much longer a move's first wind-up is: its lesson.")
-(defparameter *boss-min-window* 1.2 "Seconds at least it stands spent after a move.")
+(defparameter *boss-min-window* 0.9 "Seconds at least it stands spent after a move.")
+(defparameter *boss-window-scale* 0.75
+  "Its window after a move against the move's wind-up or a power's pause: a quarter shorter, so a player
+it has frozen or thrown still has something coming.")
 (defparameter *first-use-gap* 3.0 "Seconds at least after a move's first use before a power starts.")
 (defparameter *boss-rotation-patience* 3.0
   "Seconds the next power waits, ready, for the player to stand in its band before it is skipped.")
@@ -129,8 +132,9 @@ its ATTACK-SPEED (Haste, enrage)."
                      (move-released boss) NIL
                      (move-first boss) first
                      (move-window boss) (float (max *boss-min-window*
-                                                    (move-seconds boss (move-windup boss name) NIL)
-                                                    (if power (power-pause power) 0.0))
+                                                    (* *boss-window-scale*
+                                                       (max (move-seconds boss (move-windup boss name) NIL)
+                                                            (if power (power-pause power) 0.0))))
                                                0f0))
                (let ((clip (getf *omen-cues* omen)))
                  (when clip

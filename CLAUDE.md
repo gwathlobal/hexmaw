@@ -1194,8 +1194,8 @@ real time instead.
   `'("ogre" :summon)` (that second power), or `'("ogre" :fire-volley :summon :blink)` (those powers, the
   last its phase two), for testing (a `defparameter`: reloading boss.lisp clears it, so set
   it again after). Empowered: drawn `scale` times bigger (`size-scale` on
-  `creature`, which every strip's `:size` is multiplied by), about 3 m, `*boss-health*` (500),
-  `*boss-pain-chance*` (1, the weapon's bonus still added), melee × `*boss-damage-scale*`, knockback at most `*boss-max-knockback*`,
+  `creature`, which every strip's `:size` is multiplied by), about 3 m, `*boss-health*` (575),
+  `*boss-pain-chance*` (1, the weapon's bonus still added), melee × `*boss-damage-scale*`, and all it deals the player (blows, spells, powers, statuses) × `*boss-harm-scale*` (1.15, `hurt-player` by its `:by`), knockback at most `*boss-max-knockback*`,
   never gibbed, flyers hovering `*boss-hover*` so the sword reaches them, step `*nav-tall-lift*`
   since it is taller than `*nav-clearance-height*`. No vortex pulls or catches it (`vortex-proof-p`).
   It glows: `rim-glow` (monster.lisp), a shader mixin the boss and elites (`src/elite.lisp`) share, multiplies it
@@ -1313,8 +1313,8 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
     time, `seen-powers`), whatever Haste and enrage do. The signs drawn through a cast (summon,
     gale, firestorm, rift) age at `cast-pace`, so they finish as it releases. The votary's recoil
     beat is `recoil-beat`, the boss's 0.8 s.
-  - **Window**: a released move leaves it `spent` for `move-window` (max of 1.2 s, its wind-up, a
-    power's pause): `special-attack` stands it, `holds-back-p` keeps it from striking, its
+  - **Window**: a released move leaves it `spent` for `move-window` (`*boss-min-window*` 0.9 s, or `*boss-window-scale*` (0.75) of its wind-up or a
+    power's pause, the longer): `special-attack` stands it, `holds-back-p` keeps it from striking, its
     `turn-speed` is `*boss-spent-turn*`, its rim dims, `boss-spent` sounds. Then a power waits
     `*boss-power-gap*` (2 s) more, `*first-use-gap*` (3 s) after any first use. A broken move leaves
     no window. The kind's own moves wait only for the window: the powers are asked first and would
@@ -1341,7 +1341,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
     (`tools/boss_grammar.lisp`, 100 ticks of `update` a `(game ...)`): every allowed power of each
     kind alone and in pairs, and enraged with three, the player unkillable and moved between 3, 7 and
     11 m; a line a trial with each move's count, `:plain` attacks, and its faults (a wind-up off its
-    pace, a window under 1.2 s, a move started in a window). About 2.5 s a trial.
+    pace, a window under 0.9 s, a move started in a window). About 2.5 s a trial.
 - `src/stagger.lisp` (after omens.lisp): the stagger meter, the opening the player earns against a
   boss, whose pain chance is 1%. The right answers fill it (`add-stagger`, a generic in creature.lisp
   that only a boss answers, through `hurt`'s `:stagger` and a few hooks): each blow its template's

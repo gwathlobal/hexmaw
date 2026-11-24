@@ -36,7 +36,7 @@ traits) is its template's (DEFINE-MONSTER's :BOSS, monster.lisp).")
 (\"ogre\"); with the second power named, (\"ogre\" :summon); or with its powers named whatever its kit,
 the last its phase two, (\"ogre\" :fire-volley :summon :blink). NIL for the run's.")
 
-(defparameter *boss-health* 500)
+(defparameter *boss-health* 575)
 (defparameter *boss-pain-chance* 1
   "Percent: hardly a hit makes it flinch, so it can't be held; a weapon's pain bonus still adds.")
 (defparameter *boss-damage-scale* 1.5 "Its melee blow's damage against its kind's.")

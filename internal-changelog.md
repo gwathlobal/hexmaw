@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Every boss has 15% more health (575) and deals 15% more to the player, whatever it hits with
+  (`*boss-harm-scale*`, in `hurt-player`), and its window after a move is a quarter shorter (at least
+  0.9 s, `*boss-window-scale*`), so a player it froze or threw has something coming.
+- The Winter Crone's copies burst apart in ice as they die: frost bursts down the body, three times the
+  chips and glints, a flash and a camera kick. Through the whiteout her rim and lamp go dark with it: they
+  showed through the fog, and where she went.
+
 - The Winter Crone's squall: from the start, at a player over 8 m off, a 0.8 s cast and a ring where they
   stand, then a whirl of wind and snow 4.5 m across for 8 s that follows them at 3 m/s. Its eye is calm;
   its wind pushes them round and swerves every projectile but hers crossing it once, 21° to 48°

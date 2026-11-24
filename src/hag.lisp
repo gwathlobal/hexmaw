@@ -1534,7 +1534,17 @@ her body fits on her side of the arena's walls."
 (define-handler (hag-boss tick :after) (dt)
   (update-squall hag-boss dt)
   (unless (typep hag-boss 'crone-effigy)
-    (update-effigies hag-boss dt)))
+    (update-effigies hag-boss dt))
+  ;; In the whiteout her rim and lamp go dark with it (after the boss's glow, set this tick): they
+  ;; showed through the fog, and where she went.
+  (when (< 0.0 *whiteout*)
+    (let ((k (max 0.0 (- 1.0 (* 1.5 *whiteout*))))
+          (glow (glow hag-boss))
+          (lamp (glow-lamp hag-boss)))
+      (setf (vw glow) (* k (vw glow)))
+      (when lamp
+        (let ((c (color lamp)))
+          (setf (vx c) (* k (vx c)) (vy c) (* k (vy c)) (vz c) (* k (vz c))))))))
 
 (define-handler (crone-effigy tick :before) ()
   (when (dead crone-effigy)
@@ -1551,15 +1561,29 @@ her body fits on her side of the arena's walls."
   (unless (dead effigy)
     (call-next-method)))
 
+(defparameter *effigy-shatter-light* (vec 1.4 2.4 3.6) "The flash as a copy shatters, gone with its bursts.")
+
 (defmethod creature-died :after ((effigy crone-effigy) by)
   (declare (ignore by))
-  (let ((at (location effigy)))
-    (dolist (rise '(0.5 1.5 2.5))
-      (let ((p (v+ at (vec 0 rise 0))))
-        (spray-sparks p NIL 30 :kind :grit :ramp :snow-chips :speed '(3.0 8.0))
-        (spray-sparks p NIL 20 :kind :spark :ramp :glass-blue :speed '(4.0 10.0))))
+  ;; It bursts apart in ice: frost bursts all down its body, chips, glints and frost thrown every way
+  ;; from head to foot, a flash and a crash.
+  (let* ((at (location effigy))
+         (height (sprite-height effigy))
+         (container (container effigy)))
+    (loop for k from 0 below 6
+          for rise = (* height (/ (+ 0.5 k) 6))
+          for p = (v+ at (vec 0 rise 0))
+          do (spray-sparks p NIL 45 :kind :grit :ramp :snow-chips :speed '(2.0 9.0))
+             (spray-sparks p NIL 35 :kind :spark :ramp :glass-blue :speed '(4.0 13.0))
+             (spray-sparks p NIL 20 :kind :spark :ramp :frost :speed '(6.0 15.0)))
+    (when container
+      (let ((middle (spawn-fx 'frost-burst (v+ at (vec 0 (* 0.5 height) 0)) container)))
+        (attach-glow middle (vcopy *effigy-shatter-light*) 9.0))
+      ;; Bursts filling a ball the size of its body, as a big spell's do (BURST-SHELLS).
+      (burst-shells 'frost-burst (v+ at (vec 0 (* 0.5 height) 0)) (* 0.55 height) container))
     (play-sound :glass-shatter at)
-    (play-sound :freeze at)))
+    (play-sound :freeze at)
+    (kick-camera-from at 0.35 12.0)))
 
 (defmethod leave :after ((effigy crone-effigy) container)
   (declare (ignore container))

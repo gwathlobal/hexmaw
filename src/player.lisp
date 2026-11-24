@@ -1388,6 +1388,10 @@ creature by its kind, elite or not, with an article: \"Urmok, Ogre Warlord\", \"
                (name (if (typep creature 'elite) (format NIL "elite ~a" kind) kind)))
           (format NIL "~:[a~;an~] ~a" (find (char name 0) "aeiou") name)))))
 
+;; A boss hits harder than its kinds' numbers say: whatever it deals the player, blows, spells, powers,
+;; statuses, is this much more.
+(defparameter *boss-harm-scale* 1.15 "What all harm a boss (BY) deals the player is multiplied by.")
+
 (defun hurt-player (player amount from &key (shove T) lift guard-break unblockable blockable block-cost by)
   "Take AMOUNT health from PLAYER, struck from point FROM: a red flash, a shove away
 from FROM and hit-stop. SHOVE is T for *PLAYER-KNOCKBACK*, a speed in m/s, or NIL (a
@@ -1404,6 +1408,8 @@ did it, a creature, :LAVA or :DROWNING, for the death screen. At zero health the
 dies (PLAYER-DIES). Once the boss is dead (RUN-WON-P, boss.lisp), nothing hurts the player.
 Returns true if the shield took the blow."
   (let ((blocked NIL))
+    (when (typep by 'boss)
+      (setf amount (max 1 (round (* amount *boss-harm-scale*)))))
     (when (and (< 0 (health player)) (not (run-won-p)))
       (setf blocked (and (or shove blockable) (not unblockable) (shield-blocks-p player from)))
       (when blocked
