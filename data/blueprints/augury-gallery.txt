@@ -1,0 +1,31 @@
+; An augury shrine: a hall whose back wall is a row of stained glass foretelling the run's boss
+; (augury.lisp): a power window, a lancet (a boss, true or false), a power window over the altar
+; stone, the other lancet, a power window, a sealed gallery of torches behind them all. Two fire
+; pits by the doorways. No tag growth picks: the generator places it itself (:augury-chance).
+cells 3 2
+tags augury
+material stone 0.42 0.36 0.38
+legend
+  K glass augury-kind 1.0
+  Q glass augury-kind 1.0
+  p glass augury-power 1.5
+  q glass augury-power 1.5
+  r glass augury-power 1.5
+  o box 0 1.0 wall, deco 3.5 top wall
+  t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
+  L lava
+  a spawn acolyte|necromancer north
+  A box 0 0.9 stone, pickup reward                    ; the altar stone, in a jump
+  M spawn any-rime-hag north 30
+  $ pickup floor
+
+plan 0
+#########nnnnnn#########
+w......................e
+w..LL......aa......LL..e
+w..$$......MM......$$..e
+#..........AA..........#
+###pp##KK##qq##QQ##rr###
+#oooooooooooooooooooooo#
+#tooooootooooootoooooot#
+########################

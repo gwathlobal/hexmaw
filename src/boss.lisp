@@ -338,20 +338,27 @@ flyer and a caster, fights over the gallery.")
       (remove-duplicates (list (boss-arena (level-boss-kind)) "arena") :test #'string-equal)
       exit))
 
-(defun make-boss (at facing)
-  "The boss for a spawn at AT facing FACING: the level's (LEVEL-BOSS), or *BOSS-OVERRIDE*'s."
-  (multiple-value-bind (kind second name)
-      (values-list (level-boss))
+(defun planned-boss ()
+  "The boss MAKE-BOSS makes on this level, as three values: its kind, its powers and its name: the
+level's (LEVEL-BOSS), or *BOSS-OVERRIDE*'s. The name is NIL when the override changes the kind, and
+MAKE-BOSS draws one then. What the augury shrines foretell (augury.lisp)."
+  (destructuring-bind (kind second name) (level-boss)
     (let ((powers (kit-powers kind second)))
       (when *boss-override*
         (destructuring-bind (o-kind &rest o-powers) *boss-override*
           (unless (equalp o-kind kind)
-            (setf kind o-kind name (draw-boss-name kind *block-random*)))
+            (setf kind o-kind name NIL))
           (setf powers (cond ((null o-powers) (kit-powers kind (first (getf (boss-kit kind) :second))))
                              ((null (rest o-powers)) (kit-powers kind (first o-powers)))
                              (T o-powers)))))
-      (make-instance (monster-boss (boss-template kind)) :location at :facing facing :kind kind
-                                                     :powers powers :given-name name))))
+      (values kind powers name))))
+
+(defun make-boss (at facing)
+  "The boss for a spawn at AT facing FACING: the level's (LEVEL-BOSS), or *BOSS-OVERRIDE*'s."
+  (multiple-value-bind (kind powers name) (planned-boss)
+    (make-instance (monster-boss (boss-template kind)) :location at :facing facing :kind kind
+                                                   :powers powers
+                                                   :given-name (or name (draw-boss-name kind *block-random*)))))
 
 (defun dress-arenas (container)
   "Let each boss lay what its kind wants in its arena (DRESS-ARENA): from BUILD-LEVEL, the nav grid built."

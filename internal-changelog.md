@@ -7,6 +7,19 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Augury shrines (`src/augury.lisp`): an evil cult's shrines whose stained glass foretells the run's
+  boss, with a lie. Each shows two bosses in lancets, the true one and a false one, and three second
+  powers (the true boss's, the false boss's and a decoy) in an order of its own; every shrine of a run
+  shows the same five, drawn from the run seed beside `boss-for-run`, the false boss as a run would draw
+  one and decoys allowed to both, so the draw is symmetric and narrows the boss to two. Three blocks,
+  `augury-nave`, `augury-sanctum` and `augury-gallery` (the windows in sealed niches or a gallery lit by
+  torches, the room dark but for lava pits, cultists at the altar), placed by the generator after the
+  altar room on levels 1 and 2 (`:augury-chance` 0.6 each, at least one a run; `:augury` in the level's
+  entry, so saves from before keep loading). 18 new glass designs, one per boss kind and one per second
+  power, and two slot designs a blueprint draws them with. `make-boss`'s draw is `planned-boss` now;
+  shard pools are made only for the designs on the level. `tools/levelcheck` reports the augury, the
+  shrines' windows and the boss built, and `--strict` fails a mismatch.
+
 - The death screen names a boss without "the" in front of its name ("Killed by Miredam, Mother Root";
   "the Winter Crone" when it has none), and any other creature by its kind's title, elite or not
   ("an elite gale wraith", where it said "an elite wraith"): `killer-phrase`. The death and victory

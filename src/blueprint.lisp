@@ -52,7 +52,18 @@ and a slide is its narrow kind: the ice caves' river.")
 (defparameter *glass-designs* '(("lancet-flame" 1.0 2.5) ("lancet-frost" 1.0 2.5) ("rose-maw" 2.0 2.0)
                                  ("quarry" 1.0 1.5)
                                  ;; The settlement's factions' (settlement.lisp).
-                                 ("lancet-ash" 1.0 2.5) ("lancet-warden" 1.0 2.5) ("company" 1.0 1.5))
+                                 ("lancet-ash" 1.0 2.5) ("lancet-warden" 1.0 2.5) ("company" 1.0 1.5)
+                                 ;; The augury shrines' slots (augury.lisp), each given its design as the
+                                 ;; block is placed: a boss, true or false, and a second power.
+                                 ("augury-kind" 1.0 2.5) ("augury-power" 1.0 1.5)
+                                 ;; What they are given.
+                                 ("augury-imp" 1.0 2.5) ("augury-acolyte" 1.0 2.5) ("augury-knight" 1.0 2.5)
+                                 ("augury-harpy" 1.0 2.5) ("augury-necromancer" 1.0 2.5) ("augury-ogre" 1.0 2.5)
+                                 ("augury-gale-wraith" 1.0 2.5) ("augury-riftwalker" 1.0 2.5) ("augury-rime-hag" 1.0 2.5)
+                                 ("augury-arc-votary" 1.0 2.5) ("augury-bloodroot" 1.0 2.5)
+                                 ("augury-fire-volley" 1.0 1.5) ("augury-skull-barrage" 1.0 1.5)
+                                 ("augury-grave-circle" 1.0 1.5) ("augury-shockwave" 1.0 1.5) ("augury-tornado" 1.0 1.5)
+                                 ("augury-summon" 1.0 1.5) ("augury-blink" 1.0 1.5))
   "Each stained-glass design a window may hold (glass.lisp): its name and its pane's width and
 height in metres. Its texture is laid on the pane at 64 texels a metre, so the window drawn for
 it is exactly that wide.")

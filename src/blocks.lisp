@@ -648,10 +648,12 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
           (let ((w (world p)))
             (add-torch container (vx w) (vy w) (vz w))))
         ;; After the torches: no torch stands off glass, and a pane's lamp knows where they are.
-        (dolist (pane (getf def :panes))
-          (destructuring-bind (lo hi) (getf pane :bounds)
-            (let ((a (world lo)) (b (world hi)))
-              (add-pane container (getf pane :design) (vmin a b) (vmax a b)))))
+        ;; An augury shrine's slots are given their designs here (augury.lisp).
+        (loop for pane in (getf def :panes)
+              for design in (augury-designs (mapcar (lambda (p) (getf p :design)) (getf def :panes)) map-block)
+              do (destructuring-bind (lo hi) (getf pane :bounds)
+                   (let ((a (world lo)) (b (world hi)))
+                     (add-pane container design (vmin a b) (vmax a b)))))
         (dolist (spot (getf def :pickups))
           (vector-push-extend (list :tier (getf spot :tier) :position (world (getf spot :position)) :block map-block)
                               *pickup-spots*))
