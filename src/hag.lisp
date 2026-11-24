@@ -557,16 +557,186 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
           ((blizzard-up-p hag)
            (douse-blizzard hag)))))
 
+;;; The Winter Crone's icicles are a mesh: a field of faceted crystals, a tall core and smaller
+;;; clusters round it out to its body's edge, each crystal a six-sided prism narrowing to an
+;;; off-centre point. A handful of shapes are made once (ICICLE-MESHES) and staged with the scene by
+;;; PRELOAD-HAG, since a mesh made mid-game is never loaded; each eruption takes one, turned at random.
+;;; They wear the ice caves' ice, laid in world space a texel of the 64-a-metre grid at a time, lit by
+;;; the lamps like a wall, with a faint cold glow and lighter edges where a face turns away.
+
+(defparameter *icicle-mesh-count* 3 "How many shapes of icicle cluster there are.")
+(defparameter *icicle-tint* (vec 1.3 1.45 1.7) "Its ice, times this.")
+(defparameter *icicle-cracked-tint* (vec 1.05 1.1 1.2) "Below half its health: paler, greyer.")
+(defparameter *icicle-glow* 0.12 "Share of its texture it shows unlit, cold.")
+(defparameter *icicle-rim* 0.45 "Light on the faces turning away from the eye, in four steps.")
+(defparameter *icicle-glow-color* (vec 0.45 0.75 1.0))
+
+(defvar *icicle-meshes* NIL
+  "The icicles' meshes, shared: (SETF *ICICLE-MESHES* NIL) and a reset to see a change to their shapes.")
+
+(defun tilt-point (p tilt lean yaw)
+  "P (a list x y z) turned about X by TILT, about Z by LEAN, then about Y by YAW."
+  (destructuring-bind (x y z) p
+    (let* ((y1 (- (* y (cos tilt)) (* z (sin tilt)))) (z1 (+ (* y (sin tilt)) (* z (cos tilt))))
+           (x2 (- (* x (cos lean)) (* y1 (sin lean)))) (y2 (+ (* x (sin lean)) (* y1 (cos lean)))))
+      (list (+ (* x2 (cos yaw)) (* z1 (sin yaw))) y2 (- (* z1 (cos yaw)) (* x2 (sin yaw)))))))
+
+(defun crystal-triangles (base radius len tip &key (sides 6) (tilt 0.0) (lean 0.0) (yaw 0.0) (taper 0.85))
+  "The triangles (each three points, wound outward) of one crystal standing at BASE (x y z), a
+SIDES-sided prism LEN long from 0.3 under the floor, narrowing by TAPER to its shoulders, then a point
+TIP long a little off its middle; tilted by TILT and LEAN, then turned by YAW. Draws from *RANDOM-STATE*."
+  (let* ((rs (loop repeat sides collect (* radius (+ 0.8 (random 0.4)))))
+         (angles (loop for i below sides collect (+ (* i (/ (* 2 pi) sides)) (random 0.3))))
+         (ring (lambda (y k) (loop for a in angles for r in rs collect (list (* k r (cos a)) y (* k r (sin a))))))
+         (bottom (funcall ring -0.3 1.0))
+         (shoulder (funcall ring len taper))
+         (apex (list (* radius (- (random 0.6) 0.3)) (+ len tip) (* radius (- (random 0.6) 0.3))))
+         (triangles ()))
+    (flet ((place (p) (mapcar #'+ (tilt-point p tilt lean yaw) base)))
+      (loop for i below sides
+            for j = (mod (1+ i) sides)
+            do (push (list (nth i bottom) (nth j shoulder) (nth j bottom)) triangles)
+               (push (list (nth i bottom) (nth i shoulder) (nth j shoulder)) triangles)
+               (push (list (nth i shoulder) apex (nth j shoulder)) triangles))
+      (mapcar (lambda (tri) (mapcar #'place tri)) triangles))))
+
+(defun crystal-cluster (cx cz scale)
+  "Triangles of a cluster at CX CZ: a tall core, six shorter crystals leaning out of it."
+  (let ((s scale))
+    (append (crystal-triangles (list cx 0 cz) (* s 0.28) (* s 1.35) (* s 0.55) :tilt 0.06 :lean 0.05)
+            (loop for i below 6
+                  for a = (+ (* i (/ pi 3)) (random 0.5))
+                  for r = (* s (+ 0.25 (random 0.2)))
+                  append (crystal-triangles (list (+ cx (* r (cos a))) 0 (+ cz (* r (sin a))))
+                                            (* s (+ 0.15 (random 0.1))) (* s (+ 0.45 (random 0.55)))
+                                            (* s (+ 0.25 (random 0.2)))
+                                            :yaw (- (/ pi 2) a) :tilt (+ 0.25 (random 0.35)))))))
+
+(defun icicle-field (seed)
+  "Triangles of one shape of the icicles: a core cluster, six round it out to about 1.2 m and six
+smaller ones between, so it reads as one mound with no gaps. SEED picks the shape."
+  (let ((*random-state* (sb-ext:seed-random-state seed)))
+    (let ((turn (random (* 2 pi))))
+      (append (crystal-cluster 0.0 0.0 (+ 1.35 (random 0.1)))
+              (loop for i below 12
+                    for outer = (evenp i)
+                    for a = (+ turn (* i (/ pi 6)) (random 0.25))
+                    for r = (if outer (+ 1.0 (random 0.2)) (+ 0.72 (random 0.1)))
+                    for s = (if outer (+ 0.55 (random 0.2)) (+ 0.45 (random 0.07)))
+                    append (crystal-cluster (* r (cos a)) (* r (sin a)) s))))))
+
+(defun triangles-vertex-array (triangles)
+  "A vertex array of TRIANGLES, flat: each corner its position and its face's normal."
+  (let* ((n (* 3 (length triangles)))
+         (data (make-array (* n 6) :element-type 'single-float))
+         (faces (make-array n :element-type '(unsigned-byte 32)))
+         (k 0))
+    (loop for (a b c) in triangles
+          for f from 0 by 3
+          do (let* ((u (mapcar #'- b a)) (v (mapcar #'- c a))
+                    (nx (- (* (second u) (third v)) (* (third u) (second v))))
+                    (ny (- (* (third u) (first v)) (* (first u) (third v))))
+                    (nz (- (* (first u) (second v)) (* (second u) (first v))))
+                    (l (max 1e-6 (sqrt (+ (* nx nx) (* ny ny) (* nz nz))))))
+               (loop for p in (list a b c)
+                     for i from 0
+                     do (dolist (x (append p (list (/ nx l) (/ ny l) (/ nz l))))
+                          (setf (aref data k) (float x 0f0))
+                          (incf k))
+                        (setf (aref faces (+ f i)) (+ f i)))))
+    (make-vertex-array (make-instance 'mesh-data :vertex-data data :faces faces :vertex-form :triangles
+                                                 :vertex-attributes '(location normal))
+                       NIL)))
+
+(defun icicle-meshes ()
+  (or *icicle-meshes*
+      (setf *icicle-meshes* (loop for seed from 1 to *icicle-mesh-count*
+                                  collect (triangles-vertex-array (icicle-field (* 7 seed)))))))
+
+(define-shader-entity icicle-mesh (lit-entity vertex-entity transformed-entity listener)
+  ((owner :initarg :owner :initform NIL :reader mesh-owner :documentation "The ICICLES it draws.")
+   (texture :initform (second (surface-textures :ice)) :reader mesh-texture))
+  (:documentation "The icicles' look: a field of ice crystals, following its ICICLES."))
+
+(defmethod initialize-instance :after ((mesh icicle-mesh) &key vertex-array)
+  (unless vertex-array
+    (let ((meshes (icicle-meshes)))
+      (setf (vertex-array mesh) (nth (random (length meshes)) meshes))))
+  (!qfrom-angle (orientation mesh) +vy+ (random (float (* 2 pi) 0f0))))
+
+(defmethod stage :after ((mesh icicle-mesh) (area staging-area))
+  (stage (mesh-texture mesh) area))
+
+(defmethod bind-textures :after ((mesh icicle-mesh))
+  (bind (mesh-texture mesh) :texture0))
+
+;; It bursts up out of the floor, the crystals growing from their feet.
+(define-handler (icicle-mesh tick) ()
+  (let ((owner (mesh-owner icicle-mesh)))
+    (when owner
+      (let* ((k (min 1.0 (/ (icicle-age owner) *icicle-erupt-time*)))
+             (up (- 1.0 (expt (- 1.0 k) 3)))
+             (scale (scaling icicle-mesh)))
+        (v<- (location icicle-mesh) (location owner))
+        (setf (vx scale) (+ 0.6 (* 0.4 up)) (vy scale) (max 0.01 up) (vz scale) (+ 0.6 (* 0.4 up)))))))
+
+(defmethod render :before ((mesh icicle-mesh) (program shader-program))
+  (when (first-this-frame-p program)
+    (set-fog-uniforms program)
+    (setf (uniform program "light_snap") (float *wall-light-snap* 0f0)
+          (uniform program "light_bands") (float *wall-light-bands* 0f0)
+          (uniform program "ice_texture") 0
+          (uniform program "texels_per_metre") (float *texels-per-metre* 0f0)
+          (uniform program "glow_color") *icicle-glow-color*
+          (uniform program "rim_strength") (float *icicle-rim* 0f0)))
+  (let* ((owner (mesh-owner mesh))
+         (cracked (and owner (< (health owner) (* 0.5 (max-health owner))))))
+    (setf (uniform program "ice_tint") (if cracked *icicle-cracked-tint* *icicle-tint*)
+          (uniform program "glow") (float (if cracked (* 0.4 *icicle-glow*) *icicle-glow*) 0f0)
+          (uniform program "flash") (if owner (tint owner) (vec4 0 0 0 0)))))
+
+(define-class-shader (icicle-mesh :fragment-shader)
+  "in vec3 v_world_position;
+in vec3 v_view_position;
+uniform sampler2D ice_texture;
+uniform float texels_per_metre;
+uniform vec3 ice_tint;
+uniform vec3 glow_color;
+uniform float glow;
+uniform float rim_strength;
+uniform vec4 flash;
+out vec4 color;
+
+void main(){
+  // Flat faces, turned toward the eye.
+  vec3 face = normalize(cross(dFdx(v_world_position), dFdy(v_world_position)));
+  vec3 to_eye = camera_position - v_world_position;
+  if(dot(face, to_eye) < 0.0) face = -face;
+  vec3 n = abs(face);
+  // The ice laid on whichever plane the face lies nearest, a texel of the grid at a time.
+  vec2 st = (n.y > max(n.x, n.z)) ? v_world_position.xz : (n.x > n.z ? v_world_position.zy : v_world_position.xy);
+  vec2 size = vec2(textureSize(ice_texture, 0));
+  vec3 tex = texture(ice_texture, (floor(st * texels_per_metre) + 0.5) / size).rgb;
+  float shade = n.y * n.y + n.x * n.x * 0.75 + n.z * n.z * 0.6;
+  vec3 surface = tex * ice_tint * shade;
+  vec3 light = band_light(light_at(snap_position(v_world_position), face, 1.0, v_world_position + face * 0.05));
+  vec3 lamp = lamp_part(light);
+  // A faint cold glow of its own, and lighter edges where a face turns away, in four steps.
+  float rim = pow(1.0 - clamp(dot(face, normalize(to_eye)), 0.0, 1.0), 2.0);
+  rim = floor(rim * 4.0) / 4.0;
+  vec3 own = glow_color * tex * (glow + rim_strength * rim);
+  color = vec4(fog_lit(surface * (light - lamp), surface * lamp + own, length(v_view_position)), 1.0);
+  color.rgb = mix(color.rgb, flash.rgb, flash.a);
+  color.rgb = nova_sweep(color.rgb, v_world_position, true);
+}")
+
 (defun preload-hag (scene)
   "Load what a rime hag throws mid-game: the frost look's flight and burst."
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-flight)) scene)
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-burst)) scene)
-  ;; The Winter Crone's icicles, raised mid-fight: their strips and their standing frame.
-  (dolist (name '(icicles-erupt icicles-cracked))
-    (preload (make-instance 'fx-sprite :animation (find-fx-animation name)) scene))
-  (preload (make-instance 'billboard :texture (// 'hexmaw 'icicles-turnaround)
-                                    :atlas (read-atlas "sprites/icicles/turnaround.lisp"))
-           scene))
+  ;; The Winter Crone's icicles, raised mid-fight: every shape of their mesh, its program and texture.
+  (dolist (mesh (icicle-meshes))
+    (preload (make-instance 'icicle-mesh :vertex-array mesh) scene)))
 
 ;;; The Winter Crone's signature (boss.lisp): icicles erupt from the floor where her target stood.
 ;;; Through a long wind-up her rime creeps over the spot and the Move omen's ring stands round it,
@@ -577,7 +747,7 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
 
 (defparameter *icicle-radius* 2.0 "Metres round the spot the icicles erupt over: their ring, and what they strike.")
 (defparameter *icicle-body-radius* 1.5 "Metres the standing cluster's body reaches: what blocks and what touches.")
-(defparameter *icicle-height* (/ 116 64.0) "Metres the whole cluster stands: its turnaround cell, 116 px.")
+(defparameter *icicle-height* 2.4 "Metres the cluster stands, for hit tests: its core's tip is about 2.6.")
 (defparameter *icicle-health* 32 "A maul's full blow, two or three of a sword's or spear's, two Fire Bolts.")
 (defparameter *icicle-damage* '(14 20) "Their eruption's harm; no shield takes it.")
 (defparameter *icicle-shove* '(9.0 3.0) "M/s the eruption throws out one at its middle, and one at its rim.")
@@ -586,22 +756,20 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
 (defparameter *icicle-touch-damage* 6 "Harm of touching the cluster, thrown or slid against it.")
 (defparameter *icicle-touch-shove* 3.0 "M/s a touch throws one off it.")
 (defparameter *icicle-touch-gap* 0.75 "Seconds after a touch before the next can hurt.")
-(defparameter *icicle-erupt-time* 0.3 "Seconds the eruption's frames show.")
-(defparameter *icicle-light* (vec 0.5 1.1 2.0) "Its cold lamp.")
+(defparameter *icicle-erupt-time* 0.3 "Seconds the cluster takes to burst up out of the floor.")
+(defparameter *icicle-light* (vec 0.4 0.9 1.8) "Its cold lamp, a metre up in its middle.")
+(defparameter *icicle-light-radius* 5.0)
 
 (define-shader-entity icicles (creature)
   ((crone :initarg :crone :initform NIL :accessor crone :documentation "The Winter Crone that raised it.")
    (icicle-age :initform 0.0 :accessor icicle-age :documentation "Seconds since it erupted.")
    (touch-gap :initform 0.0 :accessor touch-gap)
-   (icicle-lamp :initform NIL :accessor icicle-lamp)))
+   (icicle-lamp :initform NIL :accessor icicle-lamp)
+   (icicle-mesh :initform NIL :accessor icicle-mesh :documentation "What draws it.")))
 
 (define-monster icicles
-  ;; One view: a cluster looks the same from every side. Its standing frame is the turnaround.
-  :sprites ("icicles" :height *icicle-height* :views (:front)
-            :strips ((NIL "erupt" :size (/ 95 64.0))
-                     ;; Struck, it shows itself cracked (a flinch, as it can't flinch); below half
-                     ;; its health it stays so (SHOW-OWN-POSE).
-                     (hurt-animation "cracked" :size (/ 108 64.0))))
+  ;; Drawn as a mesh (ICICLE-MESH, below), never as its sprite: the turnaround is only its atlas.
+  :sprites ("icicles" :height *icicle-height* :views (:front))
   :stats (max-health *icicle-health*
           pain-chance 0
           body-radius *icicle-body-radius*
@@ -623,26 +791,34 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
   "BOSS's standing icicles, or NIL."
   (find-if (lambda (c) (and (typep c 'icicles) (eq (crone c) boss) (not (dead c)))) *creatures*))
 
-(defmethod show-own-pose ((icicles icicles) squash)
-  (cond ((dead icicles)
-         ;; Shattered: nothing stands.
-         (let ((scale (scaling icicles))) (setf (vx scale) 0.0 (vy scale) 0.0))
-         T)
-        ((< (icicle-age icicles) *icicle-erupt-time*)
-         (show-view-frame icicles 'icicles-erupt (min 1 (floor (* 2 (icicle-age icicles)) *icicle-erupt-time*)) squash)
-         T)
-        ((< (health icicles) (* 0.5 (max-health icicles)))
-         (show-view-frame icicles 'icicles-cracked 0 squash)
-         T)))
+;; Its mesh draws it, not its sprite.
+(defmethod render :around ((icicles icicles) (program shader-program)))
 
 (define-handler (icicles tick :before) ()
   (let ((m (momentum icicles)))
     (setf (vx m) 0f0 (vy m) 0f0 (vz m) 0f0)))
 
+(defun drop-icicle-look (icicles)
+  "Take ICICLES' mesh and lamp away."
+  (let ((mesh (icicle-mesh icicles)))
+    (when (and mesh (container mesh))
+      (leave mesh (container mesh))))
+  (setf (icicle-mesh icicles) NIL)
+  (when (icicle-lamp icicles)
+    (remove-lamp (icicle-lamp icicles))
+    (setf (icicle-lamp icicles) NIL)))
+
 (define-handler (icicles tick :after) (dt)
-  (unless (or (frozen-p) (dead icicles))
+  ;; Its mesh and lamp come with it, a load's too, even while the world is frozen.
+  (when (and (not (dead icicles)) (container icicles))
+    (unless (icicle-mesh icicles)
+      (let ((mesh (make-instance 'icicle-mesh :owner icicles)))
+        (enter mesh (container icicles))
+        (setf (icicle-mesh icicles) mesh)))
     (unless (icicle-lamp icicles)
-      (setf (icicle-lamp icicles) (attach-glow icicles (vcopy *icicle-light*) 4.0)))
+      (setf (icicle-lamp icicles) (add-lamp (v+ (location icicles) (vec 0 1.0 0)) (vcopy *icicle-light*)
+                                            *icicle-light-radius*))))
+  (unless (or (frozen-p) (dead icicles))
     (incf (icicle-age icicles) dt)
     (setf (touch-gap icicles) (max 0.0 (- (touch-gap icicles) dt)))
     (let ((crone (crone icicles)))
@@ -668,18 +844,17 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
 
 (defmethod creature-died :after ((icicles icicles) by)
   (declare (ignore by))
-  (let ((at (v+ (location icicles) (vec 0 (* 0.5 *icicle-height*) 0))))
-    (spray-sparks at NIL 40 :kind :grit :ramp :snow-chips :speed '(3.0 7.0))
-    (spray-sparks at NIL 30 :kind :spark :ramp :glass-blue :speed '(4.0 9.0))
-    (when (icicle-lamp icicles)
-      (remove-lamp (icicle-lamp icicles))
-      (setf (icicle-lamp icicles) NIL))))
+  ;; Shattered: a burst of chips and glints all through where it stood.
+  (let ((at (location icicles)))
+    (dolist (rise '(0.4 1.2 2.0))
+      (let ((p (v+ at (vec 0 rise 0))))
+        (spray-sparks p NIL 25 :kind :grit :ramp :snow-chips :speed '(3.0 7.0))
+        (spray-sparks p NIL 15 :kind :spark :ramp :glass-blue :speed '(4.0 9.0)))))
+  (drop-icicle-look icicles))
 
 (defmethod leave :after ((icicles icicles) container)
   (declare (ignore container))
-  (when (icicle-lamp icicles)
-    (remove-lamp (icicle-lamp icicles))
-    (setf (icicle-lamp icicles) NIL)))
+  (drop-icicle-look icicles))
 
 (defun erupt-icicles (boss)
   "The icicles burst up at BOSS's POWER-POINT: everyone in their ring but her is hurt and thrown out
@@ -689,7 +864,6 @@ from the middle, harder the nearer it; the cluster stands there after."
          (reach *icicle-radius*)
          (icicles (make-instance 'icicles :location (vcopy at) :summoned T :crone boss)))
     (spawn-creature icicles container)
-    (update-creature-look icicles)
     (flet ((shove-at (distance radius)
              (let ((k (max 0.0 (min 1.0 (- 1.0 (/ distance radius))))))
                (+ (second *icicle-shove*) (* k (- (first *icicle-shove*) (second *icicle-shove*)))))))

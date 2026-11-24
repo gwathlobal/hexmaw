@@ -3296,9 +3296,20 @@ is gone, and is a wall: its body (`*icicle-body-radius*`, 1.5 m) blocks the play
 `*icicle-touch-damage*` (6, no shield) and a 3 m/s throw, once each `*icicle-touch-gap*` (0.75 s,
 `touch-icicles`). `*icicle-health*` (32) breaks to a maul's full blow, three of a sword's (10, 14, 16) or
 a spear's (12, 13, 10), or two Fire Bolts: fire does it double and frost nothing (`element-resistance`,
-magic.lisp, which the forge doesn't list). Struck, it shows its cracked frame, and below half its health
-keeps it (`show-own-pose`); dead, it shatters into chips and sparks and nothing stays. `preload-hag`
-stages its strips. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).
+magic.lisp, which the forge doesn't list). It is drawn as a mesh, not its sprite (`icicle-mesh`, its
+own `render :around` drawing nothing): a field of faceted crystals about 2.6 m tall at the core and
+1.5 m across, a core cluster and twelve smaller ones round it, each crystal a six-sided prism
+narrowing to an off-centre point (`crystal-triangles`, `crystal-cluster`, `icicle-field`). Its
+`*icicle-mesh-count*` (3) shapes are made once (`icicle-meshes`, `*icicle-meshes*`: set it to NIL and
+reset to see a change) and staged by `preload-hag`, since a mesh made mid-game is never loaded; each
+eruption takes one, turned at random. It wears the ice caves' `ice` texture on whichever plane a face
+lies nearest, a texel of the 64-a-metre grid at a time, lit by the lamps like a wall and fogged, with a
+faint cold glow of its own (`*icicle-glow*`) and lighter edges where a face turns away, in four steps
+(`*icicle-rim*`); it takes the creature's hit flash, and below half its health it goes paler and
+greyer (`*icicle-cracked-tint*`). It grows out of the floor over `*icicle-erupt-time*` (0.3 s) and
+lights its surroundings from a metre up its middle (`*icicle-light*`); dead, it shatters into chips
+and sparks at three heights and nothing stays. The creature's tick makes its mesh and lamp, a load's
+too. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).
 
 **Her freeze meter**, phase two's Hoarfrost (`hoarfrost-p`): her cold builds the player's chill
 (`add-chill`, player.lisp: it slows them, and full freezes them solid 1.5 s, the frost veil glassing over,
@@ -4287,15 +4298,15 @@ python3 tools/slice_frames.py art/hag/death.png data/sprites/hag --pixel 4.32 --
 for s in turnaround walk cast nova hurt death; do tools/restyle.py --house data/sprites/hag/$s.png; done
 ```
 
-The Winter Crone's icicles are one view, a crown of ice spires, from one generated 2 × 2 sheet
-(`art/prompts/icicles.txt` and `style-common.txt`, the hag's turnaround and the anchor as references):
-the eruption's two frames, the whole cluster (its turnaround) and the same cracked, sliced so the whole
-cluster is 116 px tall (1.8 m):
+The Winter Crone's icicles are a mesh made in code (see "The rime hag"); their sprite, never drawn, is
+only the atlas a creature needs: the whole cluster from one generated 2 × 2 sheet
+(`art/prompts/icicles.txt` and `style-common.txt`, the hag's turnaround and the anchor as references),
+sliced so it is 116 px tall:
 
 ```bash
 P=art/prompts; tools/gen_image.py art/icicles/sheet.png --prompt "$(cat $P/style-common.txt $P/icicles.txt)" --ref art/hag/turnaround-1.png --ref art/style/anchor.png --size 1536x1024 -n 2
-python3 tools/slice_frames.py art/icicles/sheet-2.png data/sprites/icicles --pixel 2.96 --anchor bottom --filter box --cold erupt:2 turnaround:1 cracked:1
-for s in erupt turnaround cracked; do tools/restyle.py --house data/sprites/icicles/$s.png; done
+python3 tools/slice_frames.py art/icicles/sheet-2.png data/sprites/icicles --pixel 2.96 --anchor bottom --filter box --cold erupt:2 turnaround:1 cracked:1 && rm data/sprites/icicles/{erupt,cracked}.*
+tools/restyle.py --house data/sprites/icicles/turnaround.png
 ```
 
 The arc votary (a gaunt storm-priest in a ragged robe of deep storm teal over black, copper wire
