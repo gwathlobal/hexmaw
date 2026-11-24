@@ -821,10 +821,20 @@ least: so the plain Fire Bolt melts rime.")
 (define-shader-entity upright-fx (fx-sprite) ()
   (:documentation "An effect sprite turned only about +Y, standing upright as a billboard does."))
 
-(define-handler (upright-fx tick :after) ()
-  (let ((camera (camera (scene +main+))))
+(defun face-camera-yaw (sprite)
+  "Turn SPRITE about +Y to face the player's camera, if there is one."
+  (let ((camera (and +main+ (scene +main+) (camera (scene +main+)))))
     (when (typep camera 'fps-camera)
-      (!qfrom-angle (orientation upright-fx) +vy+ (- (vy (rotation camera)))))))
+      (!qfrom-angle (orientation sprite) +vy+ (- (vy (rotation camera)))))))
+
+(define-handler (upright-fx tick :after) ()
+  (face-camera-yaw upright-fx))
+
+;; As it is made, too: one entered during a tick is drawn before its first tick, and facing the
+;; world's axis for that frame, seen at a slant, it showed squeezed into vertical stripes (the
+;; wildfire's flames, spawned many a second, always had one so).
+(defmethod initialize-instance :after ((sprite upright-fx) &key)
+  (face-camera-yaw sprite))
 
 (defun spawn-standing-fx (name x y z container &key (class 'upright-fx))
   "Play effect animation NAME once, upright, standing on the floor at X Y Z."

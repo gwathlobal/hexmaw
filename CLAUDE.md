@@ -827,7 +827,9 @@ real time instead.
 - `src/fx.lisp`: animated camera-facing effect sprites (`fx-sprite`, `spawn-fx`); fullbright,
   no fog. Projectiles are effect sprites. `face-camera` turns a sprite parallel to the view
   plane: about X by the pitch, then about +Y by the yaw (`nq*` turns by its first quaternion
-  first, so the pitch's goes first).
+  first, so the pitch's goes first). An `upright-fx` (turned about +Y only) faces the camera as it is made as well as each
+  tick (`face-camera-yaw`): one entered during a tick is drawn before its first, and facing the
+  world's axis for that frame it showed squeezed into vertical stripes.
 - `src/gore.lisp`: blood. `hurt` takes `:from`, the point the blow came from (the sword
   passes the player's feet, a projectile its flight; NIL means the player), and `bleed`
   sprays drops from the wound away from it, `*blood-back-spray*` of them back toward the
