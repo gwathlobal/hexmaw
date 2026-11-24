@@ -1246,7 +1246,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
   | Storm Wraith | its own tempest | fire volley (sparks), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`) (wraith.lisp) |
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`) | summon, shockwave | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
-  | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 7 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp) |
+  | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp) |
   | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
   | Mother Root | its own roots, snare, burrow and Bloom | shockwave, grave circle | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
@@ -3290,7 +3290,7 @@ shield: `:unblockable`) and is thrown out from the middle, `*icicle-shove*` (9 m
 the rim, `*icicle-lift*` up), with ice chips and glass-blue sparks, `freeze` and `glass-shatter`, a
 camera kick. The cluster is summoned (`:summoned T`, out of the gold and pickup budgets) with no
 summoner, so a boss's minion shards never come of it; `crone` names her. It is rooted (`rooted-p`, its
-momentum zeroed, no wander, no attack), stands `*icicle-time*` (7 s) and shatters, or at once when she
+momentum zeroed, no wander, no attack), stands `*icicle-time*` (12 s) and shatters, or at once when she
 is gone, and is a wall: its body (`*icicle-body-radius*`, 1.5 m) blocks the player and her foes' bolts
 (her own shards and nova pass it, `spares-p`). Touching it (thrown or slid against it) costs
 `*icicle-touch-damage*` (6, no shield) and a 3 m/s throw, once each `*icicle-touch-gap*` (0.75 s,
@@ -3305,8 +3305,11 @@ reset to see a change) and staged by `preload-hag`, since a mesh made mid-game i
 eruption takes one, turned at random. It wears the ice caves' `ice` texture on whichever plane a face
 lies nearest, a texel of the 64-a-metre grid at a time, lit by the lamps like a wall and fogged, with a
 faint cold glow of its own (`*icicle-glow*`) and lighter edges where a face turns away, in four steps
-(`*icicle-rim*`); it takes the creature's hit flash, and below half its health it goes paler and
-greyer (`*icicle-cracked-tint*`). It grows out of the floor over `*icicle-erupt-time*` (0.3 s) and
+(`*icicle-rim*`); it takes the creature's hit flash. Below half its health it cracks: a Voronoi cut
+`*icicle-crack-cell*` (0.4 m) across on each face's plane, a texel wide, a lighter shade of the ice
+along each crack and a darker one beside it (kept low in contrast against the dark ice), more of them
+and a finer set as it nears breaking (`crack`, 0 at half health to 1), and a little paler
+(`*icicle-cracked-tint*`). It grows out of the floor over `*icicle-erupt-time*` (0.3 s) and
 lights its surroundings from a metre up its middle (`*icicle-light*`); dead, it shatters into chips
 and sparks at three heights and nothing stays. The creature's tick makes its mesh and lamp, a load's
 too. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).

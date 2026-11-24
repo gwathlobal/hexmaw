@@ -566,7 +566,9 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
 
 (defparameter *icicle-mesh-count* 3 "How many shapes of icicle cluster there are.")
 (defparameter *icicle-tint* (vec 1.3 1.45 1.7) "Its ice, times this.")
-(defparameter *icicle-cracked-tint* (vec 1.05 1.1 1.2) "Below half its health: paler, greyer.")
+(defparameter *icicle-cracked-tint* (vec 1.15 1.27 1.45) "Below half its health: a little paler.")
+(defparameter *icicle-crack-cell* 0.4
+  "Metres across the pieces its cracks cut it into at half health; finer as it nears breaking.")
 (defparameter *icicle-glow* 0.12 "Share of its texture it shows unlit, cold.")
 (defparameter *icicle-rim* 0.45 "Light on the faces turning away from the eye, in four steps.")
 (defparameter *icicle-glow-color* (vec 0.45 0.75 1.0))
@@ -692,6 +694,12 @@ smaller ones between, so it reads as one mound with no gaps. SEED picks the shap
   (let* ((owner (mesh-owner mesh))
          (cracked (and owner (< (health owner) (* 0.5 (max-health owner))))))
     (setf (uniform program "ice_tint") (if cracked *icicle-cracked-tint* *icicle-tint*)
+          ;; 0 down to half its health, then up to 1 as it nears breaking.
+          (uniform program "crack") (float (if cracked
+                                               (max 0.0 (min 1.0 (- 1.0 (/ (health owner) (* 0.5 (max-health owner))))))
+                                               -1.0)
+                                           0f0)
+          (uniform program "crack_cell") (float *icicle-crack-cell* 0f0)
           (uniform program "glow") (float (if cracked (* 0.4 *icicle-glow*) *icicle-glow*) 0f0)
           (uniform program "flash") (if owner (tint owner) (vec4 0 0 0 0)))))
 
@@ -705,7 +713,33 @@ uniform vec3 glow_color;
 uniform float glow;
 uniform float rim_strength;
 uniform vec4 flash;
+uniform float crack;
+uniform float crack_cell;
 out vec4 color;
+
+vec2 crack_hash(vec2 c){
+  return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// How near ST (metres on a face) lies to a crack: the distance to the nearest edge between the
+// pieces of a Voronoi cut CELL metres across, and a hash of the edge's two pieces, to show some only.
+vec2 crack_edge(vec2 st, float cell){
+  vec2 g = st / cell;
+  vec2 i0 = floor(g);
+  vec2 m1 = vec2(0.0), m2 = vec2(0.0), c1 = vec2(0.0), c2 = vec2(0.0);
+  float f1 = 1000.0, f2 = 1000.0;
+  for(int x = -1; x <= 1; ++x) for(int y = -1; y <= 1; ++y){
+    vec2 c = i0 + vec2(x, y);
+    vec2 m = c + crack_hash(c);
+    float e = dot(m - g, m - g);
+    if(e < f1){ f2 = f1; m2 = m1; c2 = c1; f1 = e; m1 = m; c1 = c; }
+    else if(e < f2){ f2 = e; m2 = m; c2 = c; }
+  }
+  // Distance to the bisector between the two nearest pieces' middles.
+  vec2 dir = normalize(m2 - m1);
+  float edge = abs(dot(g - 0.5 * (m1 + m2), dir)) * cell;
+  return vec2(edge, crack_hash(c1 + c2 * 1.37).x);
+}
 
 void main(){
   // Flat faces, turned toward the eye.
@@ -725,6 +759,24 @@ void main(){
   float rim = pow(1.0 - clamp(dot(face, normalize(to_eye)), 0.0, 1.0), 2.0);
   rim = floor(rim * 4.0) / 4.0;
   vec3 own = glow_color * tex * (glow + rim_strength * rim);
+  // Below half its health, cracks: lines a texel wide on the grid, white where the light catches
+  // them, a dark texel either side; more of them, and finer ones, as it nears breaking.
+  if(0.0 <= crack){
+    vec2 q = (floor(st * texels_per_metre) + 0.5) / texels_per_metre;
+    float texel = 1.0 / texels_per_metre;
+    vec2 a = crack_edge(q, crack_cell);
+    vec2 b = crack_edge(q + 17.3, crack_cell * 0.5);
+    float shown_a = step(a.y, 0.3 + 0.5 * crack);
+    float shown_b = step(b.y, 0.6 * crack) * step(0.4, crack);
+    float line = max(shown_a * step(a.x, 0.75 * texel), shown_b * step(b.x, 0.55 * texel));
+    float near = max(shown_a * step(a.x, 1.75 * texel), shown_b * step(b.x, 1.4 * texel));
+    float rim = near - line;
+    // Only a shade off the ice round it: a lighter one along the crack, a darker one beside it.
+    surface *= 1.0 - 0.3 * rim;
+    own *= 1.0 - 0.3 * rim;
+    surface = mix(surface, mix(surface * 2.1, vec3(0.6, 0.75, 0.95) * shade, 0.35), line);
+    own *= 1.0 + 0.8 * line;
+  }
   color = vec4(fog_lit(surface * (light - lamp), surface * lamp + own, length(v_view_position)), 1.0);
   color.rgb = mix(color.rgb, flash.rgb, flash.a);
   color.rgb = nova_sweep(color.rgb, v_world_position, true);
@@ -752,7 +804,7 @@ void main(){
 (defparameter *icicle-damage* '(14 20) "Their eruption's harm; no shield takes it.")
 (defparameter *icicle-shove* '(9.0 3.0) "M/s the eruption throws out one at its middle, and one at its rim.")
 (defparameter *icicle-lift* 2.0 "M/s up it throws them too.")
-(defparameter *icicle-time* 7.0 "Seconds the cluster stands, then shatters.")
+(defparameter *icicle-time* 12.0 "Seconds the cluster stands, then shatters.")
 (defparameter *icicle-touch-damage* 6 "Harm of touching the cluster, thrown or slid against it.")
 (defparameter *icicle-touch-shove* 3.0 "M/s a touch throws one off it.")
 (defparameter *icicle-touch-gap* 0.75 "Seconds after a touch before the next can hurt.")

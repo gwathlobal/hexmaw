@@ -11,7 +11,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   a 2.6 m core and twelve smaller clusters round it, in the ice caves' ice, lit by the lamps with a faint
   cold glow and lighter edges, growing out of the floor and going pale below half health (`icicle-mesh`,
   hag.lisp; three shapes made once and staged by `preload-hag`). The sprite's eruption and cracked strips
-  are gone.
+  are gone. Below half health it cracks, lines a texel wide a shade lighter than the ice, more and finer
+  as it nears breaking. It stands 12 s (was 7).
 - The Winter Crone's phase two, Hoarfrost, freezes: her shards (12, 8 through a shield or swallowed),
   nova (35, 25), icicles (30, a touch 8) and blizzard (4 a second) build the player's chill (`add-chill`,
   player.lisp), 0 to 100, which slows the walk by up to 45% and full freezes the player solid for 1.5 s
