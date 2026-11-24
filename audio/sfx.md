@@ -225,7 +225,7 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 | gate-drop | 1 | P | 1.5 | 3 | `seal-arena` boss.lisp:150 (silent with `:instant`) |
 | gate-rise | 2 | P | 2 | 2 | `unseal-arena` boss.lisp:165, after the boss dies (not on a reset) |
 | boss-enrage | 1 | P | 1.8 | 3 | `enrage` boss.lisp:694 |
-| arena-turn | 2 | P | 2 | 3 | `turn-room` turn.lisp, the room turns at half health (lava fills the grooves, the torches gutter); not made yet, the enrage roar stands in |
+| arena-turn | 2 | P | 2 | 3 | `turn-room` turn.lisp, the room turns at half health (lava fills the grooves, the torches gutter, or nothing changes): a rumble, a gust and a boom, one sound for every kind |
 | boss-gather-move | 1 | P | 1 | 3 | `note-move-start` omens.lisp, a wind-up whose omen is Move (cut if the move breaks); magical whooshes from take 10, loud at once with a bright fizz (the swells, 1 to 6, were lost under the music; 7 to 9, a clang and a whistle, sounded strange) |
 | boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; magical whooshes from take 10, loud at once (7 to 9 are chimes) |
 | boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; magical whooshes from take 13, loud at once (7 to 12 are buzzes) |

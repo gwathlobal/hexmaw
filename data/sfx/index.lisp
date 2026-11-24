@@ -6,6 +6,7 @@
 (:name "acolyte-death" :files ("acolyte-death.ogg") :seconds (1.4) :space T :loop NIL)
 (:name "acolyte-pain" :files ("acolyte-pain.ogg") :seconds (0.48) :space T :loop NIL)
 (:name "arc-zap" :files ("arc-zap-1.ogg" "arc-zap-2.ogg") :seconds (0.48 0.48) :space T :loop NIL)
+(:name "arena-turn" :files ("arena-turn.ogg") :seconds (2.006) :space T :loop NIL)
 (:name "bag-close" :files ("bag-close.ogg") :seconds (0.258) :space NIL :loop NIL)
 (:name "bag-open" :files ("bag-open.ogg") :seconds (0.297) :space NIL :loop NIL)
 (:name "bash-glance" :files ("bash-glance.ogg") :seconds (0.6) :space T :loop NIL)

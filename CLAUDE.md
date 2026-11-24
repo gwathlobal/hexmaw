@@ -1382,7 +1382,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   back to 1) (`gutter-torches`, `update-gutter`), so the arena goes near black and the boss shows by its
   glow; **`:rime`** (the Winter Crone): her hoarfrost, her phase-two power, is the rime; the
   Mother Root (`overgrowth`) and the Arc Hierophant (`stone-carries`) have no room of their own, their
-  phase two being their turn. It plays `arena-turn` (not made yet; the enrage roar stands in). Its
+  phase two being their turn. It plays `arena-turn`, a rumble, a gust and a boom, for every kind whatever its room does. Its
   phase-two power, if its rotation has it, comes next (`phase-two-first`), slow as any first use. From
   then on a power it has shown may go straight into the next it has shown (`chain-next-p`, from
   `end-move`: enraged, not a first use, the next ready, in band and usable, a `*chain-chance*` (50%) roll),

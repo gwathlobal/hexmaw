@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The room's turn at half health has its sound, `arena-turn`: a grinding rumble, a gust and a low boom
+  (take 1 of 3, cut under 120 Hz, since every take was nearly all sub-bass), one for every kind.
+
 - A boss's enrage roar (and the room's turn, when its sound is made) carries at full volume to 16 m, as its
   omen cues do, so it isn't lost under the combat music across the arena.
 
