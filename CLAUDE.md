@@ -1518,7 +1518,8 @@ real time instead.
   roots under it with fire (`strike-skins`): a rime patch melts, a bloodroot's carpet burns, and a snare
   whose cell burns lets go (`update-snare`; the throw itself also tears the player free, `break-snare`).
   Tongues of green flame (`ground-flame`, the torch's flame turned green, `*flask-patch-flames*` a
-  second), green embers and sparks (the `:wildfire` spark ramp), a flickering green lamp
+  second, pushed out flush against a wall or pillar they would sink into, `flame-spot`: a flat sprite
+  half in a wall showed as a vertical sliver), green embers and sparks (the `:wildfire` spark ramp), a flickering green lamp
   (`*wildfire-light*`, made lazily so a loaded patch has one) and the `fire-patch` loop, all dying down
   over its last second (`patch-strength`). A save keeps a flask in flight (a projectile) and the patch
   (its `skin-record`, the burn timers too); its flames are left out (`level-effects`). Imps steal

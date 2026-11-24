@@ -166,18 +166,47 @@ save leaves it out, and the patch sends up more."))
   (when (< (flame-life ground-flame) (age ground-flame))
     (despawn ground-flame)))
 
+(defun animation-aspect (animation)
+  "ANIMATION's cell's width over its height."
+  (let ((atlas (animation-atlas animation)))
+    (/ (float (getf atlas :cell-width)) (getf atlas :cell-height))))
+
+(defun flame-spot (p half-width height)
+  "Where an upright sprite HALF-WIDTH metres either side of point P on the floor, and HEIGHT tall,
+can stand: P pushed straight out from any wall or pillar its width would sink into, so it stands
+flush against it (a flat sprite turned to the camera, half in a wall, showed as a vertical sliver
+of flame); NIL if there is no such spot within its width, or the floor there isn't P's."
+  (let ((x (vx p)) (z (vz p)) (y (vy p)))
+    (flet ((blocked (x z a)
+             (let ((bx (+ x (* half-width (cos a)))) (bz (+ z (* half-width (sin a)))))
+               (or (solid-at bx (+ y 0.15) bz) (solid-at bx (+ y (* 0.8 height)) bz)))))
+      (loop repeat 4
+            do (let ((dx 0f0) (dz 0f0))
+                 (dotimes (i 8)
+                   (let ((a (* i #.(float (/ pi 4) 0f0))))
+                     (when (blocked x z a)
+                       (decf dx (cos a)) (decf dz (sin a)))))
+                 (when (and (= dx 0f0) (= dz 0f0))
+                   (let ((floor (and *nav-grid* (nav-floor-at x (+ y 0.3) z))))
+                     (return (and floor (< (abs (- floor y)) 0.2) (vec x y z)))))
+                 (let ((len (sqrt (+ (* dx dx) (* dz dz)))))
+                   (when (< 1f-4 len)
+                     (setf x (+ x (* 0.5 half-width (/ dx len)))
+                           z (+ z (* 0.5 half-width (/ dz len)))))))))))
+
 (defun patch-flames (patch dt)
   "Now and then a tongue of flame stands up on PATCH, and embers and sparks rise off it."
   (let ((k (patch-strength patch)))
     (when (<= (decf (flame-timer patch) dt) 0)
       (incf (flame-timer patch) (/ (+ 0.5 (random 1.0)) (* *flask-patch-flames* (max 0.2 k))))
-      (let ((p (patch-cell-point patch)))
-        (when p
-          (let* ((animation (find-fx-animation 'wildfire-tongue))
-                 (size (* (animation-size animation) (+ 0.6 (* 0.5 (random 1.0))) (max 0.4 k)))
-                 (flame (make-instance 'ground-flame :animation animation
-                                                     :life (range-random *flask-flame-life*)
-                                                     :location (vec (vx p) (+ (vy p) (* 0.5 size)) (vz p)))))
+      (let* ((p (patch-cell-point patch))
+             (animation (find-fx-animation 'wildfire-tongue))
+             (size (* (animation-size animation) (+ 0.6 (* 0.5 (random 1.0))) (max 0.4 k))))
+        ;; Flush against a wall or pillar, never into it (FLAME-SPOT).
+        (when (and p (setf p (flame-spot p (* 0.5 size (animation-aspect animation)) size)))
+          (let ((flame (make-instance 'ground-flame :animation animation
+                                                    :life (range-random *flask-flame-life*)
+                                                    :location (vec (vx p) (+ (vy p) (* 0.5 size)) (vz p)))))
             (setf (age flame) (random 1.0))
             (nv* (scaling flame) (/ size (animation-size animation)))
             (enter flame (container patch))))))
