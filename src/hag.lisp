@@ -1038,10 +1038,8 @@ from the middle, harder the nearer it; the cluster stands there after."
            T)
   :release #'erupt-icicles)
 
-(defparameter *icicle-mark-colors*
-  (list (vec 0.45 0.8 1.0) (vec 0.7 0.92 1.0) (vec 0.3 0.6 1.0) (vec 0.15 0.3 0.7) (vec 0.85 0.95 1.0))
-  "The colours of the ring round where the icicles will erupt, as *GRAVE-AURORA-COLORS*: ice blues.")
-(defparameter *icicle-mark-height* 1.6 "Metres the ring's curtain rises, so it shows over the rime.")
+(defparameter *icicle-mark-height* 2.6 "Metres the ring's curtain rises, so it shows over the rime.")
+(defparameter *icicle-mark-boost* 2.0 "How much brighter than other marks the ring is.")
 
 (defmethod power-mark ((boss hag-boss) (name (eql :icicles)))
-  (list :point *icicle-radius* :colors *icicle-mark-colors* :height *icicle-mark-height*))
+  (list :point *icicle-radius* :height *icicle-mark-height* :boost *icicle-mark-boost*))

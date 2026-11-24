@@ -3283,9 +3283,9 @@ wraith (`(setf *debug-level-monsters* (list 'rime-hag))`). To try her:
 cast strip's `(0.3 1.5 0.25 0.4)`: 1.8 s to the eruption, 2.7 the first time): while she sees her
 target within 14 m on a floor and none of hers stands (`crone-icicles`), she sets her `power-point` on
 the floor under it and lays her rime there (`*icicle-radius*`, 2 m, for the wind-up and the time they
-stand), the grammar's ring round it (`power-mark` `(:point *icicle-radius* :colors :height)`: a `:point`
-mark may give its ring colours and a height of its own, here ice blues 1.6 m tall, `*icicle-mark-colors*`,
-`*icicle-mark-height*`, since the Move omen's crimson 0.6 m curtain was lost over the rime). At the release
+stand), the grammar's ring round it (`power-mark` `(:point *icicle-radius* :height *icicle-mark-height* :boost *icicle-mark-boost*)`: a
+`:point` mark may give its ring a height of its own and a brightness, here 2.6 m and twice as bright,
+since the usual 0.6 m curtain was lost over the rime, from inside the ring above all). At the release
 (`erupt-icicles`) a cluster (`icicles`, a creature of its own, `define-monster icicles`) bursts up there:
 everyone in the ring but her, the player and creatures alike, takes `*icicle-damage*` (14 to 20, no
 shield: `:unblockable`) and is thrown out from the middle, `*icicle-shove*` (9 m/s at the middle to 3 at
