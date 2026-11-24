@@ -404,8 +404,11 @@ power's POWER-MARK, or NIL."
                  (:blink (make-instance 'blink-sign :caster boss :centre (vcopy (power-point boss))
                                                     :location (vcopy (power-point boss))
                                                     :animation (find-fx-animation 'rift-sign)))
+                 ;; (:POINT RADIUS &KEY COLORS HEIGHT): a power may give its ring colours and a height
+                 ;; of its own (the Crone's icicles: ice blue, taller).
                  (:point (make-instance 'aurora :centre (vcopy (power-point boss)) :radius (second spec)
-                                                :colors colors :spin 0.3 :twist 0.1))
+                                                :colors (or (getf (cddr spec) :colors) colors)
+                                                :spin 0.3 :twist 0.1))
                  (:line (destructuring-bind (radius step) (rest spec)
                           (loop repeat (line-mark-count boss radius step)
                                 collect (make-instance 'aurora :centre (vcopy (power-point boss)) :radius radius
@@ -451,7 +454,8 @@ power's POWER-MARK, or NIL."
            (let ((centre (centre mark))
                  (at (case kind (:landing (leap-to boss)) (:point (power-point boss)) (T (location boss)))))
              (setf (vx centre) (vx at) (vy centre) (floor-height-at at) (vz centre) (vz at)
-                   (aurora-height mark) *mark-height*
+                   (aurora-height mark) (or (and (eq kind :point) (getf (cddr (power-mark boss (move boss))) :height))
+                                            *mark-height*)
                    (aurora-strength mark) (mark-strength boss))
              (when (eq kind :volley)
                (let ((target (hunt-target boss)))

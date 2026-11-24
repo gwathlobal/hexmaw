@@ -572,6 +572,9 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
 (defparameter *icicle-glow* 0.12 "Share of its texture it shows unlit, cold.")
 (defparameter *icicle-rim* 0.45 "Light on the faces turning away from the eye, in four steps.")
 (defparameter *icicle-glow-color* (vec 0.45 0.75 1.0))
+(defparameter *icicle-shatter-time* 1.5
+  "Seconds its crystals fly apart, tumbling and falling, before the last of them is gone.")
+(defparameter *icicle-shatter-light* (vec 1.6 2.6 4.0) "The burst of light as it shatters, fading over that.")
 
 (defvar *icicle-meshes* NIL
   "The icicles' meshes, shared: (SETF *ICICLE-MESHES* NIL) and a reset to see a change to their shapes.")
@@ -603,19 +606,20 @@ TIP long a little off its middle; tilted by TILT and LEAN, then turned by YAW. D
       (mapcar (lambda (tri) (mapcar #'place tri)) triangles))))
 
 (defun crystal-cluster (cx cz scale)
-  "Triangles of a cluster at CX CZ: a tall core, six shorter crystals leaning out of it."
+  "The crystals (each a list of triangles) of a cluster at CX CZ: a tall core, six shorter ones
+leaning out of it."
   (let ((s scale))
-    (append (crystal-triangles (list cx 0 cz) (* s 0.28) (* s 1.35) (* s 0.55) :tilt 0.06 :lean 0.05)
+    (cons (crystal-triangles (list cx 0 cz) (* s 0.28) (* s 1.35) (* s 0.55) :tilt 0.06 :lean 0.05)
             (loop for i below 6
                   for a = (+ (* i (/ pi 3)) (random 0.5))
                   for r = (* s (+ 0.25 (random 0.2)))
-                  append (crystal-triangles (list (+ cx (* r (cos a))) 0 (+ cz (* r (sin a))))
+                  collect (crystal-triangles (list (+ cx (* r (cos a))) 0 (+ cz (* r (sin a))))
                                             (* s (+ 0.15 (random 0.1))) (* s (+ 0.45 (random 0.55)))
                                             (* s (+ 0.25 (random 0.2)))
                                             :yaw (- (/ pi 2) a) :tilt (+ 0.25 (random 0.35)))))))
 
 (defun icicle-field (seed)
-  "Triangles of one shape of the icicles: a core cluster, six round it out to about 1.2 m and six
+  "The crystals of one shape of the icicles: a core cluster, six round it out to about 1.2 m and six
 smaller ones between, so it reads as one mound with no gaps. SEED picks the shape."
   (let ((*random-state* (sb-ext:seed-random-state seed)))
     (let ((turn (random (* 2 pi))))
@@ -627,25 +631,23 @@ smaller ones between, so it reads as one mound with no gaps. SEED picks the shap
                     for s = (if outer (+ 0.55 (random 0.2)) (+ 0.45 (random 0.07)))
                     append (crystal-cluster (* r (cos a)) (* r (sin a)) s))))))
 
-(defun triangles-vertex-array (triangles)
-  "A vertex array of TRIANGLES, flat: each corner its position and its face's normal."
-  (let* ((n (* 3 (length triangles)))
+(defun crystals-vertex-array (crystals)
+  "A vertex array of CRYSTALS (each a list of triangles): each corner its position and, in the
+normal's place, its crystal's middle, which the shatter throws (the faces are lit flat from
+screen-space derivatives, so no normal is needed)."
+  (let* ((n (* 3 (loop for crystal in crystals sum (length crystal))))
          (data (make-array (* n 6) :element-type 'single-float))
          (faces (make-array n :element-type '(unsigned-byte 32)))
-         (k 0))
-    (loop for (a b c) in triangles
-          for f from 0 by 3
-          do (let* ((u (mapcar #'- b a)) (v (mapcar #'- c a))
-                    (nx (- (* (second u) (third v)) (* (third u) (second v))))
-                    (ny (- (* (third u) (first v)) (* (first u) (third v))))
-                    (nz (- (* (first u) (second v)) (* (second u) (first v))))
-                    (l (max 1e-6 (sqrt (+ (* nx nx) (* ny ny) (* nz nz))))))
-               (loop for p in (list a b c)
-                     for i from 0
-                     do (dolist (x (append p (list (/ nx l) (/ ny l) (/ nz l))))
-                          (setf (aref data k) (float x 0f0))
-                          (incf k))
-                        (setf (aref faces (+ f i)) (+ f i)))))
+         (k 0) (f 0))
+    (dolist (crystal crystals)
+      (let* ((points (reduce #'append crystal))
+             (middle (mapcar (lambda (x) (/ x (length points))) (reduce (lambda (a b) (mapcar #'+ a b)) points))))
+        (dolist (p points)
+          (dolist (x (append p middle))
+            (setf (aref data k) (float x 0f0))
+            (incf k))
+          (setf (aref faces f) f)
+          (incf f))))
     (make-vertex-array (make-instance 'mesh-data :vertex-data data :faces faces :vertex-form :triangles
                                                  :vertex-attributes '(location normal))
                        NIL)))
@@ -653,11 +655,13 @@ smaller ones between, so it reads as one mound with no gaps. SEED picks the shap
 (defun icicle-meshes ()
   (or *icicle-meshes*
       (setf *icicle-meshes* (loop for seed from 1 to *icicle-mesh-count*
-                                  collect (triangles-vertex-array (icicle-field (* 7 seed)))))))
+                                  collect (crystals-vertex-array (icicle-field (* 7 seed)))))))
 
 (define-shader-entity icicle-mesh (lit-entity vertex-entity transformed-entity listener)
   ((owner :initarg :owner :initform NIL :reader mesh-owner :documentation "The ICICLES it draws.")
-   (texture :initform (second (surface-textures :ice)) :reader mesh-texture))
+   (texture :initform (second (surface-textures :ice)) :reader mesh-texture)
+   (shatter :initform NIL :accessor mesh-shatter :documentation "Seconds since it shattered, or NIL.")
+   (flash-lamp :initform NIL :accessor shatter-lamp :documentation "The burst of light as it shatters."))
   (:documentation "The icicles' look: a field of ice crystals, following its ICICLES."))
 
 (defmethod initialize-instance :after ((mesh icicle-mesh) &key vertex-array)
@@ -673,14 +677,38 @@ smaller ones between, so it reads as one mound with no gaps. SEED picks the shap
   (bind (mesh-texture mesh) :texture0))
 
 ;; It bursts up out of the floor, the crystals growing from their feet.
-(define-handler (icicle-mesh tick) ()
-  (let ((owner (mesh-owner icicle-mesh)))
-    (when owner
+(defun shatter-icicle-mesh (mesh)
+  "Set MESH's crystals flying apart; it leaves once they are gone."
+  (unless (mesh-shatter mesh)
+    (setf (mesh-shatter mesh) 0.0
+          (shatter-lamp mesh) (add-lamp (v+ (location mesh) (vec 0 1.2 0)) (vcopy *icicle-shatter-light*) 8.0))))
+
+(defmethod leave :after ((mesh icicle-mesh) container)
+  (declare (ignore container))
+  (when (shatter-lamp mesh)
+    (remove-lamp (shatter-lamp mesh))
+    (setf (shatter-lamp mesh) NIL)))
+
+(define-handler (icicle-mesh tick) (dt)
+  (let ((owner (mesh-owner icicle-mesh))
+        (shatter (mesh-shatter icicle-mesh)))
+    (cond
+      (shatter
+       (unless (frozen-p)
+         (incf (mesh-shatter icicle-mesh) dt))
+       (let ((k (max 0.0 (- 1.0 (/ (mesh-shatter icicle-mesh) (* 0.6 *icicle-shatter-time*)))))
+             (lamp (shatter-lamp icicle-mesh)))
+         (when lamp
+           (let ((c (color lamp)) (l *icicle-shatter-light*))
+             (setf (vx c) (* k k (vx l)) (vy c) (* k k (vy l)) (vz c) (* k k (vz l))))))
+       (when (and (< *icicle-shatter-time* (mesh-shatter icicle-mesh)) (container icicle-mesh))
+         (leave icicle-mesh (container icicle-mesh))))
+      (owner
       (let* ((k (min 1.0 (/ (icicle-age owner) *icicle-erupt-time*)))
              (up (- 1.0 (expt (- 1.0 k) 3)))
              (scale (scaling icicle-mesh)))
         (v<- (location icicle-mesh) (location owner))
-        (setf (vx scale) (+ 0.6 (* 0.4 up)) (vy scale) (max 0.01 up) (vz scale) (+ 0.6 (* 0.4 up)))))))
+        (setf (vx scale) (+ 0.6 (* 0.4 up)) (vy scale) (max 0.01 up) (vz scale) (+ 0.6 (* 0.4 up))))))))
 
 (defmethod render :before ((mesh icicle-mesh) (program shader-program))
   (when (first-this-frame-p program)
@@ -692,7 +720,10 @@ smaller ones between, so it reads as one mound with no gaps. SEED picks the shap
           (uniform program "glow_color") *icicle-glow-color*
           (uniform program "rim_strength") (float *icicle-rim* 0f0)))
   (let* ((owner (mesh-owner mesh))
+         (shatter (mesh-shatter mesh))
          (cracked (and owner (< (health owner) (* 0.5 (max-health owner))))))
+    (setf (uniform program "shatter") (float (or shatter -1.0) 0f0)
+          (uniform program "shatter_time") (float *icicle-shatter-time* 0f0))
     (setf (uniform program "ice_tint") (if cracked *icicle-cracked-tint* *icicle-tint*)
           ;; 0 down to half its health, then up to 1 as it nears breaking.
           (uniform program "crack") (float (if cracked
@@ -701,7 +732,50 @@ smaller ones between, so it reads as one mound with no gaps. SEED picks the shap
                                            0f0)
           (uniform program "crack_cell") (float *icicle-crack-cell* 0f0)
           (uniform program "glow") (float (if cracked (* 0.4 *icicle-glow*) *icicle-glow*) 0f0)
-          (uniform program "flash") (if owner (tint owner) (vec4 0 0 0 0)))))
+          (uniform program "flash") (cond (shatter
+                                           ;; A white flash as it bursts, fading.
+                                           (vec4 0.85 0.95 1.0 (max 0.0 (- 0.8 (* 3.0 shatter)))))
+                                          (owner (tint owner))
+                                          (T (vec4 0 0 0 0))))))
+
+;; Shattering, every crystal flies out from the middle and up, tumbling, falls to the floor and
+;; shrinks away; its middle rides in the normal's place.
+(define-class-shader (icicle-mesh :vertex-shader)
+  "layout (location = TRIAL_V_LOCATION) in vec3 position;
+layout (location = TRIAL_V_NORMAL) in vec3 crystal_middle;
+uniform mat4 model_matrix;
+uniform mat4 view_matrix;
+uniform mat4 projection_matrix;
+uniform float shatter;
+uniform float shatter_time;
+out vec3 v_world_position;
+out vec3 v_view_position;
+
+void main(){
+  maybe_call_next_method();
+  if(0.0 <= shatter){
+    vec3 c = crystal_middle;
+    vec3 h = fract(sin(vec3(dot(c, vec3(12.9898, 78.233, 37.719)), dot(c, vec3(39.346, 11.135, 83.155)),
+                            dot(c, vec3(73.156, 52.235, 19.31)))) * 43758.5453);
+    vec2 out_dir = length(c.xz) > 0.05 ? normalize(c.xz) : normalize(h.xy - 0.5);
+    float t = shatter;
+    // The outer crystals fly furthest; the core, big and in the middle, mostly topples.
+    float out_k = clamp(length(c.xz) / 1.1, 0.25, 1.0);
+    vec3 move = vec3(out_dir * (1.5 + 4.0 * h.x) * out_k, (1.5 + 3.5 * h.y) * out_k) * t;
+    move.y -= 7.0 * t * t;
+    move.y = max(move.y, 0.12 - c.y);
+    vec3 axis = normalize(h - 0.5 + vec3(0.0, 0.001, 0.0));
+    float angle = (2.0 + 7.0 * h.z) * t * mix(0.5, 1.0, out_k);
+    vec3 d = position - c;
+    d = d * cos(angle) + cross(axis, d) * sin(angle) + axis * dot(axis, d) * (1.0 - cos(angle));
+    float k = 1.0 - smoothstep(0.55, 1.0, t / shatter_time);
+    vec4 world_position = model_matrix * vec4(c + move + d * k, 1.0);
+    vec4 view_position = view_matrix * world_position;
+    gl_Position = projection_matrix * view_position;
+    v_world_position = world_position.xyz;
+    v_view_position = view_position.xyz;
+  }
+}")
 
 (define-class-shader (icicle-mesh :fragment-shader)
   "in vec3 v_world_position;
@@ -715,6 +789,7 @@ uniform float rim_strength;
 uniform vec4 flash;
 uniform float crack;
 uniform float crack_cell;
+uniform float shatter;
 out vec4 color;
 
 vec2 crack_hash(vec2 c){
@@ -766,16 +841,16 @@ void main(){
     float texel = 1.0 / texels_per_metre;
     vec2 a = crack_edge(q, crack_cell);
     vec2 b = crack_edge(q + 17.3, crack_cell * 0.5);
-    float shown_a = step(a.y, 0.3 + 0.5 * crack);
+    float shown_a = step(a.y, 0.45 + 0.45 * crack);
     float shown_b = step(b.y, 0.6 * crack) * step(0.4, crack);
     float line = max(shown_a * step(a.x, 0.75 * texel), shown_b * step(b.x, 0.55 * texel));
     float near = max(shown_a * step(a.x, 1.75 * texel), shown_b * step(b.x, 1.4 * texel));
     float rim = near - line;
     // Only a shade off the ice round it: a lighter one along the crack, a darker one beside it.
-    surface *= 1.0 - 0.3 * rim;
-    own *= 1.0 - 0.3 * rim;
-    surface = mix(surface, mix(surface * 2.1, vec3(0.6, 0.75, 0.95) * shade, 0.35), line);
-    own *= 1.0 + 0.8 * line;
+    surface *= 1.0 - 0.35 * rim;
+    own *= 1.0 - 0.35 * rim;
+    surface = mix(surface, mix(surface * 2.6, vec3(0.65, 0.8, 1.0) * shade, 0.5), line);
+    own = own * (1.0 + 1.4 * line) + glow_color * 0.12 * line;
   }
   color = vec4(fog_lit(surface * (light - lamp), surface * lamp + own, length(v_view_position)), 1.0);
   color.rgb = mix(color.rgb, flash.rgb, flash.a);
@@ -850,11 +925,14 @@ void main(){
   (let ((m (momentum icicles)))
     (setf (vx m) 0f0 (vy m) 0f0 (vz m) 0f0)))
 
-(defun drop-icicle-look (icicles)
-  "Take ICICLES' mesh and lamp away."
+(defun drop-icicle-look (icicles &key shatter)
+  "Take ICICLES' mesh and lamp away; SHATTER sets the mesh flying apart instead, to go by itself."
   (let ((mesh (icicle-mesh icicles)))
     (when (and mesh (container mesh))
-      (leave mesh (container mesh))))
+      (if shatter
+          (shatter-icicle-mesh mesh)
+          (unless (mesh-shatter mesh)
+            (leave mesh (container mesh))))))
   (setf (icicle-mesh icicles) NIL)
   (when (icicle-lamp icicles)
     (remove-lamp (icicle-lamp icicles))
@@ -896,13 +974,18 @@ void main(){
 
 (defmethod creature-died :after ((icicles icicles) by)
   (declare (ignore by))
-  ;; Shattered: a burst of chips and glints all through where it stood.
+  ;; Shattered: its crystals blast apart (the mesh), with a burst of light, frost bursts, chips and
+  ;; glints all through where it stood, and a crash.
   (let ((at (location icicles)))
     (dolist (rise '(0.4 1.2 2.0))
       (let ((p (v+ at (vec 0 rise 0))))
-        (spray-sparks p NIL 25 :kind :grit :ramp :snow-chips :speed '(3.0 7.0))
-        (spray-sparks p NIL 15 :kind :spark :ramp :glass-blue :speed '(4.0 9.0)))))
-  (drop-icicle-look icicles))
+        (spray-sparks p NIL 40 :kind :grit :ramp :snow-chips :speed '(3.0 9.0))
+        (spray-sparks p NIL 25 :kind :spark :ramp :glass-blue :speed '(5.0 12.0))))
+    (loop for (dx dy dz) in '((0 1.2 0) (0.8 0.6 0.3) (-0.6 0.7 0.6) (0.2 0.8 -0.8) (-0.5 1.8 -0.3))
+          do (spawn-fx 'frost-burst (v+ at (vec dx dy dz)) (container icicles)))
+    (play-sound :freeze at)
+    (kick-camera-from at 0.45 12.0))
+  (drop-icicle-look icicles :shatter T))
 
 (defmethod leave :after ((icicles icicles) container)
   (declare (ignore container))
@@ -958,5 +1041,10 @@ from the middle, harder the nearer it; the cluster stands there after."
            T)
   :release #'erupt-icicles)
 
+(defparameter *icicle-mark-colors*
+  (list (vec 0.45 0.8 1.0) (vec 0.7 0.92 1.0) (vec 0.3 0.6 1.0) (vec 0.15 0.3 0.7) (vec 0.85 0.95 1.0))
+  "The colours of the ring round where the icicles will erupt, as *GRAVE-AURORA-COLORS*: ice blues.")
+(defparameter *icicle-mark-height* 1.6 "Metres the ring's curtain rises, so it shows over the rime.")
+
 (defmethod power-mark ((boss hag-boss) (name (eql :icicles)))
-  (list :point *icicle-radius*))
+  (list :point *icicle-radius* :colors *icicle-mark-colors* :height *icicle-mark-height*))

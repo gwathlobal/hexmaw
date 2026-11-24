@@ -3283,7 +3283,9 @@ wraith (`(setf *debug-level-monsters* (list 'rime-hag))`). To try her:
 cast strip's `(0.3 1.5 0.25 0.4)`: 1.8 s to the eruption, 2.7 the first time): while she sees her
 target within 14 m on a floor and none of hers stands (`crone-icicles`), she sets her `power-point` on
 the floor under it and lays her rime there (`*icicle-radius*`, 2 m, for the wind-up and the time they
-stand), the grammar's ring round it (`power-mark` `(:point *icicle-radius*)`). At the release
+stand), the grammar's ring round it (`power-mark` `(:point *icicle-radius* :colors :height)`: a `:point`
+mark may give its ring colours and a height of its own, here ice blues 1.6 m tall, `*icicle-mark-colors*`,
+`*icicle-mark-height*`, since the Move omen's crimson 0.6 m curtain was lost over the rime). At the release
 (`erupt-icicles`) a cluster (`icicles`, a creature of its own, `define-monster icicles`) bursts up there:
 everyone in the ring but her, the player and creatures alike, takes `*icicle-damage*` (14 to 20, no
 shield: `:unblockable`) and is thrown out from the middle, `*icicle-shove*` (9 m/s at the middle to 3 at
@@ -3307,12 +3309,16 @@ lies nearest, a texel of the 64-a-metre grid at a time, lit by the lamps like a 
 faint cold glow of its own (`*icicle-glow*`) and lighter edges where a face turns away, in four steps
 (`*icicle-rim*`); it takes the creature's hit flash. Below half its health it cracks: a Voronoi cut
 `*icicle-crack-cell*` (0.4 m) across on each face's plane, a texel wide, a lighter shade of the ice
-along each crack and a darker one beside it (kept low in contrast against the dark ice), more of them
+along each crack and a darker one beside it (a pale blue, not white: white stood out too starkly against the dark ice), more of them
 and a finer set as it nears breaking (`crack`, 0 at half health to 1), and a little paler
 (`*icicle-cracked-tint*`). It grows out of the floor over `*icicle-erupt-time*` (0.3 s) and
 lights its surroundings from a metre up its middle (`*icicle-light*`); dead, it shatters into chips
-and sparks at three heights and nothing stays. The creature's tick makes its mesh and lamp, a load's
-too. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).
+and sparks at three heights, five frost bursts and a flash of light (`*icicle-shatter-light*`), and its
+crystals blast apart (`shatter-icicle-mesh`): each flies out from the middle and up (the outer ones
+furthest, the core mostly toppling), tumbling, falls to the floor and shrinks away over
+`*icicle-shatter-time*` (1.5 s), in the vertex shader, from its crystal's middle, which the mesh
+carries in the normal's place (`crystals-vertex-array`), then the mesh leaves. The creature's tick
+makes its mesh and lamp, a load's too. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).
 
 **Her freeze meter**, phase two's Hoarfrost (`hoarfrost-p`): her cold builds the player's chill
 (`add-chill`, player.lisp: it slows them, and full freezes them solid 1.5 s, the frost veil glassing over,
