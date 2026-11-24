@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Winter Crone's new signature, the icicles: a ring and creeping rime under the player through a
+  1.8 s wind-up, then a cluster of ice spires erupts (14 to 20, no shield, a throw out of the ring) and
+  stands 7 s as a wall that hurts what touches it (6) and breaks to a full maul blow, three sword or spear
+  blows or two Fire Bolts (fire does it double, `element-resistance`, magic.lisp). Her second power is
+  now Shard Volley or Blink (Grave Circle was too like the icicles). New art: `art/icicles/sheet-2.png`.
 - The Winter Crone's shards (`crone-shard`, her own and her Shard Volley's, aimed at the shins through
   the new `volley-aim-height`) knock back 5 m/s, and her nova's knockback is 6 (was 4): on her rime a
   hit slides you to its edge.

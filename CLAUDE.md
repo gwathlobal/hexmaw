@@ -1246,7 +1246,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
   | Storm Wraith | its own tempest | fire volley (sparks), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`) (wraith.lisp) |
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`) | summon, shockwave | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
-  | Winter Crone | her own nova, rime and blizzard | fire volley (shards), grave circle | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while (hag.lisp) |
+  | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 7 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while (hag.lisp) |
   | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
   | Mother Root | its own roots, snare, burrow and Bloom | shockwave, grave circle | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
@@ -1463,7 +1463,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (`*frost-chill*`), shock adds `*shock-pain-bonus*`; a template's `:resists` takes a share of an element off
   its kind (acolyte fire, skeleton frost, gale wraith shock: half; the rime hag's frost and the arc votary's
   shock: three quarters; the bloodroot's drain, treated as an element, half and its frost a quarter), and a
-  negative share adds to it (the rime hag and the bloodroot take half again of fire); the forge says who
+  negative share adds to it (the rime hag and the bloodroot take half again of fire); a kind may answer
+  `element-resistance` itself, which the forge doesn't list (the Crone's icicles); the forge says who
   takes less and who more (`resisters`). Drain heals its caster `drain-share` of what its target lost
   (`*drain-share*`, all of it for a bloodroot; `heal-caster`): a creature's drain strikes the player too
   (`apply-effect :drain` on the player). Statuses are `saved-slots` (`(:status ...)` in a save). A status keeps its
@@ -3254,7 +3255,7 @@ lava spawns her**: the eight that have lava and monsters (`cave`, `forge`, `ice-
 for the spawns that costs her. The rule is the block's, so she can still start in a room next door to
 a river or stream (a `grotto`'s spawn can be 2 m from one). Kill gold 9. As
 an elite, `elite-hag`; as a boss, the Winter Crone (scale 1.7, traits `(:caster)`), her nova
-`hag-nova-boss`, 7 m and knockback 6, her shards `crone-shard` (`shard-spell`), with knockback 5, and
+`hag-nova-boss`, 7 m and knockback 6, her signature the **icicles** (`:icicles`, below), her shards `crone-shard` (`shard-spell`), with knockback 5, and
 her Shard Volley the same, aimed at the shins too (`volley-aim-height`, boss.lisp). A shard that strikes
 lays its rime under its target before the shove has died, so the target slides to the patch's edge:
 measured on stone, about 2.5 m for a rime hag's shard (only the 3 m/s shove of any hit) and 3.8 m for
@@ -3266,6 +3267,27 @@ half the view cost about 0.9 ms of GPU a frame in the test hall (2.5 to 2.9 ms w
 world frozen), her nova over it 0.6 more. On the debug level she stands by the north wall between the necromancer and the
 wraith (`(setf *debug-level-monsters* (list 'rime-hag))`). To try her:
 `(setf (alert hag) 30.0)` with the player 8 m off for shards and their rime, within 3 m for the nova.
+
+**The icicles**, the Winter Crone's signature (`define-boss-power :icicles`, Move, cooldown 11, its
+cast strip's `(0.3 1.5 0.25 0.4)`: 1.8 s to the eruption, 2.7 the first time): while she sees her
+target within 14 m on a floor and none of hers stands (`crone-icicles`), she sets her `power-point` on
+the floor under it and lays her rime there (`*icicle-radius*`, 2 m, for the wind-up and the time they
+stand), the grammar's ring round it (`power-mark` `(:point *icicle-radius*)`). At the release
+(`erupt-icicles`) a cluster (`icicles`, a creature of its own, `define-monster icicles`) bursts up there:
+everyone in the ring but her, the player and creatures alike, takes `*icicle-damage*` (14 to 20, no
+shield: `:unblockable`) and is thrown out from the middle, `*icicle-shove*` (9 m/s at the middle to 3 at
+the rim, `*icicle-lift*` up), with ice chips and glass-blue sparks, `freeze` and `glass-shatter`, a
+camera kick. The cluster is summoned (`:summoned T`, out of the gold and pickup budgets) with no
+summoner, so a boss's minion shards never come of it; `crone` names her. It is rooted (`rooted-p`, its
+momentum zeroed, no wander, no attack), stands `*icicle-time*` (7 s) and shatters, or at once when she
+is gone, and is a wall: its body (`*icicle-body-radius*`, 1.5 m) blocks the player and her foes' bolts
+(her own shards and nova pass it, `spares-p`). Touching it (thrown or slid against it) costs
+`*icicle-touch-damage*` (6, no shield) and a 3 m/s throw, once each `*icicle-touch-gap*` (0.75 s,
+`touch-icicles`). `*icicle-health*` (32) breaks to a maul's full blow, three of a sword's (10, 14, 16) or
+a spear's (12, 13, 10), or two Fire Bolts: fire does it double and frost nothing (`element-resistance`,
+magic.lisp, which the forge doesn't list). Struck, it shows its cracked frame, and below half its health
+keeps it (`show-own-pose`); dead, it shatters into chips and sparks and nothing stays. `preload-hag`
+stages its strips. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).
 
 ## Generating art
 
@@ -4245,6 +4267,17 @@ V="front front-quarter side back-quarter back"
 for a in walk:20 cast:20 nova:20 hurt:10; do python3 tools/slice_views.py data/sprites/hag $a $(for v in $V; do echo art/hag/${a%:*}-$v.png; done) --height 872 --frame 1 --blank 1 --pixel 8 --anchor bottom --filter box --cold; done
 python3 tools/slice_frames.py art/hag/death.png data/sprites/hag --pixel 4.32 --anchor bottom --filter box --cold death:8
 for s in turnaround walk cast nova hurt death; do tools/restyle.py --house data/sprites/hag/$s.png; done
+```
+
+The Winter Crone's icicles are one view, a crown of ice spires, from one generated 2 × 2 sheet
+(`art/prompts/icicles.txt` and `style-common.txt`, the hag's turnaround and the anchor as references):
+the eruption's two frames, the whole cluster (its turnaround) and the same cracked, sliced so the whole
+cluster is 116 px tall (1.8 m):
+
+```bash
+P=art/prompts; tools/gen_image.py art/icicles/sheet.png --prompt "$(cat $P/style-common.txt $P/icicles.txt)" --ref art/hag/turnaround-1.png --ref art/style/anchor.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/icicles/sheet-2.png data/sprites/icicles --pixel 2.96 --anchor bottom --filter box --cold erupt:2 turnaround:1 cracked:1
+for s in erupt turnaround cracked; do tools/restyle.py --house data/sprites/icicles/$s.png; done
 ```
 
 The arc votary (a gaunt storm-priest in a ragged robe of deep storm teal over black, copper wire

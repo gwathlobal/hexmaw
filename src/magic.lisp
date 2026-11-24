@@ -117,10 +117,16 @@ Damage over time shows as its aura (STATUS-AURA) instead: a tint drowned a burni
           (setf (vx tint) (first rgb) (vy tint) (second rgb) (vz tint) (third rgb)
                 (vw tint) k))))))
 
+(defgeneric element-resistance (target element)
+  (:documentation "The share of ELEMENT's damage TARGET resists (negative: it takes more), or NIL:
+its template's :RESISTS, or a kind's own that the forge doesn't list (the Winter Crone's icicles).")
+  (:method (target element)
+    (let ((template (and (typep target 'creature) (creature-template target))))
+      (and template (getf (monster-resists template) element)))))
+
 (defun resisted (target element amount)
   "AMOUNT of ELEMENT's damage, less what TARGET resists of it."
-  (let* ((template (and (typep target 'creature) (creature-template target)))
-         (fraction (and template (getf (monster-resists template) element))))
+  (let ((fraction (element-resistance target element)))
     (if fraction (max 1 (round (* amount (- 1 fraction)))) amount)))
 
 (defmethod status-blow ((creature creature) (kind (eql :damage)) amount status)

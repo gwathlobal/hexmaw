@@ -171,7 +171,7 @@ the Winter Crone's wider and longer."
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:frost-nova "Frost nova" :move :area 0) (:blizzard "Blizzard" NIL :field T))
   :boss (hag-boss :title "Winter Crone" :scale 1.7 :traits (:caster)
-                  :kit (:arena "arena-ice" :roar (hag-roar :front) :second (:fire-volley :grave-circle) :phase-two :hoarfrost :room :rime :turn 1.8 :rear 1.25)
+                  :kit (:arena "arena-ice" :roar (hag-roar :front) :signature :icicles :second (:fire-volley :blink) :phase-two :hoarfrost :room :rime :turn 1.8 :rear 1.25)
                   :names (("Grim" "Hes" "Mor" "Bryn" "Isk" "Old Ka") ("alda" "ket" "wen" "gild" "ra" "thra"))))
 
 (defmethod boss-volley ((boss hag-boss)) (values 'crone-shard "Shard volley"))
@@ -531,4 +531,173 @@ feet, its curtains as tall and bright as it is strong, and its snow blowing."
 (defun preload-hag (scene)
   "Load what a rime hag throws mid-game: the frost look's flight and burst."
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-flight)) scene)
-  (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-burst)) scene))
+  (preload (make-instance 'fx-sprite :animation (find-fx-animation 'frost-burst)) scene)
+  ;; The Winter Crone's icicles, raised mid-fight: their strips and their standing frame.
+  (dolist (name '(icicles-erupt icicles-cracked))
+    (preload (make-instance 'fx-sprite :animation (find-fx-animation name)) scene))
+  (preload (make-instance 'billboard :texture (// 'hexmaw 'icicles-turnaround)
+                                    :atlas (read-atlas "sprites/icicles/turnaround.lisp"))
+           scene))
+
+;;; The Winter Crone's signature (boss.lisp): icicles erupt from the floor where her target stood.
+;;; Through a long wind-up her rime creeps over the spot and the Move omen's ring stands round it,
+;;; so a player on ice can still get out; then a crown of ice spires bursts up, hurting and throwing
+;;; out whoever is in it, no shield helping, and stands there a while: a wall between her and them,
+;;; hurting whoever is thrown or slides against it. It can be broken: a maul's full blow, two or three
+;;; of a sword's or spear's, two Fire Bolts (fire does it double). Her own shards and nova pass it by.
+
+(defparameter *icicle-radius* 2.0 "Metres round the spot the icicles erupt over: their ring, and what they strike.")
+(defparameter *icicle-body-radius* 1.5 "Metres the standing cluster's body reaches: what blocks and what touches.")
+(defparameter *icicle-height* (/ 116 64.0) "Metres the whole cluster stands: its turnaround cell, 116 px.")
+(defparameter *icicle-health* 32 "A maul's full blow, two or three of a sword's or spear's, two Fire Bolts.")
+(defparameter *icicle-damage* '(14 20) "Their eruption's harm; no shield takes it.")
+(defparameter *icicle-shove* '(9.0 3.0) "M/s the eruption throws out one at its middle, and one at its rim.")
+(defparameter *icicle-lift* 2.0 "M/s up it throws them too.")
+(defparameter *icicle-time* 7.0 "Seconds the cluster stands, then shatters.")
+(defparameter *icicle-touch-damage* 6 "Harm of touching the cluster, thrown or slid against it.")
+(defparameter *icicle-touch-shove* 3.0 "M/s a touch throws one off it.")
+(defparameter *icicle-touch-gap* 0.75 "Seconds after a touch before the next can hurt.")
+(defparameter *icicle-erupt-time* 0.3 "Seconds the eruption's frames show.")
+(defparameter *icicle-light* (vec 0.5 1.1 2.0) "Its cold lamp.")
+
+(define-shader-entity icicles (creature)
+  ((crone :initarg :crone :initform NIL :accessor crone :documentation "The Winter Crone that raised it.")
+   (icicle-age :initform 0.0 :accessor icicle-age :documentation "Seconds since it erupted.")
+   (touch-gap :initform 0.0 :accessor touch-gap)
+   (icicle-lamp :initform NIL :accessor icicle-lamp)))
+
+(define-monster icicles
+  ;; One view: a cluster looks the same from every side. Its standing frame is the turnaround.
+  :sprites ("icicles" :height *icicle-height* :views (:front)
+            :strips ((NIL "erupt" :size (/ 95 64.0))
+                     ;; Struck, it shows itself cracked (a flinch, as it can't flinch); below half
+                     ;; its health it stays so (SHOW-OWN-POSE).
+                     (hurt-animation "cracked" :size (/ 108 64.0))))
+  :stats (max-health *icicle-health*
+          pain-chance 0
+          body-radius *icicle-body-radius*
+          walk-speed 0.0
+          wander-radius 0.0
+          bleeds NIL
+          death-blood 0)
+  :sounds (:pain :shard-impact :death :glass-shatter))
+
+(defmethod rooted-p ((icicles icicles)) T)
+(defmethod wander ((icicles icicles)) (setf (idle-timer icicles) (wander-pause)))
+(defmethod element-resistance ((icicles icicles) element)
+  (case element (:fire -1.0) (:frost 1.0)))
+(defmethod spares-p ((boss hag-boss) (target icicles)) T)
+(defmethod saved-slots append ((icicles icicles))
+  '(crone icicle-age touch-gap))
+
+(defun crone-icicles (boss)
+  "BOSS's standing icicles, or NIL."
+  (find-if (lambda (c) (and (typep c 'icicles) (eq (crone c) boss) (not (dead c)))) *creatures*))
+
+(defmethod show-own-pose ((icicles icicles) squash)
+  (cond ((dead icicles)
+         ;; Shattered: nothing stands.
+         (let ((scale (scaling icicles))) (setf (vx scale) 0.0 (vy scale) 0.0))
+         T)
+        ((< (icicle-age icicles) *icicle-erupt-time*)
+         (show-view-frame icicles 'icicles-erupt (min 1 (floor (* 2 (icicle-age icicles)) *icicle-erupt-time*)) squash)
+         T)
+        ((< (health icicles) (* 0.5 (max-health icicles)))
+         (show-view-frame icicles 'icicles-cracked 0 squash)
+         T)))
+
+(define-handler (icicles tick :before) ()
+  (let ((m (momentum icicles)))
+    (setf (vx m) 0f0 (vy m) 0f0 (vz m) 0f0)))
+
+(define-handler (icicles tick :after) (dt)
+  (unless (or (frozen-p) (dead icicles))
+    (unless (icicle-lamp icicles)
+      (setf (icicle-lamp icicles) (attach-glow icicles (vcopy *icicle-light*) 4.0)))
+    (incf (icicle-age icicles) dt)
+    (setf (touch-gap icicles) (max 0.0 (- (touch-gap icicles) dt)))
+    (let ((crone (crone icicles)))
+      (if (or (< *icicle-time* (icicle-age icicles)) (null crone) (dead crone) (null (container crone)))
+          (burn icicles (health icicles))
+          (touch-icicles icicles crone)))))
+
+(defun touch-icicles (icicles crone)
+  "Hurt the player touching ICICLES, at most once each *ICICLE-TOUCH-GAP*."
+  (let ((player *player*))
+    (when (and player (< 0 (health player)) (<= (touch-gap icicles) 0.0)
+               (<= *icicle-erupt-time* (icicle-age icicles)))
+      (let* ((at (location icicles))
+             (feet (feet player))
+             (reach (+ (body-radius icicles) *player-radius* 0.15)))
+        (when (and (< (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2)) (* reach reach))
+                   (< -0.5 (- (vy feet) (vy at)) 1.5))
+          (setf (touch-gap icicles) *icicle-touch-gap*)
+          (hurt-player player *icicle-touch-damage* (vcopy at) :shove *icicle-touch-shove*
+                                                                 :unblockable T :by crone))))))
+
+(defmethod creature-died :after ((icicles icicles) by)
+  (declare (ignore by))
+  (let ((at (v+ (location icicles) (vec 0 (* 0.5 *icicle-height*) 0))))
+    (spray-sparks at NIL 40 :kind :grit :ramp :snow-chips :speed '(3.0 7.0))
+    (spray-sparks at NIL 30 :kind :spark :ramp :glass-blue :speed '(4.0 9.0))
+    (when (icicle-lamp icicles)
+      (remove-lamp (icicle-lamp icicles))
+      (setf (icicle-lamp icicles) NIL))))
+
+(defmethod leave :after ((icicles icicles) container)
+  (declare (ignore container))
+  (when (icicle-lamp icicles)
+    (remove-lamp (icicle-lamp icicles))
+    (setf (icicle-lamp icicles) NIL)))
+
+(defun erupt-icicles (boss)
+  "The icicles burst up at BOSS's POWER-POINT: everyone in their ring but her is hurt and thrown out
+from the middle, harder the nearer it; the cluster stands there after."
+  (let* ((at (vcopy (power-point boss)))
+         (container (container boss))
+         (reach *icicle-radius*)
+         (icicles (make-instance 'icicles :location (vcopy at) :summoned T :crone boss)))
+    (spawn-creature icicles container)
+    (update-creature-look icicles)
+    (flet ((shove-at (distance radius)
+             (let ((k (max 0.0 (min 1.0 (- 1.0 (/ distance radius))))))
+               (+ (second *icicle-shove*) (* k (- (first *icicle-shove*) (second *icicle-shove*)))))))
+      (let ((player *player*))
+        (when (and player (< 0 (health player)))
+          (let* ((feet (feet player))
+                 (d (sqrt (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2))))
+                 (radius (+ reach *player-radius*)))
+            (when (and (< d radius) (< -0.6 (- (vy feet) (vy at)) 2.0))
+              (hurt-player player (roll *icicle-damage*) (vec (vx at) (vy feet) (vz at))
+                           :shove (shove-at d radius) :lift *icicle-lift* :unblockable T :by boss)))))
+      (loop for c across *creatures*
+            do (unless (or (eq c boss) (eq c icicles) (dead c) (typep c 'icicles))
+                 (let* ((feet (body-feet c))
+                        (d (sqrt (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2))))
+                        (radius (+ reach (body-radius c))))
+                   (when (and (< d radius) (< -0.6 (- (vy feet) (vy at)) 2.0))
+                     (hurt c (roll *icicle-damage*) :from at :by boss)
+                     (push-creature c (v- feet at) (shove-at d radius)))))))
+    (let ((up (v+ at (vec 0 0.3 0))))
+      (spray-sparks up NIL 50 :kind :grit :ramp :snow-chips :speed '(3.0 8.0))
+      (spray-sparks up NIL 30 :kind :spark :ramp :glass-blue :speed '(4.0 10.0)))
+    (play-sound :freeze at)
+    (play-sound :glass-shatter at)
+    (kick-camera-from at 0.6 14.0)))
+
+(define-boss-power :icicles
+  :label "Icicles" :cooldown 11.0 :frame-times '(0.3 1.5 0.25 0.4) :pause 0.8 :omen :move
+  :deny '(:flyer :rooted)
+  :usable (lambda (boss)
+            (and (boss-sees-target-p boss 14.0) (on-a-floor-p (hunt-target boss)) (not (crone-icicles boss))))
+  :start (lambda (boss)
+           (v<- (power-point boss) (floor-under (body-feet (hunt-target boss))))
+           ;; Her rime creeps over the spot through the wind-up: it is ice by the time they erupt.
+           (lay-frost-patch (vcopy (power-point boss)) (container boss) :radius *icicle-radius*
+                                                                       :time (+ 3.0 *icicle-time*) :caster boss)
+           (start-power-attack boss :icicles)
+           T)
+  :release #'erupt-icicles)
+
+(defmethod power-mark ((boss hag-boss) (name (eql :icicles)))
+  (list :point *icicle-radius*))
