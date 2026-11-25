@@ -70,6 +70,26 @@ far they lean. Read when a storm is lit.")
   "Seconds a target must crowd it before it bursts. Out of reach, the count falls as fast.")
 (defparameter *backdraft-cooldown* 8.0 "Seconds from one backdraft to the next.")
 (defparameter *backdraft-first* 3.0 "Seconds of cooldown it starts with.")
+;; Its fire beam: the damage it takes kindles it (spells count double, so a blade fills it slower),
+;; and full it winds up and holds a beam of fire, which Absorb can't take: cover can.
+(defparameter *pyre-full* 32.0
+  "Kindling at which it casts its fire beam: about four starter Fire Bolts at its fire resistance.")
+(defparameter *pyre-magic-scale* 2.0 "How much more a spell's damage kindles it than a blow's.")
+(defparameter *pyre-cooldown* 8.0 "Seconds from one beam's release before its kindling counts again.")
+(defparameter *pyre-hold* 3.0 "Seconds it holds the beam at most.")
+(defparameter *pyre-turn* 0.9 "Radians a second it turns while it holds the beam: running round it outpaces it.")
+(defparameter *pyre-lost-time* 0.75 "Seconds of its beam striking nothing hostile before it lets go.")
+(defparameter *pyre-block-stamina* 12 "Stamina a raised shield pays for each strike of the beam.")
+(defparameter *pyre-width* 0.2 "Metres from the beam's middle to its edge (the player's is 0.07).")
+(defparameter *pyre-aim-time* 0.1 "Seconds between the beam's light following its aim, between strikes.")
+;; Its phase two's ring of fire: a wall round the player, crossing it burns.
+(defparameter *fire-ring-radius* 4.0 "Metres from its middle to the wall: about a fifth of its lair.")
+(defparameter *fire-ring-time* 7.0 "Seconds the wall stands.")
+(defparameter *fire-ring-band* 0.45 "Metres either side of the ring a body's edge burns within.")
+(defparameter *fire-ring-pulse* 0.25 "Seconds between its burns.")
+(defparameter *fire-ring-damage* '(3 4) "Damage a burn, to what stands in the wall.")
+(defparameter *fire-ring-height* 2.6 "Metres its curtain of fire rises.")
+(defparameter *fire-ring-flames* 30.0 "Flame wisps a second flaring up along the wall.")
 ;; Its ash step, for a player who keeps off and pelts it: it crumbles into ash and comes up beside
 ;; them, its backdraft ready, so the far band is no safer than the near one.
 (defparameter *ash-step-reach* 4.5
@@ -108,7 +128,20 @@ far they lean. Read when a storm is lit.")
    (distant :initform 0.0 :accessor distant
             :documentation "Seconds its target has kept off past *ASH-STEP-REACH* (the High Acolyte's ash step).")
    (ash-burst :initform -1.0 :accessor ash-burst
-              :documentation "Seconds to its ash step's backdraft bursting, or negative for none coming.")))
+              :documentation "Seconds to its ash step's backdraft bursting, or negative for none coming.")
+   (pyre :initform 0.0 :accessor pyre :documentation "Its kindling toward its fire beam (*PYRE-FULL*).")
+   (pyre-pulse :initform 0.0 :accessor pyre-pulse :documentation "Seconds to its held beam's next strike.")
+   (pyre-lost :initform 0.0 :accessor pyre-lost :documentation "Seconds its beam has struck nothing hostile.")
+   (pyre-aim :initform 0.0 :accessor pyre-aim)
+   (pyre-ribbon :initform NIL :accessor pyre-ribbon :documentation "Its beam's light while held.")
+   (pyre-sound :initform NIL :accessor pyre-sound)
+   (pyre-origin :initform (vec 0 0 0) :reader pyre-origin)
+   (pyre-direction :initform (vec 0 0 -1) :reader pyre-direction)
+   (ring-left :initform 0.0 :accessor ring-left :documentation "Seconds its ring of fire stands, or 0.")
+   (ring-centre :initform (vec 0 0 0) :accessor ring-centre)
+   (ring-timer :initform 0.0 :accessor ring-timer :documentation "Seconds to the ring's next burn.")
+   (ring-flame-timer :initform 0.0 :accessor ring-flame-timer)
+   (ring-aurora :initform NIL :accessor ring-aurora :documentation "The ring's curtain of fire, made from its state.")))
 
 (define-monster acolyte
   ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
@@ -152,6 +185,10 @@ far they lean. Read when a storm is lit.")
               (:backdraft :animation 'acolyte-cast :sound :acolyte-cast
                           :frame-times '(0.3 0.5 0.25 0.35) :hit-frame 2 :pause 0.8
                           :cooldown *backdraft-cooldown* :first *backdraft-first*)
+              ;; The High Acolyte's only: kindled by the damage it takes, a held beam of fire.
+              (:pyre-beam :animation 'acolyte-cast :sound :acolyte-cast
+                          :frame-times (list 0.3 1.0 *pyre-hold* 0.4) :hit-frame 2 :pause 0.8
+                          :cooldown *pyre-cooldown* :first 0.0)
               ;; The High Acolyte's only: it crumbles into ash and comes up by a player who keeps off.
               (:ash-step :animation 'acolyte-cast :sound :acolyte-cast
                          :frame-times '(0.3 0.6 0.8 0.3) :hit-frame 2 :pause 0.4
@@ -161,9 +198,9 @@ far they lean. Read when a storm is lit.")
   :gold 7
   :elite elite-acolyte
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:firestorm "Firestorm" :move :area 0 :field T) (:backdraft "Backdraft" :move) (:ash-step "Ash step" :move))
+  :tells ((:firestorm "Firestorm" :move :area 0 :field T) (:backdraft "Backdraft" :move) (:ash-step "Ash step" :move) (:pyre-beam "Fire beam" :move))
   :boss (acolyte-boss :title "High Acolyte" :scale 1.7 :traits (:caster)
-                      :kit (:arena "arena-pyre" :roar (acolyte-roar :front) :second (:fire-volley :blink) :phase-two :grave-circle :room :channels :turn 2.6 :rear 1.25)
+                      :kit (:arena "arena-pyre" :roar (acolyte-roar :front) :second (:fire-volley :blink) :phase-two :ring-of-fire :room :channels :turn 2.6 :rear 1.25)
                       :names (("Ash" "Ember" "Cind" "Pyr" "Sol" "Kal") ("eth" "is" "ora" "ane" "ix" "ume"))))
 
 (defmethod note-absorbed ((acolyte acolyte) projectile)
@@ -246,6 +283,9 @@ may and wants to, else throw a cinder; or close in."
     (cond ((backdraft-ready-p acolyte)
            (setf (crowded acolyte) 0.0)
            (start-ability acolyte :backdraft))
+          ((and seen (pyre-ready-p acolyte))
+           (setf (pyre acolyte) 0.0)
+           (start-ability acolyte :pyre-beam))
           ((and (ash-step-ready-p acolyte) (begin-ash-step acolyte)))
           ((and (backs-off-p acolyte distance) (retreat acolyte)))
           ((and seen (< distance *firestorm-range*)
@@ -270,6 +310,11 @@ may and wants to, else throw a cinder; or close in."
   (let ((ability (current-ability acolyte)))
     (ecase (ability-name ability)
       (:cinder (release-attack-spell acolyte))
+      (:pyre-beam
+       (setf (pyre-pulse acolyte) 0.0
+             (pyre-lost acolyte) 0.0
+             (getf (cooldowns acolyte) :pyre-beam) (* (ability-cooldown ability) (depth-scale :cooldown)))
+       (play-sound :beam-cast (location acolyte)))
       (:ash-step
        (ash-step acolyte)
        (setf (getf (cooldowns acolyte) :ash-step) (* (ability-cooldown ability) (depth-scale :cooldown))))
@@ -287,6 +332,7 @@ may and wants to, else throw a cinder; or close in."
 (defmethod standing-field-p ((acolyte acolyte))
   (let ((storm (acolyte-storm acolyte)))
     (or (and storm (container storm) (burning storm) (not (fading storm)) T)
+        (< 0.0 (ring-left acolyte))
         (call-next-method))))
 
 (defun backdraft-ready-p (acolyte)
@@ -376,6 +422,232 @@ takes it."
         (setf (getf (cooldowns acolyte) :backdraft)
               (* *backdraft-cooldown* (depth-scale :cooldown)))))))
 
+;;; The fire beam (the High Acolyte's): kindled by what it takes, held as the arc votary's is
+;;; (votary.lisp), a strike every *BEAM-PULSE* along its facing, slow to turn, gone when it strikes
+;;; nothing for a while. A beam is no projectile: Absorb can't take it; a pillar or a shield can.
+
+(define-spell pyre-beam (:delivery :beam :title "Fire Beam" :impact-animation 'bolt-burst
+                         :light-color (vec 2.0 0.7 0.2) :light-radius 3.0)
+  (:damage :magnitude '(3 4) :element :fire))
+
+(define-shader-entity pyre-ribbon (beam) ()
+  (:documentation "The fire beam's light: the player's beam's ribbon, broader."))
+
+(defmethod render :around ((ribbon pyre-ribbon) program)
+  (let ((*beam-width* *pyre-width*))
+    (call-next-method)))
+
+(defun spell-source-p (source)
+  "True if SOURCE, a *DAMAGE-SOURCE*, is magic: a spell, an enchantment or a status."
+  (or (typep source 'spell)
+      (and (consp source) (eq (first source) :enchant))))
+
+(defun holding-pyre-p (acolyte)
+  "True while ACOLYTE holds its fire beam: past the release, within the frame held for it."
+  (and (not (dead acolyte))
+       (eq (brain acolyte) :attacking)
+       (ability-p acolyte :pyre-beam)
+       (typep acolyte 'boss) (null (boss-power acolyte))
+       (not (attack-pending acolyte))
+       (let ((time (attack-time acolyte))
+             (hit (attack-hit-time acolyte)))
+         (and time (<= hit time) (< time (+ hit (third (attack-frame-times acolyte))))))))
+
+(defun pyre-ready-p (acolyte)
+  (and (typep acolyte 'boss)
+       (<= *pyre-full* (pyre acolyte))
+       (ready-p acolyte :pyre-beam)))
+
+(defmethod harmed :after ((acolyte acolyte) amount by)
+  (declare (ignore by))
+  (when (and (typep acolyte 'boss) (not (dead acolyte))
+             (<= (getf (cooldowns acolyte) :pyre-beam 0.0) 0.0)
+             (not (holding-pyre-p acolyte)))
+    (setf (pyre acolyte)
+          (min *pyre-full* (+ (pyre acolyte)
+                              (* amount (if (spell-source-p *damage-source*) *pyre-magic-scale* 1.0)))))))
+
+(defmethod turn-speed :around ((acolyte acolyte))
+  (if (holding-pyre-p acolyte) *pyre-turn* (call-next-method)))
+
+(defun pyre-aim-at (acolyte)
+  "Where ACOLYTE's beam leaves from, before its chest, and its way: the way it faces, tipped to its
+target's chest. Both are ACOLYTE's own vecs."
+  (let* ((loc (location acolyte))
+         (yaw (facing acolyte))
+         (fx (sin yaw)) (fz (- (cos yaw)))
+         (out (+ (body-radius acolyte) 0.15))
+         (o (pyre-origin acolyte))
+         (d (pyre-direction acolyte))
+         (target (hunt-target acolyte))
+         (across 1.0) (dy 0.0))
+    (setf (vx o) (+ (vx loc) (* out fx))
+          (vy o) (+ (vy loc) (* 0.55 (sprite-height acolyte)))
+          (vz o) (+ (vz loc) (* out fz)))
+    (when target
+      (let ((feet (body-feet target)))
+        (setf across (max 0.5 (sqrt (+ (expt (- (vx feet) (vx o)) 2) (expt (- (vz feet) (vz o)) 2))))
+              dy (- (+ (vy feet) (aim-height target)) (vy o)))))
+    (let ((len (sqrt (+ (* across across) (* dy dy)))))
+      (setf (vx d) (float (/ (* fx across) len) 0f0)
+            (vy d) (float (/ dy len) 0f0)
+            (vz d) (float (/ (* fz across) len) 0f0)))
+    (values o d)))
+
+(defun pyre-strike (acolyte)
+  "One strike of ACOLYTE's beam on what it reaches. Returns where it stopped."
+  (multiple-value-bind (origin dir) (pyre-aim-at acolyte)
+    (multiple-value-bind (end victim) (beam-end origin dir acolyte)
+      (let ((spell (find-spell 'pyre-beam)))
+        (cond ((null victim))
+              ((and (typep victim 'creature) (shielded-p victim origin))
+               (block-hit victim))
+              (T
+               (let ((source (make-instance 'beam-pulse :spell spell :caster acolyte :origin origin
+                                                        :block-cost *pyre-block-stamina*)))
+                 (dolist (effect (spell-effects spell))
+                   (when (target-effect-p effect)
+                     (apply-effect (effect-kind effect) effect victim source))))))
+        (setf (pyre-lost acolyte) (if (and victim (hostile-p acolyte victim)) 0.0
+                                      (+ (pyre-lost acolyte) *beam-pulse*)))
+        (strike-skins :fire end *impact-skin-reach* acolyte)
+        (if (typep victim 'player)
+            (spray-sparks end NIL 3 :kind :ember :ramp :fire :speed '(0.5 2.0))
+            (play-impact spell end (container acolyte) :quiet T))
+        end))))
+
+(defun end-pyre (acolyte)
+  (setf (attack-time acolyte) (+ (attack-hit-time acolyte) (third (attack-frame-times acolyte)))))
+
+(defun hold-pyre (acolyte dt)
+  (let ((target (hunt-target acolyte)))
+    (if (or (not (and target (target-live-p target)))
+            (<= *pyre-lost-time* (pyre-lost acolyte)))
+        (end-pyre acolyte)
+        (progn
+          (face-target acolyte dt target)
+          (multiple-value-bind (origin dir) (pyre-aim-at acolyte)
+            (setf (pyre-sound acolyte) (hold-loop (pyre-sound acolyte) :beam-channel origin))
+            (let ((ribbon (pyre-ribbon acolyte)))
+              (unless (and ribbon (container ribbon))
+                (setf ribbon (make-instance 'pyre-ribbon :start (vcopy origin) :end (vcopy origin) :held T
+                                                         :color (light-color (find-spell 'pyre-beam)))
+                      (pyre-ribbon acolyte) ribbon)
+                (enter ribbon (container acolyte)))
+              (v<- (beam-start ribbon) origin)
+              (cond ((<= (decf (pyre-pulse acolyte) dt) 0.0)
+                     (incf (pyre-pulse acolyte) *beam-pulse*)
+                     (setf (pyre-aim acolyte) *pyre-aim-time*)
+                     (v<- (beam-end-point ribbon) (pyre-strike acolyte)))
+                    ((<= (decf (pyre-aim acolyte) dt) 0.0)
+                     (setf (pyre-aim acolyte) *pyre-aim-time*)
+                     (v<- (beam-end-point ribbon) (beam-end origin dir acolyte))))))))))
+
+(defun let-go-pyre (acolyte)
+  "Out of its hold: the beam's light fades and its loop stops."
+  (let ((ribbon (pyre-ribbon acolyte)))
+    (when ribbon
+      (setf (beam-held ribbon) NIL
+            (pyre-ribbon acolyte) NIL)))
+  (setf (pyre-sound acolyte) (stop-loop (pyre-sound acolyte))))
+
+(defun update-pyre (acolyte dt)
+  (if (holding-pyre-p acolyte)
+      (hold-pyre acolyte dt)
+      (when (or (pyre-ribbon acolyte) (pyre-sound acolyte))
+        (let-go-pyre acolyte))))
+
+;;; The ring of fire (the High Acolyte's phase two): through its wind-up a ring round where the
+;;; player stands, then a wall of fire there for *FIRE-RING-TIME*: crossing it, or standing in it,
+;;; burns. Inside, a pillar it takes in may be the only cover from the beam; out, the ash step waits.
+;;; Its state is the boss's (saved); the curtain and flames are made from it.
+
+(define-boss-power :ring-of-fire
+  :label "Ring of fire" :cooldown 16.0 :frame-times '(0.3 0.9 0.25 0.4) :pause 0.6 :omen :move :field T
+  :usable (lambda (boss) (and (boss-sees-target-p boss 20.0) (not (target-swimming-p (hunt-target boss)))
+                              (<= (ring-left boss) 0.0)))
+  :start (lambda (boss)
+           (v<- (power-point boss) (floor-under (body-feet (hunt-target boss))))
+           (start-power-attack boss :ring-of-fire)
+           T)
+  :release (lambda (boss) (raise-fire-ring boss)))
+
+(defmethod power-mark ((boss acolyte-boss) (name (eql :ring-of-fire)))
+  (list :point *fire-ring-radius*))
+
+(defun raise-fire-ring (boss)
+  (v<- (ring-centre boss) (power-point boss))
+  (setf (ring-left boss) *fire-ring-time*
+        (ring-timer boss) 0.0)
+  (let ((c (ring-centre boss)))
+    (play-sound :firestorm-ignite c)
+    (loop repeat 24
+          for a = (random (float (* 2 pi) 0f0))
+          do (spray-sparks (vec (+ (vx c) (* *fire-ring-radius* (cos a))) (+ (vy c) 0.2)
+                                (+ (vz c) (* *fire-ring-radius* (sin a))))
+                           NIL 3 :kind :ember :ramp :fire :speed '(1.0 3.0)))))
+
+(defun in-fire-ring-p (boss feet radius)
+  (let* ((c (ring-centre boss))
+         (d (sqrt (+ (expt (- (vx feet) (vx c)) 2) (expt (- (vz feet) (vz c)) 2)))))
+    (and (< (abs (- d *fire-ring-radius*)) (+ *fire-ring-band* radius))
+         (< -0.5 (- (vy feet) (vy c)) *fire-ring-height*))))
+
+(defun burn-fire-ring (boss)
+  "Burn what stands in BOSS's ring of fire but BOSS."
+  (destructuring-bind (rate time) *firestorm-afterburn*
+    (let ((*damage-source* "Ring of fire"))
+      (loop for c across *creatures*
+            when (and (not (dead c)) (not (eq c boss)) (in-fire-ring-p boss (location c) (body-radius c)))
+              do (burn c (resisted c :fire (roll *fire-ring-damage*)) :by boss)
+                 (unless (dead c)
+                   (afflict c :damage rate time :element :fire :caster boss)))
+      (let ((player *player*))
+        (when (and player (< 0 (health player)) (in-fire-ring-p boss (feet player) *player-radius*))
+          (play-sound :player-burn)
+          (hurt-player player (roll *fire-ring-damage*) (ring-centre boss) :shove NIL :unblockable T :by boss)
+          (when (< 0 (health player))
+            (afflict player :damage rate time :element :fire :caster boss)))))))
+
+(defun fire-ring-flames (boss dt)
+  (when (<= (decf (ring-flame-timer boss) dt) 0.0)
+    (incf (ring-flame-timer boss) (/ (+ 0.5 (random 1.0)) *fire-ring-flames*))
+    (let* ((c (ring-centre boss))
+           (r (+ *fire-ring-radius* (- (random (* 2 *fire-ring-band*)) *fire-ring-band*)))
+           (a (random (float (* 2 pi) 0f0)))
+           (x (+ (vx c) (* r (cos a))))
+           (z (+ (vz c) (* r (sin a)))))
+      (unless (solid-at x (+ (vy c) 0.5) z)
+        (let ((animation (find-fx-animation 'storm-flame)))
+          (enter (make-instance 'storm-flame :animation animation :storm-centre c :angle a :radius r
+                                             :life (range-random *firestorm-flame-life*)
+                                             :location (vec x (+ (vy c) (* 0.5 (animation-size animation))) z))
+                 (container boss)))))))
+
+(defun drop-fire-ring (boss)
+  (when (ring-aurora boss)
+    (despawn (ring-aurora boss))
+    (setf (ring-aurora boss) NIL)))
+
+(defun update-fire-ring (boss dt)
+  (cond ((or (<= (ring-left boss) 0.0) (dead boss) (null (container boss)))
+         (setf (ring-left boss) 0.0)
+         (drop-fire-ring boss))
+        (T
+         (unless (and (ring-aurora boss) (container (ring-aurora boss)))
+           (setf (ring-aurora boss) (make-instance 'aurora :centre (ring-centre boss) :radius *fire-ring-radius*
+                                                           :colors *firestorm-aurora-colors*
+                                                           :spin *firestorm-aurora-spin* :twist *firestorm-aurora-twist*))
+           (enter (ring-aurora boss) (container boss)))
+         (let ((left (decf (ring-left boss) dt))
+               (aurora (ring-aurora boss)))
+           (setf (aurora-height aurora) *fire-ring-height*
+                 (aurora-strength aurora) (float (max 0.0 (min 1.0 (/ (- *fire-ring-time* left) 0.3) left)) 0f0)))
+         (when (<= (decf (ring-timer boss) dt) 0.0)
+           (incf (ring-timer boss) *fire-ring-pulse*)
+           (burn-fire-ring boss))
+         (fire-ring-flames boss dt))))
+
 (defun count-crowding (acolyte dt)
   "Count the seconds the High Acolyte's target stands within *BACKDRAFT-REACH* of it, on any side,
 falling as fast while it doesn't. (Behind it only, it counted almost nothing: it turns after a player
@@ -398,7 +670,14 @@ at its back, who stands 40 degrees off its facing more than at its back.)"
     (run-cooldowns acolyte dt)
     (when (typep acolyte 'boss)
       (count-crowding acolyte dt)
-      (update-ash-burst acolyte dt))))
+      (update-ash-burst acolyte dt)
+      (update-pyre acolyte dt)
+      (update-fire-ring acolyte dt))))
+
+(defmethod leave :after ((acolyte acolyte) container)
+  (declare (ignore container))
+  (let-go-pyre acolyte)
+  (drop-fire-ring acolyte))
 
 ;;; The storm: a spell circle (spells.lisp) whose sign draws itself in while the acolyte holds
 ;;; its fireball up, then burns while it holds its hand out, and dies down when it stops. It
@@ -849,6 +1128,7 @@ void main(){
            scene)
   (preload (make-instance 'falling-cinder :animation (find-fx-animation 'cinder-flight)) scene)
   (preload (make-instance 'fire-column :centre (vec 0 0 0)) scene)
+  (preload (make-instance 'pyre-ribbon) scene)
   (preload (make-instance 'storm-flame :animation (find-fx-animation 'storm-flame) :storm-centre (vec 0 0 0)
                                        :angle 0.0 :radius 0.0 :life 1.0)
            scene))

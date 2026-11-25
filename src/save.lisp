@@ -174,7 +174,7 @@ settlement's), else their values."
   '(target burning fading pulse-timer))
 
 (defmethod saved-slots append ((acolyte acolyte))
-  '(swallowed crowded distant ash-burst))
+  '(swallowed crowded distant ash-burst pyre pyre-pulse pyre-lost ring-left ring-centre ring-timer))
 
 (defmethod saved-slots append ((nova spell-nova))
   '(spell caster centre floor-y reach victims))
