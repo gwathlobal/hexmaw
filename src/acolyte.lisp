@@ -91,7 +91,7 @@ far they lean. Read when a storm is lit.")
 (defparameter *fire-ring-damage* '(3 4) "Damage a burn, to what stands in the wall.")
 (defparameter *fire-ring-height* 2.6 "Metres its curtain of fire rises.")
 (defparameter *fire-ring-flames* 65.0 "Tongues of flame a second standing up along the wall.")
-(defparameter *fire-ring-flame-size* '(1.7 2.6) "Least and most metres a tongue of flame stands.")
+(defparameter *fire-ring-flame-size* '(1.0 1.5) "Least and most metres a tongue of flame stands.")
 (defparameter *fire-ring-flame-life* '(0.6 1.0) "Least and most seconds a tongue of flame stands.")
 (defparameter *fire-ring-light* (vec 2.2 0.9 0.3) "The ring's lamp, over its middle.")
 ;; Its ash step, for a player who keeps off and pelts it: it crumbles into ash and comes up beside

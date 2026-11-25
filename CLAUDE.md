@@ -2657,7 +2657,7 @@ beam's ribbon, broader (`pyre-ribbon`, `*pyre-width*`). Its phase two is the **r
 where the player stands through a 1.2 s wind-up, then a wall of fire there for `*fire-ring-time*` (7 s):
 tongues of the torch's flame (`fire-ring-tongue`, `data/sprites/firering/tongue`, the torch's flame strip
 copied, as the wildfire flask's are), `*fire-ring-flames*` (65) a second, each `*fire-ring-flame-size*`
-(1.7 to 2.6 m) tall for `*fire-ring-flame-life*` (`ring-flame`, left out of saves), and a lamp over its
+(1 to 1.5 m) tall for `*fire-ring-flame-life*` (`ring-flame`, left out of saves), and a lamp over its
 middle, burning `*fire-ring-damage*` (3 to 4) every
 `*fire-ring-pulse*` and the storm's afterburn on whatever stands within `*fire-ring-band*` of it, no
 shield helping (`update-fire-ring`; `ring-left` and `ring-centre`, saved, the curtain made from them).
