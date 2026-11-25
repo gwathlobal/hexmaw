@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The High Acolyte's firestorm burns its whole 8 s once lit while the boss fights on (it held its
+  hand out the whole time, throwing nothing), and nothing breaks it once lit (its wind-up still can): the +20 pain chance
+  while holding a storm is the plain acolyte's only. A mage stood off holding Absorb and broke each storm.
 - The High Acolyte answers a player who keeps close: 1.5 s within 3.2 m of it, on any side (behind it
   only, it never fired in play: it turns after a player at its back), and it bursts
   a **backdraft** (a Move, 0.8 s wind-up), a fire nova 3.5 m round it, 10 to 15 and a shove, every 8 s

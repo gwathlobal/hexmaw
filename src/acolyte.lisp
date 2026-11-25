@@ -168,11 +168,30 @@ far they lean. Read when a storm is lit.")
              (hit (attack-hit-time acolyte)))
          (and time (<= hit time) (< time (+ hit (third (attack-frame-times acolyte))))))))
 
-;; Holding the storm, it is easier to break.
+;; Holding the storm, it is easier to break; not the High Acolyte, whose storm is a Move (omens.lisp)
+;; and burns on alone once lit.
 (defmethod pain-chance :around ((acolyte acolyte))
-  (if (storming-p acolyte)
+  (if (and (storming-p acolyte) (not (typep acolyte 'boss)))
       (+ (call-next-method) *firestorm-pain-bonus*)
       (call-next-method)))
+
+;; The High Acolyte holds its hand out only a moment as its storm comes down, then fights on: its
+;; storm burns its whole time alone (STORM-HELD-P), so its cinders and volleys come at a player
+;; walking out of it, and Absorb's slow walk can't do both.
+(defparameter *boss-storm-frame-times* (list 0.35 (- *firestorm-telegraph* 0.35) 0.5 0.4)
+  "The High Acolyte's firestorm frames: the release held 0.5 s, not the storm's whole time.")
+
+(defmethod attack-frame-times ((boss acolyte-boss))
+  (if (and (null (boss-power boss)) (ability-p boss :firestorm))
+      *boss-storm-frame-times*
+      (call-next-method)))
+
+(defun storm-held-p (storm caster)
+  "True while STORM burns on: while its acolyte holds it, or, a boss's, for its whole time while
+the boss lives."
+  (if (typep caster 'boss)
+      (and (not (dead caster)) (< (burning storm) *firestorm-time*))
+      (storming-p caster)))
 
 (defun absorbing-at-p (acolyte target)
   "True if TARGET is the player holding Absorb with ACOLYTE in front of them, where it swallows."
@@ -534,7 +553,7 @@ deep water or into a solid."
              (when (< *firestorm-fade* (incf (fading firestorm) dt))
                (despawn firestorm)))
             ((burning firestorm)
-             (if (storming-p caster)
+             (if (storm-held-p firestorm caster)
                  (burn-storm firestorm dt)
                  (setf (fading firestorm) 0.0
                        (circle-sound firestorm) (stop-loop (circle-sound firestorm)))))
