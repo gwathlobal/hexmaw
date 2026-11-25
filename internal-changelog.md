@@ -7,9 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
-- The firestorm's fire column no longer shrinks to 1 m over a dry groove's 45-degree end (and round the
-  pillars' moats in the High Acolyte's lair): those nav cells have no headroom at the groove's floor, read
-  as a ceiling there; a ceiling now counts only 2 m or more over the storm.
+- The nav grid no longer has cells with no headroom where a 45-degree wall or pit edge runs through a
+  cell's centre (`solid-over-p`): the floor and ceiling questions counted a wedge touching the centre,
+  `fits-at-p` didn't, so the floor under it got the wedge's bottom as a ceiling at its own height (480
+  cells on one generated level). Flyers keeping under ceilings and the firestorm's fire column, which
+  shrank to 1 m over a dry groove's diagonal end, read those as a ceiling at the floor. Over run seeds 1
+  to 15 every level builds as before (layouts, creatures, pickups, warnings).
 - The High Acolyte answers a player who keeps off: 5 s past 4.5 m (counted again only once they come
   within 3.2 m) and it winds up an **ash step** (a Move, the backdraft's ring round where it lands),
   bursts into ash, comes up 1.2 m from them and 0.6 s later bursts its backdraft in the same move, every

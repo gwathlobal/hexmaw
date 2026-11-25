@@ -2414,7 +2414,9 @@ floors are a step apart. Deep water's surface is a floor too, a step below the l
 it, and each cell's `nav-water` says whether it is such a surface (1) or a floor under deep
 water (2): walkers' paths keep out of both, a flyer's (`:ignore`) go over the surface, and
 `*nav-hazards*` `:swim` (the player's reachability) goes through both and dives from a
-surface to the bottom under it (`nav-dives`). `show-nav` tints surface cells teal. A point
+surface to the bottom under it (`nav-dives`). `show-nav` tints surface cells teal. A wedge counts over a
+point only past its diagonal (`solid-over-p`), as for `fits-at-p`: 45° walls and pit edges run through cell
+centres, and counted there they gave the floor under them no headroom. A point
 is in the layer under it, the highest floor at most
 `*nav-layer-above*` above its feet (`nav-layer`, `nav-floor-at x y z`), so anything that
 asks about a place passes its height too. A straight walk (`nav-line-clear-p`) must also end
@@ -2616,7 +2618,7 @@ can't take it. In its middle a column of fire whirls like a tornado (`fire-colum
 `funnel-vao` with shaders of its own: bands of flame spiralling up it over a glowing body, ragged
 at the top, hot at the foot, stepped and added light like the aurora's, `late-rank` 0.5), from
 `*fire-column-foot*` (0.35 m) to `*fire-column-mouth*` (1.1 m), `*fire-column-height*` (4.5 m) or
-under the ceiling (one at least `*storm-least-ceiling*`, 2 m, over it: a groove's 45-degree end reads as a ceiling at its floor), growing up out of the floor over `*fire-column-grow*` as the storm comes down
+under the ceiling, growing up out of the floor over `*fire-column-grow*` as the storm comes down
 and sinking as it dies; from inside it shows `*fire-column-inside-fade*` less. Round it the storm
 turns (`*firestorm-whirl*`, 1.4 rad/s): two more fire auroras
 spin round within the rim, opposite ways (`*firestorm-swirls*`, `storm-swirls`, rising in its flash

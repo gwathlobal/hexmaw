@@ -171,10 +171,19 @@ whose centre lies within the two radii of one, whatever its floor. NIL for no bo
 
 ;;; Geometry questions.
 
+(defun solid-over-p (s x z)
+  "True if solid S stands over the point X Z, not just touching it: a wedge's diagonal through the
+point doesn't count, as it doesn't for FITS-AT-P. 45-degree walls and pit edges run through cell
+centres, and counted there (SOLID-COVERS-P) the floor under a wedge got its bottom as a ceiling at
+the floor's own height: cells with no headroom, read as a ceiling at floor level by flyers and the
+firestorm's column (NAV-ROOM-AROUND)."
+  (and (solid-covers-p s x z)
+       (< 1f-5 (%wedge-depth s (float x 0f0) (float z 0f0) (float x 0f0) (float z 0f0)))))
+
 (defun floor-candidates (x z)
   "Heights of the solid tops under the point X Z, lowest first."
   (sort (loop for s across *solids*
-              when (solid-covers-p s x z)
+              when (solid-over-p s x z)
                 collect (aref s 4))
         #'<))
 
@@ -182,7 +191,7 @@ whose centre lies within the two radii of one, whatever its floor. NIL for no bo
   "Height of the lowest solid bottom at or above Y over the point X Z, or NIL."
   (let ((lowest NIL))
     (loop for s across *solids*
-          when (and (solid-covers-p s x z)
+          when (and (solid-over-p s x z)
                     (<= (- y 1f-4) (aref s 1))
                     (or (null lowest) (< (aref s 1) lowest)))
             do (setf lowest (aref s 1)))
