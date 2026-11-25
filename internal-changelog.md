@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The High Acolyte's burning firestorm throws a cinder at the player from its column every 1.2 s, so
+  its fire comes from two sides and Absorb, facing one, can't take it all.
 - The High Acolyte answers a player who keeps off: 5 s past 4.5 m (counted again only once they come
   within 3.2 m) and it winds up an **ash step** (a Move, the backdraft's ring round where it lands),
   bursts into ash, comes up 1.2 m from them and 0.6 s later bursts its backdraft in the same move, every
