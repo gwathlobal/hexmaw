@@ -87,9 +87,15 @@
 ;; one *TWIN-OFFSET* to their side, two signs marking them through the cast. Its tempest is its only
 ;; standing field, so the budget counts tornadoes, not fields.
 (defparameter *twin-offset* 5.0 "Metres to the player's side the Storm Wraith's second tornado rises.")
+(defparameter *twin-near-offset* 3.5 "Metres off it rises where nothing at *TWIN-OFFSET* will do (a corner).")
 
 (define-boss-power :twin-tempest
   :label "Twin tempest" :passive T :deny '(:rooted))
+
+;; The twin: the tempest under another name, which makes its vortex flank the player beside the first
+;; instead of running into it (*FLANKING-SPELLS*, FLANK-POINT in vortex.lisp).
+(define-spell twin-tempest (:delivery :vortex)
+  (:whirl :magnitude '(4 4) :area 1.0 :duration 9))
 
 (defmethod max-tornadoes ((boss wraith-boss))
   (if (has-power-p boss :twin-tempest) 2 1))
@@ -103,14 +109,23 @@
              (loc (location boss))
              (dx (- (vx at) (vx loc))) (dz (- (vz at) (vz loc)))
              (d (max 1f-3 (sqrt (+ (* dx dx) (* dz dz)))))
+             (ux (/ dx d)) (uz (/ dz d))
              (side (if (< (random 1.0) 0.5) 1.0 -1.0)))
-        (loop for k in (list side (- side))
-              for p = (vec (- (vx at) (* k *twin-offset* (/ dz d))) (vy at) (+ (vz at) (* k *twin-offset* (/ dx d))))
-              for floor = (and *nav-grid* (nav-floor-at (vx p) (+ (vy p) 0.5) (vz p)))
-              when (and floor (< (abs (- floor (vy at))) 0.6) (same-arena-side-p at p 1.0)
-                        (clear-path-p at (vec (vx p) floor (vz p)) 1.0))
-                do (setf (vx twin) (vx p) (vy twin) (float floor 0f0) (vz twin) (vz p))
-                   (return))))))
+        ;; Square to the player's side, a random side first; in a corner or against a wall, aslant
+        ;; or behind them, then nearer: only a sealed nook leaves it one tornado.
+        (loop named aim
+              for reach in (list *twin-offset* *twin-near-offset*)
+              do (loop for turn in (list (* side 90) (* side 45) (* side 135) (* side -90) (* side -45)
+                                         (* side -135) 180)
+                       for a = (* turn (/ pi 180))
+                       for x = (+ (vx at) (* reach (- (* ux (cos a)) (* uz (sin a)))))
+                       for z = (+ (vz at) (* reach (+ (* ux (sin a)) (* uz (cos a)))))
+                       for p = (vec x (vy at) z)
+                       for floor = (and *nav-grid* (nav-floor-at x (+ (vy at) 0.5) z))
+                       when (and floor (< (abs (- floor (vy at))) 0.6) (same-arena-side-p at p 1.0)
+                                 (clear-path-p at (vec x floor z) 1.0))
+                         do (setf (vx twin) (float x 0f0) (vy twin) (float floor 0f0) (vz twin) (float z 0f0))
+                            (return-from aim)))))))
 
 (defmethod twin-point ((boss wraith-boss))
   (let ((twin (power-from boss)))
@@ -169,7 +184,8 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
          (seen (and (< distance (attack-range wraith))
                     (clear-path-p (location wraith) (body-feet target) (cast-height wraith)))))
     (cond ((and (backs-off-p wraith distance) (retreat wraith)))
-          ((and seen (ready-p wraith :tempest) (tornado-room-p wraith)
+          ;; Not while one of its own is up, so a Storm Wraith's pairs never come three at a time.
+          ((and seen (ready-p wraith :tempest) (not (own-vortex wraith))
                 (not (target-swimming-p target)) (not (whirl target)))
            (begin-tempest wraith))
           (seen (start-ability wraith :gust))
@@ -183,7 +199,7 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
        (cast-spell (find-spell 'tempest) (tempest-point wraith) (vec 0 0 -1) (container wraith) :caster wraith)
        (let ((twin (twin-point wraith)))
          (when (and twin (tornado-room-p wraith))
-           (cast-spell (find-spell 'tempest) twin (vec 0 0 -1) (container wraith) :caster wraith)))
+           (cast-spell (find-spell 'twin-tempest) twin (vec 0 0 -1) (container wraith) :caster wraith)))
        (setf (getf (cooldowns wraith) :tempest) (* (ability-cooldown ability) (depth-scale :cooldown)))))))
 
 (define-handler (gale-wraith tick :after) (dt)

@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Storm Wraith's twin tempest makes two tornadoes again: the second (`twin-tempest`) flanks the player
+  5 m off instead of chasing them, so the two no longer run together within two seconds of rising
+  (`flank-point`, vortex.lisp). The twin rises aslant or behind the player, or 3.5 m off, where a wall
+  shuts out the spot to their side, which in a corner left it one tornado; and the wraith casts only with
+  none of its own up, so a pair never comes three at a time.
 - The High Acolyte's moves have sounds of their own: `backdraft`, `ash-step` and the loop `fire-ring`.
   The backdraft, ash step and ring all played the storm's ignite, and the ring burned in silence. Its fire
   beam keeps the player's beam sounds, first-person: placed sounds of its own were too indistinct.

@@ -278,8 +278,45 @@ once its quarry is inside it."
           best)
         (let ((target (or (and (typep (caster vortex) 'creature) (hunt-target (caster vortex)))
                           *player*)))
-          (when (and target (target-live-p target) (not (whirl target)))
-            (body-feet target))))))
+          (when (and target (target-live-p target))
+            (or (flank-point vortex (body-feet target))
+                (and (not (whirl target)) (body-feet target))))))))
+
+(defparameter *vortex-flank* 5.0
+  "Metres from its target that a flanking vortex keeps (the Storm Wraith's twin), so it hems the
+target in beside its caster's other vortex rather than running into it.")
+(defparameter *flanking-spells* '(twin-tempest)
+  "The vortex spells whose vortex flanks its target while another of its caster's is up (FLANK-POINT).")
+(defparameter *flank-clear-angle* 60
+  "Least degrees round the target between a flanking vortex's spot and its caster's other vortex.")
+
+(defun flank-point (vortex feet)
+  "Where VORTEX keeps to flank FEET, or NIL if it doesn't: a vortex of *FLANKING-SPELLS* while another
+vortex of its caster is up. A spot *VORTEX-FLANK* from FEET with floor in sight of them, square to
+the line from the other to FEET on the side VORTEX is on, else further round, never within
+*FLANK-CLEAR-ANGLE* of the other; while the other sits on FEET (holding the target), on VORTEX's own
+bearing from FEET or near it. With none, where VORTEX is: it holds off rather than join the other."
+  (when (member (spell-name (spell vortex)) *flanking-spells*)
+    (let ((other (loop for v across *vortices*
+                       when (and (not (eq v vortex)) (eq (caster v) (caster vortex))) return v)))
+      (when other
+        (let* ((o (centre other)) (c (centre vortex))
+               (to-other (atan (- (vz o) (vz feet)) (- (vx o) (vx feet))))
+               (to-self (atan (- (vz c) (vz feet)) (- (vx c) (vx feet))))
+               (held (< (+ (expt (- (vx o) (vx feet)) 2) (expt (- (vz o) (vz feet)) 2)) (expt 1.5 2)))
+               (side (if (<= 0 (sin (- to-self to-other))) 1.0 -1.0))
+               (base (if held to-self (+ to-other (* side (/ pi 2))))))
+          (flet ((apart (a) (let ((d (abs (- (mod (+ (- a to-other) pi) (* 2 pi)) pi))))
+                              (or held (<= (* *flank-clear-angle* (/ pi 180)) d)))))
+            (or (loop for turn in '(0 30 -30 60 -60 90 -90)
+                      for a = (+ base (* side turn (/ pi 180)))
+                      for x = (+ (vx feet) (* *vortex-flank* (cos a)))
+                      for z = (+ (vz feet) (* *vortex-flank* (sin a)))
+                      for floor = (and *nav-grid* (nav-floor-at x (+ (vy feet) 0.5) z))
+                      when (and (apart a) floor (< (abs (- floor (vy feet))) *vortex-step*)
+                                (clear-path-p feet (vec x floor z) 1.0))
+                        return (vec x floor z))
+                (vcopy c))))))))
 
 (defun plan-vortex (vortex)
   (let ((c (centre vortex))
