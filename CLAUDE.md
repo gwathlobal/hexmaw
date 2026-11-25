@@ -1241,7 +1241,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | Imp Overlord | `:summon` (its pack) | fire volley, blink | `:haste` |
   | Ogre Warlord | its own leap, its landing ringed | fire volley, summon | `:quake-line`: rings 1.8 m across every 2.2 m from it through where the player stood, 3 m on (Move), then quakes one by one 0.12 s apart (ogre.lisp) |
   | Black Knight | its own shield and charge (no Leap: `knight-boss` is `(boss knight)`) | shockwave, grave circle | `:cast-shield` (passive): its shield covers nothing, and it is hasted (`hasted-p`); thrown down as it enrages (`boss-enraged`) |
-  | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept over 9 m off for 5 s: it comes up 1.2 m from them, ringed, its backdraft ready, cooldown 12 s; it turns at 2.6 | fire volley (at any range in sight), blink | grave circle |
+  | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; it turns at 2.6 | fire volley (at any range in sight), blink | grave circle |
   | Harpy Queen | three dives before each power (`holds-powers-p`, `chain-count`), each announced | tornado, skull barrage | `:downdraft`: a 3 m ring under the player (Move), then 8 to 12 and held low 3.5 s, slowed 45% and no jump (the player's `pinned`) (flyer.lisp) |
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
   | Storm Wraith | its own tempest | fire volley (sparks), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`) (wraith.lisp) |
@@ -2636,10 +2636,12 @@ bursts a **backdraft** at a player who keeps close (`backdraft-ready-p`: `crowde
 seconds they stand within `*backdraft-reach*` of it on any side, and falls as fast out of it; counting
 only behind it counted almost nothing, since it turns after a player at its back; at `*backdraft-crowd*`, 1.5 s, it winds up 0.8 s, a Move, then the `backdraft` nova, 3.5 m,
 10 to 15 fire and knockback 8; `*backdraft-cooldown*` 8 s). Against a player who keeps off, its **ash step**: `distant`, saved, counts the
-seconds they stand past `*ash-step-reach*` (9 m) and falls as fast inside it; at `*ash-step-wait*` (5 s) it
-winds up 0.9 s, a Move ringed where it will come up (`ash-step-spot`, `*ash-step-gap*` 1.2 m from their
-body, on its side of them or round it), bursts into embers and ash and comes up there, its backdraft's
-cooldown spent and `crowded` full, so a player who stays by it through its window takes the backdraft
+seconds they stand past `*ash-step-reach*` (4.5 m), holds while they are nearer, and starts again only
+within `*backdraft-reach*` (at 9 m and falling as fast, a player pelting from 6 m never set it off); at
+`*ash-step-wait*` (5 s) it winds up 0.9 s, a Move ringed with the backdraft's reach round where it will
+come up (`ash-step-spot`, `*ash-step-gaps*` 1.2 then 2.2 m from their body, on its side of them or round
+it), bursts into embers and ash, comes up there, and `*ash-step-burst*` (0.6 s) later bursts the backdraft
+(`ash-burst`, saved, `update-ash-burst`; `power-run` keeps the ring up): the same move, so no window between
 (`*ash-step-cooldown*` 12 s, first after 8).
 Measured frozen in the shrine's corridor, vsync off: GPU 2.31 ms a frame looking at a storm from
 6 m against 1.82 without, and about 3.2 standing in it against 1.45 (the curtains and the column fill

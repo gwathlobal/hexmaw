@@ -72,12 +72,14 @@ far they lean. Read when a storm is lit.")
 (defparameter *backdraft-first* 3.0 "Seconds of cooldown it starts with.")
 ;; Its ash step, for a player who keeps off and pelts it: it crumbles into ash and comes up beside
 ;; them, its backdraft ready, so the far band is no safer than the near one.
-(defparameter *ash-step-reach* 9.0 "Metres off its target must stand for the ash step's count.")
+(defparameter *ash-step-reach* 4.5
+  "Metres off its target must stand for the ash step's count; within *BACKDRAFT-REACH* it starts again.")
 (defparameter *ash-step-wait* 5.0 "Seconds its target must keep off before it steps.")
+(defparameter *ash-step-burst* 0.6
+  "Seconds from coming up to its backdraft bursting, the ring still standing: the same move, no window.")
 (defparameter *ash-step-cooldown* 12.0)
 (defparameter *ash-step-first* 8.0 "Seconds of cooldown it starts with.")
-(defparameter *ash-step-gap* 1.2 "Metres between its body and its target's where it comes up.")
-(defparameter *ash-step-mark* 1.6 "Radius of the ring marking where it comes up.")
+(defparameter *ash-step-gaps* '(1.2 2.2) "Metres between its body and its target's where it comes up, tried in turn.")
 
 (define-spell backdraft (:delivery :nova :nova-radius 3.5 :title "Backdraft")
   (:damage :magnitude '(10 15) :element :fire)
@@ -104,7 +106,9 @@ far they lean. Read when a storm is lit.")
    (crowded :initform 0.0 :accessor crowded
             :documentation "Seconds its target has crowded it (the High Acolyte's backdraft).")
    (distant :initform 0.0 :accessor distant
-            :documentation "Seconds its target has kept off past *ASH-STEP-REACH* (the High Acolyte's ash step).")))
+            :documentation "Seconds its target has kept off past *ASH-STEP-REACH* (the High Acolyte's ash step).")
+   (ash-burst :initform -1.0 :accessor ash-burst
+              :documentation "Seconds to its ash step's backdraft bursting, or negative for none coming.")))
 
 (define-monster acolyte
   ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
@@ -150,7 +154,7 @@ far they lean. Read when a storm is lit.")
                           :cooldown *backdraft-cooldown* :first *backdraft-first*)
               ;; The High Acolyte's only: it crumbles into ash and comes up by a player who keeps off.
               (:ash-step :animation 'acolyte-cast :sound :acolyte-cast
-                         :frame-times '(0.3 0.6 0.2 0.3) :hit-frame 2 :pause 0.4
+                         :frame-times '(0.3 0.6 0.8 0.3) :hit-frame 2 :pause 0.4
                          :cooldown *ash-step-cooldown* :first *ash-step-first*))
   :sounds (:alert :acolyte-alert :pain :acolyte-pain :death :acolyte-death :windup :acolyte-cast)
   :resists (:fire 0.5)
@@ -311,12 +315,14 @@ them or round it, a cell its body fits on its side of the arena's walls, in sigh
          (loc (location acolyte))
          (r (body-radius acolyte))
          (base (atan (- (vx loc) (vx feet)) (- (vz feet) (vz loc))))
-         (d (+ r (body-radius target) *ash-step-gap*)))
-    (loop for turn in '(0.0 0.7 -0.7 1.4 -1.4 2.2 -2.2 3.14)
-          for yaw = (+ base turn)
-          for p = (vec (+ (vx feet) (* d (sin yaw))) (vy feet) (- (vz feet) (* d (cos yaw))))
-          for to = (free-spot p r (sprite-height acolyte) :ignore acolyte :sight-of feet :from loc)
-          when to return to)))
+         (near (+ r (body-radius target))))
+    (dolist (gap *ash-step-gaps*)
+      (let ((d (+ near gap)))
+        (loop for turn in '(0.0 0.7 -0.7 1.4 -1.4 2.2 -2.2 3.14)
+              for yaw = (+ base turn)
+              for p = (vec (+ (vx feet) (* d (sin yaw))) (vy feet) (- (vz feet) (* d (cos yaw))))
+              for to = (free-spot p r (sprite-height acolyte) :ignore acolyte :sight-of feet :from loc)
+              when to do (return-from ash-step-spot to))))))
 
 (defun begin-ash-step (acolyte)
   "Start the ash step, marking where it will come up (POWER-MARK). NIL if there is nowhere."
@@ -327,18 +333,21 @@ them or round it, a cell its body fits on its side of the arena's walls, in sigh
       (start-ability acolyte :ash-step)
       T)))
 
+;; The ring is the backdraft's reach round where it comes up, standing through the wind-up and on
+;; to the burst (POWER-RUN keeps a mark up past the release, omens.lisp).
 (defmethod power-mark ((boss acolyte-boss) (name (eql :ash-step)))
-  (list :point *ash-step-mark*))
+  (list :point (spell-nova-radius (find-spell 'backdraft))))
 
-(defun ash-burst (acolyte at)
+(defun ash-puff (acolyte at)
   (let ((p (vec (vx at) (+ (vy at) (* 0.4 (sprite-height acolyte))) (vz at))))
     (spray-sparks p NIL 40 :kind :ember :ramp :fire :speed '(1.0 4.0))
     (spray-sparks p NIL 30 :kind :grit :ramp :dust :speed '(1.0 3.0))
     (play-sound :firestorm-ignite p)))
 
 (defun ash-step (acolyte)
-  "The ash step: ACOLYTE bursts into ash and comes up by its target, its backdraft ready: a player
-who stays near through its window takes it."
+  "The ash step: ACOLYTE bursts into ash and comes up by its target, and *ASH-STEP-BURST* later its
+backdraft bursts there (UPDATE-ASH-BURST), the ring standing till then: a player who hasn't left it
+takes it."
   (let* ((loc (location acolyte))
          (target (hunt-target acolyte))
          (point (power-point acolyte))
@@ -346,14 +355,26 @@ who stays near through its window takes it."
                                          :ignore acolyte :sight-of (body-feet target) :from loc)
                              (ash-step-spot acolyte)))))
     (when to
-      (ash-burst acolyte loc)
+      (ash-puff acolyte loc)
       (v<- loc to)
       (let ((kb (momentum acolyte))) (setf (vx kb) 0.0 (vz kb) 0.0))
       (setf (path acolyte) ()
-            (crowded acolyte) *backdraft-crowd*
-            (getf (cooldowns acolyte) :backdraft) 0.0)
+            (crowded acolyte) 0.0
+            (ash-burst acolyte) *ash-step-burst*
+            (power-run acolyte) 0.0)
       (face-target acolyte)
-      (ash-burst acolyte loc))))
+      (ash-puff acolyte loc))))
+
+(defun update-ash-burst (acolyte dt)
+  "Count down to the ash step's backdraft and burst it, unless ACOLYTE died or was broken meanwhile."
+  (when (<= 0.0 (ash-burst acolyte))
+    (when (< (decf (ash-burst acolyte) dt) 0.0)
+      (setf (ash-burst acolyte) -1.0
+            (power-run acolyte) -1.0)
+      (unless (or (dead acolyte) (< 0.0 (reel acolyte)))
+        (burst-backdraft acolyte)
+        (setf (getf (cooldowns acolyte) :backdraft)
+              (* *backdraft-cooldown* (depth-scale :cooldown)))))))
 
 (defun count-crowding (acolyte dt)
   "Count the seconds the High Acolyte's target stands within *BACKDRAFT-REACH* of it, on any side,
@@ -365,17 +386,19 @@ at its back, who stands 40 degrees off its facing more than at its back.)"
                    (< (target-distance acolyte target) *backdraft-reach*))
               (min (+ (crowded acolyte) dt) (* 2 *backdraft-crowd*))
               (max 0.0 (- (crowded acolyte) dt))))
-    (setf (distant acolyte)
-          (if (and target (target-live-p target)
-                   (< *ash-step-reach* (target-distance acolyte target)))
-              (+ (distant acolyte) dt)
-              (max 0.0 (- (distant acolyte) dt))))))
+    ;; Kept off past *ASH-STEP-REACH* it counts up, held between, and starts again only once they
+    ;; come within the backdraft's reach: a player pelting from 6 m stays a player who keeps off.
+    (when (and target (target-live-p target))
+      (let ((d (target-distance acolyte target)))
+        (cond ((< *ash-step-reach* d) (incf (distant acolyte) dt))
+              ((< d *backdraft-reach*) (setf (distant acolyte) 0.0)))))))
 
 (define-handler (acolyte tick :after) (dt)
   (unless (frozen-p)
     (run-cooldowns acolyte dt)
     (when (typep acolyte 'boss)
-      (count-crowding acolyte dt))))
+      (count-crowding acolyte dt)
+      (update-ash-burst acolyte dt))))
 
 ;;; The storm: a spell circle (spells.lisp) whose sign draws itself in while the acolyte holds
 ;;; its fireball up, then burns while it holds its hand out, and dies down when it stops. It
