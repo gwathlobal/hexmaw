@@ -514,9 +514,14 @@ deep water or into a solid."
                        (not (solid-at x (+ floor 0.3) z)))
               (setf (vx c) (float x 0f0) (vy c) (float floor 0f0) (vz c) (float z 0f0)))))))))
 
+(defparameter *storm-least-ceiling* 2.0
+  "Metres over its middle a ceiling must be to count: a 45-degree pit edge (the arena's grooves) leaves
+nav cells with no headroom at the pit's floor, which read as a ceiling there and squashed the column.")
+
 (defun update-storm-room (storm)
-  (let ((c (centre storm)))
-    (setf (storm-ceiling storm) (and *nav-grid* (nth-value 1 (nav-room-around (vx c) (+ (vy c) 0.3) (vz c) 1.0 0.5))))))
+  (let* ((c (centre storm))
+         (ceiling (and *nav-grid* (nth-value 1 (nav-room-around (vx c) (+ (vy c) 0.3) (vz c) 1.0 0.5)))))
+    (setf (storm-ceiling storm) (and ceiling (< (+ (vy c) *storm-least-ceiling*) ceiling) ceiling))))
 
 (defun rain-cinders (storm dt)
   "Now and then a cinder falls on a random point of STORM."

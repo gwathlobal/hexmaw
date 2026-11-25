@@ -2616,7 +2616,7 @@ can't take it. In its middle a column of fire whirls like a tornado (`fire-colum
 `funnel-vao` with shaders of its own: bands of flame spiralling up it over a glowing body, ragged
 at the top, hot at the foot, stepped and added light like the aurora's, `late-rank` 0.5), from
 `*fire-column-foot*` (0.35 m) to `*fire-column-mouth*` (1.1 m), `*fire-column-height*` (4.5 m) or
-under the ceiling, growing up out of the floor over `*fire-column-grow*` as the storm comes down
+under the ceiling (one at least `*storm-least-ceiling*`, 2 m, over it: a groove's 45-degree end reads as a ceiling at its floor), growing up out of the floor over `*fire-column-grow*` as the storm comes down
 and sinking as it dies; from inside it shows `*fire-column-inside-fade*` less. Round it the storm
 turns (`*firestorm-whirl*`, 1.4 rad/s): two more fire auroras
 spin round within the rim, opposite ways (`*firestorm-swirls*`, `storm-swirls`, rising in its flash

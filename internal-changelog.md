@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The firestorm's fire column no longer shrinks to 1 m over a dry groove's 45-degree end (and round the
+  pillars' moats in the High Acolyte's lair): those nav cells have no headroom at the groove's floor, read
+  as a ceiling there; a ceiling now counts only 2 m or more over the storm.
 - The High Acolyte answers a player who keeps off: 5 s past 4.5 m (counted again only once they come
   within 3.2 m) and it winds up an **ash step** (a Move, the backdraft's ring round where it lands),
   bursts into ash, comes up 1.2 m from them and 0.6 s later bursts its backdraft in the same move, every
