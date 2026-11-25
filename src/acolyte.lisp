@@ -319,7 +319,7 @@ may and wants to, else throw a cinder; or close in."
        (setf (pyre-pulse acolyte) 0.0
              (pyre-lost acolyte) 0.0
              (getf (cooldowns acolyte) :pyre-beam) (* (ability-cooldown ability) (depth-scale :cooldown)))
-       (play-sound :pyre-ignite (location acolyte)))
+       (play-sound :beam-cast (location acolyte)))
       (:ash-step
        (ash-step acolyte)
        (setf (getf (cooldowns acolyte) :ash-step) (* (ability-cooldown ability) (depth-scale :cooldown))))
@@ -532,7 +532,7 @@ target's chest. Both are ACOLYTE's own vecs."
         (progn
           (face-target acolyte dt target)
           (multiple-value-bind (origin dir) (pyre-aim-at acolyte)
-            (setf (pyre-sound acolyte) (hold-loop (pyre-sound acolyte) :pyre-beam origin))
+            (setf (pyre-sound acolyte) (hold-loop (pyre-sound acolyte) :beam-channel origin))
             (let ((ribbon (pyre-ribbon acolyte)))
               (unless (and ribbon (container ribbon))
                 (setf ribbon (make-instance 'pyre-ribbon :start (vcopy origin) :end (vcopy origin) :held T

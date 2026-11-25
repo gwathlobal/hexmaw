@@ -117,8 +117,6 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | firestorm-roar | 1 | P L | 6 | 4 | `ignite-firestorm` acolyte.lisp, while it burns; its falling cinders play `cinder-impact` |
 | backdraft | 1 | P | 1.2 | 3 | `burst-backdraft` acolyte.lisp, the High Acolyte's fire nova (its backdraft, and the ash step's burst) |
 | ash-step | 1 | P | 0.8 | 3 | `ash-puff` acolyte.lisp, the High Acolyte vanishing and coming up again |
-| pyre-ignite | 1 | P | 1.0 | 3 | `release-attack` acolyte.lisp, the High Acolyte's fire beam leaves its hands |
-| pyre-beam | 1 | P L | 3 | 2 | `hold-pyre` acolyte.lisp, while its fire beam is held |
 | fire-ring | 1 | P L | 5 | 2 | `update-fire-ring` acolyte.lisp, at the ring's middle while it burns |
 | knight-alert | 1 | P | 1.2 | 3 | alert: knight |
 | knight-pain | 1 | P | 0.6 | 3 | pain: knight |

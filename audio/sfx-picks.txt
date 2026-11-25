@@ -156,7 +156,5 @@ squall-rise 3
 whiteout 2
 effigy-shatter 3 gain=2
 backdraft 2
-ash-step 2
-pyre-ignite 3
-pyre-beam 2
+ash-step 1
 fire-ring 2
