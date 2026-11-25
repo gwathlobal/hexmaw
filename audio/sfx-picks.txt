@@ -155,6 +155,6 @@ arena-turn 1 gain=12 lowcut=120  # the most above 150 Hz; takes 2 and 3 were nea
 squall-rise 3
 whiteout 2
 effigy-shatter 3 gain=2
-backdraft 2
-ash-step 1
+backdraft 1 gain=12
+ash-step 1 gain=10
 fire-ring 2

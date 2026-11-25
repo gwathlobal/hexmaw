@@ -10,6 +10,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 - The High Acolyte's moves have sounds of their own: `backdraft`, `ash-step` and the loop `fire-ring`.
   The backdraft, ash step and ring all played the storm's ignite, and the ring burned in silence. Its fire
   beam keeps the player's beam sounds, first-person: placed sounds of its own were too indistinct.
+  The backdraft and ash step are 12 and 10 dB up and full out to 10 m, as the ogre's landing is: at the
+  level of the storm's ignite they were lost in a fight.
 
 - The High Acolyte has a **fire beam**, kindled by the damage it takes (a spell's point counts 2, a
   blow's 0.5): at about four starter Fire Bolts' worth (five sword blows) it winds up (a Move) and holds a beam of fire up to 3 s, slow to turn,
