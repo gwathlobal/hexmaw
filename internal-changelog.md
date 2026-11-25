@@ -7,7 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
-- The High Acolyte answers a player who keeps behind it: 1.5 s within 3.2 m at its back and it bursts
+- The High Acolyte answers a player who keeps close: 1.5 s within 3.2 m of it, on any side (behind it
+  only, it never fired in play: it turns after a player at its back), and it bursts
   a **backdraft** (a Move, 0.8 s wind-up), a fire nova 3.5 m round it, 10 to 15 and a shove, every 8 s
   at most. It turns at 2.6 rad/s, not 2.2. Its back had been safe to poke with a sword all fight.
 

@@ -62,13 +62,12 @@ far they lean. Read when a storm is lit.")
 (defparameter *fire-column-grow* 0.5 "Seconds the column takes to rise from the floor as the storm comes down.")
 (defparameter *fire-column-inside-fade* 0.5 "Share of its light a camera inside the column doesn't see, so it can see out.")
 
-;;; The backdraft, the High Acolyte's answer to a player who keeps behind it: crowded there for
+;;; The backdraft, the High Acolyte's answer to a player who keeps close, poking at it: crowded for
 ;;; *BACKDRAFT-CROWD* seconds, its robe flares (a Move, 0.8 s) and fire bursts out round it.
 
 (defparameter *backdraft-reach* 3.2 "Metres from its middle to its target's within which the target crowds it.")
-(defparameter *backdraft-arc* 1.2 "Radians off its facing past which a target crowding it is behind it.")
 (defparameter *backdraft-crowd* 1.5
-  "Seconds a target must crowd it from behind before it bursts. Out of it, the count falls as fast.")
+  "Seconds a target must crowd it before it bursts. Out of reach, the count falls as fast.")
 (defparameter *backdraft-cooldown* 8.0 "Seconds from one backdraft to the next.")
 (defparameter *backdraft-first* 3.0 "Seconds of cooldown it starts with.")
 
@@ -262,13 +261,13 @@ may and wants to, else throw a cinder; or close in."
     (cast-spell (find-spell 'backdraft) chest (vec 0 0 -1) (container acolyte) :caster acolyte)))
 
 (defun count-crowding (acolyte dt)
-  "Count the seconds the High Acolyte's target stands within *BACKDRAFT-REACH* behind it, falling as
-fast while it doesn't."
-  (let ((target (and (not (dead acolyte)) (hunt-target acolyte))))
+  "Count the seconds the High Acolyte's target stands within *BACKDRAFT-REACH* of it, on any side,
+falling as fast while it doesn't. (Behind it only, it counted almost nothing: it turns after a player
+at its back, who stands 40 degrees off its facing more than at its back.)"
+  (let ((target (and (not (dead acolyte)) (hunting-p acolyte) (hunt-target acolyte))))
     (setf (crowded acolyte)
           (if (and target (target-live-p target)
-                   (< (target-distance acolyte target) *backdraft-reach*)
-                   (< *backdraft-arc* (target-angle acolyte target)))
+                   (< (target-distance acolyte target) *backdraft-reach*))
               (min (+ (crowded acolyte) dt) (* 2 *backdraft-crowd*))
               (max 0.0 (- (crowded acolyte) dt))))))
 
