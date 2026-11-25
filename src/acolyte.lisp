@@ -145,7 +145,8 @@ far they lean. Read when a storm is lit.")
    (ring-centre :initform (vec 0 0 0) :accessor ring-centre)
    (ring-timer :initform 0.0 :accessor ring-timer :documentation "Seconds to the ring's next burn.")
    (ring-flame-timer :initform 0.0 :accessor ring-flame-timer)
-   (ring-lamp :initform NIL :accessor ring-lamp :documentation "The ring's lamp, made from its state.")))
+   (ring-lamp :initform NIL :accessor ring-lamp :documentation "The ring's lamp, made from its state.")
+   (ring-sound :initform NIL :accessor ring-sound :documentation "The ring's roar, held from its state.")))
 
 (define-monster acolyte
   ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
@@ -318,7 +319,7 @@ may and wants to, else throw a cinder; or close in."
        (setf (pyre-pulse acolyte) 0.0
              (pyre-lost acolyte) 0.0
              (getf (cooldowns acolyte) :pyre-beam) (* (ability-cooldown ability) (depth-scale :cooldown)))
-       (play-sound :beam-cast (location acolyte)))
+       (play-sound :pyre-ignite (location acolyte)))
       (:ash-step
        (ash-step acolyte)
        (setf (getf (cooldowns acolyte) :ash-step) (* (ability-cooldown ability) (depth-scale :cooldown))))
@@ -348,7 +349,7 @@ may and wants to, else throw a cinder; or close in."
 (defun burst-backdraft (acolyte)
   (let* ((loc (location acolyte))
          (chest (vec (vx loc) (+ (vy loc) (* 0.5 (sprite-height acolyte))) (vz loc))))
-    (play-sound :firestorm-ignite chest)
+    (play-sound :backdraft chest)
     (cast-spell (find-spell 'backdraft) chest (vec 0 0 -1) (container acolyte) :caster acolyte)))
 
 (defun ash-step-ready-p (acolyte)
@@ -392,7 +393,7 @@ them or round it, a cell its body fits on its side of the arena's walls, in sigh
   (let ((p (vec (vx at) (+ (vy at) (* 0.4 (sprite-height acolyte))) (vz at))))
     (spray-sparks p NIL 40 :kind :ember :ramp :fire :speed '(1.0 4.0))
     (spray-sparks p NIL 30 :kind :grit :ramp :dust :speed '(1.0 3.0))
-    (play-sound :firestorm-ignite p)))
+    (play-sound :ash-step p)))
 
 (defun ash-step (acolyte)
   "The ash step: ACOLYTE bursts into ash and comes up by its target, and *ASH-STEP-BURST* later its
@@ -531,7 +532,7 @@ target's chest. Both are ACOLYTE's own vecs."
         (progn
           (face-target acolyte dt target)
           (multiple-value-bind (origin dir) (pyre-aim-at acolyte)
-            (setf (pyre-sound acolyte) (hold-loop (pyre-sound acolyte) :beam-channel origin))
+            (setf (pyre-sound acolyte) (hold-loop (pyre-sound acolyte) :pyre-beam origin))
             (let ((ribbon (pyre-ribbon acolyte)))
               (unless (and ribbon (container ribbon))
                 (setf ribbon (make-instance 'pyre-ribbon :start (vcopy origin) :end (vcopy origin) :held T
@@ -663,6 +664,7 @@ target's chest. Both are ACOLYTE's own vecs."
                 (vz color) (* k (vz *fire-ring-light*))))))))
 
 (defun drop-fire-ring (boss)
+  (setf (ring-sound boss) (stop-loop (ring-sound boss)))
   (when (ring-lamp boss)
     (remove-lamp (ring-lamp boss))
     (setf (ring-lamp boss) NIL)))
@@ -676,6 +678,7 @@ target's chest. Both are ACOLYTE's own vecs."
            (let ((c (ring-centre boss)))
              (setf (ring-lamp boss) (add-lamp (vec (vx c) (+ (vy c) 1.2) (vz c)) (vcopy *fire-ring-light*)
                                               (+ *fire-ring-radius* 3.0) :flicker 0.4))))
+         (setf (ring-sound boss) (hold-loop (ring-sound boss) :fire-ring (location (ring-lamp boss))))
          (decf (ring-left boss) dt)
          (when (<= (decf (ring-timer boss) dt) 0.0)
            (incf (ring-timer boss) *fire-ring-pulse*)

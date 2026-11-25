@@ -2629,7 +2629,8 @@ and sinking as it dies); flame wisps flare up all over its floor and go round th
 with the swirl (`falling-cinder`, the cinder's strip, from `*firestorm-cinder-height*` or under the
 ceiling, `nav-room-around` once a second), bursting on the floor with `:lava` sparks; embers rise
 round its rim. A save leaves the flames and cinders out, as it does auras. Its sounds are
-`firestorm-sign`, `-ignite` and `-roar` (`*spell-sounds*`). A save keeps the storm (`target`,
+`firestorm-sign`, `-ignite` and `-roar` (`*spell-sounds*`); the High Acolyte's own moves play
+`backdraft`, `ash-step`, `pyre-ignite` and the loops `pyre-beam` and `fire-ring` (at the ring's middle). A save keeps the storm (`target`,
 `burning`, `fading`, `pulse-timer`) and the acolyte's `swallowed`; the storm relinks to its caster on
 its first tick. The High Acolyte (boss.lisp) storms too, but holds its hand out only 0.5 s as it comes
 down (`*boss-storm-frame-times*`) and fights on: its storm burns its whole 8 s alone while it lives
