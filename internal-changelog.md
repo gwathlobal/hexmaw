@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The High Acolyte answers a player who keeps behind it: 1.5 s within 3.2 m at its back and it bursts
+  a **backdraft** (a Move, 0.8 s wind-up), a fire nova 3.5 m round it, 10 to 15 and a shove, every 8 s
+  at most. It turns at 2.6 rad/s, not 2.2. Its back had been safe to poke with a sword all fight.
+
 - The High Acolyte's fire volley has no range: it throws it at a player anywhere in its sight, point
   blank too (`volley-band`, boss.lisp, NIL for it; every other boss keeps 4 to 14 m). Up close it had
   skipped the volley every time and fought with cinders and storms alone.

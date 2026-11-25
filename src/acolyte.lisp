@@ -62,6 +62,20 @@ far they lean. Read when a storm is lit.")
 (defparameter *fire-column-grow* 0.5 "Seconds the column takes to rise from the floor as the storm comes down.")
 (defparameter *fire-column-inside-fade* 0.5 "Share of its light a camera inside the column doesn't see, so it can see out.")
 
+;;; The backdraft, the High Acolyte's answer to a player who keeps behind it: crowded there for
+;;; *BACKDRAFT-CROWD* seconds, its robe flares (a Move, 0.8 s) and fire bursts out round it.
+
+(defparameter *backdraft-reach* 3.2 "Metres from its middle to its target's within which the target crowds it.")
+(defparameter *backdraft-arc* 1.2 "Radians off its facing past which a target crowding it is behind it.")
+(defparameter *backdraft-crowd* 1.5
+  "Seconds a target must crowd it from behind before it bursts. Out of it, the count falls as fast.")
+(defparameter *backdraft-cooldown* 8.0 "Seconds from one backdraft to the next.")
+(defparameter *backdraft-first* 3.0 "Seconds of cooldown it starts with.")
+
+(define-spell backdraft (:delivery :nova :nova-radius 3.5 :title "Backdraft")
+  (:damage :magnitude '(10 15) :element :fire)
+  (:knockback :magnitude '(8 8)))
+
 ;; The sign: a sun wheel for a 2.5 m radius (tools/draw_fire_sign.py), its cell 348 px at 64 px
 ;; a metre, tongues of flame round it.
 (define-fx-animation firestorm-sign "sprites/firestorm/sign" :loop T :size (/ 348 64.0))
@@ -79,7 +93,9 @@ far they lean. Read when a storm is lit.")
 (define-shader-entity acolyte (ability-user creature)
   ((swallowed :initform 0 :accessor swallowed
               :documentation "Its cinders the player's Absorb has swallowed since its last storm.")
-   (storm :initform NIL :accessor acolyte-storm :documentation "Its firestorm while one is up.")))
+   (storm :initform NIL :accessor acolyte-storm :documentation "Its firestorm while one is up.")
+   (crowded :initform 0.0 :accessor crowded
+            :documentation "Seconds its target has crowded it from behind (the High Acolyte's backdraft).")))
 
 (define-monster acolyte
   ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
@@ -118,15 +134,19 @@ far they lean. Read when a storm is lit.")
               ;; The raised hand held while the sign draws in, the release held while the storm burns.
               (:firestorm :animation 'acolyte-cast
                           :frame-times (list 0.35 (- *firestorm-telegraph* 0.35) *firestorm-time* 0.4)
-                          :hit-frame 2 :pause 1.2 :cooldown *firestorm-cooldown* :first *firestorm-first*))
+                          :hit-frame 2 :pause 1.2 :cooldown *firestorm-cooldown* :first *firestorm-first*)
+              ;; The High Acolyte's only: the fireball raised as its robe flares, then the burst.
+              (:backdraft :animation 'acolyte-cast :sound :acolyte-cast
+                          :frame-times '(0.3 0.5 0.25 0.35) :hit-frame 2 :pause 0.8
+                          :cooldown *backdraft-cooldown* :first *backdraft-first*))
   :sounds (:alert :acolyte-alert :pain :acolyte-pain :death :acolyte-death :windup :acolyte-cast)
   :resists (:fire 0.5)
   :gold 7
   :elite elite-acolyte
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:firestorm "Firestorm" :move :area 0 :field T))
+  :tells ((:firestorm "Firestorm" :move :area 0 :field T) (:backdraft "Backdraft" :move))
   :boss (acolyte-boss :title "High Acolyte" :scale 1.7 :traits (:caster)
-                      :kit (:arena "arena-pyre" :roar (acolyte-roar :front) :second (:fire-volley :blink) :phase-two :grave-circle :room :channels :turn 2.2 :rear 1.25)
+                      :kit (:arena "arena-pyre" :roar (acolyte-roar :front) :second (:fire-volley :blink) :phase-two :grave-circle :room :channels :turn 2.6 :rear 1.25)
                       :names (("Ash" "Ember" "Cind" "Pyr" "Sol" "Kal") ("eth" "is" "ora" "ane" "ix" "ume"))))
 
 (defmethod note-absorbed ((acolyte acolyte) projectile)
@@ -187,7 +207,10 @@ may and wants to, else throw a cinder; or close in."
          (target (hunt-target acolyte))
          (seen (and (< distance (attack-range acolyte))
                     (clear-path-p (location acolyte) (body-feet target) (cast-height acolyte)))))
-    (cond ((and (backs-off-p acolyte distance) (retreat acolyte)))
+    (cond ((backdraft-ready-p acolyte)
+           (setf (crowded acolyte) 0.0)
+           (start-ability acolyte :backdraft))
+          ((and (backs-off-p acolyte distance) (retreat acolyte)))
           ((and seen (< distance *firestorm-range*)
                 (firestorm-ready-p acolyte target) (wants-firestorm-p acolyte target))
            (begin-firestorm acolyte))
@@ -210,6 +233,9 @@ may and wants to, else throw a cinder; or close in."
   (let ((ability (current-ability acolyte)))
     (ecase (ability-name ability)
       (:cinder (release-attack-spell acolyte))
+      (:backdraft
+       (burst-backdraft acolyte)
+       (setf (getf (cooldowns acolyte) :backdraft) (* (ability-cooldown ability) (depth-scale :cooldown))))
       (:firestorm
        (let ((storm (acolyte-storm acolyte)))
          (when (and storm (container storm))
@@ -223,9 +249,34 @@ may and wants to, else throw a cinder; or close in."
     (or (and storm (container storm) (burning storm) (not (fading storm)) T)
         (call-next-method))))
 
+(defun backdraft-ready-p (acolyte)
+  "True if ACOLYTE, the High Acolyte, bursts its backdraft now: crowded from behind long enough."
+  (and (typep acolyte 'boss)
+       (<= *backdraft-crowd* (crowded acolyte))
+       (ready-p acolyte :backdraft)))
+
+(defun burst-backdraft (acolyte)
+  (let* ((loc (location acolyte))
+         (chest (vec (vx loc) (+ (vy loc) (* 0.5 (sprite-height acolyte))) (vz loc))))
+    (play-sound :firestorm-ignite chest)
+    (cast-spell (find-spell 'backdraft) chest (vec 0 0 -1) (container acolyte) :caster acolyte)))
+
+(defun count-crowding (acolyte dt)
+  "Count the seconds the High Acolyte's target stands within *BACKDRAFT-REACH* behind it, falling as
+fast while it doesn't."
+  (let ((target (and (not (dead acolyte)) (hunt-target acolyte))))
+    (setf (crowded acolyte)
+          (if (and target (target-live-p target)
+                   (< (target-distance acolyte target) *backdraft-reach*)
+                   (< *backdraft-arc* (target-angle acolyte target)))
+              (min (+ (crowded acolyte) dt) (* 2 *backdraft-crowd*))
+              (max 0.0 (- (crowded acolyte) dt))))))
+
 (define-handler (acolyte tick :after) (dt)
   (unless (frozen-p)
-    (run-cooldowns acolyte dt)))
+    (run-cooldowns acolyte dt)
+    (when (typep acolyte 'boss)
+      (count-crowding acolyte dt))))
 
 ;;; The storm: a spell circle (spells.lisp) whose sign draws itself in while the acolyte holds
 ;;; its fireball up, then burns while it holds its hand out, and dies down when it stops. It
