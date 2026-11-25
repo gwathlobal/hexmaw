@@ -1241,7 +1241,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | Imp Overlord | `:summon` (its pack) | fire volley, blink | `:haste` |
   | Ogre Warlord | its own leap, its landing ringed | fire volley, summon | `:quake-line`: rings 1.8 m across every 2.2 m from it through where the player stood, 3 m on (Move), then quakes one by one 0.12 s apart (ogre.lisp) |
   | Black Knight | its own shield and charge (no Leap: `knight-boss` is `(boss knight)`) | shockwave, grave circle | `:cast-shield` (passive): its shield covers nothing, and it is hasted (`hasted-p`); thrown down as it enrages (`boss-enraged`) |
-  | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; its fire beam (Move), kindled by damage it takes (a spell's point 2, a blow's 0.5), held up to 3 s; it turns at 2.6 | fire volley (at any range in sight), blink | `:ring-of-fire`: a 4 m ring round the player (Move), then a wall of fire there 7 s, burning whoever crosses or stands in it (acolyte.lisp) |
+  | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; its fire beam (Move), kindled by damage it takes (a spell's point 2, a blow's 0.5), held up to 3 s; it turns at 2.6 | fire volley (at any range in sight), blink | `:ring-of-fire`: a 5 m ring round the player (Move), then a wall of tall flames there 7 s, burning whoever crosses or stands in it (acolyte.lisp) |
   | Harpy Queen | three dives before each power (`holds-powers-p`, `chain-count`), each announced | tornado, skull barrage | `:downdraft`: a 3 m ring under the player (Move), then 8 to 12 and held low 3.5 s, slowed 45% and no jump (the player's `pinned`) (flyer.lisp) |
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
   | Storm Wraith | its own tempest | fire volley (sparks), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`) (wraith.lisp) |
@@ -2653,9 +2653,12 @@ kindles it (`pyre`, saved; `harmed :after`), a point of a spell's, an enchantmen
 chest for up to `*pyre-hold*` (3 s), turning at `*pyre-turn*` (0.9 rad/s), letting go after
 `*pyre-lost-time*` of striking nothing hostile (`hold-pyre`, `pyre-strike`); its light is the player's
 beam's ribbon, broader (`pyre-ribbon`, `*pyre-width*`). Its phase two is the **ring of fire**
-(`:ring-of-fire`, a boss power in acolyte.lisp, a standing field): a ring `*fire-ring-radius*` (4 m) round
-where the player stands through a 1.2 s wind-up, then a wall of fire there for `*fire-ring-time*` (7 s),
-an aurora `*fire-ring-height*` tall with flames along it, burning `*fire-ring-damage*` (3 to 4) every
+(`:ring-of-fire`, a boss power in acolyte.lisp, a standing field): a ring `*fire-ring-radius*` (5 m) round
+where the player stands through a 1.2 s wind-up, then a wall of fire there for `*fire-ring-time*` (7 s):
+tongues of the torch's flame (`fire-ring-tongue`, `data/sprites/firering/tongue`, the torch's flame strip
+copied, as the wildfire flask's are), `*fire-ring-flames*` (65) a second, each `*fire-ring-flame-size*`
+(1.7 to 2.6 m) tall for `*fire-ring-flame-life*` (`ring-flame`, left out of saves), and a lamp over its
+middle, burning `*fire-ring-damage*` (3 to 4) every
 `*fire-ring-pulse*` and the storm's afterburn on whatever stands within `*fire-ring-band*` of it, no
 shield helping (`update-fire-ring`; `ring-left` and `ring-centre`, saved, the curtain made from them).
 Measured frozen in the shrine's corridor, vsync off: GPU 2.31 ms a frame looking at a storm from

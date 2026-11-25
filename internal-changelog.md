@@ -10,7 +10,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 - The High Acolyte has a **fire beam**, kindled by the damage it takes (a spell's point counts 2, a
   blow's 0.5): at about four starter Fire Bolts' worth (five sword blows) it winds up (a Move) and holds a beam of fire up to 3 s, slow to turn,
   which Absorb can't take and a pillar or a raised shield can. Its phase two is now a **ring of fire**,
-  not the grave circle: a 4 m wall of fire round where the player stood, 7 s, burning whoever crosses or
+  not the grave circle: a 5 m ring of tall flames (the torch's flame strip) round where the player stood, 7 s, burning whoever crosses or
   stands in it.
 - The nav grid no longer has cells with no headroom where a 45-degree wall or pit edge runs through a
   cell's centre (`solid-over-p`): the floor and ceiling questions counted a wedge touching the centre,

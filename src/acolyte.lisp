@@ -84,13 +84,16 @@ far they lean. Read when a storm is lit.")
 (defparameter *pyre-width* 0.2 "Metres from the beam's middle to its edge (the player's is 0.07).")
 (defparameter *pyre-aim-time* 0.1 "Seconds between the beam's light following its aim, between strikes.")
 ;; Its phase two's ring of fire: a wall round the player, crossing it burns.
-(defparameter *fire-ring-radius* 4.0 "Metres from its middle to the wall: about a fifth of its lair.")
+(defparameter *fire-ring-radius* 5.0 "Metres from its middle to the wall: about a third of its lair's floor inside.")
 (defparameter *fire-ring-time* 7.0 "Seconds the wall stands.")
 (defparameter *fire-ring-band* 0.45 "Metres either side of the ring a body's edge burns within.")
 (defparameter *fire-ring-pulse* 0.25 "Seconds between its burns.")
 (defparameter *fire-ring-damage* '(3 4) "Damage a burn, to what stands in the wall.")
 (defparameter *fire-ring-height* 2.6 "Metres its curtain of fire rises.")
-(defparameter *fire-ring-flames* 30.0 "Flame wisps a second flaring up along the wall.")
+(defparameter *fire-ring-flames* 65.0 "Tongues of flame a second standing up along the wall.")
+(defparameter *fire-ring-flame-size* '(1.7 2.6) "Least and most metres a tongue of flame stands.")
+(defparameter *fire-ring-flame-life* '(0.6 1.0) "Least and most seconds a tongue of flame stands.")
+(defparameter *fire-ring-light* (vec 2.2 0.9 0.3) "The ring's lamp, over its middle.")
 ;; Its ash step, for a player who keeps off and pelts it: it crumbles into ash and comes up beside
 ;; them, its backdraft ready, so the far band is no safer than the near one.
 (defparameter *ash-step-reach* 4.5
@@ -142,7 +145,7 @@ far they lean. Read when a storm is lit.")
    (ring-centre :initform (vec 0 0 0) :accessor ring-centre)
    (ring-timer :initform 0.0 :accessor ring-timer :documentation "Seconds to the ring's next burn.")
    (ring-flame-timer :initform 0.0 :accessor ring-flame-timer)
-   (ring-aurora :initform NIL :accessor ring-aurora :documentation "The ring's curtain of fire, made from its state.")))
+   (ring-lamp :initform NIL :accessor ring-lamp :documentation "The ring's lamp, made from its state.")))
 
 (define-monster acolyte
   ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
@@ -610,40 +613,70 @@ target's chest. Both are ACOLYTE's own vecs."
           (when (< 0 (health player))
             (afflict player :damage rate time :element :fire :caster boss)))))))
 
+;; The wall is tongues of the torch's flame, stood up tall along the ring, each a while and gone, as
+;; the wildfire flask's burning ground's are.
+(define-fx-animation fire-ring-tongue "sprites/firering/tongue" :fps 10 :loop T :size (/ 48 64.0))
+
+(define-shader-entity ring-flame (upright-fx)
+  ((life :initarg :life :reader flame-life)))
+
+(define-handler (ring-flame tick :after) ()
+  (when (< (flame-life ring-flame) (age ring-flame))
+    (despawn ring-flame)))
+
+(defun fire-ring-flame (boss k)
+  "Stand a tongue of flame up at a random point of BOSS's ring, K (0 to 1) of its full height."
+  (let* ((c (ring-centre boss))
+         (r (+ *fire-ring-radius* (* 0.6 (- (random (* 2 *fire-ring-band*)) *fire-ring-band*))))
+         (a (random (float (* 2 pi) 0f0)))
+         (x (+ (vx c) (* r (cos a))))
+         (z (+ (vz c) (* r (sin a)))))
+    (unless (solid-at x (+ (vy c) 0.5) z)
+      (let* ((animation (find-fx-animation 'fire-ring-tongue))
+             (size (* (max 0.3 k) (range-random *fire-ring-flame-size*)))
+             (flame (make-instance 'ring-flame :animation animation :life (range-random *fire-ring-flame-life*)
+                                               :location (vec x (+ (vy c) (* 0.5 size)) z))))
+        (nv* (scaling flame) (float (/ size (animation-size animation)) 0f0))
+        (enter flame (container boss))))))
+
+(defun fire-ring-strength (boss)
+  "0 to 1: the wall rising over its first 0.3 s and dying down over its last second."
+  (let ((left (ring-left boss)))
+    (float (max 0.0 (min 1.0 (/ (- *fire-ring-time* left) 0.3) left)) 0f0)))
+
 (defun fire-ring-flames (boss dt)
-  (when (<= (decf (ring-flame-timer boss) dt) 0.0)
-    (incf (ring-flame-timer boss) (/ (+ 0.5 (random 1.0)) *fire-ring-flames*))
-    (let* ((c (ring-centre boss))
-           (r (+ *fire-ring-radius* (- (random (* 2 *fire-ring-band*)) *fire-ring-band*)))
-           (a (random (float (* 2 pi) 0f0)))
-           (x (+ (vx c) (* r (cos a))))
-           (z (+ (vz c) (* r (sin a)))))
-      (unless (solid-at x (+ (vy c) 0.5) z)
-        (let ((animation (find-fx-animation 'storm-flame)))
-          (enter (make-instance 'storm-flame :animation animation :storm-centre c :angle a :radius r
-                                             :life (range-random *firestorm-flame-life*)
-                                             :location (vec x (+ (vy c) (* 0.5 (animation-size animation))) z))
-                 (container boss)))))))
+  (let ((k (fire-ring-strength boss)))
+    (when (<= (decf (ring-flame-timer boss) dt) 0.0)
+      (incf (ring-flame-timer boss) (/ (+ 0.5 (random 1.0)) (* *fire-ring-flames* (max 0.3 k))))
+      (fire-ring-flame boss k))
+    (when (< (random 1.0) (* dt 20 k))
+      (let* ((c (ring-centre boss))
+             (a (random (float (* 2 pi) 0f0))))
+        (spray-sparks (vec (+ (vx c) (* *fire-ring-radius* (cos a))) (+ (vy c) 0.3)
+                           (+ (vz c) (* *fire-ring-radius* (sin a))))
+                      NIL 1 :kind :ember :ramp :fire)))
+    (let ((lamp (ring-lamp boss)))
+      (when lamp
+        (let ((color (color lamp)))
+          (setf (vx color) (* k (vx *fire-ring-light*))
+                (vy color) (* k (vy *fire-ring-light*))
+                (vz color) (* k (vz *fire-ring-light*))))))))
 
 (defun drop-fire-ring (boss)
-  (when (ring-aurora boss)
-    (despawn (ring-aurora boss))
-    (setf (ring-aurora boss) NIL)))
+  (when (ring-lamp boss)
+    (remove-lamp (ring-lamp boss))
+    (setf (ring-lamp boss) NIL)))
 
 (defun update-fire-ring (boss dt)
   (cond ((or (<= (ring-left boss) 0.0) (dead boss) (null (container boss)))
          (setf (ring-left boss) 0.0)
          (drop-fire-ring boss))
         (T
-         (unless (and (ring-aurora boss) (container (ring-aurora boss)))
-           (setf (ring-aurora boss) (make-instance 'aurora :centre (ring-centre boss) :radius *fire-ring-radius*
-                                                           :colors *firestorm-aurora-colors*
-                                                           :spin *firestorm-aurora-spin* :twist *firestorm-aurora-twist*))
-           (enter (ring-aurora boss) (container boss)))
-         (let ((left (decf (ring-left boss) dt))
-               (aurora (ring-aurora boss)))
-           (setf (aurora-height aurora) *fire-ring-height*
-                 (aurora-strength aurora) (float (max 0.0 (min 1.0 (/ (- *fire-ring-time* left) 0.3) left)) 0f0)))
+         (unless (and (ring-lamp boss) (find (ring-lamp boss) *lamps*))
+           (let ((c (ring-centre boss)))
+             (setf (ring-lamp boss) (add-lamp (vec (vx c) (+ (vy c) 1.2) (vz c)) (vcopy *fire-ring-light*)
+                                              (+ *fire-ring-radius* 3.0) :flicker 0.4))))
+         (decf (ring-left boss) dt)
          (when (<= (decf (ring-timer boss) dt) 0.0)
            (incf (ring-timer boss) *fire-ring-pulse*)
            (burn-fire-ring boss))
@@ -1130,6 +1163,7 @@ void main(){
   (preload (make-instance 'falling-cinder :animation (find-fx-animation 'cinder-flight)) scene)
   (preload (make-instance 'fire-column :centre (vec 0 0 0)) scene)
   (preload (make-instance 'pyre-ribbon) scene)
+  (preload (make-instance 'ring-flame :animation (find-fx-animation 'fire-ring-tongue) :life 1.0) scene)
   (preload (make-instance 'storm-flame :animation (find-fx-animation 'storm-flame) :storm-centre (vec 0 0 0)
                                        :angle 0.0 :radius 0.0 :life 1.0)
            scene))
