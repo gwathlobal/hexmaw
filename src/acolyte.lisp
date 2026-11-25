@@ -70,6 +70,14 @@ far they lean. Read when a storm is lit.")
   "Seconds a target must crowd it before it bursts. Out of reach, the count falls as fast.")
 (defparameter *backdraft-cooldown* 8.0 "Seconds from one backdraft to the next.")
 (defparameter *backdraft-first* 3.0 "Seconds of cooldown it starts with.")
+;; Its ash step, for a player who keeps off and pelts it: it crumbles into ash and comes up beside
+;; them, its backdraft ready, so the far band is no safer than the near one.
+(defparameter *ash-step-reach* 9.0 "Metres off its target must stand for the ash step's count.")
+(defparameter *ash-step-wait* 5.0 "Seconds its target must keep off before it steps.")
+(defparameter *ash-step-cooldown* 12.0)
+(defparameter *ash-step-first* 8.0 "Seconds of cooldown it starts with.")
+(defparameter *ash-step-gap* 1.2 "Metres between its body and its target's where it comes up.")
+(defparameter *ash-step-mark* 1.6 "Radius of the ring marking where it comes up.")
 
 (define-spell backdraft (:delivery :nova :nova-radius 3.5 :title "Backdraft")
   (:damage :magnitude '(10 15) :element :fire)
@@ -94,7 +102,9 @@ far they lean. Read when a storm is lit.")
               :documentation "Its cinders the player's Absorb has swallowed since its last storm.")
    (storm :initform NIL :accessor acolyte-storm :documentation "Its firestorm while one is up.")
    (crowded :initform 0.0 :accessor crowded
-            :documentation "Seconds its target has crowded it from behind (the High Acolyte's backdraft).")))
+            :documentation "Seconds its target has crowded it (the High Acolyte's backdraft).")
+   (distant :initform 0.0 :accessor distant
+            :documentation "Seconds its target has kept off past *ASH-STEP-REACH* (the High Acolyte's ash step).")))
 
 (define-monster acolyte
   ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
@@ -137,13 +147,17 @@ far they lean. Read when a storm is lit.")
               ;; The High Acolyte's only: the fireball raised as its robe flares, then the burst.
               (:backdraft :animation 'acolyte-cast :sound :acolyte-cast
                           :frame-times '(0.3 0.5 0.25 0.35) :hit-frame 2 :pause 0.8
-                          :cooldown *backdraft-cooldown* :first *backdraft-first*))
+                          :cooldown *backdraft-cooldown* :first *backdraft-first*)
+              ;; The High Acolyte's only: it crumbles into ash and comes up by a player who keeps off.
+              (:ash-step :animation 'acolyte-cast :sound :acolyte-cast
+                         :frame-times '(0.3 0.6 0.2 0.3) :hit-frame 2 :pause 0.4
+                         :cooldown *ash-step-cooldown* :first *ash-step-first*))
   :sounds (:alert :acolyte-alert :pain :acolyte-pain :death :acolyte-death :windup :acolyte-cast)
   :resists (:fire 0.5)
   :gold 7
   :elite elite-acolyte
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:firestorm "Firestorm" :move :area 0 :field T) (:backdraft "Backdraft" :move))
+  :tells ((:firestorm "Firestorm" :move :area 0 :field T) (:backdraft "Backdraft" :move) (:ash-step "Ash step" :move))
   :boss (acolyte-boss :title "High Acolyte" :scale 1.7 :traits (:caster)
                       :kit (:arena "arena-pyre" :roar (acolyte-roar :front) :second (:fire-volley :blink) :phase-two :grave-circle :room :channels :turn 2.6 :rear 1.25)
                       :names (("Ash" "Ember" "Cind" "Pyr" "Sol" "Kal") ("eth" "is" "ora" "ane" "ix" "ume"))))
@@ -228,6 +242,7 @@ may and wants to, else throw a cinder; or close in."
     (cond ((backdraft-ready-p acolyte)
            (setf (crowded acolyte) 0.0)
            (start-ability acolyte :backdraft))
+          ((and (ash-step-ready-p acolyte) (begin-ash-step acolyte)))
           ((and (backs-off-p acolyte distance) (retreat acolyte)))
           ((and seen (< distance *firestorm-range*)
                 (firestorm-ready-p acolyte target) (wants-firestorm-p acolyte target))
@@ -251,6 +266,9 @@ may and wants to, else throw a cinder; or close in."
   (let ((ability (current-ability acolyte)))
     (ecase (ability-name ability)
       (:cinder (release-attack-spell acolyte))
+      (:ash-step
+       (ash-step acolyte)
+       (setf (getf (cooldowns acolyte) :ash-step) (* (ability-cooldown ability) (depth-scale :cooldown))))
       (:backdraft
        (burst-backdraft acolyte)
        (setf (getf (cooldowns acolyte) :backdraft) (* (ability-cooldown ability) (depth-scale :cooldown))))
@@ -279,6 +297,64 @@ may and wants to, else throw a cinder; or close in."
     (play-sound :firestorm-ignite chest)
     (cast-spell (find-spell 'backdraft) chest (vec 0 0 -1) (container acolyte) :caster acolyte)))
 
+(defun ash-step-ready-p (acolyte)
+  "True if ACOLYTE, the High Acolyte, steps to its target now: kept off long enough."
+  (and (typep acolyte 'boss)
+       (<= *ash-step-wait* (distant acolyte))
+       (ready-p acolyte :ash-step)))
+
+(defun ash-step-spot (acolyte)
+  "Where ACOLYTE's ash step brings it: *ASH-STEP-GAP* from its target's body, on its own side of
+them or round it, a cell its body fits on its side of the arena's walls, in sight of the target. Or NIL."
+  (let* ((target (hunt-target acolyte))
+         (feet (body-feet target))
+         (loc (location acolyte))
+         (r (body-radius acolyte))
+         (base (atan (- (vx loc) (vx feet)) (- (vz feet) (vz loc))))
+         (d (+ r (body-radius target) *ash-step-gap*)))
+    (loop for turn in '(0.0 0.7 -0.7 1.4 -1.4 2.2 -2.2 3.14)
+          for yaw = (+ base turn)
+          for p = (vec (+ (vx feet) (* d (sin yaw))) (vy feet) (- (vz feet) (* d (cos yaw))))
+          for to = (free-spot p r (sprite-height acolyte) :ignore acolyte :sight-of feet :from loc)
+          when to return to)))
+
+(defun begin-ash-step (acolyte)
+  "Start the ash step, marking where it will come up (POWER-MARK). NIL if there is nowhere."
+  (let ((to (ash-step-spot acolyte)))
+    (when to
+      (v<- (power-point acolyte) to)
+      (setf (distant acolyte) 0.0)
+      (start-ability acolyte :ash-step)
+      T)))
+
+(defmethod power-mark ((boss acolyte-boss) (name (eql :ash-step)))
+  (list :point *ash-step-mark*))
+
+(defun ash-burst (acolyte at)
+  (let ((p (vec (vx at) (+ (vy at) (* 0.4 (sprite-height acolyte))) (vz at))))
+    (spray-sparks p NIL 40 :kind :ember :ramp :fire :speed '(1.0 4.0))
+    (spray-sparks p NIL 30 :kind :grit :ramp :dust :speed '(1.0 3.0))
+    (play-sound :firestorm-ignite p)))
+
+(defun ash-step (acolyte)
+  "The ash step: ACOLYTE bursts into ash and comes up by its target, its backdraft ready: a player
+who stays near through its window takes it."
+  (let* ((loc (location acolyte))
+         (target (hunt-target acolyte))
+         (point (power-point acolyte))
+         (to (and target (or (free-spot point (body-radius acolyte) (sprite-height acolyte)
+                                         :ignore acolyte :sight-of (body-feet target) :from loc)
+                             (ash-step-spot acolyte)))))
+    (when to
+      (ash-burst acolyte loc)
+      (v<- loc to)
+      (let ((kb (momentum acolyte))) (setf (vx kb) 0.0 (vz kb) 0.0))
+      (setf (path acolyte) ()
+            (crowded acolyte) *backdraft-crowd*
+            (getf (cooldowns acolyte) :backdraft) 0.0)
+      (face-target acolyte)
+      (ash-burst acolyte loc))))
+
 (defun count-crowding (acolyte dt)
   "Count the seconds the High Acolyte's target stands within *BACKDRAFT-REACH* of it, on any side,
 falling as fast while it doesn't. (Behind it only, it counted almost nothing: it turns after a player
@@ -288,7 +364,12 @@ at its back, who stands 40 degrees off its facing more than at its back.)"
           (if (and target (target-live-p target)
                    (< (target-distance acolyte target) *backdraft-reach*))
               (min (+ (crowded acolyte) dt) (* 2 *backdraft-crowd*))
-              (max 0.0 (- (crowded acolyte) dt))))))
+              (max 0.0 (- (crowded acolyte) dt))))
+    (setf (distant acolyte)
+          (if (and target (target-live-p target)
+                   (< *ash-step-reach* (target-distance acolyte target)))
+              (+ (distant acolyte) dt)
+              (max 0.0 (- (distant acolyte) dt))))))
 
 (define-handler (acolyte tick :after) (dt)
   (unless (frozen-p)

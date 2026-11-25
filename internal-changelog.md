@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The High Acolyte answers a player who keeps off: 5 s past 9 m and it winds up an **ash step** (a
+  Move, ringed where it lands), bursts into ash and comes up 1.2 m from them with its backdraft ready,
+  every 12 s. A mage stood off pelting it with Fire Bolts and absorbing its volleys.
 - The High Acolyte's firestorm burns its whole 8 s once lit while the boss fights on (it held its
   hand out the whole time, throwing nothing), and nothing breaks it once lit (its wind-up still can): the +20 pain chance
   while holding a storm is the plain acolyte's only. A mage stood off holding Absorb and broke each storm.
