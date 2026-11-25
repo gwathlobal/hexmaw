@@ -74,7 +74,8 @@ far they lean. Read when a storm is lit.")
 ;; and full it winds up and holds a beam of fire, which Absorb can't take: cover can.
 (defparameter *pyre-full* 32.0
   "Kindling at which it casts its fire beam: about four starter Fire Bolts at its fire resistance.")
-(defparameter *pyre-magic-scale* 2.0 "How much more a spell's damage kindles it than a blow's.")
+(defparameter *pyre-magic-scale* 2.0 "How much a point of a spell's damage kindles it.")
+(defparameter *pyre-blow-scale* 0.5 "How much a point of any other damage (a blow) kindles it.")
 (defparameter *pyre-cooldown* 8.0 "Seconds from one beam's release before its kindling counts again.")
 (defparameter *pyre-hold* 3.0 "Seconds it holds the beam at most.")
 (defparameter *pyre-turn* 0.9 "Radians a second it turns while it holds the beam: running round it outpaces it.")
@@ -465,7 +466,7 @@ takes it."
              (not (holding-pyre-p acolyte)))
     (setf (pyre acolyte)
           (min *pyre-full* (+ (pyre acolyte)
-                              (* amount (if (spell-source-p *damage-source*) *pyre-magic-scale* 1.0)))))))
+                              (* amount (if (spell-source-p *damage-source*) *pyre-magic-scale* *pyre-blow-scale*)))))))
 
 (defmethod turn-speed :around ((acolyte acolyte))
   (if (holding-pyre-p acolyte) *pyre-turn* (call-next-method)))

@@ -7,8 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
-- The High Acolyte has a **fire beam**, kindled by the damage it takes (spells count double): at about
-  four starter Fire Bolts' worth it winds up (a Move) and holds a beam of fire up to 3 s, slow to turn,
+- The High Acolyte has a **fire beam**, kindled by the damage it takes (a spell's point counts 2, a
+  blow's 0.5): at about four starter Fire Bolts' worth (five sword blows) it winds up (a Move) and holds a beam of fire up to 3 s, slow to turn,
   which Absorb can't take and a pillar or a raised shield can. Its phase two is now a **ring of fire**,
   not the grave circle: a 4 m wall of fire round where the player stood, 7 s, burning whoever crosses or
   stands in it.
