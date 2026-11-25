@@ -1241,7 +1241,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | Imp Overlord | `:summon` (its pack) | fire volley, blink | `:haste` |
   | Ogre Warlord | its own leap, its landing ringed | fire volley, summon | `:quake-line`: rings 1.8 m across every 2.2 m from it through where the player stood, 3 m on (Move), then quakes one by one 0.12 s apart (ogre.lisp) |
   | Black Knight | its own shield and charge (no Leap: `knight-boss` is `(boss knight)`) | shockwave, grave circle | `:cast-shield` (passive): its shield covers nothing, and it is hasted (`hasted-p`); thrown down as it enrages (`boss-enraged`) |
-  | High Acolyte | its own firestorm, burning on alone once lit while it fights on and throwing a cinder at the player from its column every 1.2 s, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; it turns at 2.6 | fire volley (at any range in sight), blink | grave circle |
+  | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; it turns at 2.6 | fire volley (at any range in sight), blink | grave circle |
   | Harpy Queen | three dives before each power (`holds-powers-p`, `chain-count`), each announced | tornado, skull barrage | `:downdraft`: a 3 m ring under the player (Move), then 8 to 12 and held low 3.5 s, slowed 45% and no jump (the player's `pinned`) (flyer.lisp) |
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
   | Storm Wraith | its own tempest | fire volley (sparks), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`) (wraith.lisp) |
@@ -2631,11 +2631,7 @@ round its rim. A save leaves the flames and cinders out, as it does auras. Its s
 `burning`, `fading`, `pulse-timer`) and the acolyte's `swallowed`; the storm relinks to its caster on
 its first tick. The High Acolyte (boss.lisp) storms too, but holds its hand out only 0.5 s as it comes
 down (`*boss-storm-frame-times*`) and fights on: its storm burns its whole 8 s alone while it lives
-(`storm-held-p`), with no pain bonus, so its cinders and volleys come at a player walking out of it.
-The storm throws too (`storm-throw`, from `burn-storm`): a cinder from `*storm-throw-height*` up its
-column at the target's chest every `*storm-throw-interval*` (1.2 s), from `*storm-throw-first*` after it
-comes down, in a clear line and not within `*storm-throw-near*` of its middle, the boss its caster: fire
-from a second side, so Absorb, which takes only what comes at the player's front, can't take both. It
+(`storm-held-p`), with no pain bonus, so its cinders and volleys come at a player walking out of it. It
 bursts a **backdraft** at a player who keeps close (`backdraft-ready-p`: `crowded`, saved, counts the
 seconds they stand within `*backdraft-reach*` of it on any side, and falls as fast out of it; counting
 only behind it counted almost nothing, since it turns after a player at its back; at `*backdraft-crowd*`, 1.5 s, it winds up 0.8 s, a Move, then the `backdraft` nova, 3.5 m,

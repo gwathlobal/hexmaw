@@ -171,7 +171,7 @@ settlement's), else their values."
   '(spell caster centre struck rings-left))
 
 (defmethod saved-slots append ((storm firestorm))
-  '(target burning fading pulse-timer throw-timer))
+  '(target burning fading pulse-timer))
 
 (defmethod saved-slots append ((acolyte acolyte))
   '(swallowed crowded distant ash-burst))

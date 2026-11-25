@@ -31,12 +31,6 @@ throw a cinder.")
   "Damage a second, and seconds, of the burn each of the storm's burns leaves on what it strikes.")
 (defparameter *firestorm-drift* 2.5
   "M/s the storm drifts after its target: less than a walk, more than a walk holding Absorb.")
-;; The High Acolyte's storm throws cinders at its target from its column while it burns: fire from a
-;; second side, so Absorb, which takes only what comes at the player's front, can't take both.
-(defparameter *storm-throw-interval* 1.2 "Seconds between the cinders a boss's storm throws.")
-(defparameter *storm-throw-first* 0.8 "Seconds after it comes down to its first.")
-(defparameter *storm-throw-height* 1.6 "Metres up its column they leave from.")
-(defparameter *storm-throw-near* 1.5 "Metres from its middle within which its target is too close to throw at.")
 (defparameter *firestorm-pain-bonus* 20 "Percent added to the acolyte's pain chance while it holds a storm.")
 (defparameter *firestorm-light-color* (vec 1.8 0.7 0.25) "Its lamp's colour at full strength.")
 (defparameter *firestorm-light-radius* 7.0)
@@ -416,8 +410,6 @@ at its back, who stands 40 degrees off its facing more than at its back.)"
    (burning :initform NIL :accessor burning :documentation "Seconds since it came down, or NIL before.")
    (fading :initform NIL :accessor fading :documentation "Seconds since it began to die down, or NIL.")
    (pulse-timer :initform 0.0 :accessor pulse-timer :documentation "Seconds to its next burn.")
-   (throw-timer :initform 0.0 :accessor throw-timer
-                :documentation "Seconds to the next cinder a boss's storm throws at its target.")
    (cinder-timer :initform 0.0 :accessor cinder-timer :documentation "Seconds to the next cinder falling.")
    (ember-timer :initform 0.0 :accessor ember-timer)
    (flame-timer :initform 0.0 :accessor flame-timer)
@@ -589,31 +581,8 @@ deep water or into a solid."
       (setf (vx at) (+ (vx c) (* r (cos a))) (vy at) (+ (vy c) 0.1) (vz at) (+ (vz c) (* r (sin a))))
       (spray-sparks at NIL 1 :kind :ember :ramp :fire))))
 
-(defun storm-throw (storm)
-  "A boss's STORM throws a cinder from its column at its target's chest, if it sees it and the
-target isn't in its middle. The caster is the boss, so it spares its side and pays its harm scale."
-  (let* ((target (storm-target storm))
-         (caster (caster storm))
-         (c (centre storm)))
-    (when (and target caster (target-live-p target))
-      (let* ((feet (body-feet target))
-             (from (vec (vx c) (+ (vy c) *storm-throw-height*) (vz c)))
-             (aim (v- (vec (vx feet) (+ (vy feet) (aim-height target)) (vz feet)) from)))
-        (when (and (< *storm-throw-near* (sqrt (+ (expt (vx aim) 2) (expt (vz aim) 2))))
-                   (clear-path-p c feet *storm-throw-height*))
-          (let ((spell (find-spell 'cinder)))
-            (play-sound (spell-sound spell :cast) from)
-            (cast-spell spell from (nvunit aim) (container storm) :caster caster)))))))
-
 (defun burn-storm (storm dt)
   "Run DT seconds of STORM burning."
-  (when (and (typep (caster storm) 'boss)
-             (<= (decf (throw-timer storm) dt) 0.0))
-    (setf (throw-timer storm) (if (< (burning storm) *storm-throw-first*)
-                                  (- *storm-throw-first* (burning storm))
-                                  *storm-throw-interval*))
-    (when (<= *storm-throw-first* (burning storm))
-      (storm-throw storm)))
   (incf (burning storm) dt)
   (drift-storm storm dt)
   (when (<= (decf (pulse-timer storm) dt) 0)
