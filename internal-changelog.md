@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Quicklisp's downloads are checked: the client, both dists' indexes and every library go over
+  HTTPS through curl and are kept only if their SHA-256 matches `tools/ql-lock.txt`
+  (`tools/ql-https.lisp`, loaded by `tools/setup-ql` and boot.lisp). Quicklisp alone fetched all of
+  it over plain HTTP, checking archives only by size, so anyone on the network path could have
+  swapped in code that building the game would run. `setup-ql` no longer uses the quickstart,
+  checks `.ql/` against the lock each run and refetches one set up before; `setup-ql --lock` writes
+  the lock afresh, for a dist bump or a new dependency.
 - The Storm Wraith's twin tempest makes two tornadoes again: the second (`twin-tempest`) flanks the player
   5 m off instead of chasing them, so the two no longer run together within two seconds of rising
   (`flank-point`, vortex.lisp). The twin rises aslant or behind the player, or 3.5 m off, where a wall

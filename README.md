@@ -19,7 +19,9 @@ dist versions the game is built against:
 tools/setup-ql
 ```
 
-The first `./run.sh` then downloads the libraries.
+It needs curl. Everything it and the first `./run.sh` download (the Quicklisp client, the two
+dists and every library) goes over HTTPS and is kept only if its SHA-256 matches the one in
+`tools/ql-lock.txt`, committed here; Quicklisp on its own would fetch them over plain HTTP.
 
 Then start the game:
 

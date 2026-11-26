@@ -32,6 +32,16 @@ least 2 GB of heap. Dependencies come from the project-local Quicklisp in `.ql/`
 (Shirakumo dist, not checked in; `tools/setup-ql` sets it up, with the two dists' versions
 pinned there), and ASDF is limited to this folder because other
 projects under `~/common-lisp/` ship conflicting copies of Trial's dependencies.
+**Every Quicklisp download is checked**: `tools/ql-https.lisp` (loaded by `setup-ql` and by
+boot.lisp right after `.ql/setup.lisp`) replaces Quicklisp's plain-HTTP fetch with curl over
+HTTPS and keeps a file only if its SHA-256 is the one `tools/ql-lock.txt` gives for its URL; a
+file the lock doesn't name is refused. `setup-ql` installs the client itself (not through the
+quickstart, which fetches over HTTP), checks everything already in `.ql/` against the lock each
+run, and empties and refetches a `.ql/` with no `verified.txt` (one set up before this; in a
+worktree that is the main checkout's, through the link, so run it there with no game running).
+**Bumping a dist or adding a dependency means `tools/setup-ql --lock`** (a fresh fetch of
+everything the game, its tools and Swank load on any platform, into `.ql-lock/`, about two
+minutes) and a commit of the lock: its diff is what changed.
 
 A git worktree (`.claude/worktrees/<name>`) checks out the art from the main checkout's LFS
 store (`.git/lfs/` is shared), about 500 MB; `GIT_LFS_SKIP_SMUDGE=1 git worktree add ...`
@@ -145,7 +155,7 @@ release the file lacks, or a release is copyleft and not in `*copyleft-allowed*`
 flexichain (LGPL 2.1 or later), which come with Alloy's text input (a hard dependency of
 Alloy's core); the build meets their terms by shipping their source and the notices'
 rebuild instructions, and the EULA says so. **A new dependency means `tools/notices` again
-and a commit of the file; a copyleft one is refused** unless it is added to the allowlist,
+(and `tools/setup-ql --lock` first) and a commit of the file; a copyleft one is refused** unless it is added to the allowlist,
 `*lgpl-systems*` and `head.txt` with what it requires. Native libraries are in no `.asd`:
 one that changes needs `head.txt` and `notices/native/` by hand.
 

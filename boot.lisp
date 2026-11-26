@@ -18,6 +18,9 @@
                     (:directory ,cl-user::*hexmaw-root*)))
 
 (load (merge-pathnames ".ql/setup.lisp" cl-user::*hexmaw-root*))
+;; Every library Quicklisp downloads from here on goes over HTTPS and is checked against
+;; tools/ql-lock.txt (tools/setup-ql says more).
+(load (merge-pathnames "tools/ql-https.lisp" cl-user::*hexmaw-root*))
 
 
 ;; tools/blueprint binds this to load only the blueprint builder, without Trial.

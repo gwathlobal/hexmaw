@@ -2,45 +2,49 @@
 # Set up the project's own Quicklisp in .ql/ with the two dists the game is built against,
 # pinned here and nowhere else: the Quicklisp dist and the Shirakumo dist (Trial and its
 # libraries). README.md and CI (.github/actions/setup-lisp) both run this; bumping a dist is
-# one edit below, which also starts CI's cache afresh. The libraries themselves download the
-# first time boot.lisp loads the game.
+# one edit below and `tools/setup-ql --lock`, which also starts CI's cache afresh.
 #
-#   tools/setup-ql
+#   tools/setup-ql           set up .ql/, or check the one there
+#   tools/setup-ql --lock    write tools/ql-lock.txt afresh, then set up .ql/ against it
 #
-# Does nothing when .ql/ already has these versions, and replaces a dist that differs.
+# Every download goes over HTTPS and is kept only if its SHA-256 is the one tools/ql-lock.txt
+# gives (tools/ql-https.lisp, which boot.lisp also loads, so the libraries downloaded the first
+# time the game loads are checked too). Quicklisp's own client would fetch all of it over
+# plain HTTP with nothing to check it against. Each run also checks every file already in
+# .ql/ against the lock. A .ql/ set up before downloads were checked (no .ql/verified.txt) is
+# emptied and fetched again: what is in it can't be trusted.
+#
+# --lock fetches the client, the dists and every library the game, its tools and Swank load on
+# any platform into a fresh .ql-lock/ and records their hashes: after bumping a dist or adding
+# a dependency. Commit the lock; its diff shows what changed, and a file that changes under
+# an unchanged URL means its source changed.
+#
 # Runs under git-bash on Windows too: every path is relative or worked out in Lisp.
 QUICKLISP_DIST=2026-01-01
 SHIRAKUMO_DIST=2026.10.16-12.49.03
 
-quicklisp_url="http://beta.quicklisp.org/dist/quicklisp/$QUICKLISP_DIST/distinfo.txt"
-shirakumo_url="http://dist.shirakumo.org/shirakumo/$SHIRAKUMO_DIST/shirakumo.txt"
+quicklisp_url="https://beta.quicklisp.org/dist/quicklisp/$QUICKLISP_DIST/distinfo.txt"
+shirakumo_url="https://dist.shirakumo.org/shirakumo/$SHIRAKUMO_DIST/shirakumo.txt"
+dists="'((\"quicklisp\" \"$QUICKLISP_DIST\" \"$quicklisp_url\") (\"shirakumo\" \"$SHIRAKUMO_DIST\" \"$shirakumo_url\"))"
 
 cd "$(dirname "$0")/.." || exit 1
 set -euo pipefail
 
-dist_version() {  # the version line of an installed dist, or nothing
-  sed -n 's/^version: *//p' ".ql/dists/$1/distinfo.txt" 2>/dev/null | tr -d '\r'
+setup() {  # setup DIRECTORY [:lock T]
+  sbcl --dynamic-space-size 4096 --noinform --non-interactive --no-userinit --load tools/ql-https.lisp \
+       --eval "(hexmaw-ql:setup \"$1\" $dists ${2:-})" < /dev/null
 }
 
-if [ ! -f .ql/setup.lisp ]; then
-  curl -fsSL --retry 5 --retry-delay 4 -o quicklisp.lisp https://beta.quicklisp.org/quicklisp.lisp
-  sbcl --noinform --non-interactive --no-userinit --load quicklisp.lisp \
-       --eval "(quicklisp-quickstart:install :path \".ql/\" :dist-url \"$quicklisp_url\")"
-  rm -f quicklisp.lisp
+if [ "${1:-}" = "--lock" ]; then
+  rm -rf .ql-lock
+  setup .ql-lock/ ":lock T"
+  rm -rf .ql-lock
 fi
 
-if [ "$(dist_version quicklisp)" = "$QUICKLISP_DIST" ] && [ "$(dist_version shirakumo)" = "$SHIRAKUMO_DIST" ]; then
-  echo "setup-ql: .ql/ has quicklisp $QUICKLISP_DIST and shirakumo $SHIRAKUMO_DIST"
-  exit 0
+# .ql may be a link to the main checkout's (a worktree's): empty what it points to.
+if [ -d .ql/ ] && [ ! -f .ql/verified.txt ] && [ -n "$(ls -A .ql/)" ]; then
+  echo "setup-ql: .ql/ was set up before downloads were checked; fetching it afresh"
+  find .ql/ -mindepth 1 -delete
 fi
-
-sbcl --noinform --non-interactive --no-userinit --load .ql/setup.lisp \
-     --eval "(progn
-               (unless (equal (ignore-errors (ql-dist:version (ql-dist:dist \"quicklisp\"))) \"$QUICKLISP_DIST\")
-                 (ql-dist:install-dist \"$quicklisp_url\" :prompt NIL :replace T))
-               (unless (equal (ignore-errors (ql-dist:version (ql-dist:dist \"shirakumo\"))) \"$SHIRAKUMO_DIST\")
-                 (ql-dist:install-dist \"$shirakumo_url\" :prompt NIL :replace T)))"
-
-[ "$(dist_version quicklisp)" = "$QUICKLISP_DIST" ] && [ "$(dist_version shirakumo)" = "$SHIRAKUMO_DIST" ] || {
-  echo "setup-ql: .ql/ doesn't have the pinned dists after setting up" >&2; exit 1; }
-echo "setup-ql: .ql/ has quicklisp $QUICKLISP_DIST and shirakumo $SHIRAKUMO_DIST"
+mkdir -p .ql
+setup .ql/

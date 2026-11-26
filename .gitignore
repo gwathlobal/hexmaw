@@ -1,5 +1,6 @@
 # Project-local Quicklisp (Trial comes from the Shirakumo dist)
 /.ql
+/.ql-lock
 
 # A checkout's own eval port (tools/hd, run.sh, the reload hook)
 /.eval-port
