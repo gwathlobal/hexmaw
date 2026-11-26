@@ -259,8 +259,25 @@ void main(){
         (min 1.0 (/ age *vortex-form-time*))
         (max 0.0 (- 1.0 (/ (- age lifetime) *vortex-fade-time*))))))
 
+(defgeneric caster-vortex-speed (caster)
+  (:documentation "Metres per second a vortex CASTER raised moves (the Storm Wraith's faster, wraith.lisp).")
+  (:method (caster) (if (eq caster *player*) *vortex-player-speed* *vortex-speed*)))
+
+(defgeneric caster-vortex-climb (caster)
+  (:documentation "Tallest ledge, in metres, a vortex CASTER raised passes over (the Storm Wraith's
+climb a gallery, wraith.lisp).")
+  (:method (caster) *vortex-step*))
+
 (defun vortex-speed (vortex)
-  (if (eq (caster vortex) *player*) *vortex-player-speed* *vortex-speed*))
+  (caster-vortex-speed (caster vortex)))
+
+(defun vortex-climb (vortex)
+  (caster-vortex-climb (caster vortex)))
+
+(defun vortex-probe (vortex)
+  "Height over VORTEX's centre to look for the floor under it at: a point is on floors up to
+*NAV-LAYER-ABOVE* over it, so this is what lets it see the top of a ledge it can climb."
+  (+ (vy (centre vortex)) (max 0.5 (- (vortex-climb vortex) 0.8))))
 
 (defun vortex-target (vortex)
   "Where VORTEX makes for: a creature's goes after what its caster hunts (the player, if
@@ -279,7 +296,7 @@ once its quarry is inside it."
         (let ((target (or (and (typep (caster vortex) 'creature) (hunt-target (caster vortex)))
                           *player*)))
           (when (and target (target-live-p target))
-            (or (flank-point vortex (body-feet target))
+            (or (flank-point vortex target)
                 (and (not (whirl target)) (body-feet target))))))))
 
 (defparameter *vortex-flank* 5.0
@@ -289,23 +306,34 @@ target in beside its caster's other vortex rather than running into it.")
   "The vortex spells whose vortex flanks its target while another of its caster's is up (FLANK-POINT).")
 (defparameter *flank-clear-angle* 60
   "Least degrees round the target between a flanking vortex's spot and its caster's other vortex.")
+(defparameter *escape-speed* 1.5
+  "Metres per second a player must move for a flanking vortex to read it as their way out.")
 
-(defun flank-point (vortex feet)
-  "Where VORTEX keeps to flank FEET, or NIL if it doesn't: a vortex of *FLANKING-SPELLS* while another
-vortex of its caster is up. A spot *VORTEX-FLANK* from FEET with floor in sight of them, square to
-the line from the other to FEET on the side VORTEX is on, else further round, never within
-*FLANK-CLEAR-ANGLE* of the other; while the other sits on FEET (holding the target), on VORTEX's own
-bearing from FEET or near it. With none, where VORTEX is: it holds off rather than join the other."
+(defun escape-bearing (target feet from)
+  "The bearing TARGET at FEET is getting away on: the player's run, while they move; else
+straight away from FROM (the other vortex)."
+  (let ((v (and (typep target 'player) (velocity target))))
+    (if (and v (< (expt *escape-speed* 2) (+ (expt (vx v) 2) (expt (vz v) 2))))
+        (atan (vz v) (vx v))
+        (atan (- (vz feet) (vz from)) (- (vx feet) (vx from))))))
+
+(defun flank-point (vortex target)
+  "Where VORTEX keeps to cut TARGET off, or NIL if it doesn't: a vortex of *FLANKING-SPELLS* while
+another vortex of its caster is up. A spot *VORTEX-FLANK* from the target with floor in sight of
+it, on its way out (ESCAPE-BEARING: ahead of a player who runs, else across from the other), else
+further round on VORTEX's side, never within *FLANK-CLEAR-ANGLE* of the other; while the other sits
+on it (holding it), on VORTEX's own bearing from it or near it. With none, where VORTEX is: it holds
+off rather than join the other."
   (when (member (spell-name (spell vortex)) *flanking-spells*)
     (let ((other (loop for v across *vortices*
                        when (and (not (eq v vortex)) (eq (caster v) (caster vortex))) return v)))
       (when other
-        (let* ((o (centre other)) (c (centre vortex))
+        (let* ((feet (body-feet target)) (o (centre other)) (c (centre vortex))
                (to-other (atan (- (vz o) (vz feet)) (- (vx o) (vx feet))))
                (to-self (atan (- (vz c) (vz feet)) (- (vx c) (vx feet))))
                (held (< (+ (expt (- (vx o) (vx feet)) 2) (expt (- (vz o) (vz feet)) 2)) (expt 1.5 2)))
                (side (if (<= 0 (sin (- to-self to-other))) 1.0 -1.0))
-               (base (if held to-self (+ to-other (* side (/ pi 2))))))
+               (base (if held to-self (escape-bearing target feet o))))
           (flet ((apart (a) (let ((d (abs (- (mod (+ (- a to-other) pi) (* 2 pi)) pi))))
                               (or held (<= (* *flank-clear-angle* (/ pi 180)) d)))))
             (or (loop for turn in '(0 30 -30 60 -60 90 -90)
@@ -313,7 +341,7 @@ bearing from FEET or near it. With none, where VORTEX is: it holds off rather th
                       for x = (+ (vx feet) (* *vortex-flank* (cos a)))
                       for z = (+ (vz feet) (* *vortex-flank* (sin a)))
                       for floor = (and *nav-grid* (nav-floor-at x (+ (vy feet) 0.5) z))
-                      when (and (apart a) floor (< (abs (- floor (vy feet))) *vortex-step*)
+                      when (and (apart a) floor (< (abs (- floor (vy feet))) (vortex-climb vortex))
                                 (clear-path-p feet (vec x floor z) 1.0))
                         return (vec x floor z))
                 (vcopy c))))))))
@@ -323,9 +351,9 @@ bearing from FEET or near it. With none, where VORTEX is: it holds off rather th
         (target (vortex-target vortex)))
     (setf (vortex-route vortex)
           (when (and target *nav-grid*)
-            (if (nav-line-clear-p c target 0.4 1.5 *vortex-step*)
+            (if (nav-line-clear-p c target 0.4 1.5 (vortex-climb vortex))
                 (list (vcopy target))
-                (nav-path-to c target 0.4 1.5 *vortex-step* :max-walk *vortex-max-walk*))))))
+                (nav-path-to c target 0.4 1.5 (vortex-climb vortex) :max-walk *vortex-max-walk*))))))
 
 (defun move-vortex (vortex dt)
   "Move VORTEX DT seconds along its route, or on its heading, over any floor. Blocked, it
@@ -345,9 +373,9 @@ turns aside. It settles to the floor and notes the ceiling."
                   (vz heading) (float (/ dz d) 0f0)))))
     (let* ((x (+ (vx c) (* step (vx heading))))
            (z (+ (vz c) (* step (vz heading))))
-           (floor (nav-floor-at x (+ (vy c) 0.5) z)))
+           (floor (nav-floor-at x (vortex-probe vortex) z)))
       (cond ((and floor
-                  (< (abs (- floor (vy c))) *vortex-step*)
+                  (< (abs (- floor (vy c))) (vortex-climb vortex))
                   (fits-at-p x (+ floor 0.5) z 0.3 1.0))
              (setf (vx c) (float x 0f0)
                    (vz c) (float z 0f0)))
@@ -358,7 +386,7 @@ turns aside. It settles to the floor and notes the ceiling."
                      (vx heading) (float (- (* hx (cos turn)) (* hz (sin turn))) 0f0)
                      (vz heading) (float (+ (* hx (sin turn)) (* hz (cos turn))) 0f0))))))
     (multiple-value-bind (floor ceiling)
-        (nav-room-around (vx c) (+ (vy c) 0.5) (vz c) *vortex-look* *vortex-step*)
+        (nav-room-around (vx c) (vortex-probe vortex) (vz c) *vortex-look* (vortex-climb vortex))
       (when floor
         (let ((most (* *settle-speed* dt)))
           (setf (vy c) (float (+ (vy c) (max (- most) (min most (- floor (vy c))))) 0f0)

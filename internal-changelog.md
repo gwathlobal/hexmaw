@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Storm Wraith: harder for a player who pokes it and runs. Its tornadoes move at 2.6 m/s and climb
+  ledges up to 2.3 m, so the aerie's gallery is no refuge; a player who keeps within 3.5 m of it for
+  1.2 s gets its downburst (a Move: a gust nova that throws them out); and in phase two its twin
+  tornado cuts off the way they run (ahead of them, else across from the first) instead of standing
+  square to their side.
 - Quicklisp's downloads are checked: the client, both dists' indexes and every library go over
   HTTPS through curl and are kept only if their SHA-256 matches `tools/ql-lock.txt`
   (`tools/ql-https.lisp`, loaded by `tools/setup-ql` and boot.lisp). Quicklisp alone fetched all of
