@@ -8,8 +8,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 ## Unreleased
 
 - Storm Wraith: harder for a player who pokes it and runs. Its tornadoes move at 2.6 m/s and climb
-  ledges up to 2.3 m, so the aerie's gallery is no refuge; a player who keeps within 3.5 m of it for
-  1.2 s gets its downburst (a Move: a gust nova that throws them out); and in phase two its twin
+  ledges up to 2.3 m, so the aerie's gallery is no refuge; its spark volley fires at any range in
+  sight, point blank too (a boss's volley wants 4 to 14 m); and in phase two its twin
   tornado cuts off the way they run (ahead of them, else across from the first) instead of standing
   square to their side.
 - Quicklisp's downloads are checked: the client, both dists' indexes and every library go over

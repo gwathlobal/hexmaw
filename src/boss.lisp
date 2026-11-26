@@ -630,9 +630,11 @@ melee kind right behind it. A cell its body fits in the arena, in sight of the t
 
 (defgeneric volley-band (boss)
   (:documentation "Where BOSS's target must stand for its volley: a band (WORD LOW HIGH), or NIL for
-anywhere in sight (the High Acolyte's).")
+anywhere in sight (the High Acolyte's, and the Storm Wraith's: point blank too, its sparks are its
+answer to a player who comes in to poke it).")
   (:method ((boss boss)) '(:far 4.0 14.0))
-  (:method ((boss acolyte-boss)) NIL))
+  (:method ((boss acolyte-boss)) NIL)
+  (:method ((boss wraith-boss)) NIL))
 
 (define-boss-power :fire-volley
   :label "Fire volley" :cooldown 6.0 :frame-times '(0.5 0.3 0.25 0.35) :omen :guard

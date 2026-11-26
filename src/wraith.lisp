@@ -38,23 +38,9 @@
   (:damage :magnitude '(1 3))
   (:gust :magnitude '(7 7)))
 
-;;; The downburst, the Storm Wraith's answer to a player who keeps under it, poking at it: crowded for
-;;; *DOWNBURST-CROWD* seconds, it gathers the wind (a Move) and blasts it down and out round itself.
-(defparameter *downburst-reach* 3.5 "Metres from its middle to its target's within which the target crowds it.")
-(defparameter *downburst-crowd* 1.2
-  "Seconds a target must crowd it before it bursts. Out of reach, the count falls as fast.")
-(defparameter *downburst-cooldown* 7.0 "Seconds from one downburst to the next.")
-(defparameter *downburst-first* 2.0 "Seconds of cooldown it starts with.")
-
-(define-spell downburst (:delivery :nova :nova-radius 4.5 :title "Downburst")
-  (:damage :magnitude '(8 12))
-  (:gust :magnitude '(12 12)))
-
 (define-shader-entity gale-wraith (ability-user flyer)
   ((tempest-point :initform (vec 0 0 0) :reader tempest-point
-                  :documentation "Where on the floor the tornado it is casting will form.")
-   (crowded :initform 0.0 :accessor crowded
-            :documentation "Seconds its target has crowded it (the Storm Wraith's downburst).")))
+                  :documentation "Where on the floor the tornado it is casting will form.")))
 
 (define-monster gale-wraith
   ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
@@ -85,18 +71,14 @@
                      :frame-times '(0.25 0.15 0.25 0.3) :hit-frame 2 :pause 1.2)
               (:tempest :spell 'tempest :animation 'wraith-cast
                         :frame-times (list 0.3 (- *tempest-cast-time* 0.3) 0.25 0.35)
-                        :hit-frame 2 :pause 1.0 :cooldown *tempest-cooldown* :first 0.0)
-              ;; The Storm Wraith's only: the wind gathered in its raised hands, then blasted down.
-              (:downburst :spell 'downburst :animation 'wraith-cast :sound :gust-cast
-                          :frame-times '(0.3 0.5 0.25 0.35) :hit-frame 2 :pause 0.8
-                          :cooldown *downburst-cooldown* :first *downburst-first*))
+                        :hit-frame 2 :pause 1.0 :cooldown *tempest-cooldown* :first 0.0))
   ;; Its casts sound from the sign and the gust (spells.lisp's *SPELL-SOUNDS*).
   :sounds (:alert :wraith-alert :pain :wraith-pain :death :wraith-death)
   :resists (:shock 0.5)
   :gold 12
   :elite elite-wraith
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:tempest "Tempest" :move :area 0 :field T) (:downburst "Downburst" :move))
+  :tells ((:tempest "Tempest" :move :area 0 :field T))
   :boss (wraith-boss :title "Storm Wraith" :scale 1.7 :traits (:flyer :caster) :strip wraith-cast
                      :kit (:roar (wraith-roar :front) :second (:fire-volley :grave-circle) :phase-two :twin-tempest :room :gutter :turn 2.5)
                      :names (("Whis" "Gale" "Sough" "Hol" "Ny" "Zeph") ("per" "wind" "rue" "low" "ra" "ith"))))
@@ -209,10 +191,7 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
          (target (hunt-target wraith))
          (seen (and (< distance (attack-range wraith))
                     (clear-path-p (location wraith) (body-feet target) (cast-height wraith)))))
-    (cond ((downburst-ready-p wraith)
-           (setf (crowded wraith) 0.0)
-           (start-ability wraith :downburst))
-          ((and (backs-off-p wraith distance) (retreat wraith)))
+    (cond ((and (backs-off-p wraith distance) (retreat wraith)))
           ;; Not while one of its own is up, so a Storm Wraith's pairs never come three at a time.
           ((and seen (ready-p wraith :tempest) (not (own-vortex wraith))
                 (not (target-swimming-p target)) (not (whirl target)))
@@ -224,9 +203,6 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
   (let ((ability (current-ability wraith)))
     (ecase (ability-name ability)
       (:gust (release-attack-spell wraith))
-      (:downburst
-       (burst-downburst wraith)
-       (setf (getf (cooldowns wraith) :downburst) (* (ability-cooldown ability) (depth-scale :cooldown))))
       (:tempest
        (cast-spell (find-spell 'tempest) (tempest-point wraith) (vec 0 0 -1) (container wraith) :caster wraith)
        (let ((twin (twin-point wraith)))
@@ -236,33 +212,7 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
 
 (define-handler (gale-wraith tick :after) (dt)
   (unless (frozen-p)
-    (run-cooldowns gale-wraith dt)
-    (when (typep gale-wraith 'boss)
-      (count-wraith-crowding gale-wraith dt))))
-
-(defun count-wraith-crowding (wraith dt)
-  "Count the seconds the Storm Wraith's target stands within *DOWNBURST-REACH* of it, falling as
-fast while it doesn't."
-  (let ((target (and (not (dead wraith)) (hunting-p wraith) (hunt-target wraith))))
-    (setf (crowded wraith)
-          ;; Not while its tornado holds them: that is the tornado's doing, not theirs.
-          (if (and target (target-live-p target) (not (whirl target))
-                   (< (target-distance wraith target) *downburst-reach*))
-              (min (+ (crowded wraith) dt) (* 2 *downburst-crowd*))
-              (max 0.0 (- (crowded wraith) dt))))))
-
-(defun downburst-ready-p (wraith)
-  "True if WRAITH, the Storm Wraith, bursts its downburst now: crowded long enough."
-  (and (typep wraith 'boss)
-       (<= *downburst-crowd* (crowded wraith))
-       (ready-p wraith :downburst)))
-
-(defun burst-downburst (wraith)
-  (let* ((loc (location wraith))
-         (chest (vec (vx loc) (+ (vy loc) (* 0.5 (sprite-height wraith))) (vz loc))))
-    (play-sound :gust-hit chest)
-    (kick-dust (floor-under loc) 2.5 10 (container wraith))
-    (cast-spell (find-spell 'downburst) chest (vec 0 0 -1) (container wraith) :caster wraith)))
+    (run-cooldowns gale-wraith dt)))
 
 (defgeneric casting-tempest-p (caster)
   (:documentation "True while CASTER's tornado has yet to be released, which is how long its
@@ -347,22 +297,6 @@ end that by stopping the attack.")
 (defmethod apply-effect ((kind (eql :gust)) effect (target creature) source)
   (play-sound :gust-hit (location target))
   (push-creature target (effect-direction source target) (float (roll (effect-magnitude effect)) 0f0)))
-
-(defmethod apply-effect ((kind (eql :gust)) effect (target player) (source strike))
-  ;; A burst's gust (the Storm Wraith's downburst): out from where it burst, and up.
-  (play-sound :gust-hit (feet target))
-  (let* ((feet (feet target))
-         (from (strike-origin source))
-         (dx (- (vx feet) (vx from))) (dz (- (vz feet) (vz from)))
-         (len (sqrt (+ (* dx dx) (* dz dz))))
-         (k (if (shield-blocks-p target from) *block-shove-scale* 1.0))
-         (speed (* k (float (roll (effect-magnitude effect)) 0f0)))
-         (vel (velocity target)))
-    (if (< 1f-4 len)
-        (setf (vx vel) (float (* speed (/ dx len)) 0f0)
-              (vz vel) (float (* speed (/ dz len)) 0f0))
-        (setf (vx vel) speed))
-    (setf (vy vel) (max (vy vel) (float (* k *gust-lift*) 0f0)))))
 
 (defmethod apply-effect ((kind (eql :gust)) effect (target player) (source spell-projectile))
   (play-sound :gust-hit (feet target))

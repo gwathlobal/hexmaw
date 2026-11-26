@@ -173,9 +173,6 @@ settlement's), else their values."
 (defmethod saved-slots append ((storm firestorm))
   '(target burning fading pulse-timer))
 
-(defmethod saved-slots append ((wraith gale-wraith))
-  '(crowded))
-
 (defmethod saved-slots append ((acolyte acolyte))
   '(swallowed crowded distant ash-burst pyre pyre-pulse pyre-lost ring-left ring-centre ring-timer))
 
