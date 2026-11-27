@@ -157,6 +157,19 @@ empties it.")
   "Its face's normal, one way: +Z for a pane along x, +X for one along z."
   (if (pane-along-x pane) (vec 0 0 1) (vec 1 0 0)))
 
+(defparameter *behind-glass-reach* 3.0
+  "Metres across from a window's middle a creature walled in behind it may live (BEHIND-GLASS-P).")
+
+(defun behind-glass-p (creature)
+  "True if CREATURE lives behind a window, on a floor at its sill: a niche's, the treasury's or an
+augury shrine's, whose imps come out only by a pounce through the broken glass. STRANDED-CREATURES
+(kit.lisp) doesn't count it."
+  (let ((home (home creature)))
+    (loop for pane across *panes*
+          for c = (pane-centre pane)
+          thereis (and (< (abs (- (vy home) (vy (pane-low pane)))) 0.6)
+                       (< (sqrt (+ (expt (- (vx home) (vx c)) 2) (expt (- (vz home) (vz c)) 2))) *behind-glass-reach*)))))
+
 (defun pane-of-solid (s)
   "The pane whose solid S is, or NIL."
   (and s (< 8 (length s)) (eq :glass (solid-strike s))

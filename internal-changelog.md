@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Imps behind glass: each niche of the treasury and of the augury shrines (behind a lancet) holds an
+  imp 30% of the time, its pack with it when it rolls one. It sees nothing through whole glass; once
+  the lancet breaks it pounces out at the player, who can jump in to it. `behind-glass-p` keeps them
+  out of the stranded creatures, so the kit check and the strict sweep pass. (A first try, a cultist
+  behind a power window that smashed it, was reverted: it could never come out.)
+
 - Storm Wraith: harder for a player who pokes it and runs. Its tornadoes move at 2.6 m/s and climb
   ledges up to 2.3 m, so the aerie's gallery is no refuge; its spark volley fires at any range in
   sight, point blank too (a boss's volley wants 4 to 14 m); and in phase two its twin
