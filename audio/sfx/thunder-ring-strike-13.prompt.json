@@ -1,0 +1,8 @@
+{
+ "made_from": [
+  "thunder-ring-strike-3.wav",
+  "thunder-ring-strike-12.wav"
+ ],
+ "how": "Take 3 (lightning's bright crack) at 1.4, then take 12 (a double boom, ba-DOOM) 0.07 s after it, aligned at their onsets, the sum scaled to peak at 0.89. Picked with lowcut=80 so the sub-bass doesn't eat the level.",
+ "why": "Lightning just overhead: the crack and the boom almost at once. Every generated take was nearly all bass."
+}

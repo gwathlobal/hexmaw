@@ -190,7 +190,7 @@
 (:name "sword-swing" :files ("sword-swing.ogg") :seconds (0.304) :space NIL :loop NIL)
 (:name "tempest-cast" :files ("tempest-cast.ogg") :seconds (1.08) :space NIL :loop NIL)
 (:name "tempest-sign" :files ("tempest-sign.ogg") :seconds (1.86) :space T :loop T)
-(:name "thunder-ring-strike" :files ("thunder-ring-strike.ogg") :seconds (1.512) :space T :loop NIL)
+(:name "thunder-ring-strike" :files ("thunder-ring-strike.ogg") :seconds (2.094) :space T :loop NIL)
 (:name "torch-crackle" :files ("torch-crackle.ogg") :seconds (4.0) :space T :loop T)
 (:name "tornado" :files ("tornado.ogg") :seconds (4.0) :space T :loop T)
 (:name "underwater" :files ("underwater.ogg") :seconds (4.0) :space NIL :loop T)
