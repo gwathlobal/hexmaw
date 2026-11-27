@@ -160,3 +160,68 @@ noted as a shrine (*AUGURY-SHRINES*)."
     (format NIL "~a (~(~a~)), false ~a (~(~a~)), decoys ~{~(~a~)~^ ~}"
             (getf augury :kind) (getf augury :second) (getf augury :false-kind) (getf augury :false-second)
             (getf augury :decoys))))
+
+;;; The lurker: a cultist in the niche behind one window, a caster (a shrine has lava, so no rime
+;;; hag), sometimes (its blueprint's spawn skip, scaled by the level's :skip-scale). Sealed in and
+;;; seeing nothing through the glass, it would stand there for good, so the shrine's watcher
+;;; (AUGURY-WATCH) has it smash its window out once the player is near on the room side, in a clear
+;;; line from the window, and fight from the sill. It never leaves the niche (the sill is a metre up),
+;;; so the level's checks leave it out of the stranded (STRANDED-CREATURES, kit.lisp).
+
+(defparameter *lurker-reach* 9.0 "Metres from its window the player must come for a lurker to break out.")
+(defparameter *lurker-lift* 0.8 "A shrine's creature whose feet are this far over its floor is a lurker: the niches are 1 m up.")
+(defparameter *lurker-step* 0.1 "Seconds between the watcher's looks.")
+
+(defvar *augury-lurkers* :unknown
+  "The level's lurkers, as (CREATURE . PANE), once AUGURY-LURKERS has found them. CLEAR-LEVEL forgets them.")
+
+(defun augury-lurkers ()
+  "The creatures standing in an augury shrine's niches, each with the window in front of it."
+  (if (listp *augury-lurkers*)
+      *augury-lurkers*
+      (setf *augury-lurkers*
+            (loop for (block) across *augury-shrines*
+                  for low = (map-block-low block) for high = (map-block-high block)
+                  append (loop for c across *creatures*
+                               for home = (home c)
+                               when (and (< (vx low) (vx home) (vx high)) (< (vz low) (vz home) (vz high))
+                                         (< (+ (vy low) 0.5 *lurker-lift*) (vy home) (vy high)))
+                                 collect (cons c (loop with best = NIL and near = most-positive-single-float
+                                                       for pane across *panes*
+                                                       for d = (vdistance (pane-centre pane) home)
+                                                       when (< d near) do (setf best pane near d)
+                                                       finally (return best))))))))
+
+(defun lurker-p (creature)
+  (and (assoc creature (augury-lurkers)) T))
+
+(defun lurker-wakes-p (creature pane)
+  "True if CREATURE, a lurker, should break PANE out now: alive, its window whole, and the player
+within *LURKER-REACH* of it on the other side, in a clear line from the glass."
+  (and *player* (not (dead creature)) (not (broken pane))
+       (let* ((centre (pane-centre pane))
+              (n (pane-normal pane))
+              (eye (location *player*))
+              (side (v. n (v- eye centre))))
+         (and (< (vdistance eye centre) *lurker-reach*)
+              ;; The player on the far side of the glass from it.
+              (< (* side (v. n (v- (location creature) centre))) 0)
+              (clear-line-p (nv+ (v* n (* 0.3 (signum side))) centre) eye)))))
+
+(defclass augury-watch (entity listener)
+  ((name :initform :augury-watch)
+   (clock :initform 0.0 :accessor watch-clock))
+  (:documentation "Has the level's lurkers break out of their niches (LURKER-WAKES-P)."))
+
+(defun add-augury-watch (container)
+  "The watcher, on a level with lurkers (SETUP-SCENE)."
+  (when (augury-lurkers)
+    (enter (make-instance 'augury-watch) container)))
+
+(define-handler (augury-watch tick) (dt)
+  (when (and (<= (decf (watch-clock augury-watch) dt) 0) (not (frozen-p)))
+    (setf (watch-clock augury-watch) *lurker-step*)
+    (loop for (creature . pane) in (augury-lurkers)
+          do (when (and pane (lurker-wakes-p creature pane))
+               (break-pane pane :from (location creature))
+               (setf (alert creature) *alert-time*)))))

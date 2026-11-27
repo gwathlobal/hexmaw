@@ -1441,7 +1441,19 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   sanctums), every one placed on the first seed, and every last level's boss the one foretold; over
   runs 31 to 130 at depths 1 and 2, 92 more, none needing another seed. A sanctum in view costs about
   6 ms of GPU a frame in the crowded kit gallery (its 4 torches, 2 pits and windows' lamps among 22
-  sent), the chapel's facade 3.4 ms there. The boss plan's slice 6 (a tablet at the arena, town
+  sent), the chapel's facade 3.4 ms there. **The lurker**: half the time (a `spawn ... 50`, by the
+  level's `:skip-scale`) a cultist waits in the niche behind one window (`z` in each blueprint;
+  `acolyte|necromancer|arc-votary`, never the rime hag, since the shrines have lava). Sealed in and
+  blind behind the glass, it would stand there for good, so the `augury-watch` (entered by
+  `setup-scene` on a level with lurkers, `add-augury-watch`) has it break its window out
+  (`break-pane`, from its side) once the player is within `*lurker-reach*` (9 m) of the glass on the
+  room side, in a clear line from it (`lurker-wakes-p`, every `*lurker-step*`), and sets it hunting:
+  it fights from the sill, a metre up, and never leaves the niche. `augury-lurkers` finds them after
+  the build (a shrine's creatures whose feet are `*lurker-lift*` over its floor, each with the pane
+  nearest it), and `stranded-creatures` (kit.lisp) leaves them out, so `check-kit` and the strict
+  sweep don't count them stranded. Over run seeds 1 to 30, 15 of the 29 shrines on levels 1 and 2
+  had one (7 acolytes, 6 necromancers, 2 arc votaries); `tools/levelcheck` reports them
+  (`lurkers`). The boss plan's slice 6 (a tablet at the arena, town
   rumours) should read `planned-boss` and `run-augury` rather than draw its own.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
   below): the `settlement` class (`*settlement*`, defined in run.lisp, NIL on any other level),
@@ -4664,7 +4676,8 @@ the sill; pilasters between the pairs, a stone plinth, an altar stone on a dais;
 reward spot may be from walkable floor, `spot-reached-p`); the augury shrines (`src/augury.lisp`,
 tagged only `augury`, placed by the generator), each with two boss lancets and three power windows in
 sealed niches or a gallery lit by torches, the room side dark but for lava fire pits, cultists
-(`acolyte|necromancer`) at an altar stone with a reward: `augury-nave` (3 × 4: a narthex, a nave with a
+(`acolyte|necromancer`) at an altar stone with a reward, and half the time one more in a niche, who
+breaks its window out when the player comes: `augury-nave` (3 × 4: a narthex, a nave with a
 lancet and a power window in each side wall and the third power over the altar), `augury-sanctum` (3 ×
 3: a sanctum with a 45° head, two lancets and a power over the altar and a power each side) and
 `augury-gallery` (3 × 2: all five in a row behind the altar, a torchlit gallery behind them); the `reliquary`'s screen has a rose

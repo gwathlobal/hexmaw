@@ -106,6 +106,7 @@ grudge. Returns them."
   (setf *ambient-scale* 1.0
         *drawn-boss* NIL
         *augury* NIL
+        *augury-lurkers* :unknown
         (fill-pointer *augury-shrines*) 0)
   (setf (fill-pointer *solids*) 0
         (fill-pointer *creatures*) 0
