@@ -55,6 +55,10 @@
 (defparameter *catch-release-gap* 0.07 "Seconds between one thrown back and the next.")
 (defparameter *catch-return-speed* 1.15 "How much faster than they came they are thrown back.")
 (defparameter *shell-dust* 220.0 "Dust a second circling in its shell.")
+(defparameter *catch-room* 0.4 "Metres of room past the orbit its shell wants clear of rock.")
+(defparameter *catch-search* 6.0 "Metres round it it looks for room for its shell where it has none.")
+(defparameter *catch-glide-speed* 5.0 "M/s it glides there at.")
+(defparameter *catch-retry* 3.0 "Seconds before it tries again when it finds no room.")
 (defparameter *shell-volume* 0.6 "How loud its shell's roar (the tornado's loop) is.")
 
 ;;; The Storm Wraith's gale front (below): its numbers, and the state it keeps for it.
@@ -93,6 +97,10 @@
 (defparameter *gale-rise-speed* 4.0 "M/s it rises at.")
 (defparameter *gale-volume* '(0.12 1.0) "The rising wind's volume, at the cast's start and its end.")
 (defparameter *gale-shelter-volume* 0.4 "How loud the gust is to a player in shelter.")
+(defparameter *gale-drift* 14.0
+  "M/s² its wind pushes projectiles along its way at the end of the cast, from nothing at its start (as the
+square of how far it has come).")
+(defparameter *gale-gust-drift* 30.0 "M/s² the gust pushes them at.")
 (defparameter *gale-roar-fade* 0.9 "Seconds the gust's roar takes to die away after it.")
 
 (define-shader-entity gale-mixin ()
@@ -114,7 +122,9 @@
            :documentation "What its shell holds: (PROJECTILE SPEED ANGLE DELAY) each, DELAY NIL until it lets them go.")
    (shell-wind :initform NIL :accessor shell-wind)
    (shell-sound :initform NIL :accessor shell-sound)
-   (shell-debt :initform 0.0 :accessor shell-debt :documentation "Dust owed to its shell."))
+   (shell-debt :initform 0.0 :accessor shell-debt :documentation "Dust owed to its shell.")
+   (catch-pending :initform NIL :accessor catch-pending
+                  :documentation "True while it glides to room for its shell, which it raises on arriving."))
   (:documentation "The Storm Wraith's state for its gale front."))
 
 (define-shader-entity gale-wraith (ability-user flyer)
@@ -283,8 +293,7 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
     (cond ((and (backs-off-p wraith distance) (retreat wraith)))
           ((gale-ready-p wraith target)
            (begin-gale wraith))
-          ((and seen (catch-ready-p wraith distance))
-           (start-ability wraith :catch))
+          ((and seen (catch-ready-p wraith distance) (begin-catch wraith)))
           ;; Not while one of its own is up, so a Storm Wraith's pairs never come three at a time.
           ((and seen (ready-p wraith :tempest) (not (own-vortex wraith))
                 (not (target-swimming-p target)) (not (whirl target)))
@@ -433,6 +442,7 @@ end that by stopping the attack.")
    (axis :initarg :axis :reader wind-axis)
    (sense :initarg :sense :reader wind-sense)
    (speed :initform 0.0 :accessor wind-speed :documentation "M/s the dust flows at now.")
+   (drift :initform 0.0 :accessor wind-drift-strength :documentation "M/s² it pushes projectiles along its way now.")
    (covers :initarg :covers :reader wind-covers
            :documentation "Six floats a block: S0 S1 (upwind and downwind faces), T0 T1, its floor, its top.")
    (bounds :initarg :bounds :reader wind-bounds :documentation "The arena inside its walls: S0 S1 T0 T1, floor.")))
@@ -708,7 +718,8 @@ its hover, risen out of the gust's way."
       (cond ((and (or k gust) (container boss) *arena*)
              (let ((wind (or (gale-wind boss) (setf (gale-wind boss) (make-gale-wind boss)))))
                (add-wind wind)
-               (setf (wind-speed wind) (float (if gust *gale-gust-speed* (ramp *gale-dust-speed* k)) 0f0))
+               (setf (wind-speed wind) (float (if gust *gale-gust-speed* (ramp *gale-dust-speed* k)) 0f0)
+                     (wind-drift-strength wind) (float (if gust *gale-gust-drift* (* *gale-drift* k k)) 0f0))
                (unless frozen
                  (blow-gale-dust boss (or k 1.0) gust dt)
                  (when gust (carry-player boss dt)))
@@ -822,7 +833,13 @@ its hover, risen out of the gust's way."
       (decf (slip-left boss) step)
       (move-creature boss (* step (vx v)) (* step (vz v)) 0.3)
       (when (<= (slip-left boss) 0.0)
-        (kick-dust (location boss) 0.6 2 (container boss))))))
+        (kick-dust (location boss) 0.6 2 (container boss))
+        ;; Arrived where its shell has room: raise it, if it still may.
+        (when (catch-pending boss)
+          (setf (catch-pending boss) NIL)
+          (when (and (not (dead boss)) (<= (reel boss) 0.0) (not (eq (brain boss) :attacking))
+                     (catch-room-p boss (location boss)) (ready-p boss :catch))
+            (start-ability boss :catch)))))))
 
 (defmethod evade-projectile ((boss wraith-boss) projectile)
   (cond ((dead boss))
@@ -852,6 +869,52 @@ its hover, risen out of the gust's way."
   (and (not (dead boss))
        (eq :catch (ability-name (current-ability boss)))
        (winding-up-p boss)))
+
+(defun catch-room-p (boss at)
+  "True if BOSS's shell, round its chest standing at AT, has room: no rock where what it catches circles."
+  (let* ((r (+ (body-radius boss) *catch-orbit*))
+         (cy (+ (vy at) (* 0.55 (sprite-height boss)))))
+    (loop for i below 16
+          for a = (* i (/ (* 2 pi) 16))
+          always (loop for dr in (list (- r 0.3) r (+ r *catch-room*))
+                       always (loop for dy in '(-0.5 0.0 0.5)
+                                    never (solid-at (float (+ (vx at) (* dr (cos a))) 0f0) (float (+ cy dy) 0f0)
+                                                    (float (+ (vz at) (* dr (sin a))) 0f0)))))))
+
+(defun catch-spot (boss)
+  "The nearest point within *CATCH-SEARCH* of BOSS, at its height, where its shell has room, on its side of
+the arena's walls and in a clear line from it; or NIL."
+  (let ((loc (location boss)))
+    (loop for d from 1.0 to *catch-search* by 1.0
+          do (loop for i below 12
+                   for a = (* i (/ (* 2 pi) 12))
+                   for to = (vec (+ (vx loc) (* d (cos a))) (vy loc) (+ (vz loc) (* d (sin a))))
+                   do (when (and (same-arena-side-p loc to 1.0)
+                                 (fits-at-p (vx to) (vy to) (vz to) (body-radius boss) (sprite-height boss))
+                                 (clear-path-p loc to 0.5)
+                                 (catch-room-p boss to))
+                        (return-from catch-spot to))))))
+
+(defun begin-catch (boss)
+  "Raise BOSS's shell where it is if it has room, else glide to where it has and raise it there. True if
+it did either."
+  (cond ((catch-room-p boss (location boss))
+         (start-ability boss :catch)
+         T)
+        ((let ((to (catch-spot boss)))
+           (when to
+             (let* ((loc (location boss))
+                    (dx (- (vx to) (vx loc))) (dz (- (vz to) (vz loc)))
+                    (d (sqrt (+ (* dx dx) (* dz dz))))
+                    (time (/ d *catch-glide-speed*))
+                    (sv (slip-velocity boss)))
+               (setf (vx sv) (float (/ dx time) 0f0) (vy sv) 0f0 (vz sv) (float (/ dz time) 0f0)
+                     (slip-left boss) time
+                     (catch-pending boss) T)
+               (stop-walking boss time)
+               T))))
+        (T (setf (getf (cooldowns boss) :catch) *catch-retry*)
+           NIL)))
 
 (defun catch-centre (boss)
   "Where the shell's middle is: its chest."
@@ -963,3 +1026,17 @@ if the cast broke."
                    (unless (solid-at x y z)
                      (let ((i (spawn-spark 7 ramp x y z 0.0 0.0 0.0 (range-random '(0.5 1.0)) :ambient T)))
                        (when i (setf (aref rises i) (range-random *gale-dust-speeds*)))))))))))
+
+;; Its wind pushes what flies in it along its way, every projectile, its own too: not in a block's lee.
+(defmethod wind-drift ((wind gale-wind) projectile)
+  (let ((a (wind-drift-strength wind))
+        (b (wind-bounds wind))
+        (loc (location projectile)))
+    (if (< 0.0 a)
+        (multiple-value-bind (s tl) (gale-st wind (vx loc) (vz loc))
+          (if (and (< (aref b 0) s (aref b 1)) (< (aref b 2) tl (aref b 3))
+                   (< (- (aref b 4) 0.3) (vy loc) (+ (aref b 4) *gale-dust-height* 1.5))
+                   (not (in-lee-p wind s tl (vy loc))))
+              (gale-xz wind a 0.0)
+              (values 0.0 0.0)))
+        (values 0.0 0.0))))

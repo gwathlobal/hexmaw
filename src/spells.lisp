@@ -697,12 +697,23 @@ Winter Crone's squall, hag.lisp, swerves a projectile leaving it, wherever in it
     (loop for wind across *winds* do (setf k (* k (wind-slow wind actor))))
     k))
 
+(defgeneric wind-drift (wind projectile)
+  (:documentation "The push WIND gives PROJECTILE, in m/s² along X and Z (two values): the Storm Wraith's gale
+pushes what flies in it along its way (wraith.lisp). 0 0 where it doesn't reach it.")
+  (:method (wind projectile) (declare (ignore wind projectile)) (values 0.0 0.0)))
+
 (defun blow-projectile (projectile dt)
-  "Turn PROJECTILE's flight by the winds it is in, for DT seconds."
+  "Turn PROJECTILE's flight by the winds it is in, and push it, for DT seconds."
   (when (< 0 (fill-pointer *winds*))
     (let ((turn 0.0))
       (loop for wind across *winds*
-            do (incf turn (+ (* (wind-turn wind projectile) dt) (wind-kick wind projectile))))
+            do (incf turn (+ (* (wind-turn wind projectile) dt) (wind-kick wind projectile)))
+               (multiple-value-bind (ax az) (wind-drift wind projectile)
+                 (unless (and (= ax 0.0) (= az 0.0))
+                   (let ((v (projectile-velocity projectile))
+                         (k (* dt (gust projectile))))
+                     (setf (vx v) (float (+ (vx v) (* k ax)) 0f0)
+                           (vz v) (float (+ (vz v) (* k az)) 0f0))))))
       (unless (= turn 0.0)
         (let* ((a (* turn (gust projectile)))
                (c (cos a)) (s (sin a))

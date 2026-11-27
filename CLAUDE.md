@@ -1161,7 +1161,10 @@ real time instead.
   climbing with the cast. At the release the gust (`gale-gust`, quieter in a lee) blows
   `*gale-time*` (1.4 s): the player anywhere else, galleries included, takes `*gale-damage*`, is
   lifted and carried downwind at `*gale-speed*` (13 m/s, `carry-player`, `flung`) into whatever is
-  there (Impacts: about 12 more off a wall), and grit flies off the blocks' upwind faces. The wraith
+  there (Impacts: about 12 more off a wall), and grit flies off the blocks' upwind faces. Its wind pushes
+  every projectile in it along its way, out of the lees (`wind-drift`, spells.lisp's `blow-projectile`):
+  `*gale-drift*` (14 m/s²) by the cast's end, as the square of how far it has come, `*gale-gust-drift*`
+  (30) in the gust; a Fire Bolt across it late in the cast comes about 20 degrees off. The wraith
   rises `*gale-rise*` out of the way through the cast's end (its `hover-height`, and lifted itself
   while it attacks) and is no body while it blows. Saved: `gale-axis`, `gale-sense`, `gale-left`,
   `gale-caught`.
@@ -1172,7 +1175,9 @@ real time instead.
   `wind-carry`); it **slips aside** `*slip-distance*` in `*slip-time*` from a projectile of the
   player's fired from over `*slip-range*` (7 m) off, `*slip-chance*` (33) percent of the time
   (`evade-projectile`, `slip-aside`, `update-slip`); and in its phase two, with the player over
-  `*catch-min-range*` off, **catch and return** (`:catch`, Guard, `catch-ready-p`): through its 3 s
+  `*catch-min-range*` off, **catch and return** (`:catch`, Guard, `catch-ready-p`), raised where its
+  orbit has room (`catch-room-p`; else it glides at `*catch-glide-speed*` to the nearest spot within
+  `*catch-search*` that has, `begin-catch`, `catch-spot`, `catch-pending`): through its 3 s
   wind-up a shell of wind (`catch-wind`, dust and the tornado's loop) catches every projectile of the
   player's about to reach it (`catch-projectile`, from `evade-projectile`), which circles it
   `*catch-orbit*` out (`orbit-caught`); at the release they are thrown back at the player one after
