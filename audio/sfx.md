@@ -141,7 +141,8 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | grave-cast | 1 | P | 1.5 | 3 | `cast-grave-circle` necromancer.lisp:254 |
 | grave-circle | 1 | P L | 4 | 3 | `place-circle` spells.lisp:604 until it strikes |
 | grave-spikes | 1 | P | 1 | 3 | `strike-circle` spells.lisp:523 |
-| rune-circle-strike | 1 | P | 1.2 | 3 | `strike-circle` spells.lisp, the Black Knight's Rune Circle (`rune-circle`, knight.lisp): iron blades burst up; its wind-up loops `ward-hum` |
+| rune-circle-hum | 1 | P L | 4 | 3 | `place-circle` spells.lisp, the Black Knight's Rune Circle (`rune-circle`, knight.lisp), until it strikes: a low steady hum, about 60 Hz at the bottom |
+| rune-circle-strike | 1 | P | 1.2 | 3 | `strike-circle` spells.lisp, the Black Knight's Rune Circle (`rune-circle`, knight.lisp): iron blades burst up |
 | thunder-ring-strike | 1 | P | 1.5 | 3 | `strike-circle` spells.lisp, the Storm Wraith's Thunder Ring (`thunder-ring`, wraith.lisp): a bolt down and a thunderclap; its wind-up loops `votary-beam` |
 | blood-ring-strike | 1 | P | 1.2 | 3 | `strike-circle` spells.lisp, the Mother Root's Blood Ring (`blood-ring`, bloodroot.lisp): thorned roots tear up; its wind-up loops `burrow-rumble` |
 | skeleton-alert | 1 | P | 0.8 | 3 | alert: skeleton |

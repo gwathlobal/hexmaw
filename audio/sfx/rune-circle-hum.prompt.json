@@ -1,0 +1,21 @@
+{
+  "prompt": "A deep low humming of runes charging under a stone floor: a heavy resonant bass drone like a great iron bell humming after being struck, slowly pulsing, with a faint metallic shimmer far beneath it. Low and dark, nothing high pitched, no whine, no hiss. Retro 1990s first-person fantasy game sound effect, one even texture that loops seamlessly, no start or ending, no music.",
+  "prompt_file": "audio/prompts/sfx-rune-circle-hum.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": true,
+  "duration_seconds": 4.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795809830,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    4.0,
+    4.0,
+    4.0
+  ]
+}

@@ -152,6 +152,7 @@
 (:name "rime-form" :files ("rime-form.ogg") :seconds (0.8) :space T :loop NIL)
 (:name "root-drink" :files ("root-drink.ogg") :seconds (0.764) :space T :loop NIL)
 (:name "roots-burn" :files ("roots-burn.ogg") :seconds (0.8) :space T :loop NIL)
+(:name "rune-circle-hum" :files ("rune-circle-hum.ogg") :seconds (4.0) :space T :loop T)
 (:name "rune-circle-strike" :files ("rune-circle-strike.ogg") :seconds (0.764) :space T :loop NIL)
 (:name "seed-impact" :files ("seed-impact.ogg") :seconds (0.68) :space T :loop NIL)
 (:name "shard-flight" :files ("shard-flight.ogg") :seconds (1.86) :space T :loop T)

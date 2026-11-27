@@ -1292,7 +1292,7 @@ real time instead.
   A ground circle (`:grave-circle`) is laid in its kind's look (`boss-circle`, monster.lisp, giving the
   spell and the bar's label): the necromancer's `grave-spikes` ("Grave circle") by default, the Black
   Knight's `rune-circle` ("Rune circle": its shield's cyan runes in a ring, `tools/draw_boss_circles.py`, a
-  cold blue curtain, then black iron blades bursting up, the blow knocking a raised guard down for
+  cold blue curtain and a low hum (`rune-circle-hum`), then black iron blades bursting up, the blow knocking a raised guard down for
   `*rune-circle-guard-break*`, 1 s), the Storm Wraith's `thunder-ring` ("Thunder ring": no sign, lightning
   crawling round the rim and over the floor under a yellow curtain, thicker as it winds up, then a bolt
   down onto the middle, bolts racing to the rim, shock, and the player thrown up, `*thunder-lift*`, as
