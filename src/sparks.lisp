@@ -59,7 +59,8 @@
 
 (defgeneric wind-carry (wind x y z speed dt)
   (:documentation "Where WIND carries a flake at X Y Z, whose own SPEED is a factor about 1, in DT
-seconds: (values DX DZ T), or NIL where it doesn't reach. Allocates nothing.")
+seconds: (values DX DZ T), or NIL where it doesn't reach; a fourth value DY moves it up or down
+instead of its flutter (the Storm Wraith's gale lifts it over what is in its way). Allocates nothing.")
   (:method (wind x y z speed dt) (declare (ignore wind x y z speed dt)) NIL))
 
 ;; Three colours of art/style/palette.txt each, hottest (or lightest) first.
@@ -71,6 +72,7 @@ seconds: (values DX DZ T), or NIL where it doesn't reach. Allocates nothing.")
     (:dust "c3b698" "a08a71" "77613d")    ; Grit, as pale as the ogre's dust.
     (:frost "deebfd" "a9d4fa" "45b1f5")   ; A frost nova's glitter and chips.
     (:snow "f9f9f3" "deebfd" "a9d4fa")    ; A blizzard's flakes.
+    (:gale "b5c3cc" "a4a19a" "82796d")    ; The dust on the Storm Wraith's gale.
     (:shock "f9f9f3" "f8ec3b" "d8aa38")   ; A shock nova's sparks.
     (:drain "f98497" "f52a5a" "7e2225")   ; A drain nova's motes.
     (:grave "b4ee93" "3caa3b" "317918")   ; The threads of light an Archnecromancer's dead feed it by.
@@ -456,17 +458,20 @@ REST-SPEED (and so stays on it), :GONE if it was inside already, else NIL."
                       (incf (aref v (+ b 1)) (* buoyancy (- (aref rises i) (aref v (+ b 1)))))))
                  (4 (decf (aref v (+ b 1)) grit-fall)
                   (dotimes (k 3) (setf (aref v (+ b k)) (* grit-keep (aref v (+ b k))))))
-                 (7 (let ((cx 0f0) (cz 0f0) (carried NIL))
-                      (declare (type single-float cx cz))
+                 (7 (let ((cx 0f0) (cy 0f0) (cz 0f0) (carried NIL) (lifted NIL))
+                      (declare (type single-float cx cy cz))
                       (loop for wind across *winds*
-                            do (multiple-value-bind (dx dz in)
+                            do (multiple-value-bind (dx dz in dy)
                                    (wind-carry wind (aref p b) (aref p (+ b 1)) (aref p (+ b 2)) (aref rises i) dt)
                                  (when in
                                    (incf cx (float dx 0f0)) (incf cz (float dz 0f0))
-                                   (setf carried T))))
+                                   (setf carried T)
+                                   (when dy (incf cy (float dy 0f0)) (setf lifted T)))))
                       (if carried
                           (setf (aref v b) (/ cx dt)
-                                (aref v (+ b 1)) (* flutter (sin (+ (* age 3.1) (aref seeds i))))
+                                (aref v (+ b 1)) (if lifted
+                                                     (/ cy dt)
+                                                     (* flutter (sin (+ (* age 3.1) (aref seeds i)))))
                                 (aref v (+ b 2)) (/ cz dt))
                           ;; Out of the wind: it slows and falls, and its life ends it soon.
                           (setf (aref v b) (* damping (aref v b))

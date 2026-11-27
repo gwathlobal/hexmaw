@@ -158,3 +158,5 @@ effigy-shatter 3 gain=2
 backdraft 1 gain=12
 ash-step 1 gain=10
 fire-ring 2
+gale-rise 3 even
+gale-gust 3

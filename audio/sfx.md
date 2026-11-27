@@ -158,6 +158,8 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | tempest-sign | 1 | P L | 1.5 | 2 | gale-sign tick wraith.lisp:174-197 (also the boss's tornado cast) |
 | gust-cast | 1 | P | 0.8 | 3 | release: the wraith's gust |
 | gust-hit | 2 | P | 0.6 | 2 | `apply-effect :gust` wraith.lisp:204 |
+| gale-rise | 1 | 1P L | 4 | 3 | `update-gale` wraith.lisp, the Storm Wraith's gale front winding up, its volume rising with the cast |
+| gale-gust | 1 | 1P | 2.5 | 3 | `blow-gale` wraith.lisp, the gale front's gust (quieter in shelter) |
 | riftwalker-alert | 1 | P | 1.2 | 3 | alert: riftwalker |
 | riftwalker-pain | 1 | P | 0.5 | 3 | pain: riftwalker |
 | riftwalker-death | 1 | P | 1.5 | 3 | death: riftwalker |

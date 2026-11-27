@@ -7,6 +7,16 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Storm Wraith: a gale front, its own announced move (Move), cast while none of its tornadoes is up.
+  Through a 2.5 s cast a wind rises across its arena, dust flowing on it round and over the lair's four
+  blocks, leaving each block's lee empty, and a rising wind sound; then the gust lifts and throws the
+  player downwind into the far wall or a block (about 18 damage across the arena) unless they stand in
+  a lee. The galleries shelter nothing. It blows toward the doorway; in phase two from any side. The
+  wraith rises out of the gust's way. Two new sounds, `gale-rise` and `gale-gust`. The aerie's blocks
+  are 1.35 m high, over a jump. Flakes may be lifted by their wind (`wind-carry`'s fourth value), and
+  `liquid-at` reads a flat array of the liquids' boxes: on a level of 83 liquids it took 2 µs a point,
+  asked by every particle in flight each tick (1.7 ms a tick for 800 dust motes; now under 0.1 µs).
+
 - Imps behind glass: each niche of the treasury and of the augury shrines (behind a lancet) holds an
   imp 30% of the time, its pack with it when it rolls one. It sees nothing through whole glass; once
   the lancet breaks it pounces out at the player, who can jump in to it. `behind-glass-p` keeps them

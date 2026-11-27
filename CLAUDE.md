@@ -1145,6 +1145,24 @@ real time instead.
   at a time. Otherwise it throws `gust`s: a `:gust` effect throws the player, toward its tornado
   if one is near, and with lift, since a shove on the floor dies at once. It has no walk.
   `casting-tempest-p` is a generic, so a boss's tornado cast keeps its sign up too.
+  **The gale front**, the Storm Wraith's own move (`:gale`, Move, its `gale-mixin`; `gale-ready-p`,
+  `begin-gale`, `update-gale`), cast while no tornado of its is up, every `*gale-cooldown*` (16 s): a
+  2.5 s cast (3.75 the first time) through which a wind (`gale-wind`, in `*winds*`) rises across its
+  arena along one axis, toward the doorway, enraged along either axis either way. Dust (`:gale`
+  sparks, flakes) flows on it, `*gale-dust-rate*` a second and faster as the cast goes on, and
+  `gale-flow` turns it round each block's sides or up over it as it comes to one, level past it for
+  `*gale-lee*` (3.5 m), then closing in: the dust never enters a block's lee, the rectangle of its
+  width behind it, and that is where the player is safe (`gale-sheltered-p`, feet within
+  `*gale-shelter-rise*` of its floor). A block is a free-standing box inside the arena 1.0 to 1.7 m
+  tall and 0.8 to 2.6 m across (`gale-covers`): the aerie's four; its galleries shelter nothing. Some
+  dust starts in front of each block so the turning shows. The rising wind is `gale-rise`, its volume
+  climbing with the cast. At the release the gust (`gale-gust`, quieter in a lee) blows
+  `*gale-time*` (1.4 s): the player anywhere else, galleries included, takes `*gale-damage*`, is
+  lifted and carried downwind at `*gale-speed*` (13 m/s, `carry-player`, `flung`) into whatever is
+  there (Impacts: about 12 more off a wall), and grit flies off the blocks' upwind faces. The wraith
+  rises `*gale-rise*` out of the way through the cast's end (its `hover-height`, and lifted itself
+  while it attacks) and is no body while it blows. Saved: `gale-axis`, `gale-sense`, `gale-left`,
+  `gale-caught`.
 - `src/acolyte.lisp` (after wraith.lisp, before boss.lisp; it needs the abilities and the circle):
   the `acolyte`, an `ability-user` with the cinder (`:cinder`, its first) and the firestorm
   (`:firestorm`), the `firestorm` entity (a `spell-circle`) and its `falling-cinder`s. See "The
@@ -1264,7 +1282,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; its fire beam (Move), kindled by damage it takes (a spell's point 2, a blow's 0.5), held up to 3 s; it turns at 2.6 | fire volley (at any range in sight), blink | `:ring-of-fire`: a 5 m ring round the player (Move), then a wall of tall flames there 7 s, burning whoever crosses or stands in it (acolyte.lisp) |
   | Harpy Queen | three dives before each power (`holds-powers-p`, `chain-count`), each announced | tornado, skull barrage | `:downdraft`: a 3 m ring under the player (Move), then 8 to 12 and held low 3.5 s, slowed 45% and no jump (the player's `pinned`) (flyer.lisp) |
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
-  | Storm Wraith | its own tempest, its tornadoes at `*storm-vortex-speed*` (2.6 m/s, a walk's no escape) climbing ledges to `*storm-vortex-climb*` (2.3 m, so its lair's 1.8 m gallery is no refuge; `caster-vortex-speed`, `caster-vortex-climb`, vortex.lisp) | fire volley (sparks, at any range in sight, point blank too), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`; aslant, behind or 3.5 m off where a wall is in the way), cast as `twin-tempest`, whose vortex cuts the player off 5 m off rather than chase them: ahead of them while they move faster than `*escape-speed*`, else across from the other, never within 60° of it, holding its bearing while the other holds the player (`flank-point`, `escape-bearing`, `*flanking-spells*`, vortex.lisp): both chasing, they ran together in two seconds; square to the player's side, it left the way out open (wraith.lisp) |
+  | Storm Wraith | its own tempest and gale front (Move: the gust throws the player anywhere but in a block's lee, wraith.lisp), its tornadoes at `*storm-vortex-speed*` (2.6 m/s, a walk's no escape) climbing ledges to `*storm-vortex-climb*` (2.3 m, so its lair's 1.8 m gallery is no refuge; `caster-vortex-speed`, `caster-vortex-climb`, vortex.lisp) | fire volley (sparks, at any range in sight, point blank too), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`; aslant, behind or 3.5 m off where a wall is in the way), cast as `twin-tempest`, whose vortex cuts the player off 5 m off rather than chase them: ahead of them while they move faster than `*escape-speed*`, else across from the other, never within 60° of it, holding its bearing while the other holds the player (`flank-point`, `escape-bearing`, `*flanking-spells*`, vortex.lisp): both chasing, they ran together in two seconds; square to the player's side, it left the way out open (wraith.lisp) |
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`) | summon, shockwave | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
   | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp); and her **effigies** (below "The rime hag"): a whiteout, then she and three pale copies of her round the player. From the start she also raises a **squall** round a player who keeps off |
   | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
@@ -1315,7 +1333,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   or one of its kind's own its template's `:tells` names (`define-monster`; each entry `(MOVE LABEL
   OMEN &key AREA FIELD)`, read by `move-tell`, which falls back to the power of that name): the imp's
   pounce, the ogre's leap, the knight's shield charge, the harpy's dive, the acolyte's firestorm and the High Acolyte's backdraft, ash step and fire beam, the
-  necromancer's raise and grave circle (`:nova`), the wraith's tempest, the riftwalker's pull, swap,
+  necromancer's raise and grave circle (`:nova`), the wraith's tempest and the Storm Wraith's gale front, the riftwalker's pull, swap,
   push and call, the rime hag's frost nova and blizzard, the votary's beam and static
   recoil, the bloodroot's Bloom and burrow. Plain attacks (claw, slam, mace, stab, cinder, skull,
   gust, shard) aren't. Its **omen** (`*omen-colors*`) says what to do as it winds up: **Move**
@@ -4862,7 +4880,7 @@ and three **lairs by trait**, the same size with the same doorway, also tagged `
 leapers' and chargers': open floor, four pillars pushed into the corners, a broken ring of grooves),
 `arena-sanctum` (the casters': eight pillars in three rows, one in front of the door, the middle one in a
 moat of grooves) and `arena-aerie` (the flyers': a gallery 1.8 m up along the west and east walls with a
-stair down from each, and four perches 0.9 m high; no grooves). `boss-arena` picks one for a boss's kind:
+stair down from each, and four blocks 1.35 m high, cover from a volley; no grooves). `boss-arena` picks one for a boss's kind:
 its kit's `:arena`, a lair of its own where its fight needs one (the Arc Hierophant's `arena-shallows`: four
 pools a hand deep, a pillar standing in each, so the cover is where its beam does half again and runs on
 through the water; the Winter Crone's `arena-ice`: an ice cave, ice-rock walls cut off in the corners,
