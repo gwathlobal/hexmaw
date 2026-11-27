@@ -161,5 +161,5 @@ fire-ring 2
 gale-rise 3 gain=8 even
 gale-gust 5 gain=8 even
 rune-circle-strike 6
-thunder-ring-strike 13 gain=4 lowcut=80
+thunder-ring-strike 19 gain=4
 rune-circle-hum 7 gain=6

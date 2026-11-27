@@ -1,0 +1,7 @@
+{
+ "made_from": [
+  "thunder-ring-strike-15.wav"
+ ],
+ "how": "Take 15 EQ'd to the spectrum of a reference thunderclap recording the author picked (third-octave bands, gains clipped to +/-9 dB and smoothed over neighbouring bands), scaled to peak at 0.89. The recording is not in the project; only its spectral shape was used.",
+ "why": "The author wanted that clap's full low-midrange body."
+}
