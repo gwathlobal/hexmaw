@@ -238,6 +238,79 @@ proportion to how far it has come: half of it halfway, so a shot across it bends
 (defmethod standing-field-p ((boss wraith-boss))
   (not (tornado-room-p boss)))
 
+;;; Its ground circle, the Thunder Ring (BOSS-CIRCLE): no sign on the floor, only lightning crawling
+;;; round the rim and over the floor under a yellow curtain, thicker as it winds up; then one bolt
+;;; down onto the middle, bolts racing out to the rim, and a thunderclap throwing up and out.
+
+(defparameter *thunder-aurora-colors*
+  (list (vec 1.0 0.85 0.2) (vec 0.95 1.0 0.4) (vec 1.0 0.7 0.15) (vec 0.45 0.35 0.06) (vec 1.0 1.0 0.7))
+  "The Thunder Ring's curtain, as *GRAVE-AURORA-COLORS*: the lightning's yellows.")
+(defparameter *thunder-light-color* (vec 2.0 1.8 0.6) "Its lamp's colour just before it strikes.")
+(defparameter *thunder-crawl-time* 0.07 "Seconds between redrawings of the lightning crawling over it.")
+(defparameter *thunder-crawl-bolts* '(3 10) "Bolts a redrawing, from the start of its wind-up to the end.")
+(defparameter *thunder-bolt-height* 7.0 "Metres above it the strike's bolt comes down from, or the ceiling.")
+(defparameter *thunder-spokes* 9 "Bolts racing out from the middle to the rim as it strikes.")
+(defparameter *thunder-shove* 4.0 "m/s the thunderclap throws the player out from the middle.")
+(defparameter *thunder-lift* 6.5 "m/s it throws them up.")
+
+(define-spell thunder-ring (:delivery :circle :windup 2.5 :title "Thunder Ring"
+                            :aurora-colors *thunder-aurora-colors* :circle-light *thunder-light-color*)
+  (:damage :magnitude '(14 22) :area 2.5 :element :shock)
+  (:knockback :magnitude '(3 3) :area 2.5))
+
+(defmethod boss-circle ((boss wraith-boss)) (values 'thunder-ring "Thunder ring"))
+
+(defmethod circle-charge ((name (eql 'thunder-ring)) circle dt)
+  (when (< (random 1.0) (/ dt *thunder-crawl-time*))
+    (let* ((c (centre circle))
+           (cx (vx c)) (cy (+ (vy c) 0.03)) (cz (vz c))
+           (r (circle-radius (spell circle)))
+           (k (min 1.0 (/ (age circle) (spell-windup (spell circle)))))
+           (life (* 1.3 *thunder-crawl-time*)))
+      (destructuring-bind (least most) *thunder-crawl-bolts*
+        (dotimes (i (round (+ least (* k (- most least)))))
+          (let ((a (random #.(float (* 2 pi) 0f0))))
+            (if (< (random 1.0) 0.6)
+                ;; Round the rim, a stretch of it.
+                (let ((b (+ a 0.25 (random 0.5))))
+                  (bolt-line (+ cx (* r (cos a))) cy (+ cz (* r (sin a))) (+ cx (* r (cos b))) cy (+ cz (* r (sin b)))
+                             3 :roughness 0.25 :width 1.5 :white 0.3 :branch 0.2 :life life))
+                ;; Over the floor inside it, now and then rising off it.
+                (let* ((d (* r (sqrt (random 1.0))))
+                       (x (+ cx (* d (cos a)))) (z (+ cz (* d (sin a))))
+                       (b (random #.(float (* 2 pi) 0f0)))
+                       (len (+ 0.4 (random 0.7))))
+                  (unless (solid-at x (+ cy 0.2) z)
+                    (bolt-line x cy z (+ x (* len (cos b))) (+ cy (if (< (random 1.0) 0.3) (random 0.6) 0.0))
+                               (+ z (* len (sin b))) 3 :roughness 0.3 :width 1.2 :white 0.2 :branch 0.2
+                               :life life)))))))
+      (when (< (random 1.0) (* 0.5 k))
+        (let ((a (random #.(float (* 2 pi) 0f0))))
+          (spray-sparks (vec (+ cx (* r (cos a))) (+ cy 0.05) (+ cz (* r (sin a)))) NIL 2
+                        :ramp :shock :speed '(0.6 1.8)))))))
+
+(defmethod circle-struck ((name (eql 'thunder-ring)) circle)
+  (let* ((c (centre circle))
+         (cx (vx c)) (cy (vy c)) (cz (vz c))
+         (r (circle-radius (spell circle)))
+         (top (min (+ cy *thunder-bolt-height*) (or (ceiling-above cx (+ cy 0.5) cz) most-positive-single-float))))
+    ;; The bolt down, broad, with forks, drawn a few times so it holds a moment.
+    (dotimes (i 3)
+      (bolt-line cx top cz cx (+ cy 0.05) cz 5 :roughness 0.12 :width 4.0 :white 0.6 :branch 0.35 :life 0.25))
+    (dotimes (i *thunder-spokes*)
+      (let ((a (+ (* i (/ (* 2 pi) *thunder-spokes*)) (random 0.4))))
+        (bolt-line cx (+ cy 0.04) cz (+ cx (* r (cos a))) (+ cy 0.04) (+ cz (* r (sin a))) 4
+                   :roughness 0.22 :width 2.0 :white 0.4 :branch 0.3 :life 0.3)))
+    (spray-sparks (vec cx (+ cy 0.1) cz) NIL 30 :ramp :shock :speed '(2.0 6.0))
+    (kick-camera-from c 0.7 12.0)))
+
+;; Lightning wrenches no blood out; it throws the player up as well as out.
+(defmethod circle-victim ((name (eql 'thunder-ring)) circle target)
+  (if (typep target 'creature)
+      (spray-sparks (vec (vx (location target)) (+ (vy (location target)) 0.5) (vz (location target))) NIL 8
+                    :ramp :shock :speed '(1.0 3.0))
+      (shove-player target (centre circle) *thunder-shove* *thunder-lift*)))
+
 ;; A cast, not a flyer's dive; it hangs where it is meanwhile.
 (defmethod attack-step ((wraith gale-wraith) dt)
   (attack wraith dt))

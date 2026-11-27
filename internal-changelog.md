@@ -7,6 +7,17 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The bosses' grave circle is now a ground circle in each kind's look, as the volley is: the Black
+  Knight's Rune Circle (its shield's runes, a cold blue curtain, black iron blades bursting up, a raised
+  guard knocked down 1 s), the Storm Wraith's Thunder Ring (no sign, lightning crawling round it under a
+  yellow curtain, a bolt down onto the middle and bolts racing out, shock, the player thrown up and out)
+  and the Mother Root's Blood Ring (its veins under a red curtain, its snare roots bursting up, a drain
+  that heals it, the blood torn out flowing over the floor to the bulb). Same size, wind-up, damage and
+  no shield as before. `boss-circle`, and per-spell `circle-charge`, `circle-struck` and `circle-victim`
+  hooks and `:aurora-colors` and `:circle-light` (spells.lisp); new signs (`tools/draw_boss_circles.py`),
+  the blades' strip and three strike sounds. The augury shrines' window for it is now a neutral rune
+  circle, so it gives away no kind.
+
 - Every tornado now bends projectiles passing within about 4 m of its funnel, less further out, dust
   swirling round it as far: the player's Tempest, the gale wraith's and the Harpy Queen's too, not
   only the Storm Wraith's. Before, only a projectile through the funnel itself was bent.

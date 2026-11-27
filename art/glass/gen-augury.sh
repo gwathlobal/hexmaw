@@ -14,7 +14,7 @@ declare -A REF=(
   [rime-hag]=art/hag/turnaround-1.png [arc-votary]=art/votary/turnaround-teal-1.png
   [bloodroot]=art/bloodroot/design-2.png
   [fire-volley]=art/spells/bolt.webp [skull-barrage]=art/spells/grave-skull-2.png
-  [grave-circle]=art/spells/bone-spikes-1.png [shockwave]=art/ogre/turnaround-2.png
+  [grave-circle]= [shockwave]=art/ogre/turnaround-2.png
   [tornado]= [summon]=data/sprites/summon/sigil.png [blink]=art/spells/rift-flash.png)
 ORDER="imp acolyte knight harpy necromancer ogre gale-wraith riftwalker rime-hag arc-votary bloodroot
 fire-volley skull-barrage grave-circle shockwave tornado summon blink"

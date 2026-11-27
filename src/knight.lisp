@@ -187,6 +187,37 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
     (play-sound :shield-block (location boss))
     (shield-sparks boss 40)))
 
+;;; Its ground circle, the Rune Circle (BOSS-CIRCLE): its shield's blue runes drawn in a ring on the
+;;; floor (tools/draw_boss_circles.py) under a cold steel-blue curtain; then a palisade of black iron
+;;; blades bursts up all over it (art/circles/iron-blades-1.png), and the blow knocks a raised guard
+;;; down as its mace does.
+
+(defparameter *rune-circle-aurora-colors*
+  (list (vec 0.3 0.85 1.0) (vec 0.45 0.95 1.0) (vec 0.2 0.6 0.9) (vec 0.08 0.2 0.35) (vec 0.8 1.0 1.0))
+  "The Rune Circle's curtain, as *GRAVE-AURORA-COLORS*: its shield's runes, cold steel-blue.")
+(defparameter *rune-circle-light-color* (vec 0.6 1.6 2.0) "Its lamp's colour just before it strikes.")
+(defparameter *rune-circle-guard-break* 1.0 "Seconds its blow keeps the player's guard down.")
+
+(define-fx-animation rune-circle "sprites/circles/rune" :loop T :size (/ 328 64.0))
+(define-fx-animation iron-blades "sprites/circles/blades" :fps 12 :size (/ 115 64.0))
+
+(define-spell rune-circle (:delivery :circle :windup 2.5 :title "Rune Circle"
+                           :circle-animation 'rune-circle :strike-animation 'iron-blades
+                           :aurora-colors *rune-circle-aurora-colors* :circle-light *rune-circle-light-color*)
+  (:damage :magnitude '(14 22) :area 2.5)
+  (:knockback :magnitude '(3 3) :area 2.5))
+
+(defmethod boss-circle ((boss knight-boss)) (values 'rune-circle "Rune circle"))
+
+(defmethod circle-struck ((name (eql 'rune-circle)) circle)
+  (let ((c (centre circle)))
+    (spray-sparks (vec (vx c) (+ (vy c) 0.1) (vz c)) NIL 24 :ramp :steel :speed '(1.5 4.5))))
+
+(defmethod circle-victim ((name (eql 'rune-circle)) circle target)
+  (call-next-method)
+  (unless (typep target 'creature)
+    (break-guard target *rune-circle-guard-break*)))
+
 ;;; Its look without the shield (art/knight-bare/, CLAUDE.md "Monster sprites"): the same knight with
 ;;; the mace in both hands, every strip drawn again, and the shield lying flat on the floor beside it.
 ;;; Its look follows its powers each tick (SYNC-BOSS-LOOK), so a load or a reset puts the right one on.

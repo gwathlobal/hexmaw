@@ -1280,7 +1280,7 @@ real time instead.
   | --- | --- | --- | --- |
   | `:fire-volley` | 5 cinders fanned over 0.6 rad, a 0.8 s wind-up, its arc marked | Guard, far 4-14 m (`volley-band`; the High Acolyte's and Storm Wraith's anywhere in sight) | |
   | `:skull-barrage` | 3 homing grave skulls | Guard, far 5-16 m | |
-  | `:grave-circle` | `grave-spikes` under the player, pending 2.5 s after the release | Move | necromancer |
+  | `:grave-circle` | a ground circle under the player in its kind's look (`boss-circle`, as `boss-volley`), pending 2.5 s after the release | Move | necromancer |
   | `:leap` | the ogre's (`try-leap`, `leaper`), its landing ringed; only a leaper's (the Black Knight's), so the Rift Lord's is left out of its rotation | Move, far 4-12 m | flyers, casters, ogre, imp |
   | `:shockwave` | a 1.05 s crouch, then `quake` round itself out to `*boss-quake-radius*`, ringed | Move, near | flyers |
   | `:tornado` | the wraith's cast, sign and tornado; one up at a time (a standing field) | Move | gale wraith, rooted |
@@ -1289,6 +1289,20 @@ real time instead.
   | `:warded` (passive) | its front turns spells back (`shield-views`) | | knight, rooted |
   | `:haste` (passive) | walk and attacks (not announced wind-ups) × `*haste-speed*` | | |
 
+  A ground circle (`:grave-circle`) is laid in its kind's look (`boss-circle`, monster.lisp, giving the
+  spell and the bar's label): the necromancer's `grave-spikes` ("Grave circle") by default, the Black
+  Knight's `rune-circle` ("Rune circle": its shield's cyan runes in a ring, `tools/draw_boss_circles.py`, a
+  cold blue curtain, then black iron blades bursting up, the blow knocking a raised guard down for
+  `*rune-circle-guard-break*`, 1 s), the Storm Wraith's `thunder-ring` ("Thunder ring": no sign, lightning
+  crawling round the rim and over the floor under a yellow curtain, thicker as it winds up, then a bolt
+  down onto the middle, bolts racing to the rim, shock, and the player thrown up, `*thunder-lift*`, as
+  well as out) and the Mother Root's `blood-ring` ("Blood ring": its veins creeping in from a ring of root,
+  pulsing with its heart under a red curtain, then its snare roots bursting up, a drain that heals it, and
+  the blood torn out of each body flowing over the floor to it, `start-drink`). Each keeps the grave
+  circle's 2.5 m, 2.5 s, 14 to 22 and no shield. What each does besides is a method on its spell's name
+  (spells.lisp): `circle-charge` each tick of the wind-up, `circle-struck` as it strikes and `circle-victim`
+  on each body struck (by default, `harvest`'s blood); its curtain and lamp are the spell's
+  `:aurora-colors` and `:circle-light`, and with no `:circle-animation` it draws no sign.
   A volley is thrown in its kind's element (`boss-volley`, a generic giving the spell and the bar's
   label, and `volley-aim-height` where it is aimed, the chest by default): cinders ("Fire volley") by
 default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
@@ -1299,15 +1313,15 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | --- | --- | --- | --- |
   | Imp Overlord | `:summon` (its pack) | fire volley, blink | `:haste` |
   | Ogre Warlord | its own leap, its landing ringed | fire volley, summon | `:quake-line`: rings 1.8 m across every 2.2 m from it through where the player stood, 3 m on (Move), then quakes one by one 0.12 s apart (ogre.lisp) |
-  | Black Knight | its own shield and charge (no Leap: `knight-boss` is `(boss knight)`) | shockwave, grave circle | `:cast-shield` (passive): its shield covers nothing, and it is hasted (`hasted-p`); thrown down as it enrages (`boss-enraged`) |
+  | Black Knight | its own shield and charge (no Leap: `knight-boss` is `(boss knight)`) | shockwave, rune circle | `:cast-shield` (passive): its shield covers nothing, and it is hasted (`hasted-p`); thrown down as it enrages (`boss-enraged`) |
   | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; its fire beam (Move), kindled by damage it takes (a spell's point 2, a blow's 0.5), held up to 3 s; it turns at 2.6 | fire volley (at any range in sight), blink | `:ring-of-fire`: a 5 m ring round the player (Move), then a wall of tall flames there 7 s, burning whoever crosses or stands in it (acolyte.lisp) |
   | Harpy Queen | three dives before each power (`holds-powers-p`, `chain-count`), each announced | tornado, skull barrage | `:downdraft`: a 3 m ring under the player (Move), then 8 to 12 and held low 3.5 s, slowed 45% and no jump (the player's `pinned`) (flyer.lisp) |
   | Archnecromancer | its own raise, from four corpses laid in its arena (`dress-arena`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`) | skull barrage, blink | `:grave-rise`: it sinks into the floor through the wind-up (`draw-sink`), a ring under the player (Move), and rises there in a burst of bone spikes (the spell `grave-rise`) (necromancer.lisp) |
-  | Storm Wraith | its own tempest and gale front (Move: the gust throws the player anywhere but in a block's lee, wraith.lisp), its slip aside from long shots, and in phase two its catch and return (Guard), its tornadoes at `*storm-vortex-speed*` (2.6 m/s, a walk's no escape) climbing ledges to `*storm-vortex-climb*` (2.3 m, so its lair's 1.8 m gallery is no refuge; `caster-vortex-speed`, `caster-vortex-climb`, vortex.lisp) | fire volley (sparks, at any range in sight, point blank too), grave circle | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`; aslant, behind or 3.5 m off where a wall is in the way), cast as `twin-tempest`, whose vortex cuts the player off 5 m off rather than chase them: ahead of them while they move faster than `*escape-speed*`, else across from the other, never within 60° of it, holding its bearing while the other holds the player (`flank-point`, `escape-bearing`, `*flanking-spells*`, vortex.lisp): both chasing, they ran together in two seconds; square to the player's side, it left the way out open (wraith.lisp) |
+  | Storm Wraith | its own tempest and gale front (Move: the gust throws the player anywhere but in a block's lee, wraith.lisp), its slip aside from long shots, and in phase two its catch and return (Guard), its tornadoes at `*storm-vortex-speed*` (2.6 m/s, a walk's no escape) climbing ledges to `*storm-vortex-climb*` (2.3 m, so its lair's 1.8 m gallery is no refuge; `caster-vortex-speed`, `caster-vortex-climb`, vortex.lisp) | fire volley (sparks, at any range in sight, point blank too), thunder ring | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`; aslant, behind or 3.5 m off where a wall is in the way), cast as `twin-tempest`, whose vortex cuts the player off 5 m off rather than chase them: ahead of them while they move faster than `*escape-speed*`, else across from the other, never within 60° of it, holding its bearing while the other holds the player (`flank-point`, `escape-bearing`, `*flanking-spells*`, vortex.lisp): both chasing, they ran together in two seconds; square to the player's side, it left the way out open (wraith.lisp) |
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`) | summon, shockwave | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
   | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp); and her **effigies** (below "The rime hag"): a whiteout, then she and three pale copies of her round the player. From the start she also raises a **squall** round a player who keeps off |
   | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
-  | Mother Root | its own roots, snare, burrow and Bloom | shockwave, grave circle | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
+  | Mother Root | its own roots, snare, burrow and Bloom | shockwave, blood ring | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
   A power's ground marks are `power-mark`'s too (omens.lisp): `(:point radius)`, a ring at its
   `power-point`; `(:line radius step)`, rings from its `power-from` to its `power-point`; `:rifts`, rift
@@ -3672,12 +3686,16 @@ tools/make_texture.py art/glass/augury-arc-votary-1.png data/textures/glass-augu
 tools/make_texture.py art/glass/augury-bloodroot-1.png data/textures/glass-augury-bloodroot --metres 1 --glass 1 2.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/augury-fire-volley-1.png data/textures/glass-augury-fire-volley --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/augury-skull-barrage-1.png data/textures/glass-augury-skull-barrage --metres 1 --glass 1 1.5 --palette art/style/palette.txt
-tools/make_texture.py art/glass/augury-grave-circle-1.png data/textures/glass-augury-grave-circle --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-ground-circle-1.png data/textures/glass-augury-grave-circle --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/augury-shockwave-1.png data/textures/glass-augury-shockwave --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/augury-tornado-1.png data/textures/glass-augury-tornado --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/augury-summon-1.png data/textures/glass-augury-summon --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/augury-blink-2.png data/textures/glass-augury-blink --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 ```
+
+The ground circle's window (the `:grave-circle` power, a ground circle in each boss's look) is a neutral
+ring of runes with light bursting from it, since a window in one kind's look would give the true boss away;
+its take is `augury-ground-circle-1.png`, made with `gen_image.py` and the script's prompts and references.
 
 A room's windows mix the designs of their size, no more than two of one in a room: the chapel's
 facade flame, ash, warden and frost; the temple's front ash, flame, frost and warden, and warden and
@@ -4525,6 +4543,19 @@ python3 tools/slice_frames.py art/status/regen-1.png data/sprites/status --pixel
 python3 tools/slice_frames.py art/status/burn-1.png data/sprites/status --pixel 5 --filter box burn:8
 python3 tools/slice_frames.py art/status/snow-2.png data/sprites/status --pixel 5 --filter box --cold frost:8
 python3 tools/slice_frames.py art/status/shock-2.png data/sprites/status --pixel 5 --filter box --cold shock:8
+```
+
+The bosses' ground circles (`boss-circle`, boss.lisp): the Rune Circle's and Blood Ring's signs are
+drawn (`tools/draw_boss_circles.py`, 2.5 m at 64 px a metre), and the Rune Circle's iron blades are a
+generated 2 × 4 sheet like the bone spikes (`art/prompts/iron-blades.txt` and `style-common.txt`; the
+anchor, the knight's turnaround and the bone spikes as references), sliced without `--colors`, which
+greyed the runes' cyan; the Blood Ring's roots are the snare's strip played once:
+
+```bash
+tools/draw_boss_circles.py data/sprites/circles
+P=art/prompts; tools/gen_image.py art/circles/iron-blades.png --prompt "$(cat $P/style-common.txt $P/iron-blades.txt)" --ref art/style/anchor.png --ref art/knight/runic-turnaround-3.png --ref art/spells/bone-spikes-1.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/circles/iron-blades-1.png data/sprites/circles --pixel 3.5 --filter box --anchor bottom --cold blades:8
+tools/restyle.py --house data/sprites/circles/rune.png data/sprites/circles/blood.png data/sprites/circles/blades.png
 ```
 
 A boss's **roar** (its turn at half health, `src/turn.lisp`) is a front-only strip of three frames:

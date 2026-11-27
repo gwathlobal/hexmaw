@@ -1902,6 +1902,42 @@ void main(){
 
 (defmethod root-reach ((boss bloodroot-boss)) *mother-root-reach*)
 
+;;; Its ground circle, the Blood Ring (BOSS-CIRCLE): its veins creep in from a ring of root on the
+;;; floor (tools/draw_boss_circles.py), pulsing with its heart under a red curtain; then its thorned
+;;; snare roots burst up all over it, a drain that heals it for what it takes, and the blood they
+;;; tear out of each body flows over the floor to the bulb, as its drinking does.
+
+(defparameter *blood-ring-aurora-colors*
+  (list (vec 1.0 0.12 0.06) (vec 0.85 0.05 0.12) (vec 1.0 0.28 0.1) (vec 0.3 0.0 0.02) (vec 1.0 0.5 0.4))
+  "The Blood Ring's curtain, as *GRAVE-AURORA-COLORS*: its veins' reds.")
+(defparameter *blood-ring-light-color* (vec 2.2 0.3 0.2) "Its lamp's colour just before it strikes.")
+(defparameter *blood-ring-splat* 56.0
+  "Area, in art pixels squared over pi, of the blood each body struck sends flowing to the bulb.")
+
+(define-fx-animation blood-circle "sprites/circles/blood" :loop T :size (/ 328 64.0))
+;; The snare's roots, played once as they burst up.
+(define-fx-animation blood-ring-roots "sprites/bloodroot/snare" :fps 10 :size (/ 89 64.0))
+
+(define-spell blood-ring (:delivery :circle :windup 2.5 :title "Blood Ring"
+                          :circle-animation 'blood-circle :strike-animation 'blood-ring-roots
+                          :aurora-colors *blood-ring-aurora-colors* :circle-light *blood-ring-light-color*)
+  (:drain :magnitude '(14 22) :area 2.5)
+  (:knockback :magnitude '(3 3) :area 2.5))
+
+(defmethod boss-circle ((boss bloodroot-boss)) (values 'blood-ring "Blood ring"))
+
+(defmethod circle-victim ((name (eql 'blood-ring)) circle target)
+  (call-next-method)
+  (let ((root (caster circle))
+        (pool *blood-pool*))
+    (when (and (typep root 'bloodroot) (not (dead root)) pool
+               (or (not (typep target 'creature)) (bleeds target)))
+      (let* ((at (if (typep target 'creature) (location target) (feet target)))
+             (y (or (nav-floor-at (vx at) (+ (vy at) 0.3) (vz at)) (vy (centre circle))))
+             (drink (start-drink root (vx at) y (vz at) 0.0)))
+        (when drink
+          (setf (seventh drink) (spawn-flowing-splat pool (vx at) y (vz at) *blood-ring-splat*)))))))
+
 ;; Its phase two, overgrowth: Glut for good (its roots twice as fast, burrowing every 1.5 s, washed
 ;; red), and its burrowing roots come three abreast, *BURROW-ABREAST-GAP* apart, a metre between their
 ;; eruptions to stand in.

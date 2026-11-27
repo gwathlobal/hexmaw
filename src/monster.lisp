@@ -401,11 +401,16 @@ its tick while it is awake.")
   (:documentation "What BOSS's volley throws, in its kind's element and look: the spell's name, and what
 the bar calls the volley. The acolyte's cinders by default (boss.lisp)."))
 
+(defgeneric boss-circle (boss)
+  (:documentation "What BOSS's ground circle (the :GRAVE-CIRCLE power) lays under its target, in its
+kind's look: the spell's name, and what the bar calls it. The grave circle by default (boss.lisp)."))
+
 (defun boss-power-label (boss name)
   "What BOSS's bar calls its power NAME."
-  (if (eq name :fire-volley)
-      (nth-value 1 (boss-volley boss))
-      (power-label (find-power name))))
+  (case name
+    (:fire-volley (nth-value 1 (boss-volley boss)))
+    (:grave-circle (nth-value 1 (boss-circle boss)))
+    (T (power-label (find-power name)))))
 
 (defun grow-creature (creature k)
   "Draw CREATURE K times as big, its blow's reach and its casting hand with it: an elite's and a

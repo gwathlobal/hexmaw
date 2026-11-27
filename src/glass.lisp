@@ -42,7 +42,7 @@
     ("augury-bloodroot" :texture glass-augury-bloodroot :ramps (:glass-red :glass-red :glass-gold :glass-violet) :light (1.0 0.25 0.2))
     ("augury-fire-volley" :texture glass-augury-fire-volley :ramps (:glass-gold :glass-red :glass-violet) :light (1.0 0.75 0.35))
     ("augury-skull-barrage" :texture glass-augury-skull-barrage :ramps (:glass-green :glass-red :glass-violet) :light (0.4 0.95 0.45))
-    ("augury-grave-circle" :texture glass-augury-grave-circle :ramps (:glass-green :glass-gold :glass-red) :light (0.4 0.95 0.45))
+    ("augury-grave-circle" :texture glass-augury-grave-circle :ramps (:glass-gold :glass-red :glass-violet) :light (1.0 0.85 0.5))
     ("augury-shockwave" :texture glass-augury-shockwave :ramps (:glass-gold :glass-red :glass-violet) :light (1.0 0.6 0.25))
     ("augury-tornado" :texture glass-augury-tornado :ramps (:glass-violet :glass-blue :glass-red) :light (0.65 0.55 1.0))
     ("augury-summon" :texture glass-augury-summon :ramps (:glass-red :glass-gold :glass-violet) :light (1.0 0.45 0.2))

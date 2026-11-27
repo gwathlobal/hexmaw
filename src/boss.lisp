@@ -658,8 +658,12 @@ answer to a player who comes in to poke it).")
   :omen :move :area 2.5
   :usable (lambda (boss) (and (boss-sees-target-p boss 12.0) (not (target-swimming-p (hunt-target boss)))))
   :release (lambda (boss)
-             (cast-spell (find-spell 'grave-spikes) (floor-under (body-feet (hunt-target boss))) (vec 0 0 -1) (container boss)
-                         :caster boss)))
+             (cast-spell (find-spell (boss-circle boss)) (floor-under (body-feet (hunt-target boss))) (vec 0 0 -1)
+                         (container boss) :caster boss)))
+
+;; A ground circle in its kind's look (BOSS-CIRCLE): the necromancer's grave circle unless its kind has
+;; its own, the Black Knight's Rune Circle, the Storm Wraith's Thunder Ring, the Mother Root's Blood Ring.
+(defmethod boss-circle ((boss boss)) (values 'grave-spikes "Grave circle"))
 
 ;; The ogre's leap (ogre.lisp), on its own cooldown, LEAP-COOLDOWN. The ogre and the imp leap
 ;; already, each its own way.
