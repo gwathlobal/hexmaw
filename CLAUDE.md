@@ -1296,9 +1296,13 @@ real time instead.
   `*rune-circle-guard-break*`, 1 s), the Storm Wraith's `thunder-ring` ("Thunder ring": no sign, lightning
   crawling round the rim and over the floor under a yellow curtain, thicker as it winds up, then a bolt
   down onto the middle, bolts racing to the rim, shock, and the player thrown up, `*thunder-lift*`, as
-  well as out) and the Mother Root's `blood-ring` ("Blood ring": veins of green ichor creeping in from a ring of pale
-  root, pulsing with its heart under a sickly green curtain (red was lost on its own red carpet), then its snare roots bursting up, a drain that heals it, and
-  the blood torn out of each body flowing over the floor to it, `start-drink`). Each keeps the grave
+  well as out) and the Mother Root's `upheaval` ("Upheaval": its roots churning under the floor, no curtain or
+  lamp, the spell's `:aurora-colors` and `:circle-light` `:none`: the earth cracks in a whirlpool at the
+  rim, clouds of dust (`upheaval-dust`, the ogre's dust looped, left out of saves) whirl round inside it
+  and are drawn in, more, bigger and higher as it winds up, grit kicked up and the view rumbling through
+  its last third; then its snare roots burst up in a burst of dust, a drain that heals it, and the blood
+  torn out of each body flowing over the floor to it, `start-drink`; red, then green, were lost on its red
+  carpet or out of place). Each keeps the grave
   circle's 2.5 m, 2.5 s, 14 to 22 and no shield. What each does besides is a method on its spell's name
   (spells.lisp): `circle-charge` each tick of the wind-up, `circle-struck` as it strikes and `circle-victim`
   on each body struck (by default, `harvest`'s blood); its curtain and lamp are the spell's
@@ -1321,7 +1325,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Arc
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`) | summon, shockwave | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
   | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp); and her **effigies** (below "The rime hag"): a whiteout, then she and three pale copies of her round the player. From the start she also raises a **squall** round a player who keeps off |
   | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
-  | Mother Root | its own roots, snare, burrow and Bloom | shockwave, blood ring | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
+  | Mother Root | its own roots, snare, burrow and Bloom | shockwave, upheaval | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
   A power's ground marks are `power-mark`'s too (omens.lisp): `(:point radius)`, a ring at its
   `power-point`; `(:line radius step)`, rings from its `power-from` to its `power-point`; `:rifts`, rift
@@ -4545,17 +4549,17 @@ python3 tools/slice_frames.py art/status/snow-2.png data/sprites/status --pixel 
 python3 tools/slice_frames.py art/status/shock-2.png data/sprites/status --pixel 5 --filter box --cold shock:8
 ```
 
-The bosses' ground circles (`boss-circle`, boss.lisp): the Rune Circle's and Blood Ring's signs are
+The bosses' ground circles (`boss-circle`, boss.lisp): the Rune Circle's and the Upheaval's signs are
 drawn (`tools/draw_boss_circles.py`, 2.5 m at 64 px a metre), and the Rune Circle's iron blades are a
 generated 2 × 4 sheet like the bone spikes (`art/prompts/iron-blades.txt` and `style-common.txt`; the
 anchor, the knight's turnaround and the bone spikes as references), sliced without `--colors`, which
-greyed the runes' cyan; the Blood Ring's roots are the snare's strip played once:
+greyed the runes' cyan; the Upheaval's roots are the snare's strip played once, its dust the ogre's:
 
 ```bash
 tools/draw_boss_circles.py data/sprites/circles
 P=art/prompts; tools/gen_image.py art/circles/iron-blades.png --prompt "$(cat $P/style-common.txt $P/iron-blades.txt)" --ref art/style/anchor.png --ref art/knight/runic-turnaround-3.png --ref art/spells/bone-spikes-1.png --size 1536x1024 -n 2
 python3 tools/slice_frames.py art/circles/iron-blades-1.png data/sprites/circles --pixel 3.5 --filter box --anchor bottom --cold blades:8
-tools/restyle.py --house data/sprites/circles/rune.png data/sprites/circles/blood.png data/sprites/circles/blades.png
+tools/restyle.py --house data/sprites/circles/rune.png data/sprites/circles/upheaval.png data/sprites/circles/blades.png
 ```
 
 A boss's **roar** (its turn at half health, `src/turn.lisp`) is a front-only strip of three frames:

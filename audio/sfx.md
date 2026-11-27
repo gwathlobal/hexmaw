@@ -144,7 +144,8 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | rune-circle-hum | 1 | P L | 4 | 3 | `place-circle` spells.lisp, the Black Knight's Rune Circle (`rune-circle`, knight.lisp), until it strikes: a low steady hum, most of it 90 to 300 Hz |
 | rune-circle-strike | 1 | P | 1.2 | 3 | `strike-circle` spells.lisp, the Black Knight's Rune Circle (`rune-circle`, knight.lisp): iron blades burst up |
 | thunder-ring-strike | 1 | P | 5 | 4 | `strike-circle` spells.lisp, the Storm Wraith's Thunder Ring (`thunder-ring`, wraith.lisp): a bolt down and a thunderclap; its wind-up loops `votary-beam` |
-| blood-ring-strike | 1 | P | 1.2 | 3 | `strike-circle` spells.lisp, the Mother Root's Blood Ring (`blood-ring`, bloodroot.lisp): thorned roots tear up; its wind-up loops `burrow-rumble` |
+| upheaval-churn | 1 | P L | 4 | 3 | `place-circle` spells.lisp, the Mother Root's Upheaval (`upheaval`, bloodroot.lisp), until it strikes: its roots churning under the floor |
+| upheaval-strike | 1 | P | 1.5 | 3 | `strike-circle` spells.lisp, the Mother Root's Upheaval: its roots erupt through the floor |
 | skeleton-alert | 1 | P | 0.8 | 3 | alert: skeleton |
 | skeleton-pain | 1 | P | 0.5 | 3 | pain: skeleton |
 | skeleton-collapse | 1 | P | 1.2 | 3 | death: skeleton (falls into a pile of bones) |

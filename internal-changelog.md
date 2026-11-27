@@ -7,11 +7,17 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Mother Root's ground circle is the Upheaval, not the Blood Ring: no glow, curtain or lamp, its roots
+  churning under the floor instead, the earth cracking in a whirlpool at the rim and clouds of dust
+  whirling round inside it, growing and rising as it winds up, then its roots erupting in a burst of dust.
+  Its red look, then a green one, were lost on its own red carpet or out of place. New sounds: the
+  churning loop and the eruption. A circle's spell may now have no aurora or lamp (`:none`).
+
 - The bosses' grave circle is now a ground circle in each kind's look, as the volley is: the Black
   Knight's Rune Circle (its shield's runes, a cold blue curtain, black iron blades bursting up, a raised
   guard knocked down 1 s), the Storm Wraith's Thunder Ring (no sign, lightning crawling round it under a
   yellow curtain, a bolt down onto the middle and bolts racing out, shock, the player thrown up and out)
-  and the Mother Root's Blood Ring (green ichor veins in a pale ring of root under a green curtain, since red was
+  and the Mother Root's Blood Ring (since replaced by the Upheaval, above; green ichor veins in a pale ring of root under a green curtain, since red was
   lost on its own red carpet; its snare roots bursting up, a drain
   that heals it, the blood torn out flowing over the floor to the bulb). Same size, wind-up, damage and
   no shield as before. `boss-circle`, and per-spell `circle-charge`, `circle-struck` and `circle-victim`

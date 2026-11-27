@@ -662,7 +662,7 @@ answer to a player who comes in to poke it).")
                          (container boss) :caster boss)))
 
 ;; A ground circle in its kind's look (BOSS-CIRCLE): the necromancer's grave circle unless its kind has
-;; its own, the Black Knight's Rune Circle, the Storm Wraith's Thunder Ring, the Mother Root's Blood Ring.
+;; its own, the Black Knight's Rune Circle, the Storm Wraith's Thunder Ring, the Mother Root's Upheaval.
 (defmethod boss-circle ((boss boss)) (values 'grave-spikes "Grave circle"))
 
 ;; The ogre's leap (ogre.lisp), on its own cooldown, LEAP-COOLDOWN. The ogre and the imp leap

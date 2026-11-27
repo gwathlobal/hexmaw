@@ -1902,33 +1902,99 @@ void main(){
 
 (defmethod root-reach ((boss bloodroot-boss)) *mother-root-reach*)
 
-;;; Its ground circle, the Blood Ring (BOSS-CIRCLE): veins of green ichor creep in from a ring of pale
-;;; root on the floor (tools/draw_boss_circles.py), pulsing with its heart under a sickly green
-;;; curtain; then its thorned snare roots burst up all over it, a drain that heals it for what it
-;;; takes, and the blood they tear out of each body flows over the floor to the bulb, as its drinking
-;;; does. Not red: drawn in its veins' reds, it was lost on its own red carpet and the red its glow
-;;; casts over the arena.
+;;; Its ground circle, the Upheaval (BOSS-CIRCLE): its roots churn under the floor. No glow, no curtain,
+;;; no lamp: the earth cracks in a whirlpool at the rim (tools/draw_boss_circles.py), and clouds of dust
+;;; whirl round inside it, more, bigger and higher as it winds up, grit kicked up with them and the floor
+;;; rumbling under the player; then its thorned snare roots burst up all over it in a burst of dust, a
+;;; drain that heals it for what it takes, and the blood they tear out of each body flows over the floor
+;;; to the bulb, as its drinking does. Its first look, red veins under a red curtain and then green, was
+;;; lost on its own red carpet or out of place.
 
-(defparameter *blood-ring-aurora-colors*
-  (list (vec 0.55 1.0 0.25) (vec 0.75 1.0 0.45) (vec 0.35 0.9 0.15) (vec 0.1 0.3 0.05) (vec 0.9 1.0 0.8))
-  "The Blood Ring's curtain, as *GRAVE-AURORA-COLORS*: its ichor's sickly greens.")
-(defparameter *blood-ring-light-color* (vec 0.9 2.0 0.5) "Its lamp's colour just before it strikes.")
-(defparameter *blood-ring-splat* 56.0
+(defparameter *upheaval-dust-rate* '(6.0 30.0) "Dust clouds a second, from the start of its wind-up to the end.")
+(defparameter *upheaval-dust-scale* '(0.7 1.7) "How big a cloud is drawn, from the start of its wind-up to the end.")
+(defparameter *upheaval-dust-life* '(0.6 1.2) "Least and most seconds a cloud whirls.")
+(defparameter *upheaval-spin* '(1.4 3.0) "Least and most radians a second a cloud whirls round the middle.")
+(defparameter *upheaval-inward* 0.6 "Metres a second a cloud is drawn in toward the middle as it whirls.")
+(defparameter *upheaval-rise* '(0.1 0.6) "Metres a second a cloud rises, from the start of its wind-up to the end.")
+(defparameter *upheaval-grit* 8.0 "Grit kicked up a second at the end of its wind-up.")
+(defparameter *upheaval-rumble* 0.25 "Camera kick through the last third of its wind-up, within its reach.")
+(defparameter *upheaval-splat* 56.0
   "Area, in art pixels squared over pi, of the blood each body struck sends flowing to the bulb.")
 
-(define-fx-animation blood-circle "sprites/circles/blood" :loop T :size (/ 328 64.0))
+(define-fx-animation upheaval-sign "sprites/circles/upheaval" :loop T :size (/ 328 64.0))
 ;; The snare's roots, played once as they burst up.
-(define-fx-animation blood-ring-roots "sprites/bloodroot/snare" :fps 10 :size (/ 89 64.0))
+(define-fx-animation upheaval-roots "sprites/bloodroot/snare" :fps 10 :size (/ 89 64.0))
+;; The ogre's dust, looped, for the clouds that whirl round it.
+(define-fx-animation upheaval-dust "sprites/ogre/dust" :fps 9 :loop T :size (/ 66 64.0))
 
-(define-spell blood-ring (:delivery :circle :windup 2.5 :title "Blood Ring"
-                          :circle-animation 'blood-circle :strike-animation 'blood-ring-roots
-                          :aurora-colors *blood-ring-aurora-colors* :circle-light *blood-ring-light-color*)
+(define-spell upheaval (:delivery :circle :windup 2.5 :title "Upheaval"
+                        :circle-animation 'upheaval-sign :strike-animation 'upheaval-roots
+                        :aurora-colors :none :circle-light :none)
   (:drain :magnitude '(14 22) :area 2.5)
   (:knockback :magnitude '(3 3) :area 2.5))
 
-(defmethod boss-circle ((boss bloodroot-boss)) (values 'blood-ring "Blood ring"))
+(defmethod boss-circle ((boss bloodroot-boss)) (values 'upheaval "Upheaval"))
 
-(defmethod circle-victim ((name (eql 'blood-ring)) circle target)
+;;; A cloud of dust whirling round the circle's middle and drawn in toward it, rising a little.
+;;; Only a look, as the firestorm's flames are; a save leaves it out.
+(define-shader-entity upheaval-dust (upright-fx)
+  ((centre :initarg :centre :reader dust-centre)
+   (angle :initarg :angle :accessor dust-angle)
+   (radius :initarg :radius :accessor dust-radius)
+   (spin :initarg :spin :reader dust-spin)
+   (rise :initarg :rise :reader dust-rise)
+   (life :initarg :life :reader dust-life)))
+
+(define-handler (upheaval-dust tick :after) (dt)
+  (unless (frozen-p)
+    (let* ((c (dust-centre upheaval-dust))
+           (a (incf (dust-angle upheaval-dust) (* dt (+ (dust-spin upheaval-dust) (- (random 1.6) 0.8)))))
+           (r (setf (dust-radius upheaval-dust) (max 0.15 (- (dust-radius upheaval-dust) (* dt *upheaval-inward*)))))
+           (loc (location upheaval-dust)))
+      (setf (vx loc) (+ (vx c) (* r (cos a)))
+            (vz loc) (+ (vz c) (* r (sin a))))
+      (incf (vy loc) (* dt (dust-rise upheaval-dust)))
+      (when (< (dust-life upheaval-dust) (age upheaval-dust))
+        (despawn upheaval-dust)))))
+
+(defun lerp-range (range k)
+  (+ (first range) (* k (- (second range) (first range)))))
+
+(defmethod circle-charge ((name (eql 'upheaval)) circle dt)
+  (let* ((c (centre circle))
+         (k (min 1.0 (/ (age circle) (spell-windup (spell circle)))))
+         (r-max (circle-radius (spell circle))))
+    (when (< (random 1.0) (* dt (lerp-range *upheaval-dust-rate* k)))
+      (let* ((r (* r-max (sqrt (+ 0.05 (random 0.95)))))
+             (a (random #.(float (* 2 pi) 0f0)))
+             (x (+ (vx c) (* r (cos a))))
+             (z (+ (vz c) (* r (sin a))))
+             (scale (* (lerp-range *upheaval-dust-scale* k) (+ 0.8 (random 0.4))))
+             (animation (find-fx-animation 'upheaval-dust)))
+        (unless (solid-at x (+ (vy c) 0.5) z)
+          (let ((puff (make-instance 'upheaval-dust
+                                     :animation animation :centre c :angle a :radius r
+                                     :spin (range-random *upheaval-spin*)
+                                     :rise (lerp-range *upheaval-rise* k)
+                                     :life (range-random *upheaval-dust-life*)
+                                     :location (vec x (+ (vy c) (* 0.5 scale (animation-size animation))) z))))
+            (nv* (scaling puff) (float scale 0f0))
+            (enter puff (container circle))))))
+    (when (< (random 1.0) (* dt *upheaval-grit* k))
+      (let ((a (random #.(float (* 2 pi) 0f0)))
+            (r (* r-max (sqrt (random 1.0)))))
+        (kick-grit (+ (vx c) (* r (cos a))) (vy c) (+ (vz c) (* r (sin a))) 3)))
+    (when (< 0.66 k)
+      (kick-camera-from c *upheaval-rumble* (+ r-max 4.0)))))
+
+(defmethod circle-struck ((name (eql 'upheaval)) circle)
+  (let ((c (centre circle))
+        (r (circle-radius (spell circle))))
+    (kick-dust c (* 0.4 r) 5 (container circle))
+    (kick-dust c (* 0.85 r) 9 (container circle))
+    (kick-camera-from c 0.6 (+ r 8.0))))
+
+(defmethod circle-victim ((name (eql 'upheaval)) circle target)
   (call-next-method)
   (let ((root (caster circle))
         (pool *blood-pool*))
@@ -1938,7 +2004,7 @@ void main(){
              (y (or (nav-floor-at (vx at) (+ (vy at) 0.3) (vz at)) (vy (centre circle))))
              (drink (start-drink root (vx at) y (vz at) 0.0)))
         (when drink
-          (setf (seventh drink) (spawn-flowing-splat pool (vx at) y (vz at) *blood-ring-splat*)))))))
+          (setf (seventh drink) (spawn-flowing-splat pool (vx at) y (vz at) *upheaval-splat*)))))))
 
 ;; Its phase two, overgrowth: Glut for good (its roots twice as fast, burrowing every 1.5 s, washed
 ;; red), and its burrowing roots come three abreast, *BURROW-ABREAST-GAP* apart, a metre between their
@@ -1960,4 +2026,7 @@ void main(){
   (preload (make-instance 'snare-sprite :animation (find-fx-animation 'snare-roots)) scene)
   (preload (make-instance 'snare-sprite :animation (find-fx-animation 'snare-grip)) scene)
   (preload (make-instance 'burrow-root :animation (find-fx-animation 'snare-roots)) scene)
-  (preload (make-instance 'burrow-root :animation (find-fx-animation 'root-tendrils)) scene))
+  (preload (make-instance 'burrow-root :animation (find-fx-animation 'root-tendrils)) scene)
+  (preload (make-instance 'upheaval-dust :animation (find-fx-animation 'upheaval-dust) :centre (vec 0 0 0)
+                                         :angle 0.0 :radius 0.0 :spin 0.0 :rise 0.0 :life 1.0)
+           scene))

@@ -1,0 +1,21 @@
+{
+  "prompt": "Thorned roots erupting up through a stone floor all at once: a heavy crack and burst of breaking flagstones, a gust of dust and falling rubble, thick roots tearing up with a woody creak and a wet snap. Retro 1990s first-person fantasy game sound effect, dry, punchy, no music.",
+  "prompt_file": "audio/prompts/sfx-upheaval-strike.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 1.5,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795814470,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.48,
+    1.48,
+    1.48
+  ]
+}

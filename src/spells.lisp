@@ -51,9 +51,11 @@ otherwise a burst where the spell strikes.")
    (strike-animation :initarg :strike-animation :initform NIL :reader strike-animation
                      :documentation "What bursts up out of a :CIRCLE's floor when it strikes, played many times over it.")
    (aurora-colors :initarg :aurora-colors :initform NIL :reader circle-aurora-colors
-                  :documentation "A :CIRCLE's aurora's colours (AURORA's COLORS); NIL for *GRAVE-AURORA-COLORS*.")
+                  :documentation "A :CIRCLE's aurora's colours (AURORA's COLORS); NIL for *GRAVE-AURORA-COLORS*,
+:NONE for no aurora.")
    (circle-light :initarg :circle-light :initform NIL :reader circle-light
-                 :documentation "A :CIRCLE's lamp's colour at full strength; NIL for *CIRCLE-LIGHT-COLOR*.")
+                 :documentation "A :CIRCLE's lamp's colour at full strength; NIL for *CIRCLE-LIGHT-COLOR*, :NONE
+for no lamp.")
    (nova-radius :initarg :nova-radius :initform NIL :reader nova-radius-of
                 :documentation "Metres a :NOVA delivery reaches round its caster, besides its effects'
 area; NIL for *NOVA-RADIUS* (SPELL-NOVA-RADIUS).")
@@ -414,7 +416,7 @@ projectile about to reach it, so each is asked once.")
     grave-spikes (:circle :grave-circle :strike :grave-spikes)
     rune-circle (:circle :rune-circle-hum :strike :rune-circle-strike)
     thunder-ring (:circle :votary-beam :strike :thunder-ring-strike)
-    blood-ring (:circle :burrow-rumble :strike :blood-ring-strike)
+    upheaval (:circle :upheaval-churn :strike :upheaval-strike)
     firestorm (:circle :firestorm-sign :ignite :firestorm-ignite :storm :firestorm-roar)
     gust (:cast :gust-cast)
     rift-pull (:cast :rift-cast :flight :rift-flight :impact :rift-impact)
@@ -1506,6 +1508,7 @@ at what it struck."
    (centre :initarg :centre :reader centre :documentation "The point on the floor it is drawn round.")
    (aurora :initform NIL :accessor circle-aurora)
    (lamp :initform NIL :accessor circle-lamp)
+   (lit :initform NIL :accessor circle-lit :documentation "True once its aurora, lamp and loop are up (LIGHT-CIRCLE).")
    (struck :initform NIL :accessor struck :documentation "Seconds since it struck, or NIL.")
    (rings-left :initform () :accessor rings-left :documentation "Rings of the strike yet to burst.")
    (sound :initform NIL :accessor circle-sound :documentation "Its loop through the wind-up.")))
@@ -1539,19 +1542,27 @@ then fading."
         (expt (min 1.0 (/ (age circle) (spell-windup (spell circle)))) 1.5))))
 
 (defun circle-light-of (spell)
-  (or (circle-light spell) *circle-light-color*))
+  "SPELL's circle's lamp colour at full strength, or NIL for none."
+  (let ((light (circle-light spell)))
+    (case light
+      (:none NIL)
+      ((NIL) *circle-light-color*)
+      (T light))))
 
 (defun light-circle (circle)
   "Raise CIRCLE's aurora and lamp, the first time it ticks in the scene."
   (let ((c (centre circle))
         (spell (spell circle)))
-    (setf (circle-sound circle) (start-loop (spell-sound spell :circle) c))
-    (setf (circle-aurora circle) (make-instance 'aurora :centre c :radius (circle-radius spell)
-                                                        :colors (or (circle-aurora-colors spell) *grave-aurora-colors*)))
-    (enter (circle-aurora circle) (container circle))
-    (setf (circle-lamp circle)
-          (add-lamp (vec (vx c) (+ (vy c) 0.8) (vz c)) (vcopy (circle-light-of spell)) *circle-light-radius*
-                    :flicker 0.15))))
+    (setf (circle-lit circle) T
+          (circle-sound circle) (start-loop (spell-sound spell :circle) c))
+    (unless (eq :none (circle-aurora-colors spell))
+      (setf (circle-aurora circle) (make-instance 'aurora :centre c :radius (circle-radius spell)
+                                                          :colors (or (circle-aurora-colors spell) *grave-aurora-colors*)))
+      (enter (circle-aurora circle) (container circle)))
+    (let ((light (circle-light-of spell)))
+      (when light
+        (setf (circle-lamp circle)
+              (add-lamp (vec (vx c) (+ (vy c) 0.8) (vz c)) (vcopy light) *circle-light-radius* :flicker 0.15))))))
 
 ;;; A circle's own touches, by its spell's name: the bosses' ground circles (BOSS-CIRCLE) are the
 ;;; grave circle in another look, and these give each what it does besides.
@@ -1660,7 +1671,7 @@ show AGE seconds into a wind-up of WINDUP."
          (windup (spell-windup spell))
          (atlas (animation-atlas (sprite-animation spell-circle)))
          (count (getf atlas :frames)))
-    (when (and (null (circle-lamp spell-circle)) (null (struck spell-circle)) (container spell-circle))
+    (when (and (not (circle-lit spell-circle)) (null (struck spell-circle)) (container spell-circle))
       (light-circle spell-circle))
     (unless (frozen-p)
       (incf (age spell-circle) dt)
@@ -1690,7 +1701,7 @@ show AGE seconds into a wind-up of WINDUP."
         (raise-aurora aurora (age spell-circle) windup k))
       (when lamp
         (let ((color (color lamp))
-              (full (circle-light-of spell)))
+              (full (or (circle-light-of spell) *circle-light-color*)))
           (setf (vx color) (* k (vx full))
                 (vy color) (* k (vy full))
                 (vz color) (* k (vz full))))))))
