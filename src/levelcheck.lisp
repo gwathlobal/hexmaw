@@ -154,6 +154,7 @@ where it has one, a shrine whose windows aren't AUGURY's five, or a boss that is
                                     collect (json-object "block" (map-block-name block)
                                                          "windows" (coerce designs 'vector)))
                               'vector)
+     "behind_glass" (count-if #'behind-glass-p *creatures*)
      "augury_problems" (coerce (augury-problems augury depth boss) 'vector)
      "pickups" (length *pickups*)
      "pickup_kinds" (pickup-report)

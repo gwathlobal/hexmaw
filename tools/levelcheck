@@ -217,6 +217,7 @@ def summary(levels, out):
                            ('dust', lambda r: r['resources'].get('dust', 0)),
                            ('windows', lambda r: r.get('windows', 0)),
                            ('shrines', lambda r: len(r.get('augury_shrines', []))),
+                           ('behind glass', lambda r: r.get('behind_glass', 0)),
                            ('seeds tried', lambda r: r['attempts']),
                            ('seconds', lambda r: r['seconds'])]:
             print('  %-12s %s' % (label, spread([key(r) for r in rs])), file=out)

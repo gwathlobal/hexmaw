@@ -15,6 +15,7 @@ legend
   r glass augury-power 1.5
   o box 0 1.0 wall, deco 3.5 top wall
   t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
+  v box 0 1.0 wall, deco 3.5 top wall, spawn imp south 70     ; an imp in the niche, sometimes: it pounces out once the glass breaks
   L lava
   % box 0 0.4 dais
   a box 0 0.4 dais, spawn acolyte|necromancer south
@@ -25,7 +26,7 @@ legend
 plan 0
 ########################
 ######oootooootooo######
-######oooooooooooo######
+######oovooooooooo######
 #######KK##pp##QQ#######
 #####//..........\\#####
 #ooo#....%%AA%%....#ooo#

@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Imps behind glass: each niche of the treasury and of the augury shrines (behind a lancet) holds an
+  imp 30% of the time, its pack with it when it rolls one. It sees nothing through whole glass; once
+  the lancet breaks it pounces out at the player, who can jump in to it. `behind-glass-p` keeps them
+  out of the stranded creatures, so the kit check and the strict sweep pass. (A first try, a cultist
+  behind a power window that smashed it, was reverted: it could never come out.)
+
 - Augury shrines (`src/augury.lisp`): an evil cult's shrines whose stained glass foretells the run's
   boss, with a lie. Each shows two bosses in lancets, the true one and a false one, and three second
   powers (the true boss's, the false boss's and a decoy) in an order of its own; every shrine of a run

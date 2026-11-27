@@ -805,6 +805,16 @@ real time instead.
   frozen, vsync off: GPU 3.16 ms a frame with its four panes and their two lamps, 2.55 with the
   panes and no lamps, about 0.2 ms the panes themselves (four separate lamps were 0.9 ms).
   Not a crime in town.
+  **Imps behind glass**: the treasury's and the augury shrines' niches (floor at the 1 m sill of a
+  lancet) hold an imp 30% of the time (`spawn imp ... 70`, so by the level's `:skip-scale`), with its
+  pack beside it when it rolls one (`spread-packs` places packmates only where the leader walks
+  straight, so in the niche). Behind whole glass it sees nothing and its pounce's arc is blocked; once
+  the lancet is broken, it pounces out through the window at a player 3 to 7 m off in front of it,
+  and the player can jump in to it. No walker could come down the metre to the floor, and a broken
+  window never opens a walk. `behind-glass-p` (a creature living on a floor at a window's sill, within
+  `*behind-glass-reach*` of it) keeps them out of `stranded-creatures` (kit.lisp), so `check-kit` and
+  `tools/levelcheck --strict` don't count them stranded; the sweep reports them (`behind_glass`). Over
+  run seeds 1 to 30: 0.6 a level on level 1, 1.6 to 1.9 on the middle levels, 0.9 on the last.
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,
   greybox.lisp, beside `*surfaces*`) belongs to a surface: whatever is drawn with surface
   `:ice` (a blueprint's `ice` material, `add-box :surface :ice`) is slippery, a box, floor slab
@@ -4661,10 +4671,12 @@ the doorways, then a hall whose long walls each hold two sealed niches behind a 
 up in the wall as Hexen's are (the niche's floor is the 1 m sill, its roof the windows' top), a
 torch in each niche and a reward on its floor, reached only by breaking the glass and jumping onto
 the sill; pilasters between the pairs, a stone plinth, an altar stone on a dais; drawn turned, so the windows stand in 0.5 m walls and the rewards lie within the 2 m a
-reward spot may be from walkable floor, `spot-reached-p`); the augury shrines (`src/augury.lisp`,
+reward spot may be from walkable floor, `spot-reached-p`; an imp in each niche 30% of the time, by the level's
+`:skip-scale`); the augury shrines (`src/augury.lisp`,
 tagged only `augury`, placed by the generator), each with two boss lancets and three power windows in
 sealed niches or a gallery lit by torches, the room side dark but for lava fire pits, cultists
-(`acolyte|necromancer`) at an altar stone with a reward: `augury-nave` (3 × 4: a narthex, a nave with a
+(`acolyte|necromancer`) at an altar stone with a reward, and in a niche behind a lancet an imp 30% of
+the time: `augury-nave` (3 × 4: a narthex, a nave with a
 lancet and a power window in each side wall and the third power over the altar), `augury-sanctum` (3 ×
 3: a sanctum with a 45° head, two lancets and a power over the altar and a power each side) and
 `augury-gallery` (3 × 2: all five in a row behind the altar, a torchlit gallery behind them); the `reliquary`'s screen has a rose
