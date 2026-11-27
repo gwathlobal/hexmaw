@@ -185,8 +185,6 @@ def level_line(r):
             a['kind'], a['second'], a['false_kind'], a['false_second'], ' '.join(a['decoys']) or '-'))
     for s in r.get('augury_shrines', []):
         extra.append('shrine %s' % s['block'])
-    if r.get('lurkers'):
-        extra.append('lurker %s' % ' '.join(r['lurkers']))
     return ('run %-4d d%d seed %-20s %3d rooms %3d blocks %3d monsters (%d elite) %3d pickups  '
             'hp %4d mp %4d gold %4d dust %3d%s%s  %.2fs' % (
                 r['run'], r['depth'], r['seed'], r['rooms'], r['blocks'], r['monsters'], r['elites'],

@@ -18,10 +18,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   entry, so saves from before keep loading). 18 new glass designs, one per boss kind and one per second
   power, and two slot designs a blueprint draws them with. `make-boss`'s draw is `planned-boss` now;
   shard pools are made only for the designs on the level. `tools/levelcheck` reports the augury, the
-  shrines' windows and the boss built, and `--strict` fails a mismatch. Half the time a cultist
-  waits in the niche behind one window (an acolyte, necromancer or arc votary), and breaks its window
-  out when the player comes within 9 m on the room side (`augury-watch`), fighting from the sill; the
-  level's checks don't count it stranded.
+  shrines' windows and the boss built, and `--strict` fails a mismatch.
 
 - The death screen names a boss without "the" in front of its name ("Killed by Miredam, Mother Root";
   "the Winter Crone" when it has none), and any other creature by its kind's title, elite or not

@@ -3,7 +3,6 @@
 ; with a power window between them, and the west and east walls a power window each, all in
 ; sealed niches lit by torches. Two fire pits light the room; the doorways open into its foot.
 ; No tag growth picks: the generator places it itself (*RUN-LEVELS* :augury-chance).
-; Half the time a cultist waits in one niche (z), and breaks its window out when the player comes.
 cells 3 3
 tags augury
 material stone 0.42 0.36 0.38
@@ -16,7 +15,6 @@ legend
   r glass augury-power 1.5
   o box 0 1.0 wall, deco 3.5 top wall
   t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
-  z box 0 1.0 wall, deco 3.5 top wall, spawn acolyte|necromancer|arc-votary south 50   ; a lurker, sometimes (augury.lisp)
   L lava
   % box 0 0.4 dais
   a box 0 0.4 dais, spawn acolyte|necromancer south
@@ -27,7 +25,7 @@ legend
 plan 0
 ########################
 ######oootooootooo######
-######ooooozzooooo######
+######oooooooooooo######
 #######KK##pp##QQ#######
 #####//..........\\#####
 #ooo#....%%AA%%....#ooo#
