@@ -10,8 +10,9 @@ only lightning), as strips in the format tools/slice_frames.py writes:
 rune: the Black Knight's Rune Circle, a double ring with the blue runes of its tower shield
   between the rings and a rune of four crossed staves in the middle. Frames 0 to 7 draw it in
   (the rings traced round, the runes one after another, the middle), 8 to 11 pulse.
-blood: the Mother Root's Blood Ring, its red veins creeping in from the rim toward the
-  middle, forking as they go, round a ragged ring of root. Frames 0 to 7 creep in, 8 to 11
+blood: the Mother Root's Blood Ring, its veins of green ichor creeping in from the rim toward the
+  middle, forking as they go, round a ragged ring of pale root: not red, which its red root
+  carpet swallowed. Frames 0 to 7 creep in, 8 to 11
   beat as its heart does, lub-dub.
 
 Seen from above at the monsters' density (64 px per metre) for a circle of RADIUS metres,
@@ -31,9 +32,10 @@ GAP = 2
 
 # The knight's shield runes (its turnaround's cyan), dark to light.
 RUNE = [(14, 28, 44, 255), (40, 96, 112, 255), (82, 151, 157, 255), (115, 218, 234, 255), (222, 248, 250, 255)]
-# The bloodroot's veins, dark to light, and the root's brown.
-VEIN = [(42, 6, 6, 255), (100, 10, 8, 255), (137, 11, 8, 255), (172, 15, 7, 255), (205, 17, 6, 255), (254, 120, 96, 255)]
-ROOT = [(40, 20, 14, 255), (90, 42, 28, 255), (140, 61, 36, 255)]
+# Its pith: sickly green ichor veins, dark to light, and a ring of pale ivory root, so it shows on
+# the bloodroot's own red carpet (red on red was lost).
+VEIN = [(18, 60, 28, 255), (34, 84, 17, 255), (49, 121, 24, 255), (50, 193, 16, 255), (150, 255, 119, 255), (229, 253, 211, 255)]
+ROOT = [(45, 40, 25, 255), (195, 182, 152, 255), (252, 234, 182, 255)]
 
 
 def write_strip(out, name, frames):

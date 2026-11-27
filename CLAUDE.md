@@ -1296,8 +1296,8 @@ real time instead.
   `*rune-circle-guard-break*`, 1 s), the Storm Wraith's `thunder-ring` ("Thunder ring": no sign, lightning
   crawling round the rim and over the floor under a yellow curtain, thicker as it winds up, then a bolt
   down onto the middle, bolts racing to the rim, shock, and the player thrown up, `*thunder-lift*`, as
-  well as out) and the Mother Root's `blood-ring` ("Blood ring": its veins creeping in from a ring of root,
-  pulsing with its heart under a red curtain, then its snare roots bursting up, a drain that heals it, and
+  well as out) and the Mother Root's `blood-ring` ("Blood ring": veins of green ichor creeping in from a ring of pale
+  root, pulsing with its heart under a sickly green curtain (red was lost on its own red carpet), then its snare roots bursting up, a drain that heals it, and
   the blood torn out of each body flowing over the floor to it, `start-drink`). Each keeps the grave
   circle's 2.5 m, 2.5 s, 14 to 22 and no shield. What each does besides is a method on its spell's name
   (spells.lisp): `circle-charge` each tick of the wind-up, `circle-struck` as it strikes and `circle-victim`

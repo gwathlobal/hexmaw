@@ -1902,15 +1902,17 @@ void main(){
 
 (defmethod root-reach ((boss bloodroot-boss)) *mother-root-reach*)
 
-;;; Its ground circle, the Blood Ring (BOSS-CIRCLE): its veins creep in from a ring of root on the
-;;; floor (tools/draw_boss_circles.py), pulsing with its heart under a red curtain; then its thorned
-;;; snare roots burst up all over it, a drain that heals it for what it takes, and the blood they
-;;; tear out of each body flows over the floor to the bulb, as its drinking does.
+;;; Its ground circle, the Blood Ring (BOSS-CIRCLE): veins of green ichor creep in from a ring of pale
+;;; root on the floor (tools/draw_boss_circles.py), pulsing with its heart under a sickly green
+;;; curtain; then its thorned snare roots burst up all over it, a drain that heals it for what it
+;;; takes, and the blood they tear out of each body flows over the floor to the bulb, as its drinking
+;;; does. Not red: drawn in its veins' reds, it was lost on its own red carpet and the red its glow
+;;; casts over the arena.
 
 (defparameter *blood-ring-aurora-colors*
-  (list (vec 1.0 0.12 0.06) (vec 0.85 0.05 0.12) (vec 1.0 0.28 0.1) (vec 0.3 0.0 0.02) (vec 1.0 0.5 0.4))
-  "The Blood Ring's curtain, as *GRAVE-AURORA-COLORS*: its veins' reds.")
-(defparameter *blood-ring-light-color* (vec 2.2 0.3 0.2) "Its lamp's colour just before it strikes.")
+  (list (vec 0.55 1.0 0.25) (vec 0.75 1.0 0.45) (vec 0.35 0.9 0.15) (vec 0.1 0.3 0.05) (vec 0.9 1.0 0.8))
+  "The Blood Ring's curtain, as *GRAVE-AURORA-COLORS*: its ichor's sickly greens.")
+(defparameter *blood-ring-light-color* (vec 0.9 2.0 0.5) "Its lamp's colour just before it strikes.")
 (defparameter *blood-ring-splat* 56.0
   "Area, in art pixels squared over pi, of the blood each body struck sends flowing to the bulb.")
 
