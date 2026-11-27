@@ -443,6 +443,12 @@ turns aside. It settles to the floor and notes the ceiling."
 45 degrees for the Fire Bolt crossing it, more for a slow one. Every projectile, its caster's too.")
 (defparameter *vortex-deflect-margin* 0.4 "Metres outside its funnel's wall that its wind still turns a projectile.")
 
+(defgeneric vortex-deflect-reach (caster)
+  (:documentation "Metres outside its funnel's wall that the wind of CASTER's tornado turns a projectile:
+*VORTEX-DEFLECT-MARGIN*, or further for a Storm Wraith's (wraith.lisp), whose turn falls off past the margin
+to nothing at the reach, its dust swirling round it as far (WIND-CARRY).")
+  (:method (caster) (declare (ignore caster)) *vortex-deflect-margin*))
+
 ;; Its wind bends what flies through the funnel, the way it turns.
 (defmethod wind-turn ((vortex spell-vortex) projectile)
   (let* ((strength (vortex-strength vortex))
@@ -450,13 +456,38 @@ turns aside. It settles to the floor and notes the ceiling."
          (at (location projectile))
          (h (- (vy at) (vy c))))
     (if (and (< 0.0 strength) (< -0.3 h (- (vortex-ceiling vortex) (vy c))))
-        (let ((dx (- (vx at) (vx c)))
-              (dz (- (vz at) (vz c)))
-              (r (+ *funnel-foot* (* *funnel-flare* (max 0.0 h)) *vortex-deflect-margin*)))
-          (if (< (+ (* dx dx) (* dz dz)) (* r r))
-              (* *vortex-deflect* strength)
-              0.0))
+        (let* ((dx (- (vx at) (vx c)))
+               (dz (- (vz at) (vz c)))
+               (wall (+ *funnel-foot* (* *funnel-flare* (max 0.0 h))))
+               (margin *vortex-deflect-margin*)
+               (reach (max margin (vortex-deflect-reach (caster vortex))))
+               (d (sqrt (+ (* dx dx) (* dz dz)))))
+          (cond ((< d (+ wall margin)) (* *vortex-deflect* strength))
+                ((< d (+ wall reach))
+                 (* *vortex-deflect* strength (- 1.0 (/ (- d wall margin) (- reach margin)))))
+                (T 0.0)))
         0.0)))
+
+(defparameter *vortex-dust-spin* 2.5 "Radians a second the dust in a wide field turns round its funnel, at its wall.")
+
+;; A wide field shows: the dust in it swirls round the funnel, slower further out.
+(defmethod wind-carry ((vortex spell-vortex) x y z speed dt)
+  (let ((reach (vortex-deflect-reach (caster vortex)))
+        (strength (vortex-strength vortex)))
+    (when (and (< *vortex-deflect-margin* reach) (< 0.0 strength))
+      (let* ((c (centre vortex))
+             (h (- y (vy c))))
+        (when (< -0.3 h (- (vortex-ceiling vortex) (vy c)))
+          (let* ((rx (- x (vx c)))
+                 (rz (- z (vz c)))
+                 (r (sqrt (+ (* rx rx) (* rz rz))))
+                 (wall (+ *funnel-foot* (* *funnel-flare* (max 0.0 h)))))
+            (when (< r (+ wall reach))
+              (let* ((a (/ (* strength *vortex-dust-spin* speed dt wall) (max wall r)))
+                     (ca (cos a)) (sa (sin a)))
+                (values (- (- (* ca rx) (* sa rz)) rx)
+                        (- (+ (* sa rx) (* ca rz)) rz)
+                        T)))))))))
 
 (defun caught (vortex)
   "Everything VORTEX holds, which is how a save remembers it."

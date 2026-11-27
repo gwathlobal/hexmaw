@@ -38,6 +38,25 @@
   (:damage :magnitude '(1 3))
   (:gust :magnitude '(7 7)))
 
+;;; The Storm Wraith's defences against a player who keeps off (below): its tornadoes' wide field,
+;;; its slip aside from a long shot and, in its phase two, its shell that catches and returns.
+(defparameter *storm-deflect-reach* 4.0
+  "Metres out past its tornadoes' funnels that their wind bends projectiles, less further out.")
+(defparameter *field-dust* 160.0 "Dust a second swirling in each of its tornadoes' fields.")
+(defparameter *slip-range* 7.0 "Metres off the player must be for it to slip aside from their projectile.")
+(defparameter *slip-chance* 33 "Percent chance it slips aside from one.")
+(defparameter *slip-distance* 2.5 "Metres it slips aside.")
+(defparameter *slip-time* 0.15 "Seconds the slip takes.")
+(defparameter *slip-cooldown* 1.2 "Seconds after a slip before the next.")
+(defparameter *catch-cooldown* 18.0 "Seconds from its shell's release to the next.")
+(defparameter *catch-min-range* 5.0 "Metres off the player must be for it to raise its shell.")
+(defparameter *catch-orbit* 1.2 "Metres out past its body that what its shell catches circles.")
+(defparameter *catch-spin* 4.0 "Radians a second they circle.")
+(defparameter *catch-release-gap* 0.07 "Seconds between one thrown back and the next.")
+(defparameter *catch-return-speed* 1.15 "How much faster than they came they are thrown back.")
+(defparameter *shell-dust* 220.0 "Dust a second circling in its shell.")
+(defparameter *shell-volume* 0.6 "How loud its shell's roar (the tornado's loop) is.")
+
 ;;; The Storm Wraith's gale front (below): its numbers, and the state it keeps for it.
 (defparameter *gale-cooldown* 16.0 "Seconds from one gale's release to the next cast.")
 (defparameter *gale-first* 6.0 "Seconds of cooldown it starts with.")
@@ -86,7 +105,16 @@
    (gale-roar :initform NIL :accessor gale-roar :documentation "The gust's roar, a loop held while it blows.")
    (gale-roar-fade :initform 0.0 :accessor gale-roar-fade :documentation "Seconds left of the roar dying away.")
    (gale-debt :initform 0.0 :accessor gale-debt :documentation "Dust owed to the spark pool.")
-   (gale-hover :initform NIL :accessor gale-hover :documentation "Its hover with no gale, taken on its first tick."))
+   (gale-hover :initform NIL :accessor gale-hover :documentation "Its hover with no gale, taken on its first tick.")
+   (field-debt :initform 0.0 :accessor field-debt :documentation "Dust owed to its tornadoes' fields.")
+   (slip-left :initform 0.0 :accessor slip-left :documentation "Seconds left of its slip aside.")
+   (slip-velocity :initform (vec 0 0 0) :reader slip-velocity)
+   (slip-cooldown :initform 0.0 :accessor slip-cooldown)
+   (caught :initform () :accessor caught-projectiles
+           :documentation "What its shell holds: (PROJECTILE SPEED ANGLE DELAY) each, DELAY NIL until it lets them go.")
+   (shell-wind :initform NIL :accessor shell-wind)
+   (shell-sound :initform NIL :accessor shell-sound)
+   (shell-debt :initform 0.0 :accessor shell-debt :documentation "Dust owed to its shell."))
   (:documentation "The Storm Wraith's state for its gale front."))
 
 (define-shader-entity gale-wraith (ability-user flyer)
@@ -123,6 +151,11 @@
               (:tempest :spell 'tempest :animation 'wraith-cast
                         :frame-times (list 0.3 (- *tempest-cast-time* 0.3) 0.25 0.35)
                         :hit-frame 2 :pause 1.0 :cooldown *tempest-cooldown* :first 0.0)
+              ;; The Storm Wraith's only, in its phase two: arms raised while its shell of wind catches
+              ;; the player's projectiles, then they are thrown back (CATCH-READY-P).
+              (:catch :animation 'wraith-cast
+                      :frame-times '(0.3 2.7 0.25 0.35) :hit-frame 2 :pause 0.6
+                      :cooldown *catch-cooldown* :first 0.0)
               ;; The Storm Wraith's only: arms raised while its gale rises, then the gust.
               (:gale :animation 'wraith-cast
                      :frame-times '(0.3 2.2 0.25 0.35) :hit-frame 2 :pause 0.6
@@ -133,7 +166,8 @@
   :gold 12
   :elite elite-wraith
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:tempest "Tempest" :move :area 0 :field T) (:gale "Gale front" :move :area 2.0))
+  :tells ((:tempest "Tempest" :move :area 0 :field T) (:gale "Gale front" :move :area 2.0)
+          (:catch "Catch and return" :guard))
   :boss (wraith-boss :title "Storm Wraith" :scale 1.7 :traits (:flyer :caster) :strip wraith-cast :supers (gale-mixin)
                      :kit (:roar (wraith-roar :front) :second (:fire-volley :grave-circle) :phase-two :twin-tempest :room :gutter :turn 2.5)
                      :names (("Whis" "Gale" "Sough" "Hol" "Ny" "Zeph") ("per" "wind" "rue" "low" "ra" "ith"))))
@@ -249,6 +283,8 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
     (cond ((and (backs-off-p wraith distance) (retreat wraith)))
           ((gale-ready-p wraith target)
            (begin-gale wraith))
+          ((and seen (catch-ready-p wraith distance))
+           (start-ability wraith :catch))
           ;; Not while one of its own is up, so a Storm Wraith's pairs never come three at a time.
           ((and seen (ready-p wraith :tempest) (not (own-vortex wraith))
                 (not (target-swimming-p target)) (not (whirl target)))
@@ -260,6 +296,9 @@ none is up and it is on a floor to lay the sign on, else throw a gust; or close 
   (let ((ability (current-ability wraith)))
     (ecase (ability-name ability)
       (:gust (release-attack-spell wraith))
+      (:catch
+       (release-catch wraith)
+       (setf (getf (cooldowns wraith) :catch) (* (ability-cooldown ability) (depth-scale :cooldown))))
       (:gale
        (release-gale wraith)
        (setf (getf (cooldowns wraith) :gale) (* (ability-cooldown ability) (depth-scale :cooldown))))
@@ -705,11 +744,16 @@ its hover, risen out of the gust's way."
                                     (min (* *gale-rise-speed* dt) (- y (vy (location boss)))))))))))))
 
 (define-handler (wraith-boss tick :after) (dt)
-  (update-gale wraith-boss dt))
+  (update-gale wraith-boss dt)
+  (unless (frozen-p)
+    (blow-field-dust wraith-boss dt)
+    (update-slip wraith-boss dt))
+  (update-catch wraith-boss dt))
 
 (defmethod leave :after ((boss gale-mixin) container)
   (declare (ignore container))
-  (douse-gale boss))
+  (douse-gale boss)
+  (douse-shell boss))
 
 ;; Out of the gust's way: nothing thrown is dashed against it.
 (defmethod body-solid-p ((boss wraith-boss))
@@ -717,3 +761,205 @@ its hover, risen out of the gust's way."
 
 (defmethod saved-slots append ((boss gale-mixin))
   '(gale-axis gale-sense gale-left gale-caught))
+
+;;; Its tornadoes' wide field: their wind bends projectiles out to *STORM-DEFLECT-REACH* past the funnel
+;;; (vortex.lisp's WIND-TURN, falling off past its margin), and dust swirls round them as far, so it shows.
+
+(defmethod vortex-deflect-reach ((boss wraith-boss)) *storm-deflect-reach*)
+
+(defun blow-field-dust (boss dt)
+  "Throw up the dust BOSS's tornadoes' fields owe the pool for DT seconds, round each funnel out to its reach."
+  (when *spark-pool*
+    (let ((ramp (spark-ramp-index :gale))
+          (rises (pool-rises *spark-pool*)))
+      (loop for vortex across *vortices*
+            do (when (eq (caster vortex) boss)
+                 (let ((c (centre vortex))
+                       (strength (vortex-strength vortex)))
+                   (incf (field-debt boss) (* dt *field-dust* strength))
+                   (loop while (<= 1.0 (field-debt boss))
+                         do (decf (field-debt boss))
+                            (let* ((r (+ 0.6 (* (+ *funnel-foot* *storm-deflect-reach*) (sqrt (random 1.0)))))
+                                   (a (random (float (* 2 pi) 0f0)))
+                                   (x (+ (vx c) (* r (cos a))))
+                                   (y (+ (vy c) 0.1 (* 3.0 (expt (random 1.0) 1.5))))
+                                   (z (+ (vz c) (* r (sin a)))))
+                              (unless (solid-at x y z)
+                                (let ((i (spawn-spark 7 ramp x y z 0.0 0.0 0.0 (range-random '(0.8 1.6)) :ambient T)))
+                                  (when i (setf (aref rises i) (range-random *gale-dust-speeds*)))))))))))))
+
+;;; The slip aside: a projectile the player fired from over *SLIP-RANGE* off, about to reach it, it
+;;; slips *SLIP-DISTANCE* aside from, *SLIP-CHANCE* percent of the time, in a puff of dust. Not one from
+;;; nearer: it answers where the player stands, not their press.
+
+(defun slip-aside (boss projectile)
+  (let* ((loc (location boss))
+         (v (projectile-velocity projectile))
+         (len (sqrt (+ (* (vx v) (vx v)) (* (vz v) (vz v))))))
+    (when (< 0.1 len)
+      (let ((px (/ (- (vz v)) len)) (pz (/ (vx v) len))
+            (first (if (< (random 1.0) 0.5) 1.0 -1.0)))
+        (dolist (side (list first (- first)))
+          (let ((to (vec (+ (vx loc) (* side px *slip-distance*)) (vy loc) (+ (vz loc) (* side pz *slip-distance*)))))
+            (when (and (same-arena-side-p loc to 1.0)
+                       (fits-at-p (vx to) (vy to) (vz to) (body-radius boss) (sprite-height boss))
+                       (clear-path-p loc to 0.5))
+              (let ((sv (slip-velocity boss)))
+                (setf (vx sv) (float (/ (* side px *slip-distance*) *slip-time*) 0f0)
+                      (vy sv) 0f0
+                      (vz sv) (float (/ (* side pz *slip-distance*) *slip-time*) 0f0)))
+              (setf (slip-left boss) *slip-time*
+                    (slip-cooldown boss) *slip-cooldown*)
+              (kick-dust (location boss) 0.6 3 (container boss))
+              (play-sound :gust-cast loc)
+              (return T))))))))
+
+(defun update-slip (boss dt)
+  (setf (slip-cooldown boss) (max 0.0 (- (slip-cooldown boss) dt)))
+  (when (< 0.0 (slip-left boss))
+    (let ((step (min dt (slip-left boss)))
+          (v (slip-velocity boss)))
+      (decf (slip-left boss) step)
+      (move-creature boss (* step (vx v)) (* step (vz v)) 0.3)
+      (when (<= (slip-left boss) 0.0)
+        (kick-dust (location boss) 0.6 2 (container boss))))))
+
+(defmethod evade-projectile ((boss wraith-boss) projectile)
+  (cond ((dead boss))
+        ((catch-shell-p boss) (catch-projectile boss projectile))
+        ((and (<= (slip-cooldown boss) 0.0) (<= (slip-left boss) 0.0) (<= (reel boss) 0.0) *player*
+              (< (expt *slip-range* 2) (vsqrdistance (feet *player*) (location boss)))
+              (< (random 100 *roll-random*) *slip-chance*))
+         (slip-aside boss projectile))))
+
+;;; Catch and return, in its phase two: with the player over *CATCH-MIN-RANGE* off, a Guard move whose
+;;; wind-up is a shell of wind round it. Every projectile of the player's about to reach it is caught and
+;;; circles it, *CATCH-ORBIT* out from its body; at the release they are thrown back at the player one
+;;; after another, the wraith's now, *CATCH-RETURN-SPEED* times as fast. A broken cast lets them fly off.
+;;; Melee blows aren't caught.
+
+(defclass catch-wind ()
+  ((boss :initarg :boss :reader gale-boss))
+  (:documentation "The dust round the Storm Wraith's shell, in *WINDS*."))
+
+(defun catch-ready-p (boss distance)
+  (and (typep boss 'wraith-boss) (enraged boss)
+       (< *catch-min-range* distance)
+       (ready-p boss :catch)))
+
+(defun catch-shell-p (boss)
+  "True while BOSS's shell is up: the wind-up of its catch."
+  (and (not (dead boss))
+       (eq :catch (ability-name (current-ability boss)))
+       (winding-up-p boss)))
+
+(defun catch-centre (boss)
+  "Where the shell's middle is: its chest."
+  (let ((loc (location boss)))
+    (values (vx loc) (+ (vy loc) (* 0.55 (sprite-height boss))) (vz loc))))
+
+(defun catch-projectile (boss projectile)
+  (unless (find projectile (caught-projectiles boss) :key #'first)
+    (multiple-value-bind (cx cy cz) (catch-centre boss)
+      (declare (ignore cy))
+      (let ((loc (location projectile)))
+        (setf (homing projectile) NIL)
+        (push (list projectile (vlength (projectile-velocity projectile))
+                    (atan (- (vz loc) cz) (- (vx loc) cx)) NIL)
+              (caught-projectiles boss))
+        (play-sound :gust-hit loc)))))
+
+(defun release-catch (boss)
+  "Let what BOSS's shell holds go, one after another."
+  (loop for entry in (reverse (caught-projectiles boss))
+        for i from 0
+        do (setf (fourth entry) (* i *catch-release-gap*)))
+  (play-sound :gust-cast (location boss)))
+
+(defun throw-back (boss entry)
+  (let* ((projectile (first entry))
+         (loc (location projectile))
+         (feet (and *player* (feet *player*)))
+         (aim (if feet
+                  (vec (- (vx feet) (vx loc)) (- (+ (vy feet) 1.2) (vy loc)) (- (vz feet) (vz loc)))
+                  (vec 0 0 0)))
+         (v (projectile-velocity projectile)))
+    (when (< 1f-3 (vlength aim))
+      (nvunit aim)
+      (setf (caster projectile) boss
+            (age projectile) 0.0)
+      (v<- v (nv* aim (float (* (second entry) *catch-return-speed*) 0f0))))))
+
+(defun orbit-caught (boss entry dt)
+  (multiple-value-bind (cx cy cz) (catch-centre boss)
+    (let* ((projectile (first entry))
+           (loc (location projectile))
+           (a (incf (third entry) (* *catch-spin* dt)))
+           (r (+ (body-radius boss) *catch-orbit*))
+           (y (+ cy (* 0.4 (sin (* 2.3 a)))))
+           (v (projectile-velocity projectile))
+           (life (projectile-lifetime projectile)))
+      (setf (vx v) (float (/ (- (+ cx (* r (cos a))) (vx loc)) dt) 0f0)
+            (vy v) (float (/ (- y (vy loc)) dt) 0f0)
+            (vz v) (float (/ (- (+ cz (* r (sin a))) (vz loc)) dt) 0f0)
+            (age projectile) (min (age projectile) (* 0.5 life))))))
+
+(defun update-catch (boss dt)
+  "Run DT seconds of BOSS's shell and what it holds: circling it, thrown back once let go, or flying off
+if the cast broke."
+  (let ((shell (catch-shell-p boss))
+        (frozen (frozen-p)))
+    (setf (caught-projectiles boss)
+          (delete-if-not (lambda (entry) (container (first entry))) (caught-projectiles boss)))
+    (unless (or frozen (<= dt 0.0))
+      (dolist (entry (copy-list (caught-projectiles boss)))
+        (cond ((and (fourth entry) (<= (decf (fourth entry) dt) 0.0))
+               (throw-back boss entry)
+               (setf (caught-projectiles boss) (delete entry (caught-projectiles boss))))
+              ((or shell (fourth entry))
+               (orbit-caught boss entry dt))
+              ;; Broken off: they fly on as they were going.
+              (T (setf (caught-projectiles boss) (delete entry (caught-projectiles boss)))))))
+    (cond ((and shell (container boss))
+           (let ((wind (or (shell-wind boss) (setf (shell-wind boss) (make-instance 'catch-wind :boss boss)))))
+             (add-wind wind)
+             (unless frozen (blow-shell-dust boss dt))
+             (setf (shell-sound boss) (hold-loop (shell-sound boss) :tornado (location boss) *shell-volume*))))
+          (T (douse-shell boss)))))
+
+(defun douse-shell (boss)
+  (when (shell-wind boss) (remove-wind (shell-wind boss)))
+  (setf (shell-sound boss) (stop-loop (shell-sound boss))))
+
+(defmethod wind-carry ((wind catch-wind) x y z speed dt)
+  (let ((boss (gale-boss wind)))
+    (when (catch-shell-p boss)
+      (multiple-value-bind (cx cy cz) (catch-centre boss)
+        (let* ((rx (- x cx)) (rz (- z cz))
+               (r (sqrt (+ (* rx rx) (* rz rz))))
+               (shell (+ (body-radius boss) *catch-orbit*)))
+          (when (and (< r (+ shell 1.2)) (< (abs (- y cy)) (* 0.7 (sprite-height boss))))
+            (let* ((a (/ (* *catch-spin* speed dt shell) (max shell r)))
+                   (ca (cos a)) (sa (sin a)))
+              (values (- (- (* ca rx) (* sa rz)) rx)
+                      (- (+ (* sa rx) (* ca rz)) rz)
+                      T))))))))
+
+(defun blow-shell-dust (boss dt)
+  (when *spark-pool*
+    (multiple-value-bind (cx cy cz) (catch-centre boss)
+      (let ((ramp (spark-ramp-index :gale))
+            (rises (pool-rises *spark-pool*))
+            (shell (+ (body-radius boss) *catch-orbit*))
+            (h (* 0.6 (sprite-height boss))))
+        (incf (shell-debt boss) (* dt *shell-dust*))
+        (loop while (<= 1.0 (shell-debt boss))
+              do (decf (shell-debt boss))
+                 (let* ((r (+ shell -0.4 (random 0.8)))
+                        (a (random (float (* 2 pi) 0f0)))
+                        (x (+ cx (* r (cos a))))
+                        (y (+ cy (- (random (* 2 h)) h)))
+                        (z (+ cz (* r (sin a)))))
+                   (unless (solid-at x y z)
+                     (let ((i (spawn-spark 7 ramp x y z 0.0 0.0 0.0 (range-random '(0.5 1.0)) :ambient T)))
+                       (when i (setf (aref rises i) (range-random *gale-dust-speeds*)))))))))))

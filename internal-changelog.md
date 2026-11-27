@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Storm Wraith, harder from range: its tornadoes bend projectiles passing within about 4 m of the
+  funnel (less further out), dust swirling round them as far; it slips 2.5 m aside from a third of the
+  player's shots fired from over 7 m off; and in phase two, against a player over 5 m off, catch and
+  return (Guard): a 3 s shell of wind catches every projectile of the player's that reaches it, circling
+  it, then throws them all back at the player.
+
 - Storm Wraith: a gale front, its own announced move (Move), cast while none of its tornadoes is up.
   Through a 2.5 s cast a wind rises across its arena, dust flowing on it round and over the lair's four
   blocks, leaving each block's lee empty, and a rising wind sound; then the gust lifts and throws the
