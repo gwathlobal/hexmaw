@@ -1,0 +1,8 @@
+{
+ "made_from": [
+  "rune-circle-strike-9.wav",
+  "rune-circle-strike-5.wav"
+ ],
+ "how": "Take 9 (a low boom, nearly all under 150 Hz) and take 5 (the steel grinding up through stone, bright) aligned at their onsets, take 5 at 0.8, the sum scaled to peak at 0.89.",
+ "why": "Every generated take was either all bass or all treble; layered it has the thump of the floor bursting and the blades' scrape."
+}
