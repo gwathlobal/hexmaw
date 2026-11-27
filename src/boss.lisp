@@ -646,11 +646,19 @@ answer to a player who comes in to poke it).")
 (defmethod boss-volley ((boss boss)) (values 'cinder "Fire volley"))
 (defmethod boss-volley ((boss wraith-boss)) (values 'arc-spark "Spark volley"))
 
+(defgeneric barrage-band (boss)
+  (:documentation "Where BOSS's target must stand for its skull barrage: a band (WORD LOW HIGH), or NIL
+for anywhere in sight (a flyer, always close after its dive; the Archnecromancer, as the other casters'
+volleys).")
+  (:method ((boss boss)) (unless (typep boss 'flyer) '(:far 5.0 16.0)))
+  (:method ((boss necromancer-boss)) NIL))
+
 (define-boss-power :skull-barrage
   :label "Skull barrage" :cooldown 8.0 :frame-times '(0.5 0.35 0.25 0.35) :omen :guard
-  ;; A flyer is always close after its dive: any distance for it.
-  :band (lambda (boss) (unless (typep boss 'flyer) '(:far 5.0 16.0)))
-  :usable (lambda (boss) (boss-sees-target-p boss 16.0))
+  :band #'barrage-band
+  :usable (lambda (boss) (boss-sees-target-p boss (if (typep boss 'flyer)
+                                                      16.0
+                                                      (or (third (barrage-band boss)) 1000.0))))
   :release (lambda (boss) (cast-fan boss 'grave-skull 3 0.8)))
 
 (define-boss-power :grave-circle

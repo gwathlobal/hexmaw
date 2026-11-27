@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Archnecromancer: its Skull barrage is cast at any range in sight, point blank too, as the other
+  casters' volleys are (`barrage-band`, boss.lisp; the Harpy Queen's keeps its 16 m); its raise channels
+  1 s, half its kind's 2 s (`*boss-raise-frame-times*`); and in phase two each raise stands two skeletons
+  up at once (`raise-count`, `*phase-two-raises*`; the corpses beside the first are its `raise-extras`,
+  saved, each with its own lamp).
+
 - The Mother Root's ground circle is the Upheaval, not the Blood Ring: no glow, curtain or lamp, its roots
   churning under the floor instead, the earth cracking in a whirlpool at the rim and clouds of dust
   whirling round inside it, growing and rising as it winds up, then its roots erupting in a burst of dust.

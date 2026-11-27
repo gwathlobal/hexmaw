@@ -80,7 +80,9 @@ SUMMONER hunts (or the player). Returns it."
 
 (define-shader-entity necromancer (ability-user creature)
   ((raise-target :initform NIL :accessor raise-target :documentation "The corpse it is raising.")
-   (raise-lamp :initform NIL :accessor raise-lamp)
+   (raise-extras :initform () :accessor raise-extras
+                 :documentation "The other corpses it raises with RAISE-TARGET (the Archnecromancer's phase two).")
+   (raise-lamps :initform () :accessor raise-lamps :documentation "A lamp over each corpse being raised.")
    (raise-sound :initform NIL :accessor raise-sound :documentation "The channel's loop while it runs.")))
 
 (define-monster necromancer
@@ -140,6 +142,16 @@ SUMMONER hunts (or the player). Returns it."
 ;;; ring marked under the player (Move), and rises there, bone spikes bursting up round it.
 
 (defparameter *arena-corpses* 4 "Corpses laid in an Archnecromancer's arena for it to raise.")
+(defparameter *boss-raise-frame-times* '(0.3 0.7 0.25 0.35)
+  "The Archnecromancer's raise: 1 s to the release, half its kind's channel.")
+(defparameter *phase-two-raises* 2 "Corpses the Archnecromancer raises at once in its phase two.")
+
+(defmethod attack-frame-times ((boss necromancer-boss))
+  (let ((ability (current-ability boss)))
+    (if (and (null (boss-power boss)) ability (eq :raise (ability-name ability)))
+        *boss-raise-frame-times*
+        (call-next-method))))
+
 (defparameter *thread-interval* 0.06 "Seconds between the motes of light its standing dead send it.")
 (defparameter *grave-rise-radius* 2.5)
 (defparameter *grave-rise-up* 0.5 "Seconds it takes to rise out of the floor.")
@@ -232,19 +244,23 @@ SUMMONER hunts (or the player). Returns it."
        (gibs corpse)
        (< (death-duration corpse) (dead corpse))))
 
-(defun corpse-to-raise (necromancer)
-  "The nearest corpse NECROMANCER can raise: within *RAISE-RANGE* and in sight."
+(defgeneric raise-count (necromancer)
+  (:documentation "How many corpses NECROMANCER raises in one channel.")
+  (:method ((necromancer necromancer)) 1)
+  (:method ((boss necromancer-boss)) (if (enraged boss) *phase-two-raises* 1)))
+
+(defun corpses-to-raise (necromancer &optional (count 1))
+  "The COUNT nearest corpses NECROMANCER can raise, nearest first: within *RAISE-RANGE* and in sight."
   (let ((loc (location necromancer))
-        (best NIL)
-        (best-distance *raise-range*))
+        (found ()))
     (loop for c across *creatures*
           for at = (location c)
           for d = (sqrt (+ (expt (- (vx at) (vx loc)) 2) (expt (- (vz at) (vz loc)) 2)))
-          when (and (< d best-distance) (raisable-p c)
+          when (and (< d *raise-range*) (raisable-p c)
                     (< (abs (- (vy at) (vy loc))) 1.0)
                     (clear-path-p loc at 1.0))
-            do (setf best c best-distance d))
-    best))
+            do (push (cons d c) found))
+    (mapcar #'cdr (subseq (sort found #'< :key #'car) 0 (min count (length found))))))
 
 (defmethod hunt-from-range ((necromancer necromancer))
   "Back off from a target too close; raise a corpse if one is in reach; draw the grave
@@ -253,10 +269,12 @@ else throw skulls, or close in."
   (let* ((distance (target-distance necromancer))
          (target (hunt-target necromancer))
          (feet (body-feet target))
-         (corpse NIL))
+         (corpses ()))
     (cond ((and (backs-off-p necromancer distance) (retreat necromancer)))
-          ((and (ready-p necromancer :raise) (setf corpse (corpse-to-raise necromancer)))
-           (setf (raise-target necromancer) corpse)
+          ((and (ready-p necromancer :raise)
+                (setf corpses (corpses-to-raise necromancer (raise-count necromancer))))
+           (setf (raise-target necromancer) (first corpses)
+                 (raise-extras necromancer) (rest corpses))
            (start-ability necromancer :raise))
           ((and (ready-p necromancer :nova) (< distance *nova-range*) (not (target-swimming-p target))
                 (clear-path-p (location necromancer) feet (cast-height necromancer)))
@@ -275,14 +293,16 @@ else throw skulls, or close in."
         (face-target necromancer dt))))
 
 (defun raise-corpse (necromancer)
-  "Tear the corpse NECROMANCER channelled into apart, and stand a skeleton up out of it."
-  (let ((corpse (raise-target necromancer)))
-    (setf (raise-target necromancer) NIL)
-    ;; Another necromancer, or a revival, may have got there first.
-    (when (and corpse (raisable-p corpse) (container necromancer))
-      (play-sound :raise-release (location corpse))
-      (tear-apart corpse :from (location necromancer))
-      (spawn-raised-skeleton corpse (container necromancer) necromancer))))
+  "Tear each corpse NECROMANCER channelled into apart, and stand a skeleton up out of it."
+  (let ((corpses (cons (raise-target necromancer) (raise-extras necromancer))))
+    (setf (raise-target necromancer) NIL
+          (raise-extras necromancer) ())
+    (dolist (corpse corpses)
+      ;; Another necromancer, or a revival, may have got there first.
+      (when (and corpse (raisable-p corpse) (container necromancer))
+        (play-sound :raise-release (location corpse))
+        (tear-apart corpse :from (location necromancer))
+        (spawn-raised-skeleton corpse (container necromancer) necromancer)))))
 
 (defun cast-grave-circle (necromancer)
   "Draw NECROMANCER's grave circle on the floor under what it hunts as it stands now."
@@ -310,33 +330,42 @@ else throw skulls, or close in."
        (eq :raise (ability-name (current-ability necromancer)))))
 
 (defun update-raise-glow (necromancer)
-  "Light and stir the corpse being raised, brighter as the channel goes on; put the light
+  "Light and stir each corpse being raised, brighter as the channel goes on; put the lights
 out when the channel ends or breaks."
-  (let ((lamp (raise-lamp necromancer))
-        (corpse (raise-target necromancer)))
-    (cond ((channelling-p necromancer)
-           (let* ((at (location corpse))
-                  (k (min 1.0 (/ (attack-time necromancer) (attack-hit-time necromancer)))))
-             (unless (and lamp (find lamp *lamps*))
-               (setf lamp (add-lamp (vec (vx at) (+ (vy at) 0.5) (vz at)) *raise-light-color*
-                                    *raise-light-radius* :flicker 0.3)
-                     (raise-lamp necromancer) lamp))
-             (let ((color (color lamp)))
-               (setf (vx color) (* k (vx *raise-light-color*))
-                     (vy color) (* k (vy *raise-light-color*))
-                     (vz color) (* k (vz *raise-light-color*))))
-             (setf (stirring corpse) 0.1)
-             (if (raise-sound necromancer)
-                 (move-loop (raise-sound necromancer) at)
-                 (setf (raise-sound necromancer) (start-loop :raise-channel at)))))
-          (T
-           ;; A hit broke the channel: the corpse stays as it was, to be tried again.
-           (when (and corpse (not (eq (brain necromancer) :attacking)))
-             (setf (raise-target necromancer) NIL))
-           (setf (raise-sound necromancer) (stop-loop (raise-sound necromancer)))
-           (when lamp
-             (remove-lamp lamp)
-             (setf (raise-lamp necromancer) NIL))))))
+  (cond ((channelling-p necromancer)
+         (let ((k (min 1.0 (/ (attack-time necromancer) (attack-hit-time necromancer))))
+               (lamps (raise-lamps necromancer))
+               (first-at (location (raise-target necromancer))))
+           ;; A lamp a corpse, made once as the channel starts (or again after a reset took them).
+           (unless (and lamps (every (lambda (lamp) (find lamp *lamps*)) lamps))
+             (dolist (lamp lamps) (remove-lamp lamp))
+             (setf lamps (loop for corpse in (cons (raise-target necromancer) (raise-extras necromancer))
+                               for at = (location corpse)
+                               collect (add-lamp (vec (vx at) (+ (vy at) 0.5) (vz at)) *raise-light-color*
+                                                 *raise-light-radius* :flicker 0.3))
+                   (raise-lamps necromancer) lamps))
+           (flet ((stir (corpse lamp)
+                    (let ((color (color lamp)))
+                      (setf (vx color) (* k (vx *raise-light-color*))
+                            (vy color) (* k (vy *raise-light-color*))
+                            (vz color) (* k (vz *raise-light-color*))))
+                    (setf (stirring corpse) 0.1)))
+             (stir (raise-target necromancer) (first lamps))
+             (loop for corpse in (raise-extras necromancer)
+                   for lamp in (rest lamps)
+                   do (stir corpse lamp)))
+           (if (raise-sound necromancer)
+               (move-loop (raise-sound necromancer) first-at)
+               (setf (raise-sound necromancer) (start-loop :raise-channel first-at)))))
+        (T
+         ;; A hit broke the channel: the corpses stay as they were, to be tried again.
+         (when (and (raise-target necromancer) (not (eq (brain necromancer) :attacking)))
+           (setf (raise-target necromancer) NIL
+                 (raise-extras necromancer) ()))
+         (setf (raise-sound necromancer) (stop-loop (raise-sound necromancer)))
+         (when (raise-lamps necromancer)
+           (dolist (lamp (raise-lamps necromancer)) (remove-lamp lamp))
+           (setf (raise-lamps necromancer) ())))))
 
 (define-handler (necromancer tick :after) (dt)
   (unless (frozen-p)
