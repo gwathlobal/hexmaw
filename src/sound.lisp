@@ -35,7 +35,9 @@ distance) to the minus this, so at 0.75 it loses 4.5 dB a doubling of distance (
                                      :firestorm-roar 10.0 :blizzard 8.0 :fire-ring 8.0 :backdraft 10.0 :ash-step 10.0
                                     ;; A boss's omens must carry across its arena over the combat music.
                                     :boss-gather-move 16.0 :boss-gather-guard 16.0 :boss-gather-strike 16.0
-                                    :boss-break 16.0 :boss-enrage 16.0 :arena-turn 16.0)
+                                    :boss-break 16.0 :boss-enrage 16.0 :arena-turn 16.0
+                                    ;; A thunderclap is deafening anywhere in the arena.
+                                    :thunder-ring-strike 20.0)
   "Positional clips heard at full volume further off than *SOUND-MIN-DISTANCE*: the big ones.
 Read as a voice is connected (RETUNE-SOUNDS for those connected already).")
 

@@ -1,0 +1,8 @@
+{
+ "made_from": [
+  "thunder-ring-strike-6.wav",
+  "thunder-ring-strike-3.wav"
+ ],
+ "how": "Take 6 (the thunderclap's boom and rumble) and take 3 (lightning's bright crack) aligned at their onsets, take 3 at 1.2, the sum scaled to peak at 0.89.",
+ "why": "A deafening clap wants both the crack and the boom; each take had only one."
+}
