@@ -38,11 +38,9 @@
   (:damage :magnitude '(1 3))
   (:gust :magnitude '(7 7)))
 
-;;; The Storm Wraith's defences against a player who keeps off (below): its tornadoes' wide field,
-;;; its slip aside from a long shot and, in its phase two, its shell that catches and returns.
-(defparameter *storm-deflect-reach* 4.0
-  "Metres out past its tornadoes' funnels that their wind bends projectiles, less further out.")
-(defparameter *field-dust* 160.0 "Dust a second swirling in each of its tornadoes' fields.")
+;;; The Storm Wraith's defences against a player who keeps off (below): its slip aside from a long shot
+;;; and, in its phase two, its shell that catches and returns. (Its tornadoes' wide field is every
+;;; tornado's, vortex.lisp.)
 (defparameter *slip-range* 7.0 "Metres off the player must be for it to slip aside from their projectile.")
 (defparameter *slip-chance* 33 "Percent chance it slips aside from one.")
 (defparameter *slip-distance* 2.5 "Metres it slips aside.")
@@ -114,7 +112,6 @@ proportion to how far it has come: half of it halfway, so a shot across it bends
    (gale-roar-fade :initform 0.0 :accessor gale-roar-fade :documentation "Seconds left of the roar dying away.")
    (gale-debt :initform 0.0 :accessor gale-debt :documentation "Dust owed to the spark pool.")
    (gale-hover :initform NIL :accessor gale-hover :documentation "Its hover with no gale, taken on its first tick.")
-   (field-debt :initform 0.0 :accessor field-debt :documentation "Dust owed to its tornadoes' fields.")
    (slip-left :initform 0.0 :accessor slip-left :documentation "Seconds left of its slip aside.")
    (slip-velocity :initform (vec 0 0 0) :reader slip-velocity)
    (slip-cooldown :initform 0.0 :accessor slip-cooldown)
@@ -759,7 +756,6 @@ its hover, risen out of the gust's way."
 (define-handler (wraith-boss tick :after) (dt)
   (update-gale wraith-boss dt)
   (unless (frozen-p)
-    (blow-field-dust wraith-boss dt)
     (update-slip wraith-boss dt))
   (update-catch wraith-boss dt))
 
@@ -774,32 +770,6 @@ its hover, risen out of the gust's way."
 
 (defmethod saved-slots append ((boss gale-mixin))
   '(gale-axis gale-sense gale-left gale-caught))
-
-;;; Its tornadoes' wide field: their wind bends projectiles out to *STORM-DEFLECT-REACH* past the funnel
-;;; (vortex.lisp's WIND-TURN, falling off past its margin), and dust swirls round them as far, so it shows.
-
-(defmethod vortex-deflect-reach ((boss wraith-boss)) *storm-deflect-reach*)
-
-(defun blow-field-dust (boss dt)
-  "Throw up the dust BOSS's tornadoes' fields owe the pool for DT seconds, round each funnel out to its reach."
-  (when *spark-pool*
-    (let ((ramp (spark-ramp-index :gale))
-          (rises (pool-rises *spark-pool*)))
-      (loop for vortex across *vortices*
-            do (when (eq (caster vortex) boss)
-                 (let ((c (centre vortex))
-                       (strength (vortex-strength vortex)))
-                   (incf (field-debt boss) (* dt *field-dust* strength))
-                   (loop while (<= 1.0 (field-debt boss))
-                         do (decf (field-debt boss))
-                            (let* ((r (+ 0.6 (* (+ *funnel-foot* *storm-deflect-reach*) (sqrt (random 1.0)))))
-                                   (a (random (float (* 2 pi) 0f0)))
-                                   (x (+ (vx c) (* r (cos a))))
-                                   (y (+ (vy c) 0.1 (* 3.0 (expt (random 1.0) 1.5))))
-                                   (z (+ (vz c) (* r (sin a)))))
-                              (unless (solid-at x y z)
-                                (let ((i (spawn-spark 7 ramp x y z 0.0 0.0 0.0 (range-random '(0.8 1.6)) :ambient T)))
-                                  (when i (setf (aref rises i) (range-random *gale-dust-speeds*)))))))))))))
 
 ;;; The slip aside: a projectile the player fired from over *SLIP-RANGE* off, about to reach it, it
 ;;; slips *SLIP-DISTANCE* aside from, *SLIP-CHANCE* percent of the time, in a puff of dust. Not one from

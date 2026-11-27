@@ -240,6 +240,7 @@ void main(){
    (replan :initform 0.0 :accessor vortex-replan :documentation "Seconds until it looks for a fresh path.")
    (ceiling :initform 1000.0 :accessor vortex-ceiling :documentation "The lowest ceiling around it.")
    (puff-timer :initform 0.0 :accessor puff-timer)
+   (field-debt :initform 0.0 :accessor field-debt :documentation "Dust owed to the pool for its field.")
    (funnel :initform NIL :accessor vortex-funnel)
    (sound :initform NIL :accessor vortex-sound :documentation "Its roar, a loop, as loud as it is strong.")))
 
@@ -427,6 +428,7 @@ turns aside. It settles to the floor and notes the ceiling."
     (when (and (vortex-live-p spell-vortex) (<= (decf (puff-timer spell-vortex) dt) 0))
       (setf (puff-timer spell-vortex) *vortex-puff-time*)
       (puff-dust spell-vortex))
+    (blow-field-dust spell-vortex dt)
     (when (< (+ (vortex-lifetime spell-vortex) *vortex-fade-time*) (age spell-vortex))
       (despawn spell-vortex)))
   (let ((c (centre spell-vortex))
@@ -441,13 +443,37 @@ turns aside. It settles to the floor and notes the ceiling."
 (defparameter *vortex-deflect* 9.0
   "Radians a second its wind turns a projectile passing through its funnel, at full strength: about
 45 degrees for the Fire Bolt crossing it, more for a slow one. Every projectile, its caster's too.")
-(defparameter *vortex-deflect-margin* 0.4 "Metres outside its funnel's wall that its wind still turns a projectile.")
+(defparameter *vortex-deflect-margin* 0.4 "Metres outside its funnel's wall that its wind turns a projectile in full.")
+(defparameter *vortex-deflect-reach* 4.0
+  "Metres outside its funnel's wall that its wind still turns a projectile, less and less past the margin.")
+(defparameter *field-dust* 160.0 "Dust a second swirling in a tornado's field, at full strength.")
 
 (defgeneric vortex-deflect-reach (caster)
-  (:documentation "Metres outside its funnel's wall that the wind of CASTER's tornado turns a projectile:
-*VORTEX-DEFLECT-MARGIN*, or further for a Storm Wraith's (wraith.lisp), whose turn falls off past the margin
-to nothing at the reach, its dust swirling round it as far (WIND-CARRY).")
-  (:method (caster) (declare (ignore caster)) *vortex-deflect-margin*))
+  (:documentation "Metres outside its funnel's wall that the wind of CASTER's tornado turns a projectile, the
+turn falling off past *VORTEX-DEFLECT-MARGIN* to nothing at the reach, its dust swirling round it as far
+(WIND-CARRY, BLOW-FIELD-DUST): *VORTEX-DEFLECT-REACH* for every caster.")
+  (:method (caster) (declare (ignore caster)) *vortex-deflect-reach*))
+
+(defun blow-field-dust (vortex dt)
+  "Throw up the dust VORTEX's field owes the pool for DT seconds, round its funnel out to its reach."
+  (when *spark-pool*
+    (let ((reach (vortex-deflect-reach (caster vortex)))
+          (strength (vortex-strength vortex)))
+      (when (and (< *vortex-deflect-margin* reach) (< 0.0 strength))
+        (let ((c (centre vortex))
+              (ramp (spark-ramp-index :gale))
+              (rises (pool-rises *spark-pool*)))
+          (incf (field-debt vortex) (* dt *field-dust* strength))
+          (loop while (<= 1.0 (field-debt vortex))
+                do (decf (field-debt vortex))
+                   (let* ((r (+ 0.6 (* (+ *funnel-foot* reach) (sqrt (random 1.0)))))
+                          (a (random (float (* 2 pi) 0f0)))
+                          (x (+ (vx c) (* r (cos a))))
+                          (y (+ (vy c) 0.1 (* 3.0 (expt (random 1.0) 1.5))))
+                          (z (+ (vz c) (* r (sin a)))))
+                     (unless (solid-at x y z)
+                       (let ((i (spawn-spark 7 ramp x y z 0.0 0.0 0.0 (range-random '(0.8 1.6)) :ambient T)))
+                         (when i (setf (aref rises i) (range-random '(0.75 1.25)))))))))))))
 
 ;; Its wind bends what flies through the funnel, the way it turns.
 (defmethod wind-turn ((vortex spell-vortex) projectile)

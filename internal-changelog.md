@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Every tornado now bends projectiles passing within about 4 m of its funnel, less further out, dust
+  swirling round it as far: the player's Tempest, the gale wraith's and the Harpy Queen's too, not
+  only the Storm Wraith's. Before, only a projectile through the funnel itself was bent.
+
 - Storm Wraith, harder from range: its tornadoes bend projectiles passing within about 4 m of the
   funnel (less further out), dust swirling round them as far; it slips 2.5 m aside from a third of the
   player's shots fired from over 7 m off; and in phase two, against a player over 5 m off, catch and
