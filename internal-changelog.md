@@ -13,7 +13,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   return (Guard): a 3 s shell of wind catches every projectile of the player's that reaches it, circling
   it, then throws them all back at the player. It raises the shell only with room round it, gliding to
   open floor first: against a wall the projectiles it caught burst on the rock. The gale front's wind
-  pushes projectiles along its way, harder as its cast goes on and hardest in the gust.
+  pushes projectiles along its way, harder as its cast goes on (a Fire Bolt across it bends 13 to 33
+  degrees halfway through) and hardest in the gust.
 
 - Storm Wraith: a gale front, its own announced move (Move), cast while none of its tornadoes is up.
   Through a 2.5 s cast a wind rises across its arena, dust flowing on it round and over the lair's four

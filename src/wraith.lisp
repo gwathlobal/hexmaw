@@ -97,10 +97,10 @@
 (defparameter *gale-rise-speed* 4.0 "M/s it rises at.")
 (defparameter *gale-volume* '(0.12 1.0) "The rising wind's volume, at the cast's start and its end.")
 (defparameter *gale-shelter-volume* 0.4 "How loud the gust is to a player in shelter.")
-(defparameter *gale-drift* 14.0
-  "M/s² its wind pushes projectiles along its way at the end of the cast, from nothing at its start (as the
-square of how far it has come).")
-(defparameter *gale-gust-drift* 30.0 "M/s² the gust pushes them at.")
+(defparameter *gale-drift* 28.0
+  "M/s² its wind pushes projectiles along its way at the end of the cast, from nothing at its start (in
+proportion to how far it has come: half of it halfway, so a shot across it bends there already).")
+(defparameter *gale-gust-drift* 45.0 "M/s² the gust pushes them at.")
 (defparameter *gale-roar-fade* 0.9 "Seconds the gust's roar takes to die away after it.")
 
 (define-shader-entity gale-mixin ()
@@ -603,6 +603,8 @@ end that by stopping the attack.")
       (multiple-value-bind (dx dz) (direction-step (connector-direction (arena-door *arena*)))
         (setf (gale-axis boss) (if (/= 0 dx) 0 1)
               (gale-sense boss) (if (/= 0 dx) dx dz))))
+  ;; A wind still blowing from a gale before (its roar dying away) gives way to this one.
+  (when (gale-wind boss) (remove-wind (gale-wind boss)))
   (setf (gale-wind boss) (make-gale-wind boss))
   (start-ability boss :gale))
 
@@ -719,7 +721,7 @@ its hover, risen out of the gust's way."
              (let ((wind (or (gale-wind boss) (setf (gale-wind boss) (make-gale-wind boss)))))
                (add-wind wind)
                (setf (wind-speed wind) (float (if gust *gale-gust-speed* (ramp *gale-dust-speed* k)) 0f0)
-                     (wind-drift-strength wind) (float (if gust *gale-gust-drift* (* *gale-drift* k k)) 0f0))
+                     (wind-drift-strength wind) (float (if gust *gale-gust-drift* (* *gale-drift* k)) 0f0))
                (unless frozen
                  (blow-gale-dust boss (or k 1.0) gust dt)
                  (when gust (carry-player boss dt)))

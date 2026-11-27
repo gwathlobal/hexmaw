@@ -1163,8 +1163,9 @@ real time instead.
   lifted and carried downwind at `*gale-speed*` (13 m/s, `carry-player`, `flung`) into whatever is
   there (Impacts: about 12 more off a wall), and grit flies off the blocks' upwind faces. Its wind pushes
   every projectile in it along its way, out of the lees (`wind-drift`, spells.lisp's `blow-projectile`):
-  `*gale-drift*` (14 m/s²) by the cast's end, as the square of how far it has come, `*gale-gust-drift*`
-  (30) in the gust; a Fire Bolt across it late in the cast comes about 20 degrees off. The wraith
+  `*gale-drift*` (28 m/s²) by the cast's end, in proportion to how far it has come, `*gale-gust-drift*`
+  (45) in the gust; a Fire Bolt across it comes 13 to 33 degrees off halfway through the cast (by its
+  `gust`), about 60 at its end. The wraith
   rises `*gale-rise*` out of the way through the cast's end (its `hover-height`, and lifted itself
   while it attacks) and is no body while it blows. Saved: `gale-axis`, `gale-sense`, `gale-left`,
   `gale-caught`.
