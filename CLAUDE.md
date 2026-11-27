@@ -1150,8 +1150,10 @@ real time instead.
   2.5 s cast (3.75 the first time) through which a wind (`gale-wind`, in `*winds*`) rises across its
   arena along one axis, toward the doorway, enraged along either axis either way. Dust (`:gale`
   sparks, flakes) flows on it, `*gale-dust-rate*` a second and faster as the cast goes on, and
-  `gale-flow` turns it round each block's sides or up over it as it comes to one, level past it for
-  `*gale-lee*` (3.5 m), then closing in: the dust never enters a block's lee, the rectangle of its
+  `gale-flow` turns it round each block's sides or up over it as it comes to one: what goes over arcs
+  up to `*gale-arc*` (2.2 to 3 m, each mote its own height, so in the lee it flies well over a head)
+  `*gale-arc-boost*` faster than the wind round it, dust curling up off the block's upwind top edge
+  (`*gale-edge-spray*`); past the lee, `*gale-lee*` (3.5 m), it closes in: the dust never enters a block's lee, the rectangle of its
   width behind it, and that is where the player is safe (`gale-sheltered-p`, feet within
   `*gale-shelter-rise*` of its floor). A block is a free-standing box inside the arena 1.0 to 1.7 m
   tall and 0.8 to 2.6 m across (`gale-covers`): the aerie's four; its galleries shelter nothing. Some
