@@ -361,8 +361,14 @@ it to start (WORD :NEAR or :FAR, shown on the bar), or NIL for any distance.")
 (defgeneric power-mark (boss name)
   (:documentation "How BOSS's own power NAME marks the ground through its wind-up, besides the marks
 MARK-WANTED knows: (:POINT RADIUS), a ring round its POWER-POINT; (:LINE RADIUS STEP), rings along the
-line from its POWER-FROM to its POWER-POINT (QUAKE-LINE-POINT); or NIL.")
+line from its POWER-FROM to its POWER-POINT (QUAKE-LINE-POINT); (:POINTS RADIUS), a ring at each of its
+MARK-POINTS; or NIL.")
   (:method (boss name) (declare (ignore boss name)) NIL))
+
+(defgeneric mark-points (boss)
+  (:documentation "Where the rings of BOSS's (:POINTS RADIUS) mark stand, on the floor, one each (the
+Archnecromancer's graves, necromancer.lisp).")
+  (:method (boss) (declare (ignore boss)) ()))
 
 (defgeneric boss-enraged (boss)
   (:documentation "What BOSS's kind does as it enrages at half health, besides the roar (boss.lisp).")

@@ -411,6 +411,10 @@ power's POWER-MARK, or NIL."
                  ;; make it brighter (the Crone's icicles: taller and brighter, to show over her rime).
                  (:point (make-instance 'aurora :centre (vcopy (power-point boss)) :radius (second spec)
                                                 :colors colors :spin 0.3 :twist 0.1))
+                 ;; (:POINTS RADIUS &KEY HEIGHT): a ring at each of its MARK-POINTS (the Archnecromancer's graves).
+                 (:points (loop for p in (mark-points boss)
+                                collect (make-instance 'aurora :centre (vcopy p) :radius (second spec)
+                                                               :colors colors :spin 0.3 :twist 0.1)))
                  (:line (destructuring-bind (radius step) (rest spec)
                           (loop repeat (line-mark-count boss radius step)
                                 collect (make-instance 'aurora :centre (vcopy (power-point boss)) :radius radius
@@ -440,6 +444,15 @@ power's POWER-MARK, or NIL."
                         (let ((l (location sign)))
                           (setf (vx l) x (vz l) z
                                 (vy l) (+ 0.01 (floor-height-at (vec x (+ y 0.1) z)))))))))
+          ((eq kind :points)
+           (let ((height (getf (cddr (power-mark boss (move boss))) :height *mark-height*))
+                 (strength (mark-strength boss)))
+             (loop for ring in mark
+                   for p in (mark-points boss)
+                   do (let ((centre (centre ring)))
+                        (setf (vx centre) (vx p) (vz centre) (vz p) (vy centre) (floor-height-at p)
+                              (aurora-height ring) height
+                              (aurora-strength ring) strength)))))
           ((listp mark)
            ;; A line of rings (:LINE).
            (let ((step (third (power-mark boss (move boss))))

@@ -414,6 +414,7 @@ projectile about to reach it, so each is asked once.")
     cinder (:flight :cinder-flight :impact :cinder-impact)
     grave-skull (:cast :skull-cast :flight :skull-flight :impact :skull-impact)
     grave-spikes (:circle :grave-circle :strike :grave-spikes)
+    exhume-grave (:strike :grave-spikes)
     rune-circle (:circle :rune-circle-hum :strike :rune-circle-strike)
     thunder-ring (:circle :votary-beam :strike :thunder-ring-strike)
     upheaval (:circle :upheaval-churn :strike :upheaval-strike)
@@ -2117,6 +2118,12 @@ first effect's kind."
                           :circle-animation 'grave-circle :strike-animation 'grave-spikes)
   (:damage :magnitude '(14 20) :area 2.5)
   (:knockback :magnitude '(5 5) :area 2.5))
+
+;; The Archnecromancer's exhume (necromancer.lisp): a grave tears open, bone spikes bursting up out of it,
+;; holding what stands in it, and leaves a corpse lying there.
+(define-spell exhume-grave (:delivery :circle :windup 0.05 :title "Exhume"
+                            :circle-animation 'grave-circle :strike-animation 'grave-spikes)
+  (:damage :magnitude '(10 16) :area 0.9))
 
 (define-spell grave-spikes (:delivery :circle :windup 2.5
                             :circle-animation 'grave-circle

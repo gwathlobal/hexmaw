@@ -146,7 +146,7 @@ with LEFT of WHOLE seconds to run, showing COUNT. BLINK is :WARN to blink in its
                (when snare
                  (let ((tell (eq :tell (getf snare :phase)))
                        (left (getf snare :left)))
-                   (show-status-cell (nth index cells) :snare left (if tell *snare-tell* *snare-hold*)
+                   (show-status-cell (nth index cells) :snare left (if tell *snare-tell* (getf snare :hold *snare-hold*))
                                      (ceiling (max 0.0 left)) x y :blink tell))
                  (incf index))))
             (T

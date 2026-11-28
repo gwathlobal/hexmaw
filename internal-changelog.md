@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Archnecromancer exhumes (Move): while fewer than 5 corpses lie round it, every 16 s, three graves
+  are ringed round the player through a 1.2 s wind-up (one under them, two either side; four in phase
+  two), then bone spikes burst up out of each, 10 to 16 with no shield and the player held 1 s (the
+  snare's hold, its root the boss), and each grave leaves a corpse for its raise. A boss power's mark may
+  now be `(:points radius)`, a ring at each of its `mark-points` (omens.lisp); the snare's status bar
+  takes a hold's own length (`:hold`).
+
 - The Archnecromancer: its Skull barrage is cast at any range in sight, point blank too, as the other
   casters' volleys are (`barrage-band`, boss.lisp; the Harpy Queen's keeps its 16 m); its raise channels
   1 s, half its kind's 2 s (`*boss-raise-frame-times*`); and in phase two each raise stands two skeletons

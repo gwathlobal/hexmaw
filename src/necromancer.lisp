@@ -77,12 +77,16 @@ SUMMONER hunts (or the player). Returns it."
 (defparameter *raise-light-color* (vec 0.3 1.4 0.4) "The glow over a corpse being raised, at its brightest.")
 (defparameter *raise-light-radius* 3.0)
 (defparameter *nova-range* 9.0 "Metres from the necromancer the player can be for it to draw its grave circle.")
+(defparameter *exhume-cooldown* 16.0 "Seconds from one exhume (the Archnecromancer's) to the next.")
+(defparameter *exhume-first* 6.0 "Seconds of cooldown its exhume starts with.")
 
 (define-shader-entity necromancer (ability-user creature)
   ((raise-target :initform NIL :accessor raise-target :documentation "The corpse it is raising.")
    (raise-extras :initform () :accessor raise-extras
                  :documentation "The other corpses it raises with RAISE-TARGET (the Archnecromancer's phase two).")
    (raise-lamps :initform () :accessor raise-lamps :documentation "A lamp over each corpse being raised.")
+   (exhume-points :initform () :accessor exhume-points
+                  :documentation "Where the graves of the Archnecromancer's exhume tear open, on the floor.")
    (raise-sound :initform NIL :accessor raise-sound :documentation "The channel's loop while it runs.")))
 
 (define-monster necromancer
@@ -123,13 +127,17 @@ SUMMONER hunts (or the player). Returns it."
               (:raise :animation 'necromancer-cast
                       :frame-times '(0.3 1.7 0.25 0.35) :hit-frame 2 :pause 0.8 :cooldown 7.0 :first 0.0)
               (:nova :spell 'grave-spikes :animation 'necromancer-cast
-                     :frame-times '(0.3 0.25 0.25 0.35) :hit-frame 2 :pause 1.0 :cooldown 14.0 :first 0.0))
+                     :frame-times '(0.3 0.25 0.25 0.35) :hit-frame 2 :pause 1.0 :cooldown 14.0 :first 0.0)
+              ;; The Archnecromancer's only: the staff driven into the floor, and graves tear open.
+              (:exhume :animation 'necromancer-cast
+                       :frame-times '(0.3 0.9 0.25 0.35) :hit-frame 2 :pause 0.8
+                       :cooldown *exhume-cooldown* :first *exhume-first*))
   ;; Its casts sound from the abilities (RELEASE-ATTACK), not a wind-up.
   :sounds (:alert :necro-alert :pain :necro-pain :death :necro-death :step :step-light)
   :gold 14
   :elite elite-necromancer
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5))
+  :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5) (:exhume "Exhume" :move :area 0.3))
   :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast
                           :kit (:roar (necromancer-roar :front) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
                           :names (("Mor" "Vel" "Ossu" "Thren" "Kaz" "Ulm") ("dath" "gorn" "ary" "odin" "mire" "esk"))))
@@ -156,10 +164,18 @@ SUMMONER hunts (or the player). Returns it."
 (defparameter *grave-rise-radius* 2.5)
 (defparameter *grave-rise-up* 0.5 "Seconds it takes to rise out of the floor.")
 
+(defun lay-corpse (boss at facing container &key summoned)
+  "Lay a skeleton long dead at AT, BOSS's to raise. Its summoner BOSS, so the test level doesn't revive
+it (STAYS-DEAD-P); SUMMONED for one laid in play, so a save recreates it and a reset takes it away."
+  (let ((corpse (make-instance 'skeleton-warrior :location (vcopy at) :facing facing
+                                                 :summoner boss :summoned summoned)))
+    (setf (dead corpse) 100.0 (health corpse) 0)
+    (spawn-creature corpse container)
+    corpse))
+
 (defmethod dress-arena ((boss necromancer-boss) container)
   ;; Skeletons long dead, fanned out in front of it: its to raise. Built with the level, so not
-  ;; summoned (a save finds them in the rebuild); its as their summoner, so the test level doesn't
-  ;; revive them (STAYS-DEAD-P).
+  ;; summoned (a save finds them in the rebuild).
   (let ((loc (location boss))
         (yaw (facing boss)))
     (dotimes (i *arena-corpses*)
@@ -170,10 +186,124 @@ SUMMONER hunts (or the player). Returns it."
           (when ci
             (let ((at (nav-point ci cj ck)))
               (when (same-arena-side-p loc at 0.5)
-                (let ((corpse (make-instance 'skeleton-warrior :location at :facing (+ yaw (* i 1.7))
-                                                               :summoner boss)))
-                  (setf (dead corpse) 100.0 (health corpse) 0)
-                  (spawn-creature corpse container))))))))))
+                (lay-corpse boss at (+ yaw (* i 1.7)) container)))))))))
+
+;;; Exhume, the Archnecromancer's own move (Move): it drives its staff into the floor and graves tear
+;;; open round the player, one under their feet and others either side (and, enraged, behind them),
+;;; ringed through the wind-up. At its release bone spikes burst up out of each (the spell
+;;; EXHUME-GRAVE, spells.lisp): what stands in one is struck and the player held a moment, as a
+;;; bloodroot's snare holds (the player's SNARE, its :ROOT the boss); and each grave leaves a corpse
+;;; lying in it, its to raise, where the player stood.
+
+(defparameter *exhume-radius* 0.9 "Metres across from its middle that a grave strikes.")
+(defparameter *exhume-spread* 3.0 "Metres from the grave under the player to the others.")
+(defparameter *exhume-graves* 3 "Graves it tears open, the first under the player.")
+(defparameter *exhume-enraged-graves* 4 "Graves it tears open in its phase two.")
+(defparameter *exhume-range* 14.0 "Metres off, in sight, the player can be for it to exhume.")
+(defparameter *exhume-corpse-cap* 5
+  "Corpses it may raise that may lie round it for it to exhume: no more, so no army is laid up.")
+(defparameter *exhume-count-reach* 20.0 "Metres round it that a corpse counts against the cap.")
+(defparameter *exhume-hold* 1.0 "Seconds a grave's spikes hold the player: no walk, run or jump.")
+(defparameter *exhume-mark-height* 1.0 "Metres each grave's ring rises through the wind-up.")
+
+(defun corpses-near (boss)
+  "How many corpses BOSS could raise lie within *EXHUME-COUNT-REACH* of it."
+  (let ((loc (location boss)))
+    (count-if (lambda (c)
+                (and (raisable-p c)
+                     (< (+ (expt (- (vx (location c)) (vx loc)) 2) (expt (- (vz (location c)) (vz loc)) 2))
+                        (expt *exhume-count-reach* 2))))
+              *creatures*)))
+
+(defgeneric exhume-ready-p (necromancer)
+  (:documentation "True if NECROMANCER tears graves open round what it hunts now: only the Archnecromancer.")
+  (:method ((necromancer necromancer)) NIL)
+  (:method ((boss necromancer-boss))
+    (let ((target (hunt-target boss)))
+      (and target
+           (ready-p boss :exhume)
+           (on-a-floor-p target)
+           (boss-sees-target-p boss *exhume-range*)
+           (< (corpses-near boss) *exhume-corpse-cap*)))))
+
+(defun grave-spot (boss point near)
+  "A floor a corpse fits on near POINT, on BOSS's side of its arena's walls and within a step of NEAR's
+height, or NIL."
+  (multiple-value-bind (ci cj ck) (and *nav-grid* (nav-nearest-fitting point 0.4 1.8 :search 2))
+    (when ci
+      (let ((at (nav-point ci cj ck)))
+        (when (and (same-arena-side-p (location boss) at 0.5)
+                   (< (abs (- (vy at) (vy near))) 1.0))
+          at)))))
+
+(defun exhume-spots (boss)
+  "Where BOSS's graves tear open: under what it hunts, then either side of it across BOSS's line to it,
+and, enraged, behind it."
+  (let* ((feet (body-feet (hunt-target boss)))
+         (loc (location boss))
+         (dx (- (vx feet) (vx loc)))
+         (dz (- (vz feet) (vz loc)))
+         (len (max 1f-3 (sqrt (+ (* dx dx) (* dz dz)))))
+         (ux (/ dx len)) (uz (/ dz len))
+         (count (if (enraged boss) *exhume-enraged-graves* *exhume-graves*))
+         (spots (list (floor-under feet))))
+    (loop for (ox oz) in (list (list (- uz) ux) (list uz (- ux)) (list ux uz))
+          repeat (1- count)
+          ;; Where a pillar or wall stands that far off, nearer.
+          do (let ((spot (loop for d in (list *exhume-spread* (* 0.6 *exhume-spread*))
+                                 thereis (grave-spot boss (vec (+ (vx feet) (* d ox)) (vy feet) (+ (vz feet) (* d oz)))
+                                                     feet))))
+               (when spot (push spot spots))))
+    (nreverse spots)))
+
+(defun begin-exhume (boss)
+  ;; Where they open is chosen now, so their rings (POWER-MARK) show through the wind-up.
+  (setf (exhume-points boss) (exhume-spots boss))
+  (start-ability boss :exhume))
+
+(defmethod mark-points ((boss necromancer-boss)) (exhume-points boss))
+
+(defmethod power-mark ((boss necromancer-boss) (name (eql :exhume)))
+  (list :points *exhume-radius* :height *exhume-mark-height*))
+
+(defun exhume (boss)
+  "The exhume's release: the graves tear open (EXHUME-GRAVE strikes at once, then CIRCLE-STRUCK lays a corpse)."
+  (play-sound :grave-cast (location boss))
+  (dolist (at (exhume-points boss))
+    (cast-spell (find-spell 'exhume-grave) (vcopy at) (vec 0 0 -1) (container boss) :caster boss))
+  (setf (exhume-points boss) ()))
+
+(defmethod circle-struck ((name (eql 'exhume-grave)) circle)
+  (let ((c (centre circle))
+        (boss (caster circle)))
+    (kick-dust c (* 0.5 *exhume-radius*) 4 (container circle))
+    (spray-sparks (vec (vx c) (+ (vy c) 0.1) (vz c)) NIL 14 :ramp :dust :speed '(1.5 4.0))
+    (when (and boss (not (dead boss)) (container boss))
+      (lay-corpse boss c (random (float (* 2 pi) 0f0)) (container circle) :summoned T)
+      (play-sound :skeleton-collapse c))))
+
+(defmethod circle-victim ((name (eql 'exhume-grave)) circle target)
+  (call-next-method)
+  (unless (typep target 'creature)
+    ;; Bone spikes close round the feet: held as a bloodroot's snare holds, unless a snare already does.
+    (unless (snare target)
+      (setf (snare target) (list :root (caster circle) :phase :held :left *exhume-hold* :hold *exhume-hold*
+                                 :at (vcopy (feet target))))
+      (play-sound :snare-grab))
+    ;; Spikes round the feet, so the hold shows.
+    (let ((at (feet target)))
+      (dotimes (k 6)
+        (let ((a (* k (/ (* 2 pi) 6))))
+          (spawn-standing-fx 'grave-spikes (+ (vx at) (* 0.75 (cos a))) (vy at) (+ (vz at) (* 0.75 (sin a)))
+                             (container circle)))))))
+
+(defun update-exhume-hold (boss dt)
+  "Count down the hold BOSS's graves put on the player, and let go at its end."
+  (let* ((player *player*)
+         (snare (and player (snare player))))
+    (when (and snare (eq boss (getf snare :root)))
+      (when (<= (decf (getf (snare player) :left) dt) 0)
+        (break-snare player NIL)))))
 
 (defun standing-dead (boss)
   "True if any of BOSS's raised dead stands."
@@ -196,6 +326,7 @@ SUMMONER hunts (or the player). Returns it."
                                  (+ (vz from) (* k (- (vz to) (vz from)))))))
                    (spray-sparks at (v- (vec (vx to) (+ (vy to) 1.6) (vz to)) at) 1 :ramp :grave
                                  :speed '(3.0 5.0) :spread 0.05))))))
+  (update-exhume-hold boss dt)
   ;; Its rise, after the grave rise's release.
   (when (<= 0 (power-run boss))
     (when (< *grave-rise-up* (incf (power-run boss) dt))
@@ -271,6 +402,8 @@ else throw skulls, or close in."
          (feet (body-feet target))
          (corpses ()))
     (cond ((and (backs-off-p necromancer distance) (retreat necromancer)))
+          ((exhume-ready-p necromancer)
+           (begin-exhume necromancer))
           ((and (ready-p necromancer :raise)
                 (setf corpses (corpses-to-raise necromancer (raise-count necromancer))))
            (setf (raise-target necromancer) (first corpses)
@@ -318,7 +451,8 @@ else throw skulls, or close in."
     (ecase (ability-name ability)
       (:skull (release-attack-spell necromancer))
       (:raise (raise-corpse necromancer))
-      (:nova (cast-grave-circle necromancer)))
+      (:nova (cast-grave-circle necromancer))
+      (:exhume (exhume necromancer)))
     (when (< 0 (ability-cooldown ability))
       (setf (getf (cooldowns necromancer) (ability-name ability)) (* (ability-cooldown ability) (depth-scale :cooldown))))))
 
