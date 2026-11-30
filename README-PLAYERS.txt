@@ -21,8 +21,14 @@ Windows
   "Run anyway".
 
 Linux
-  Unpack the archive and run ./hexmaw. Everything it needs is in the folder; sound goes
-  through PulseAudio or PipeWire, whichever your system has.
+  Unpack the archive and run ./hexmaw. Everything it needs is in the folder. Sound goes
+  through PipeWire or PulseAudio if one is running, and straight through ALSA if neither
+  is: no sound server is needed. To choose yourself, start it with HEXMAW_AUDIO set to
+  alsa, pulse, pipewire or none, and name an ALSA device with HEXMAW_AUDIO_DEVICE (which
+  on its own means ALSA); "aplay -L" lists them. For example:
+      HEXMAW_AUDIO=alsa ./hexmaw
+      HEXMAW_AUDIO_DEVICE=plughw:CARD=PCH,DEV=0 ./hexmaw
+  "./hexmaw check" says which output the game would use, and trial.log which it did.
 
 macOS (Apple silicon)
   Unpack the archive. The game is not signed, so macOS refuses to open it until you clear

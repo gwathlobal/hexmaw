@@ -58,13 +58,26 @@ it is built: foreign symbols of our own crashed the Windows dump (TERMINATE-PROC
 to a silent output on any failure only when compiled as a release (:trial-release), which
 this build isn't: otherwise just on DEVICE-NOT-FOUND. A Windows machine with no sound device
 fails otherwise (XAudio2: \"Element not found\"), and the game stopped at start behind an error
-box. With no sound, play on silently."
+box. With no sound, play on silently.
+The output is the one HEXMAW_AUDIO asks for, if it starts, else DETECT-SOUND-OUTPUT's (audio.lisp)."
   (raise-open-file-limit)
-  (handler-case (apply #'org.shirakumo.fraf.trial.harmony:initialize-audio-backend main NIL
-                       (org.shirakumo.fraf.trial.harmony:server-initargs main))
-    (error (e)
-      (v:warn :hexmaw "No sound, playing on without: ~a" e)
-      (org.shirakumo.fraf.trial.harmony:initialize-audio-backend main :dummy))))
+  (let ((initargs (org.shirakumo.fraf.trial.harmony:server-initargs main)))
+    (flet ((try (backend device why)
+             (v:info :hexmaw "Sound through ~a: ~a." (sound-output-name backend) why)
+             (handler-case
+                 (progn (apply #'org.shirakumo.fraf.trial.harmony:try-audio-backend main (drain-for backend)
+                               (if (and device (eq backend :alsa)) (list* :device device initargs) initargs))
+                        T)
+               (error (e)
+                 (v:warn :hexmaw "~a wouldn't start: ~a" (sound-output-name backend) e)
+                 NIL))))
+      (multiple-value-bind (forced device) (requested-sound-output)
+        (or (and forced
+                 (try forced device (format NIL "asked for~@[, device ~a~]" device)))
+            (multiple-value-bind (backend why) (detect-sound-output)
+              (and (not (eq backend :dummy)) (try backend NIL why)))
+            (progn (v:warn :hexmaw "No sound, playing on without.")
+                   (org.shirakumo.fraf.trial.harmony:try-audio-backend main :dummy)))))))
 
 (defmethod finalize :around ((server harmony:server))
   ;; At quit, when Trial finalizes the sound server last of all: stop its thread, but leave its

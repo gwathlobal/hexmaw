@@ -24,6 +24,7 @@
                (:file "footing")
                (:file "sprite")
                (:file "creature")
+               (:file "audio")
                (:file "sound")
                (:file "monster")
                (:file "flyer")

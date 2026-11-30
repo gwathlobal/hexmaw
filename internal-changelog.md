@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
+  to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
+  and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,
+  PulseAudio, ALSA, none) and has an ALSA output of its own: a 100 ms buffer, integer formats for
+  cards that refuse float, `default` then `sysdefault`, and a lost device going quiet instead of
+  hanging the sound thread. `HEXMAW_AUDIO` and `HEXMAW_AUDIO_DEVICE` force a choice; `hexmaw check`
+  names the output.
 - The tornado is a consumable: the Scroll of Tornado (`:tornado-scroll`), read from the quickslot
   (Q), raises it where the aim meets the floor for no mana; one scroll, one tornado. It is no longer
   a rune (`*loot-spells*` is empty); levels 2 and 3 each hold a pickup of two, the shop sells one, and
