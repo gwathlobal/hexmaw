@@ -14,6 +14,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   cards that refuse float, `default` then `sysdefault`, and a lost device going quiet instead of
   hanging the sound thread. `HEXMAW_AUDIO` and `HEXMAW_AUDIO_DEVICE` force a choice; `hexmaw check`
   names the output.
+- The main menu has its music and sounds at launch. Trial sets up the first scene inside `main`'s
+  `initialize-instance`, and the sound server started in an `:after` method, so `add-sounds` made no
+  voices and no music track was allocated: the title screen was silent until a level was built.
+  `start-sound` now runs in an `:before`.
 - The tornado is a consumable: the Scroll of Tornado (`:tornado-scroll`), read from the quickslot
   (Q), raises it where the aim meets the floor for no mana; one scroll, one tornado. It is no longer
   a rune (`*loot-spells*` is empty); levels 2 and 3 each hold a pickup of two, the shop sells one, and

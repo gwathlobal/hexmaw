@@ -86,9 +86,14 @@ The output is the one HEXMAW_AUDIO asks for, if it starts, else DETECT-SOUND-OUT
   (ignore-errors (mixed:end server))
   server)
 
+;; Before Trial's own: its display's INITIALIZE-INSTANCE sets up the first scene (SETUP-RENDERING,
+;; CHANGE-SCENE), and with no sound server yet ADD-SOUNDS made no voices and the music's weren't
+;; allocated, so the main menu at launch was silent until a level was built.
+(defmethod initialize-instance :before ((main main) &key)
+  (start-sound main))
+
 ;; The one :AFTER method MAIN may have: another would replace it.
 (defmethod initialize-instance :after ((main main) &key)
-  (start-sound main)
   ;; On the main thread, where GLFW wants it: makes Trial's monitor objects of GLFW's. Going
   ;; fullscreen at a monitor's own resolution (APPLY-FULLSCREEN) asks the primary one's video
   ;; mode, which only Trial's class answers; asked of GLFW's, it kills the game.
