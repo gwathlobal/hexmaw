@@ -70,6 +70,29 @@ and cl-mixed's PipeWire plugin; on Windows libmixed brings the MinGW runtime's t
 sound server, OpenGL and the gamepad interfaces are the system's. With no sound device Trial
 falls back to a dummy output, and the game runs silent.
 
+**Sound output on Linux** (`src/audio.lisp`): PipeWire if its server answers, else PulseAudio, else
+ALSA straight to the card with no sound server, else the dummy (`detect-sound-output`, which
+`start-sound` in main.lisp takes after anything the player asked for). Players choose with
+`HEXMAW_AUDIO` (`alsa`, `pulse`, `pipewire`, `none`) and `HEXMAW_AUDIO_DEVICE`, an ALSA device name
+(`hw:1,0`, `plughw:CARD=Headset`, `dmix`; alone it means ALSA); a choice that won't start falls back
+to detecting. `hexmaw check` names the output it would use (`sound-output-report`). Harmony loads
+cl-mixed's ALSA drain on Linux already, but in this version it can't be used: its `present-p`
+closes the wrong pointer and takes a memory fault whenever ALSA's default device opens (so an
+ALSA-only machine was silent), it asks for a 1 ms buffer, offers only float samples, and signals in
+the mixing thread when a lost device can't be recovered, which hangs sound for good. `alsa-drain`
+replaces it: devices tried in turn (`*alsa-devices*`: `default`, then `sysdefault`, since `default`
+is often PulseAudio's ALSA plugin, which fails with no server), float then int32 then int16
+(`*alsa-formats*`; a `hw:` card takes only integers), `*alsa-latency*` (0.1 s: through dmix 0.05
+gave 2048 frames and ran dry 5 times a minute in play, 0.1 gives 5120 and runs dry once a level
+build, in the scene swap's full GC), underruns logged every `*alsa-report-interval*`, and a lost
+device (`dead`) logged once and played on silently at the sound's pace. libasound is the system's,
+loaded at run time and never shipped (LGPL, so no notice beyond `head.txt`'s line). To test with no
+sound server: `PULSE_SERVER=unix:/nonexistent PIPEWIRE_REMOTE=nonexistent`, and to hear or record
+what reaches the card, `ALSA_CONFIG_PATH=/usr/share/alsa/alsa.conf:<file>` whose `pcm.!default` is a
+`plug` over a `type file` pcm (`format "wav"`) slaved to `dmix:CARD=<a card PulseAudio isn't
+holding>` (`fuser -v /dev/snd/*`). `(xruns <drain>)` counts underruns; `snd_pcm_get_params` on
+`(alsa::pcm <drain>)` gives the buffer ALSA granted.
+
 `asdf:make` does the dumping: `hexmaw.asd` sends it to Deploy's `deploy-op`, with
 `dist-main` (`src/dist.lisp`) as the entry point. On macOS `tools/build-dist` runs Deploy's
 `macos-app-deploy-op` instead, which copies the SBCL runtime unchanged into
@@ -1806,6 +1829,8 @@ real time instead.
   to the `:effect` mixer, a space mixer, does it).
   To watch it, `(levels (node :music-director (scene +main+)))`, `(current ...)` and `(wanted ...)`. See "Sound and
   music".
+- `src/audio.lisp` (before sound.lisp): which output the sound plays through, and on Linux an ALSA
+  output of the game's own; see "Sound output on Linux" under "Standalone build".
 - `src/sound.lisp`: sound effects, through Harmony like the music. `audio/sfx.md` lists every
   sound the game needs and where its hook goes. `(play-sound :clip at)` plays a one-shot at a
   vec (positional clips; without AT, at the listener) or unplaced (first-person clips);
