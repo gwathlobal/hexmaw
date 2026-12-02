@@ -1,0 +1,26 @@
+Pixel-art sprite sheet: debris caught up in a fire tornado, for a Doom/Hexen-style first-person game set in a stone dungeon. A whirlwind of flame tears loose wood and stone and carries it round and round in the air, so each piece is drawn on its own, tumbling in the air, seen from the side. They turn a quarter at a time in the game, so draw each piece flat-on, not foreshortened.
+
+REFERENCE IMAGES, in the order attached:
+1. The game's style anchor (an imp, a knight, a wall, a floor, a flask and a sword). Match its pixel size, outline weight and shading exactly, and take its colours.
+2. A sheet of gibs from the same game. Match its scale: about 64 pixels per metre, so a plank 1 metre long is about 64 pixels long.
+
+THE PIECES, one per cell:
+- Cell 1, PLANK: a broken board about 0.9 m long and a hand wide, its grain dark brown, one end snapped off in jagged splinters, its edges charred black with a thin line of glowing orange embers along the burnt edge.
+- Cell 2, SHORT PLANK: a broken board about 0.5 m long, charred black at both ends, one corner still burning with a small tongue of orange flame.
+- Cell 3, SPLINTERS: a bundle of three or four long splinters, pale torn wood inside, charred grey-black outside, about 0.5 m long.
+- Cell 4, BEAM END: the sawn-off end of a heavy square beam, about 0.4 m long, its end grain visible, black and cracked with embers glowing orange in the cracks.
+- Cell 5, BIG STONE: a broken chunk of grey-brown dressed stone block, about 0.35 m across, one face still flat and smooth, the rest rough fracture, soot-stained on one side.
+- Cell 6, STONE: a rough lump of grey-brown rock, about 0.25 m across, angular.
+- Cell 7, SMALL STONES: two small angular pebbles of grey-brown rock close together, about 0.12 m each.
+- Cell 8, BRAND: a short burning stick about 0.45 m long, black charcoal along its length, its far end glowing yellow-orange with a small flame.
+
+COLOURS: wood is dark brown and grey-brown, charred parts near-black and ash grey; stone is warm grey-brown like the reference's walls; embers and flame are the reference's orange and yellow, saturated and bright, only where something burns. No other colours.
+
+LAYOUT
+- The image is 1536 x 1024 pixels: a grid of 2 rows of 4 equal cells, cells 1 to 4 in the top row and 5 to 8 in the bottom row, each read left to right.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.
+- The cells are separated by thin lines of pure cyan (#00FFFF): vertical lines between the columns, each running the full height of the image, and one horizontal line between the rows, running the full width.
+- Each piece is centred in its cell with a wide magenta margin all round. Nothing touches a cell edge or a cyan line, and nothing is cropped.
+- No smoke, sparks or motion trails around the pieces: just the pieces.
+- No text, labels, numbers, frame borders, speed lines or motion blur.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.

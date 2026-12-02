@@ -1143,6 +1143,9 @@ real time instead.
   at a time. Otherwise it throws `gust`s: a `:gust` effect throws the player, toward its tornado
   if one is near, and with lift, since a shove on the floor dies at once. It has no walk.
   `casting-tempest-p` is a generic, so a boss's tornado cast keeps its sign up too.
+- `src/firestorm-look.lisp` (after wraith.lisp, before acolyte.lisp): how the acolyte's firestorm
+  looks once it burns: the `fire-column`, the `storm-scorch` on its floor and the `storm-debris`
+  going round it. See "The acolyte" under "Creature movement" below.
 - `src/acolyte.lisp` (after wraith.lisp, before boss.lisp; it needs the abilities and the circle):
   the `acolyte`, an `ability-user` with the cinder (`:cinder`, its first) and the firestorm
   (`:firestorm`), the `firestorm` entity (a `spell-circle`) and its `falling-cinder`s. See "The
@@ -2464,29 +2467,111 @@ in it but its caster (`storm-pulse`): the player through `hurt-player ... :shove
 :by` the acolyte, a creature through `burn` (fire resisted; no flinch or grudge), and both an
 afterburn status (`*firestorm-afterburn*`, 2 a second for 2 s) that shows the burn aura and icon:
 about 9 a second standing in it. Its centre drifts after the target at `*firestorm-drift*` (2.5 m/s,
-`drift-storm`) along the floor, never up or down more than 0.5 m, onto deep water or into a solid:
-a walk (4 m/s) outruns it, a walk holding Absorb (2 m/s) doesn't. No shield stops it and Absorb
-can't take it. In its middle a column of fire whirls like a tornado (`fire-column`, on the tornado's
-`funnel-vao` with shaders of its own: bands of flame spiralling up it over a glowing body, ragged
-at the top, hot at the foot, stepped and added light like the aurora's, `late-rank` 0.5), from
-`*fire-column-foot*` (0.35 m) to `*fire-column-mouth*` (1.1 m), `*fire-column-height*` (4.5 m) or
-under the ceiling, growing up out of the floor over `*fire-column-grow*` as the storm comes down
-and sinking as it dies; from inside it shows `*fire-column-inside-fade*` less. Round it the storm
-turns (`*firestorm-whirl*`, 1.4 rad/s): two more fire auroras
-spin round within the rim, opposite ways (`*firestorm-swirls*`, `storm-swirls`, rising in its flash
-and sinking as it dies); flame wisps flare up all over its floor and go round the centre
+`drift-storm`) along the floor, never up or down more than 0.5 m a step, judged from the floor under it (so it climbs stairs at its pace: the annex's flight and the hall's platform steps), its height easing to that floor every tick at `*firestorm-drift-climb*` (1.5 m/s: snapped, a step looked like a jump), not onto deep water (nor lava with `*firestorm-avoid-lava*`, off for now), nor where a solid stands more than a riser over its floor (`storm-floor-ahead`; tested over the floor ahead, the nav grid's 0.5 m cells put a stair's next tread in the way and it stuck halfway up). With its way shut it turns off it, `*firestorm-drift-turns*` (up to 2 rad) on its side (`drift-side`), and slides round: before, a pillar between it and its target held it fast, and it sank into a lava pit, its scorch and column shrinking to the pit and springing out again as it left. A walk (4 m/s) outruns it, a walk holding Absorb (2 m/s) doesn't. No shield stops it and Absorb
+can't take it.
+
+**How it looks once it burns** is `src/firestorm-look.lisp` (before acolyte.lisp, which makes these in
+`light-firestorm` and keeps them up to date in `show-firestorm`), after a fire tornado the author
+found (`hexmaw-art-attic/reference/fire-tornado-*.png`), held to the house style. Its sign gives way to
+the scorch once it burns (`render :around` on `firestorm`), and its rim aurora sinks to
+`*firestorm-rim-height*` (1.5 m) so the column shows over it; the telegraph is as it was.
+- **The column** (`fire-column`, on the tornado's `funnel-vao` with shaders of its own, `late-rank`
+  0.5): opaque, writing depth, every cell (a texel of the grid, `*fire-column-texels*`; two texels a cell looked blocky) one colour
+  of `*fire-column-colors*` (ten of the palette's muted fire colours, rust through brown-orange to
+  pale peach: the saturated reds and yellows made it two flat colours) or `*fire-column-smoke-colors*`
+  (warm greys), or not drawn. Rows of streaks (`*fire-column-streaks*` 9 a metre, each climbing one
+  row a turn: one helical streak) race round it at `*fire-column-spin*` (1.4 turns a second), broken
+  into lengths along the helix (about three a turn), each its own brightness that changes twice a
+  second (lengths per row showed a seam down the column where the rows meet), brightest along its middle and
+  tapering to its ends, over a body of orange; darker toward its edges and on its inside (the view
+  angle), so it reads as round. It bends as it goes, a wave running up it, its top swinging up to
+  `*fire-column-sway*` (0.45 m) off its foot. Its edges are wispy: blobs of smooth noise over its wall
+  (`wall_noise`), turning with the flame and rising, let the view through, never single cells (a
+  scatter of them read as noise) nor part-transparent. Its top breaks up the same way into billows
+  rising off it, with smaller tongues licking up faster in the open (a top cut column by column
+  looked unfinished: hairs standing up). Under a ceiling its top flares out along it into a wide
+  whirling sheet of smoke, about 3 m across (`*fire-column-spread*` 1.7 m past the flare, kept inside
+  the room's walls), as the reference's funnel opens into its cloud: fire into the flare, burning
+  down to rust and then smoke as it spreads, the streaks going round at the column's own spin, and
+  its outer half see-through, fading by distance from the middle in four alpha steps the billows
+  break into lumps. The mesh's last rows fold back in along the ceiling to the middle, closing the
+  funnel, fire over the column and smoke further out (open, looking up it showed the ceiling through
+  a hole; all smoke, the cap read as a dark hole). The sheet has no wisp holes (its wisps' discards
+  are off there, and it thins with the storm as it forms and dies by the same fade), and its smoke is
+  lit by the fire under it: unlit, its darkest smoke against the ceiling read as holes too. A top cut short
+  of the ceiling looked unfinished, an ordered dither read as a net of holes, and a separate disc
+  of smoke under the ceiling, seen through a column faded before it, looked wrong. From
+  `*fire-column-foot*` (0.45 m) to `*fire-column-mouth*` (0.95 m), its top flaring out
+  `*fire-column-flare*` (0.6 m), `*fire-column-height*` (4.5 m) or to 5 cm under the ceiling,
+  where it flares `*fire-column-spread*` (1 m) more and rolls out flat along the ceiling
+  (`column-spread`, the shader's `roll`). **Its life**, after the reference's (`show-firestorm`): through
+  the telegraph a thin funnel of smoke rises out of the floor to its height (`column-strength` up to
+  0.75, `column-fire` 0); as the storm comes down fire catches at its foot and climbs it over
+  `*fire-column-ignite*` (0.7 s), smoke above the fire's ragged line (`column-fire`, the share of its
+  height burning); as it dies it lifts off the floor (`column-lift`) and turns back to smoke
+  (`column-smoke`), thinning away. Its flare keeps inside the room's walls (the scorch's room radii,
+  `column-room`), and `light-firestorm` looks for the ceiling at once, so the telegraph's smoke stops
+  under it. From inside (`camera-inside-column-p`) only broken streaks draw,
+  `*fire-column-inside-detail*` times finer, so the player caught in it can see out. GLSL ternaries:
+  the shader toolkit reprints `a + (c ? x : y)` without its parentheses, which then won't compile;
+  use `step` or `mix`.
+- **The scorch** (`storm-scorch`, the funnel mesh laid flat, `late-rank` 0.45): a disc of the
+  storm's radius on its floor, drawn twice: the floor multiplied by its char (`*storm-scorch-char*`,
+  as glass's filter is), then light added: `*storm-scorch-cracks*` (9) cracks wandering out from the
+  column's foot, a texel or two wide, glowing in waves (`*storm-scorch-colors*`), embers round the
+  foot, and a ring of texels burning on the rim, where the storm burns. Its texels are the floor's
+  world grid. It is cut to the room: `fit-scorch`, every tick it burns, looks for a solid every
+  `*scorch-probe-step*` (0.25 m) out in 16 directions `*scorch-probe-height*` (0.6 m) over its floor, over a lava pit's rim and a step (at 0.3 m, down in a pit, the rim was the room and the column ran into the ceiling unflared) (`scorch-room`, about 160
+  `solid-at` a tick, nothing allocated), so it never shows through a wall onto the next room's floor
+  as the sign could.
+- **Debris** (`storm-debris`, an `fx-sprite`: fullbright): fireballs, the acolyte's cinder
+  (`cinder-flight`), bursting where they land or meet a wall (`bolt-burst` and `:lava` sparks,
+  `debris-burst`), and `*storm-debris-stones*` (0.35) of them small stones from the debris strip,
+  its art fire-lit, bursting into grit (stones alone looked out of place, and the strip's wood had
+  no business in a dungeon). `*storm-debris*` (3) a
+  second caught up off the floor by the foot (`throw-up-debris`, at most `*storm-debris-most*` (14)
+  in the scene, `debris-count`), going round the column on a rising helix `*storm-debris-gap*` (0.6
+  to 1.5 m) outside it (`column-radius`), the way the column turns and a little faster
+  (`*storm-debris-spin*`, 1.15 of its spin: at 2.6 rad/s it looked becalmed), each a piece of the
+  strip tumbling a quarter turn a frame (`storm-debris-frame`; a fireball plays its own loop), thrown out at its top
+  (`*storm-debris-fling*` out, at most `*storm-debris-fling-most*` along its way) to fall and burst
+  into grit (`kick-grit`; a fireball bursts), or at once on meeting a wall; when the column dies down,
+  whatever it holds falls. The strip is the two small stones of a generated sheet of 8 (the rest a
+  bigger stone and charred planks, splinters, a beam end and a brand), each turned
+  by `tools/turn_frames.py`:
+
+  ```bash
+  P=art/prompts; tools/gen_image.py art/firestorm/debris.png --prompt "$(cat $P/firestorm-debris.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/gibs/flesh-gibs-2.png --size 1536x1024 -n 2
+  python3 tools/slice_frames.py art/firestorm/debris-1.png /tmp/debris --pixel 5.4 --filter box debris:8
+  tools/turn_frames.py /tmp/debris/debris data/sprites/firestorm/debris --frames 5,6
+  tools/restyle.py --house data/sprites/firestorm/debris.png
+  ```
+
+  The column's `stage :after` stages the scorch and the debris too, so nothing else preloads them.
+
+Round it the storm turns (`*firestorm-whirl*`, 5.3 rad/s, about 0.6 of the column's spin; everything
+turns one way, from +X toward +Z, the column's streaks too): flame wisps flare up round the column's
+foot, out to `*firestorm-flame-reach*` (1.3 m) past it, a burning ring, and go round the centre
 (`storm-flame`, an `upright-fx` on the burn aura's strip, `*firestorm-flames*` 14 a second, each
 `*firestorm-flame-life*`); embers and `:lava` sparks whirl round inside (`storm-whirl`,
-`*firestorm-whirl-sparks*`); and cinders fall on it, `*firestorm-cinders*` (5) a second, slanting
-with the swirl (`falling-cinder`, the cinder's strip, from `*firestorm-cinder-height*` or under the
-ceiling, `nav-room-around` once a second), bursting on the floor with `:lava` sparks; embers rise
-round its rim. A save leaves the flames and cinders out, as it does auras. Its sounds are
+`*firestorm-whirl-sparks*`); and cinders, `*firestorm-cinders*` (5) a second, are thrown out of the
+column's flared top to land on a random point of the storm (`falling-cinder`, the cinder's strip,
+under the ceiling, `nav-room-around` once a second), bursting on the floor with `:lava` sparks; embers
+rise round its rim. A save leaves the flames, cinders and debris out, as it does auras. Its sounds are
 `firestorm-sign`, `-ignite` and `-roar` (`*spell-sounds*`). A save keeps the storm (`target`,
 `burning`, `fading`, `pulse-timer`) and the acolyte's `swallowed`; the storm relinks to its caster on
-its first tick. The High Acolyte (boss.lisp) storms too, its pain chance 21 while it holds one.
-Measured frozen in the shrine's corridor, vsync off: GPU 2.31 ms a frame looking at a storm from
-6 m against 1.82 without, and about 3.2 standing in it against 1.45 (the curtains and the column fill
-the view).
+its first tick, and its column, scorch and lamp are made again then. The High Acolyte (boss.lisp)
+storms too, its pain chance 21 while it holds one.
+
+Measured with a storm pinned in the debug hall's middle, burning, the world frozen, vsync off, against
+the same view with the storm and everything it made taken away: GPU 2.5 ms a frame against 2.1 from
+6 m, 3.05 against 2.1 standing in its middle and 2.5 against 2.05 looking up at its top from below
+(the look before, two inner auras and an added-light column: +0.4 ms from 6 m, +2.3 standing in it).
+Under llvmpipe ("Slow machines"), the same way, frame ms at full scale and ½: from 6 m 148 and 55.7
+against 134 and 46.4 without, in its middle 167 and 58.6 against 133 and 47.4; master's storm,
+measured alike the same day, from 6 m 152 and 51.0 against 132 and 45.6, in its middle 178 and 58.7
+against 129 and 45.2. So it costs about as much from afar and less from inside; runs differ by
+several ms.
 
 To try it on the debug level: `(setf *debug-hall-monsters* t *debug-level-monsters* (list 'acolyte))`,
 Debug level, then with the player 4 to 10 m from it

@@ -7,6 +7,22 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The acolyte's firestorm looks like a fire tornado (after a reference the author found), within the
+  house style: its column is opaque fire in muted palette colours, rows of streaks racing round it,
+  bending as it goes, wispy at its edges in blobs a texel fine, its top flaring and breaking into
+  rising billows and tongues or, under a ceiling, flaring out along it into a wide whirling
+  sheet of smoke, its rim thinning away;
+  a funnel of smoke rises through the telegraph, fire catches at its foot and climbs it as the storm
+  comes down, and as it dies it lifts off the floor and turns back to smoke; its floor is scorched, with glowing
+  cracks running from the column's foot and a burning ring of texels on its rim;
+  fireballs and a few small stones whirl round it as fast as it turns and burst where they land; cinders are thrown out of its top. The two inner auras are
+  gone and the rim's sinks to 1.5 m once it burns; the telegraph keeps its sign and rising aurora, and
+  damage is unchanged. Its drift steers round pillars and walls (a pillar between it and the player
+  held it fast), keeps out of lava pits and eases up and down steps (it seemed to jump). The
+  column and scorch keep inside the room's walls. Standing in it costs 0.95 ms of GPU a frame against
+  2.3 before, and under software rendering 34 ms against 49. New: `src/firestorm-look.lisp`, the debris strip
+  (`art/firestorm/debris-1.png`), `tools/turn_frames.py` (a strip's frames turned a quarter at a
+  time).
 - Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
   to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
   and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,
