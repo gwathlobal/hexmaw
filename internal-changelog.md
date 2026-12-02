@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Archnecromancer fights in a crypt of its own (`arena-crypt`, 5 × 5 cells): five biers 0.4 m high,
+  sarcophagi and a middle pillar, two corpses laid by each bier (ten in all, against four before). And it
+  grave-walks (Strike): a player within 4 m of it for 2.5 s, it sinks into the floor through a 0.9 s
+  wind-up and comes up on the bier furthest from them, so a melee player no longer pins it to one spot.
+  Over run seeds 1 to 160, all 8 of its last levels placed the crypt on the first seed.
 - Fixed: after any level build the weapons in hand, the hands and the hotbar's icons were gone. An effect
   sprite now faces the camera as it is made, and the HUD's sprites (effect sprites too) were turned edge-on
   with it; HUD pieces are left flat (`faces-camera-p`, fx.lisp and hud.lisp).

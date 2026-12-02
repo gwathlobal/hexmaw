@@ -316,7 +316,8 @@ and its spawn agree. CLEAR-LEVEL forgets it.")
 
 ;;; Its lair (slice 7): an arena by its traits. A leaper or charger fights on open floor, a caster
 ;;; among pillars, a flyer over a gallery and perches; a boss with none of those traits, in `arena`.
-;;; All are 4 x 4 cells with the same doorway, so any fits where another does.
+;;; All have the same doorway, and all but the Archnecromancer's crypt (5 x 5) are 4 x 4 cells; one that
+;;; doesn't fit falls back to `arena` (LEVEL-EXIT).
 
 (defparameter *trait-arenas* '((:flyer "arena-aerie") (:caster "arena-sanctum") (:charger "arena-pit"))
   "The arena of a boss with each trait, the first of its traits in this order: the Storm Wraith, a

@@ -128,7 +128,7 @@ settlement's), else their values."
   '(charge charge-yaw charge-left charge-stall charge-bowled crash-pose))
 
 (defmethod saved-slots append ((necromancer necromancer))
-  '(raise-target raise-extras exhume-points))
+  '(raise-target raise-extras exhume-points crowding grave-walk-to))
 
 (defmethod saved-slots append ((hag rime-hag))
   '(wary blizzard blizzard-sense))

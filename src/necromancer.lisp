@@ -79,6 +79,7 @@ SUMMONER hunts (or the player). Returns it."
 (defparameter *nova-range* 9.0 "Metres from the necromancer the player can be for it to draw its grave circle.")
 (defparameter *exhume-cooldown* 16.0 "Seconds from one exhume (the Archnecromancer's) to the next.")
 (defparameter *exhume-first* 6.0 "Seconds of cooldown its exhume starts with.")
+(defparameter *grave-walk-cooldown* 9.0 "Seconds from one grave-walk (the Archnecromancer's) to the next.")
 
 (define-shader-entity necromancer (ability-user creature)
   ((raise-target :initform NIL :accessor raise-target :documentation "The corpse it is raising.")
@@ -87,7 +88,11 @@ SUMMONER hunts (or the player). Returns it."
    (raise-lamps :initform () :accessor raise-lamps :documentation "A lamp over each corpse being raised.")
    (exhume-points :initform () :accessor exhume-points
                   :documentation "Where the graves of the Archnecromancer's exhume tear open, on the floor.")
-   (raise-sound :initform NIL :accessor raise-sound :documentation "The channel's loop while it runs.")))
+   (raise-sound :initform NIL :accessor raise-sound :documentation "The channel's loop while it runs.")
+   (crowding :initform 0.0 :accessor crowding
+             :documentation "Seconds its target has kept within *GRAVE-WALK-REACH* (the Archnecromancer's).")
+   (grave-walk-to :initform NIL :accessor grave-walk-to
+                  :documentation "The bier its grave-walk comes up on, on its top.")))
 
 (define-monster necromancer
   ;; Sliced at 128 px tall for its 2 m, staff included, at the imp's art pixel size.
@@ -131,15 +136,20 @@ SUMMONER hunts (or the player). Returns it."
               ;; The Archnecromancer's only: the staff driven into the floor, and graves tear open.
               (:exhume :animation 'necromancer-cast
                        :frame-times '(0.3 0.9 0.25 0.35) :hit-frame 2 :pause 0.8
-                       :cooldown *exhume-cooldown* :first *exhume-first*))
+                       :cooldown *exhume-cooldown* :first *exhume-first*)
+              ;; The Archnecromancer's only: it sinks into the floor and comes up on another bier.
+              (:grave-walk :animation 'necromancer-cast
+                           :frame-times '(0.3 0.6 0.2 0.4) :hit-frame 2 :pause 0.6
+                           :cooldown *grave-walk-cooldown* :first 0.0))
   ;; Its casts sound from the abilities (RELEASE-ATTACK), not a wind-up.
   :sounds (:alert :necro-alert :pain :necro-pain :death :necro-death :step :step-light)
   :gold 14
   :elite elite-necromancer
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5) (:exhume "Exhume" :move :area 0.3))
+  :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5) (:exhume "Exhume" :move :area 0.3)
+          (:grave-walk "Grave-walk" :strike))
   :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast
-                          :kit (:roar (necromancer-roar :front) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
+                          :kit (:arena "arena-crypt" :roar (necromancer-roar :front) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
                           :names (("Mor" "Vel" "Ossu" "Thren" "Kaz" "Ulm") ("dath" "gorn" "ary" "odin" "mire" "esk"))))
 
 (defmethod spares-p ((n necromancer) target) (undead target))
@@ -173,9 +183,54 @@ it (STAYS-DEAD-P); SUMMONED for one laid in play, so a save recreates it and a r
     (spawn-creature corpse container)
     corpse))
 
+(defparameter *bier-corpses* 2 "Corpses laid by each bier of the Archnecromancer's crypt.")
+(defparameter *bier-corpse-distance* 2.6 "Metres from a bier's middle its corpses lie.")
+
+(defun biers ()
+  "The biers of the Archnecromancer's crypt (arena-crypt.txt): each its zone's low and high corners."
+  (loop for (name low high) across *level-zones*
+        when (eq name :bier) collect (cons low high)))
+
+(defun bier-point (bier)
+  "The middle of BIER's top."
+  (let ((low (car bier)) (high (cdr bier)))
+    (floor-under (vec (* 0.5 (+ (vx low) (vx high))) (+ (vy low) 0.6) (* 0.5 (+ (vz low) (vz high)))))))
+
+(defun on-bier-p (point)
+  "True if POINT is over one of the biers, a little margin round it included."
+  (loop for (low . high) in (biers)
+        thereis (and (< (- (vx low) 0.4) (vx point) (+ (vx high) 0.4))
+                     (< (- (vz low) 0.4) (vz point) (+ (vz high) 0.4)))))
+
+(defun lay-bier-corpses (boss container)
+  "Lay *BIER-CORPSES* by each bier, on the side toward the room's middle (the biers' mean), either
+side of the line to it. True if the arena has biers."
+  (let ((biers (mapcar #'bier-point (biers))))
+    (when biers
+      (let ((mx (/ (reduce #'+ biers :key #'vx) (length biers)))
+            (mz (/ (reduce #'+ biers :key #'vz) (length biers)))
+            (loc (location boss))
+            (n 0))
+        (dolist (at biers)
+          (let ((toward (atan (- mx (vx at)) (- (vz at) mz))))
+            (dotimes (i *bier-corpses*)
+              (let* ((a (+ toward (* (- i (/ (1- *bier-corpses*) 2.0)) 1.4)))
+                     (p (vec (+ (vx at) (* *bier-corpse-distance* (sin a))) (vy loc)
+                             (- (vz at) (* *bier-corpse-distance* (cos a))))))
+                (multiple-value-bind (ci cj ck) (and *nav-grid* (nav-nearest-fitting p 0.4 1.8 :search 3))
+                  (when ci
+                    (let ((spot (nav-point ci cj ck)))
+                      (when (and (same-arena-side-p loc spot 0.5) (not (on-bier-p spot)))
+                        (lay-corpse boss spot (* (incf n) 1.7) container)))))))))
+        T))))
+
 (defmethod dress-arena ((boss necromancer-boss) container)
-  ;; Skeletons long dead, fanned out in front of it: its to raise. Built with the level, so not
-  ;; summoned (a save finds them in the rebuild).
+  ;; Skeletons long dead: by its crypt's biers, else fanned out in front of it. Its to raise. Built
+  ;; with the level, so not summoned (a save finds them in the rebuild).
+  (unless (lay-bier-corpses boss container)
+    (fan-corpses boss container)))
+
+(defun fan-corpses (boss container)
   (let ((loc (location boss))
         (yaw (facing boss)))
     (dotimes (i *arena-corpses*)
@@ -359,12 +414,78 @@ and, enraged, behind it."
 
 (defmethod draw-sink ((boss necromancer-boss))
   (let ((h (sprite-height boss)))
-    (cond ((and (eq (move boss) :grave-rise) (winding-p boss))
+    (cond ((and (member (move boss) '(:grave-rise :grave-walk)) (winding-p boss))
            ;; Through the wind-up, deeper and deeper: under by the release.
-           (* h (expt (move-progress boss :grave-rise) 2)))
+           (* h (expt (move-progress boss (move boss)) 2)))
           ((<= 0 (power-run boss))
            (* h (max 0.0 (- 1.0 (/ (power-run boss) *grave-rise-up*)))))
           (T (call-next-method)))))
+
+;;; The grave-walk, the Archnecromancer's answer to a player who keeps on top of it (Strike): crowded
+;;; for *GRAVE-WALK-CROWD* seconds, it sinks into the floor through its wind-up and comes up on the bier
+;;; of its crypt (arena-crypt.txt) furthest from them, rising as from its grave rise. A blow that makes
+;;; it flinch in the wind-up keeps it where it is; the count starts again from nothing either way.
+
+(defparameter *grave-walk-reach* 4.0 "Metres from it within which its target crowds it.")
+(defparameter *grave-walk-crowd* 2.5 "Seconds crowded before it grave-walks.")
+(defparameter *grave-walk-min* 7.0 "Metres from its target that a bier it comes up on is at least.")
+
+(defun count-grave-crowding (necromancer dt)
+  "Count the seconds the Archnecromancer's target stands within *GRAVE-WALK-REACH* of it, falling as
+fast while it doesn't."
+  (when (typep necromancer 'boss)
+    (let ((target (and (not (dead necromancer)) (hunting-p necromancer) (hunt-target necromancer))))
+      (setf (crowding necromancer)
+            (if (and target (target-live-p target)
+                     (< (target-distance necromancer target) *grave-walk-reach*))
+                (min (+ (crowding necromancer) dt) (* 2 *grave-walk-crowd*))
+                (max 0.0 (- (crowding necromancer) dt)))))))
+
+(defun furthest-bier (boss)
+  "The top of the bier furthest from BOSS's target, if one is *GRAVE-WALK-MIN* off it, on BOSS's side
+of the arena's walls."
+  (let* ((target (hunt-target boss))
+         (feet (and target (body-feet target)))
+         (best NIL)
+         (best-d *grave-walk-min*))
+    (when feet
+      (dolist (bier (biers) best)
+        (let* ((at (bier-point bier))
+               (d (sqrt (+ (expt (- (vx at) (vx feet)) 2) (expt (- (vz at) (vz feet)) 2)))))
+          (when (and (< best-d d) (same-arena-side-p (location boss) at 0.5))
+            (setf best at best-d d)))))))
+
+(defgeneric grave-walk-ready-p (necromancer)
+  (:documentation "The bier top NECROMANCER grave-walks to now, or NIL: only the Archnecromancer does.")
+  (:method ((necromancer necromancer)) NIL))
+
+(defmethod grave-walk-ready-p ((boss necromancer-boss))
+  (and (<= *grave-walk-crowd* (crowding boss))
+       (ready-p boss :grave-walk)
+       (furthest-bier boss)))
+
+(defun begin-grave-walk (boss)
+  (setf (grave-walk-to boss) (grave-walk-ready-p boss)
+        (crowding boss) 0.0)
+  (kick-dust (vcopy (location boss)) 0.8 4 (container boss))
+  (start-ability boss :grave-walk)
+  T)
+
+(defun grave-walk (boss)
+  "The grave-walk's release: BOSS, sunk under the floor, comes up on its bier."
+  (let ((to (grave-walk-to boss))
+        (loc (location boss)))
+    (setf (grave-walk-to boss) NIL)
+    (when to
+      (kick-dust (vcopy loc) 1.0 5 (container boss))
+      (play-sound :skeleton-rise to)
+      (v<- loc to)
+      (let ((kb (momentum boss))) (setf (vx kb) 0.0 (vy kb) 0.0 (vz kb) 0.0))
+      (setf (path boss) ()
+            (power-run boss) 0.0)
+      (kick-dust (vcopy to) 1.2 6 (container boss))
+      (spray-sparks (vec (vx to) (+ (vy to) 0.3) (vz to)) NIL 24 :ramp :grave :speed '(2.0 5.0))
+      (face-target boss))))
 
 (defun raisable-p (corpse)
   "True if CORPSE can be raised: dead and done falling, whole, and of flesh or bone."
@@ -401,7 +522,9 @@ else throw skulls, or close in."
          (target (hunt-target necromancer))
          (feet (body-feet target))
          (corpses ()))
-    (cond ((and (backs-off-p necromancer distance) (retreat necromancer)))
+    (cond ((grave-walk-ready-p necromancer)
+           (begin-grave-walk necromancer))
+          ((and (backs-off-p necromancer distance) (retreat necromancer)))
           ((exhume-ready-p necromancer)
            (begin-exhume necromancer))
           ((and (ready-p necromancer :raise)
@@ -452,7 +575,8 @@ else throw skulls, or close in."
       (:skull (release-attack-spell necromancer))
       (:raise (raise-corpse necromancer))
       (:nova (cast-grave-circle necromancer))
-      (:exhume (exhume necromancer)))
+      (:exhume (exhume necromancer))
+      (:grave-walk (grave-walk necromancer)))
     (when (< 0 (ability-cooldown ability))
       (setf (getf (cooldowns necromancer) (ability-name ability)) (* (ability-cooldown ability) (depth-scale :cooldown))))))
 
@@ -504,4 +628,5 @@ out when the channel ends or breaks."
 (define-handler (necromancer tick :after) (dt)
   (unless (frozen-p)
     (run-cooldowns necromancer dt)
+    (count-grave-crowding necromancer dt)
     (update-raise-glow necromancer)))
