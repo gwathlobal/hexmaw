@@ -87,12 +87,15 @@ of two spells, the slot's rune and its off hand's (inventory.lisp). A spell may 
 the dungeon (loot.lisp). Every spell here must be one the spellforge makes
 (CHECK-STARTING-SPELLS, forge.lisp).")
 (defparameter *debug-starting-hotbar*
-  '(:sword (bolt absorb) :spear tempest heal :maul
+  '(:sword (bolt absorb) :spear NIL heal :maul
     ("Flame Lance" :projectile (:kind :damage :element :fire :magnitude (21 30) :target-type :target))
     ("Fire Ray" :beam (:kind :damage :element :fire :magnitude (11 15) :target-type :target))
     ("Force Nova" :nova (:kind :knockback :magnitude (9 12) :area 1.0 :target-type :target)))
-  "What the debug level starts with instead: the spear, the tornado and the maul too, and a stamina
-projectile, a mana beam and a stamina nova, to try them.")
+  "What the debug level starts with instead: the spear and the maul too, and a stamina
+projectile, a mana beam and a stamina nova, to try them. NIL leaves a key empty: key 4 held the
+tornado's rune, which is a scroll now (*DEBUG-STARTING-ITEMS*), and the keys after it stay put.")
+(defparameter *debug-starting-items* '((:wildfire-flask 5) (:tornado-scroll 5))
+  "What the debug level puts in the bag besides, (KIND COUNT) each, Q bound to the first.")
 (defparameter *starting-slot* 0 "The hotbar slot, from 0, a run starts with in hand: the sword.")
 (defparameter *footstep-stride* 2.0 "Metres walked on foot from one footstep to the next.")
 (defparameter *footstep-volume* 0.5)
@@ -155,6 +158,9 @@ and full it freezes the player solid.")
             :documentation "The footing (*FOOTINGS*) of the floor it stood on last tick, or NIL.")
    (eye :initform *eye-height* :accessor eye)
    (mouse-look :initform NIL :accessor mouse-look)
+   (look-resync :initform NIL :accessor look-resync
+                :documentation "True from a capture of the mouse until the next mouse move, whose
+delta is dropped (CAPTURE-MOUSE).")
    (health :initform *player-max-health* :accessor health)
    (pain :initform 0.0 :accessor pain :documentation "Seconds of the pain flash left.")
    (restore-flash :initform 0.0 :accessor restore-flash
@@ -180,6 +186,8 @@ and full it freezes the player solid.")
    (winded :initform NIL :accessor winded
            :documentation "True from running out of stamina until *WINDED-RECOVER*: no running.")
    (cast-timer :initform 0.0 :accessor cast-timer)
+   (quick-timer :initform 0.0 :accessor quick-timer
+                :documentation "Seconds before Q reads another scroll or throws another flask (inventory.lisp).")
    (cast-time :initform NIL :accessor cast-time
               :documentation "Seconds since the last cast began, or NIL before the first.")
    (pending-spell :initform NIL :accessor pending-spell
@@ -298,8 +306,13 @@ a beam stays on, a spell overcharges.")
     (translate-by (- (vx loc)) (- (vy loc)) (- (vz loc)) (view-matrix))))
 
 (defun capture-mouse (player)
+  "Lock the cursor and look with the mouse. The first move after is only a resync: locked, GLFW
+reports a virtual position that drifts far from the window, and on locking again starts it afresh
+where the cursor is, while Trial still holds the last virtual one as the old position, so that
+move's delta turned the view a long way (after Esc twice, with no move on the pause menu between)."
   (lock-cursor (context +main+))
-  (setf (mouse-look player) T))
+  (setf (mouse-look player) T
+        (look-resync player) T))
 
 (defun release-mouse (player)
   (show-cursor (context +main+))
@@ -632,6 +645,9 @@ overcharged), or a nova bursts round the player."
   (player-release player key))
 
 (define-handler (player mouse-move) (old-pos pos)
+  (when (look-resync player)
+    (setf (look-resync player) NIL)
+    (return-from handle))
   (when (and (mouse-look player) (not (player-frozen-p player)))
     (let ((rot (rotation player)))
       ;; Mouse Y grows upward here, while positive pitch looks down; hence the minus.
@@ -1025,6 +1041,7 @@ and not the last step of the stair.")
   (incf (run-time player) dt)
   (setf (blessed player) (max 0.0 (- (blessed player) dt)))
   (update-chill player dt)
+  (setf (quick-timer player) (max 0.0 (- (quick-timer player) dt)))
   (setf (cast-timer player) (max 0.0 (- (cast-timer player) dt))
         (pain player) (max 0.0 (- (pain player) dt))
         (restore-flash player) (max 0.0 (- (restore-flash player) dt))
@@ -1370,7 +1387,11 @@ PLAYER falls (FALL-DEAD) and the death screen comes up. Elsewhere the run starts
          (clear-whirl player)
          (setf *game-state* :dead
                ;; A creature as the death screen names it (KILLER-PHRASE), a string; else a keyword.
-               (killed-by player) (if (typep by 'creature) (killer-phrase by) by)
+               (killed-by player) (typecase by
+                                    (creature (killer-phrase by))
+                                    ;; Their own wildfire flask's burst (flask.lisp).
+                                    (player :own-fire)
+                                    (T by))
                (death-time player) 0.0
                (vy (velocity player)) (min 0f0 (vy (velocity player)))))))
 

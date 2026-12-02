@@ -347,6 +347,61 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   - `tools/boss_grammar.sh`: every allowed power of every kind alone, in pairs and enraged, run
     faster than real time in the game, checking pace, windows and overlaps.
 
+- Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
+  to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
+  and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,
+  PulseAudio, ALSA, none) and has an ALSA output of its own: a 100 ms buffer, integer formats for
+  cards that refuse float, `default` then `sysdefault`, and a lost device going quiet instead of
+  hanging the sound thread. `HEXMAW_AUDIO` and `HEXMAW_AUDIO_DEVICE` force a choice; `hexmaw check`
+  names the output.
+- The main menu has its music and sounds at launch. Trial sets up the first scene inside `main`'s
+  `initialize-instance`, and the sound server started in an `:after` method, so `add-sounds` made no
+  voices and no music track was allocated: the title screen was silent until a level was built.
+  `start-sound` now runs in an `:before`.
+- The tornado is a consumable: the Scroll of Tornado (`:tornado-scroll`), read from the quickslot
+  (Q), raises it where the aim meets the floor for no mana; one scroll, one tornado. It is no longer
+  a rune (`*loot-spells*` is empty); levels 2 and 3 each hold a pickup of two, the shop sells one, and
+  an older save's tornado rune becomes three scrolls (`migrate-tempest-runes`).
+- New consumable, the wildfire flask (Hexen's flechette, `src/flask.lisp`): Q throws it on an arc; it
+  bursts in green fire, 14 to 20 over 2 m, hurting the thrower too (`*self-harming-spells*`; death
+  reads "your own fire"), breaks windows, and leaves the ground burning 7 s (a `fire-patch` skin):
+  6 a second to creatures in it, half that to the player, melting rime and burning bloodroot carpets,
+  which frees a snared player. Levels hold 2, 3 and 4 of them, the settlement 1, and the shop sells
+  them. The warrior's ranged option and answer to the bloodroot.
+- A GLFW error the game can live with no longer freezes it: one from reading a clipboard another
+  program owned in a format GLFW couldn't take as text (X11's FORMAT-UNAVAILABLE) stopped the main
+  thread in the debugger as the window got focus back, and in a build it would have ended in an
+  error box. `launch` logs such errors and carries on (`*passing-glfw-errors*`); a window that can't
+  be made still fails.
+- Reading the clipboard through Trial (`(clipboard context)`) returns instead of waiting for ever:
+  Trial's GLFW backend waited on the request's argument where its input loop marks the type.
+  main.lisp redefines its `await-event-queue`. Nothing in the game read the clipboard yet.
+- Resuming from the pause menu no longer turns the view: the first mouse move after the mouse is
+  captured only resyncs (`look-resync`), since GLFW starts the locked cursor's virtual position
+  afresh while Trial kept the last one, and that move's delta was a long turn.
+- A wildfire flask that lands in water, deep or shallow, is doused: no burst, no explosion, no
+  fire (`projectile-doused-p`), but a splash with a puff of steam on the surface (a generated
+  animation), droplets (the `:water` spark ramp) and a `flask-splash` sound. No skin lies on deep water's surface any more, which
+  the nav grid counts as a floor: the burning ground and the rime hag's rime both lay on it.
+- The quickslot takes consumables as well as potions (`quick-kind-p`, `use-item`); Q's action is
+  "Use quickslot".
+- An imp's theft takes any consumable from the bag, a potion, scroll or flask, its kind drawn at
+  random from those held, no longer the quickslot's first; wandering imps also lift flask and scroll
+  pickups. An imp keeps how many it carries (`stolen-count`, saved), so a scroll taken from the bag
+  drops as one, a scroll pickup's pair as two.
+- Skin kinds may glow (`:glow`: bright green texels unlit, flickering) and set how far up walls they
+  climb (`:wall-height`). New spark ramp `:wildfire`.
+- The shop's selling has a page of its own: with four goods the panel ran off a 720-row screen.
+- The debug level's key 4 is empty (the tornado rune was there) and the bag starts with 5 flasks and
+  5 scrolls (`*debug-starting-items*`); a starting kit entry may be NIL.
+- Art: the flask (pickup and tumbling flight), its burst and the burning pitch texture generated;
+  the green flame is the torch's turned green; the scroll's pickup and both icons drawn. Sounds:
+  `flask-throw`, `flask-flight`, `flask-shatter`, `fire-patch-ignite` (the spell-secondary branch's
+  prompt) and the `fire-patch` loop. The flask's burst was made again with more weight (a punchy
+  mid-range blast, not sub-bass, take 8 at +10 dB, picked by ear), and is heard at full volume to 10 m. Under it the
+  fireball's own boom plays, `flask-explosion` (take 6 at +12 dB, picked by ear; full volume to 12 m).
+- Levels' pickups are scattered differently (the flasks and scrolls take spots), so saves made
+  before this are refused as changed.
 - **Saves from earlier builds won't load (`*save-version*` 5), so the next release is a minor
   version, 0.2.0.** At launch the game deletes their `slot-1.sav` .. `slot-3.sav` and `quick.sav`
   (`remove-old-saves`).

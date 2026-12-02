@@ -1,0 +1,13 @@
+A sprite sheet of a throwable fire flask for a 1990s first-person dark fantasy dungeon game, in the same chunky hand-pixelled style, outlines and shading as the attached references. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no shadows on the ground, no glow painted into the background.
+
+REFERENCE IMAGES, in the order attached:
+1. The game's potion pickups: match their size in the cell, pixel size, outline and shading. This flask is about as big as the large red flask on it.
+2. The house style anchor: the pixel size, lighting from the upper left, and the palette.
+
+The item: a WILDFIRE FLASK, alchemical green fire bottled for throwing. A squat round-bellied flask of dark fired clay, rough and hand-made, with a short neck stoppered by a wad of rag tied with cord; a few cracks in the glaze glow with the poisonous bright green of the liquid fire inside; the rag wick on top burns with a small flame of bright alchemical green, white-hot at its root. Its silhouette is squat and heavy, nothing like a glass potion.
+
+Two rows, four columns.
+Row 1: the flask standing upright, front view, the same in every column; the four columns are a looping animation in which only the small green flame on the wick flickers (it changes shape a little), the flask itself does not move or change size.
+Row 2: the same flask tumbling through the air as if thrown: four frames, turned a quarter turn more in each (upright, lying on its side to the right, upside down, lying on its side to the left), the green flame of the wick trailing a little.
+
+Each item is centred in its cell with clear magenta all round it. Nothing crosses a cyan line.

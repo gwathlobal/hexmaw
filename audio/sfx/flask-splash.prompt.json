@@ -1,0 +1,21 @@
+{
+  "prompt": "A small clay flask with a burning wick falling into deep water: a sharp plunging splash and gulp of water, then a short hiss of the flame going out and a puff of steam. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "audio/prompts/sfx-flask-splash.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795487625,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}

@@ -33,6 +33,7 @@
 distance) to the minus this, so at 0.75 it loses 4.5 dB a doubling of distance (1 would be 6).")
 (defparameter *clip-min-distances* '(:tornado 12.0 :ogre-land 10.0 :ogre-leap 12.0 :step-heavy 8.0 :waterfall 8.0
                                      :firestorm-roar 10.0 :blizzard 8.0 :fire-ring 8.0 :backdraft 10.0 :ash-step 10.0
+                                     :flask-shatter 10.0 :flask-explosion 12.0
                                     ;; A boss's omens must carry across its arena over the combat music.
                                     :boss-gather-move 16.0 :boss-gather-guard 16.0 :boss-gather-strike 16.0
                                     :boss-break 16.0 :boss-enrage 16.0 :arena-turn 16.0

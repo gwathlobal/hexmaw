@@ -1,12 +1,13 @@
 (in-package #:hexmaw)
 
 ;;; The inventory: the bag of items the player carries, the hotbar whose keys 1 to 9 take a
-;;; weapon or spell in the bag in hand, a quickslot Q drinks a kind of potion from, and a panel to
+;;; weapon or spell in the bag in hand, a quickslot Q uses a kind of potion or consumable from (a
+;;; potion drunk, a Scroll of Tornado read, a wildfire flask thrown: USE-QUICKSLOT), and a panel to
 ;;; move them around in. A stack is a list (KIND COUNT), a rune's (:RUNE 1 SPELL); a slot is a
 ;;; cell's index in the player's INVENTORY, one of *HOTBAR-SLOTS* or :QUICK. The hotbar and the
 ;;; quickslot hold nothing themselves: they point into the bag, so binding a key frees no room.
 ;;; The hotbar is shown in play above the bars, the quickslot above it, and the mouse wheel
-;;; binds Q to the potion kinds the bag holds in turn; I opens the panel above them
+;;; binds Q to the kinds Q takes (QUICK-KIND-P) the bag holds in turn; I opens the panel above them
 ;;; (*GAME-STATE* :INVENTORY), which freezes the world as the map does.
 ;;; Icons come from data/sprites/icons/items (tools/draw_item_icons.py), a weapon's and a rune's
 ;;; from the weapon icons (sword.lisp).
@@ -20,9 +21,13 @@
      :about "Spent at an altar to make spells and enchant weapons")
     (:gold :name "Gold" :icon 3 :stack 999 :note "coins" :about "Coin, for trade")
     (:relic :name "Reliquary" :icon 4 :stack 1 :about "Lost in the undercroft: the quest-giver wants it back")
+    (:tornado-scroll :name "Scroll of Tornado" :icon 5 :stack 5 :use :tornado :note "Scrolls of Tornado"
+     :about "Read, it raises a tornado where you aim, costing no mana: it catches what comes near and throws it")
+    (:wildfire-flask :name "Wildfire flask" :icon 6 :stack 5 :use :flask :note "wildfire flask"
+     :about "Thrown, it bursts in green fire and leaves the ground burning: it melts rime and burns roots, and its burst hurts you too")
     (:rune :name "Rune" :stack 1))
   "What each kind of item is: its name, its frame in the icon strip, what it restores, and how
-many fit in one stack. A pickup that gives one (*PICKUP-KINDS*) counts its :AMOUNT in a level's
+many fit in one stack; a consumable's :USE says what Q does with one (USE-QUICKSLOT). A pickup that gives one (*PICKUP-KINDS*) counts its :AMOUNT in a level's
 budget, so keep the two the same. A weapon is an item too, its entry from its template
 (TEMPLATE-ITEM-ENTRY, weapons.lisp): its :WEAPON is what it puts in the player's hand (sword.lisp). A
 rune is a spell the hands cast, its stack (:RUNE 1 SPELL). Neither stacks.")
@@ -109,6 +114,13 @@ its kind and the bag's total of it (*QUICK-VIEW*), NIL when it is unbound; an of
 
 (defun potion-p (stack)
   (item-property (first stack) :resource))
+
+(defun quick-kind-p (kind)
+  "True if the quickslot takes item KIND: a potion, or a consumable with a :USE."
+  (and kind (or (item-property kind :resource) (item-property kind :use)) T))
+
+(defun quick-item-p (stack)
+  (quick-kind-p (first stack)))
 
 (defun bindable-p (stack)
   "True if STACK may go on the hotbar: a weapon or a rune."
@@ -249,8 +261,8 @@ if there is one. Its bag cell and its key (from 0, or NIL), or NIL if the bag is
 
 (defun give-item (player kind &optional (count 1))
   "Put COUNT of KIND in the bag: onto its stacks with room first, then into empty cells. How many
-went in; the rest stays out. The first potion found binds the quickslot if nothing is bound
-to it, so Q works straight away."
+went in; the rest stays out. The first potion or consumable found binds the quickslot if
+nothing is bound to it, so Q works straight away."
   (let ((bag (inventory player))
         (left count))
     (dolist (stack bag)
@@ -264,7 +276,7 @@ to it, so Q works straight away."
             do (let ((moved (min left (item-property kind :stack))))
                  (setf (car cell) (list kind moved))
                  (decf left moved)))
-    (when (and (< left count) (null (quickslot player)) (item-property kind :resource))
+    (when (and (< left count) (null (quickslot player)) (quick-kind-p kind))
       (setf (quickslot player) kind))
     (- count left)))
 
@@ -286,29 +298,43 @@ nothing is taken."
     T))
 
 (defun steal-item (player)
-  "Take one potion from PLAYER, as a thief does (imp.lisp): of the quickslot's kind if the bag
-holds any, else of the first kind in the bag. Returns its kind, or NIL if there was none."
-  (let ((kind (or (let ((quick (quickslot player)))
-                    (and quick (< 0 (kind-total player quick)) quick))
-                  (first (find-if (lambda (stack) (and stack (potion-p stack) (< 0 (second stack))))
-                                  (inventory player))))))
+  "Take one consumable from PLAYER, as a thief does (imp.lisp): a potion, a scroll or a flask
+(QUICK-KIND-P), its kind drawn alike from those the bag holds, whatever Q is bound to; one draw
+from *ROLL-RANDOM*, so a load steals the same. Returns its kind, or NIL if there was none."
+  (let* ((kinds (loop for (kind) in *item-kinds*
+                      when (and (quick-kind-p kind) (< 0 (kind-total player kind))) collect kind))
+         (kind (and kinds (nth (random (length kinds) *roll-random*) kinds))))
     (when (and kind (take-item player kind 1))
       kind)))
 
+(defparameter *quick-cooldown* 0.6
+  "Seconds after a scroll is read or a flask thrown before Q uses the next: a press is one use.")
+
+(defgeneric use-item (use player kind)
+  (:documentation "Use one of item KIND, whose :USE is USE, for PLAYER (USE-QUICKSLOT): true if it
+was used and one is to be taken from the bag. Each plays its own sound.")
+  (:method ((use null) player kind)
+    (when (restore-resource player (item-property kind :resource) (item-property kind :amount))
+      (play-sound :potion-drink)
+      T)))
+
 (defun use-quickslot (player)
-  "Drink one of the quickslot's kind, from its smallest stack in the bag. True if one was drunk;
-at full, or with none, none is."
+  "Use one of the quickslot's kind, from its smallest stack in the bag: drink a potion (not at
+full), read a scroll, throw a flask (USE-ITEM). True if one was used; with none, or refused, none is."
   (let ((kind (quickslot player)))
     (when (and kind (< 0 (kind-total player kind)) (< 0 (health player))
-               (restore-resource player (item-property kind :resource) (item-property kind :amount)))
+               (or (null (item-property kind :use)) (<= (quick-timer player) 0))
+               (use-item (item-property kind :use) player kind))
+      (when (item-property kind :use)
+        (setf (quick-timer player) *quick-cooldown*))
       (take-item player kind 1)
       T)))
 
 (defun move-stack (player from to)
   "Drop what slot FROM shows onto slot TO. Between bag cells a stack moves into an empty cell,
 merges onto its own kind as far as the stack limit allows, or swaps; the keys bound to it follow
-it. A bag stack dropped on a hotbar slot binds that key (only a weapon or a rune), a potion on
-the quickslot binds Q to its kind, and two hotbar slots swap their bindings. A hotbar slot or the
+it. A bag stack dropped on a hotbar slot binds that key (only a weapon or a rune), a potion or a
+consumable on the quickslot binds Q to its kind, and two hotbar slots swap their bindings. A hotbar slot or the
 quickslot dropped anywhere else (TO NIL, nowhere) is unbound. True if anything changed."
   (let ((source (slot-stack player from))
         (from-hot (hotbar-index from))
@@ -343,7 +369,7 @@ quickslot dropped anywhere else (TO NIL, nowhere) is unbound. True if anything c
              (bind-stack player source to-hot)
              T))
           ((eq to :quick)
-           (when (potion-p source)
+           (when (quick-item-p source)
              (setf (quickslot player) (first source))
              T))
           ((null to) NIL)
@@ -364,10 +390,10 @@ quickslot dropped anywhere else (TO NIL, nowhere) is unbound. True if anything c
                     T)))))))
 
 (defun cycle-quickslot (player step)
-  "Bind the quickslot to the next potion kind STEP places round *ITEM-KINDS* that the bag
-holds; a negative STEP goes back. True if it changed."
-  (let* ((kinds (loop for (kind . properties) in *item-kinds*
-                      when (getf properties :resource) collect kind))
+  "Bind the quickslot to the next kind it takes (QUICK-KIND-P: potions and consumables) STEP places
+round *ITEM-KINDS* that the bag holds; a negative STEP goes back. True if it changed."
+  (let* ((kinds (loop for (kind) in *item-kinds*
+                      when (quick-kind-p kind) collect kind))
          (current (quickslot player))
          (start (or (position current kinds) (if (< 0 step) -1 0)))
          (n (length kinds)))
@@ -386,7 +412,8 @@ holds; a negative STEP goes back. True if it changed."
 (defun kit-entry (entry)
   "A starting kit's ENTRY (*STARTING-HOTBAR*) as its slot's spell or weapon and its off hand's spell:
 a weapon's item kind, a spell, or a list of two spells."
-  (cond ((keywordp entry) (values entry NIL))
+  (cond ((null entry) (values NIL NIL))
+        ((keywordp entry) (values entry NIL))
         ((and (consp entry) (not (stringp (first entry)))) (values (first entry) (second entry)))
         (T (values entry NIL))))
 
@@ -400,16 +427,23 @@ to its key and an off-hand rune to its key's off hand; on the debug level, *DEBU
     (loop for entry in (if (eq *level* :test) *debug-starting-hotbar* *starting-hotbar*)
           for i from 0
           do (multiple-value-bind (main off) (kit-entry entry)
-               (let ((stack (if (keywordp main) (make-weapon-stack main) (list :rune 1 (kit-spell main)))))
-                 (setf (nth cell bag) stack (nth i hotbar) stack)
-                 (incf cell))
+               ;; NIL leaves its key empty.
+               (when main
+                 (let ((stack (if (keywordp main) (make-weapon-stack main) (list :rune 1 (kit-spell main)))))
+                   (setf (nth cell bag) stack (nth i hotbar) stack)
+                   (incf cell)))
                (when off
                  (let ((stack (list :rune 1 (kit-spell off))))
                    (setf (nth cell bag) stack (nth i offhands) stack)
                    (incf cell)))))
     (setf (inventory player) bag
           (hotbar player) hotbar
-          (offhands player) offhands)))
+          (offhands player) offhands)
+    ;; The debug level's consumables, Q bound to the first.
+    (when (eq *level* :test)
+      (loop for (kind count) in *debug-starting-items*
+            do (give-item player kind count))
+      (setf (quickslot player) (first (first *debug-starting-items*))))))
 
 (defun hotbar-cells (player)
   "The hotbar as the bag cells its slots point at, NIL for an empty one: how a save keeps it."
@@ -451,6 +485,19 @@ shield's stays the player's. Harmless on a current one."
                               (inventory player))))
           (when stack (setf (stack-enchantment stack) spell)))
         (remf (enchantments player) weapon)))))
+
+(defparameter *tempest-rune-scrolls* 3
+  "Scrolls of Tornado an older save's tornado rune (the spell TEMPEST, once found loot) becomes.")
+
+(defun migrate-tempest-runes (player)
+  "Turn each tornado rune in PLAYER's bag, from an older save or the stairs out of one, into
+*TEMPEST-RUNE-SCROLLS* Scrolls of Tornado in its cell, off any key. The tornado is a scroll now
+(flask.lisp). Harmless on a current one."
+  (loop for cell on (inventory player)
+        for stack = (car cell)
+        when (and stack (eq :rune (first stack)) (eq 'tempest (spell-name (stack-spell stack))))
+          do (setf (car cell) (list :tornado-scroll *tempest-rune-scrolls*))
+             (prune-bindings player)))
 
 (defun migrate-bindings (player)
   "Bring PLAYER from an older save's layout to this one: a hotbar that held its items moves them
@@ -642,10 +689,20 @@ slot's key."))
                  (format NIL "~d here, ~d in all, ~d to a stack" (second stack) (kind-total player kind)
                          (item-property kind :stack))
                  "Drag onto Q, then Q drinks one"))
+          ((item-property kind :use)
+           (append (list (item-property kind :name))
+                   (consumable-lines (item-property kind :use))
+                   (list (format NIL "~d here, ~d in all, ~d to a stack" (second stack) (kind-total player kind)
+                                 (item-property kind :stack))
+                         "Drag onto Q, then Q uses one")))
           (T
            (list (item-property kind :name)
                  (item-property kind :about)
                  (format NIL "~d here, ~d in all" (second stack) (kind-total player kind)))))))
+
+(defgeneric consumable-lines (use)
+  (:documentation "What a consumable whose :USE is USE does, as tooltip lines (flask.lisp).")
+  (:method (use) (declare (ignore use)) ()))
 
 (defun stack-icon (stack)
   "The strip and frame of STACK's icon: a potion's in the item icons, a weapon's or a rune's in
@@ -873,8 +930,10 @@ title, its cells and its hint's lines."
       (case *game-state*
         (:playing (case action
                     (:inventory (open-inventory))
-                    (:drink (when (and *player* (not (player-frozen-p *player*)))
-                              (play-sound (if (use-quickslot *player*) :potion-drink :refused))))))
+                    ;; Each use plays its own sound (USE-ITEM).
+                    (:drink (when (and *player* (not (player-frozen-p *player*))
+                                       (not (use-quickslot *player*)))
+                              (play-sound :refused)))))
         (:inventory (when (eq action :inventory) (close-inventory)))))))
 
 (define-handler (inventory-view mouse-scroll) (delta)

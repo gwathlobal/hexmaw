@@ -325,6 +325,7 @@ void main(){
   "RGB and peak opacity of the flash of a projectile an Absorb takes (magic.lisp).")
 (defparameter *glyph-flash-color* (vec4 1.0 0.8 0.3 0.3) "RGB and peak opacity of a glyph's flash (pickups.lisp).")
 (defparameter *dust-flash-color* (vec4 0.75 0.5 1.0 0.25) "RGB and peak opacity of picking up arcane dust.")
+(defparameter *flask-flash-color* (vec4 0.5 1.0 0.3 0.25) "RGB and peak opacity of picking up a wildfire flask.")
 
 (defmethod flash-color ((flash restore-flash))
   (case (and *player* (restored *player*))
@@ -335,6 +336,8 @@ void main(){
     (:absorb *absorb-flash-color*)
     (:glyph *glyph-flash-color*)
     (:dust *dust-flash-color*)
+    (:scrolls *glyph-flash-color*)
+    (:flasks *flask-flash-color*)
     (:rift *rift-flash-color*)
     (T *health-flash-color*)))
 

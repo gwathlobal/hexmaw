@@ -196,6 +196,10 @@
         ((and (eq (settlement-condition *settlement*) :besieged) (typep who '(or guard commoner)))
          "The undercroft keeps coming at the gates. Watch yourself.")
         ((typep who 'guard) (format NIL (greeting who) (faction-property :name)))
+        ((and (typep who 'shopkeeper) (eq *talk-page* :sell))
+         (if (some (lambda (kind) (< 0 (kind-total *player* kind))) *shop-goods*)
+             "I'll take what you've no use for, at a fair price. Fair to me."
+             "You've nothing I want."))
         ((and (typep who 'shopkeeper) (eq *talk-page* :glyphs))
          (if (shop-glyphs *player*)
              "Glyphs, carved by the deep folk. Learn one, and the spellforge works its effect for you."
@@ -261,6 +265,15 @@
                                 (row "Glyph of ~a, ~a: ~d gold" (lambda () (buy-glyph kind))
                                      (pickup-property kind :name) (pickup-property kind :about) (glyph-price))))
                 (list (row "Back" (lambda () (show-talk-page :main))))))
+       ;; Selling has a page of its own, as the glyphs do: with four goods, a row to buy and a row to
+       ;; sell each ran the panel off the bottom of a 720-row screen.
+       ((and (typep who 'shopkeeper) (eq *talk-page* :sell))
+        (append (loop for kind in *shop-goods*
+                      when (< 0 (kind-total *player* kind))
+                        collect (let ((kind kind))
+                                  (row "Sell a ~(~a~): ~d gold" (lambda () (sell-item kind)) (item-property kind :name)
+                                       (max 1 (round (* *sell-share* (price kind)))))))
+                (list (row "Back" (lambda () (show-talk-page :main))))))
        ((typep who 'shopkeeper)
         (append (let ((glyphs (shop-glyphs *player*)))
                   (when glyphs
@@ -270,11 +283,8 @@
                       collect (let ((kind kind))
                                 (row "Buy a ~(~a~): ~d gold (~d left)" (lambda () (buy-item kind))
                                      (item-property kind :name) (price kind) (getf (settlement-stock s) kind 0))))
-                (loop for kind in *shop-goods*
-                      when (< 0 (kind-total *player* kind))
-                        collect (let ((kind kind))
-                                  (row "Sell a ~(~a~): ~d gold" (lambda () (sell-item kind)) (item-property kind :name)
-                                       (max 1 (round (* *sell-share* (price kind)))))))))
+                (when (some (lambda (kind) (< 0 (kind-total *player* kind))) *shop-goods*)
+                  (list (row "Sell to them" (lambda () (show-talk-page :sell)))))))
        ((typep who 'priest)
         (append (when (< (health *player*) (max-health *player*))
                   (list (row "Heal my wounds: ~d gold" 'priest-heal (heal-price))))

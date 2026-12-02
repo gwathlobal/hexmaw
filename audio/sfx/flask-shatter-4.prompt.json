@@ -1,0 +1,23 @@
+{
+  "prompt": "A big firebomb explosion: a clay pot smashing, then a huge deep booming blast of fire, a heavy chest-thumping low whump with a roaring rush of flames bursting outward and crackling as it dies down, like a grenade going off in a classic 1990s shooter. Loud, powerful, heavy, punchy. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "audio/prompts/sfx-flask-shatter.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.6,
+  "output_format": "pcm_44100",
+  "n": 4,
+  "created": 1795484656,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.6,
+    1.6,
+    1.6,
+    1.6
+  ]
+}

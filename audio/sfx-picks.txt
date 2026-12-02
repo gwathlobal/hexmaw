@@ -165,3 +165,10 @@ thunder-ring-strike 19 gain=4
 rune-circle-hum 7 gain=6
 upheaval-churn 6 even
 upheaval-strike 3
+flask-throw 3
+flask-flight 1
+flask-shatter 8 gain=10
+fire-patch-ignite 2
+fire-patch 2
+flask-explosion 6 gain=12
+flask-splash 3

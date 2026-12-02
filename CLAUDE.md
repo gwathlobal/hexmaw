@@ -80,6 +80,29 @@ and cl-mixed's PipeWire plugin; on Windows libmixed brings the MinGW runtime's t
 sound server, OpenGL and the gamepad interfaces are the system's. With no sound device Trial
 falls back to a dummy output, and the game runs silent.
 
+**Sound output on Linux** (`src/audio.lisp`): PipeWire if its server answers, else PulseAudio, else
+ALSA straight to the card with no sound server, else the dummy (`detect-sound-output`, which
+`start-sound` in main.lisp takes after anything the player asked for). Players choose with
+`HEXMAW_AUDIO` (`alsa`, `pulse`, `pipewire`, `none`) and `HEXMAW_AUDIO_DEVICE`, an ALSA device name
+(`hw:1,0`, `plughw:CARD=Headset`, `dmix`; alone it means ALSA); a choice that won't start falls back
+to detecting. `hexmaw check` names the output it would use (`sound-output-report`). Harmony loads
+cl-mixed's ALSA drain on Linux already, but in this version it can't be used: its `present-p`
+closes the wrong pointer and takes a memory fault whenever ALSA's default device opens (so an
+ALSA-only machine was silent), it asks for a 1 ms buffer, offers only float samples, and signals in
+the mixing thread when a lost device can't be recovered, which hangs sound for good. `alsa-drain`
+replaces it: devices tried in turn (`*alsa-devices*`: `default`, then `sysdefault`, since `default`
+is often PulseAudio's ALSA plugin, which fails with no server), float then int32 then int16
+(`*alsa-formats*`; a `hw:` card takes only integers), `*alsa-latency*` (0.1 s: through dmix 0.05
+gave 2048 frames and ran dry 5 times a minute in play, 0.1 gives 5120 and runs dry once a level
+build, in the scene swap's full GC), underruns logged every `*alsa-report-interval*`, and a lost
+device (`dead`) logged once and played on silently at the sound's pace. libasound is the system's,
+loaded at run time and never shipped (LGPL, so no notice beyond `head.txt`'s line). To test with no
+sound server: `PULSE_SERVER=unix:/nonexistent PIPEWIRE_REMOTE=nonexistent`, and to hear or record
+what reaches the card, `ALSA_CONFIG_PATH=/usr/share/alsa/alsa.conf:<file>` whose `pcm.!default` is a
+`plug` over a `type file` pcm (`format "wav"`) slaved to `dmix:CARD=<a card PulseAudio isn't
+holding>` (`fuser -v /dev/snd/*`). `(xruns <drain>)` counts underruns; `snd_pcm_get_params` on
+`(alsa::pcm <drain>)` gives the buffer ALSA granted.
+
 `asdf:make` does the dumping: `hexmaw.asd` sends it to Deploy's `deploy-op`, with
 `dist-main` (`src/dist.lisp`) as the entry point. On macOS `tools/build-dist` runs Deploy's
 `macos-app-deploy-op` instead, which copies the SBCL runtime unchanged into
@@ -855,7 +878,10 @@ real time instead.
 - `src/fx.lisp`: animated camera-facing effect sprites (`fx-sprite`, `spawn-fx`); fullbright,
   no fog. Projectiles are effect sprites. `face-camera` turns a sprite parallel to the view
   plane: about X by the pitch, then about +Y by the yaw (`nq*` turns by its first quaternion
-  first, so the pitch's goes first).
+  first, so the pitch's goes first). An effect sprite takes its first frame and faces the camera as it is made, not only each
+  tick (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
+  drawn before its first, and showed its whole strip squeezed into one cell for that frame, which
+  the wildfire's flames, 16 a second, made a steady flicker of vertical stripes.
 - `src/gore.lisp`: blood. `hurt` takes `:from`, the point the blow came from (the sword
   passes the player's feet, a projectile its flight; NIL means the player), and `bleed`
   sprays drops from the wound away from it, `*blood-back-spray*` of them back toward the
@@ -921,7 +947,7 @@ real time instead.
   allocated a frame. They draw no art: each is a quad in the view plane on which the shader lays
   whole texels of the 64-a-metre grid, at least a pixel each (`view_rows`), in three colours of the
   house palette (`*spark-ramps*`: `:steel`, `:ward`, `:fire`, `:lava`, `:dust`, the novas' `:frost`,
-  `:shock`, `:drain`, a wall struck's `:wood` and `:snow-chips`, a broken window's `:glass-red`,
+  `:shock`, `:drain`, the wildfire flask's green `:wildfire`, a wall struck's `:wood` and `:snow-chips`, a broken window's `:glass-red`,
   `-gold`, `-blue`, `-green`, `-violet` and `-teal`), fullbright,
   unfogged and opaque. A **spark** is a streak, its tail as far behind its head as it moves across
   the view in `*spark-streak-time*`, 1 to `*spark-max-streak*` (9) texels, the first third its
@@ -1580,14 +1606,17 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
 - `src/skins.lisp` (after magic.lisp): **skins**, something laid over the level's floors and walls in
   play for a while and drawn on them in world space: so far the rime hag's rime. A kind
   (`define-skin-kind`, `*skin-kinds*`: an image of the hexmaw pool, its rim and inner colours, the
-  footing it is underfoot or NIL for a look only; `:ice` is the ice caves' `ice` texture, footing
+  footing it is underfoot or NIL for a look only, `:glow` for a kind whose bright green texels glow
+  unlit, flickering in 3-texel blocks (the wildfire flask's burning ground, `src/flask.lisp`), and
+  `:wall-height`, how far up the walls it climbs; `:ice` is the ice caves' `ice` texture, footing
   `:ice`) is drawn by a `skin-floor` of its own (`add-skin-floors`, `setup-scene`), every skin of it in
   one call from a stream buffer, `*max-skin-cells*` (2400) a kind: quads a hair off each cell,
   the texture laid at 64 texels a metre on the face, texels under half alpha see-through, lit as the
   face, the skin's circle its edge in jagged steps of whole texels frosted in the rim colours, and on
   walls a jagged top. A `skin` (class; `lay-skin`) covers the nav grid's 0.5 m cells within its
   radius whose floors are within `*patch-climb*` (1 m) of the floor it was laid on and under no
-  liquid (`skin-floor-cells`: steps, pits and ledges, never lava or water), and the walls round it
+  liquid (`skin-floor-cells`: steps, pits and ledges, never lava or water, nor deep water's surface,
+  which the nav grid counts as a floor), and the walls round it
   (`skin-wall-cells`: square boxes' upright faces turned to its middle, in clear sight from a metre
   over it, from its floor up `*skin-wall-height*` (2.5 m), 0.5 m cells on the world's grid; a
   wedge's diagonal stays bare). Its entry in `*skin-patches*` (greybox.lisp: centre, the radius drawn
@@ -1762,9 +1791,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   to a power in `:rune-power` (10-18, 16-28, 24-40), drawn again while `draft-fault` (forge.lisp, the
   forge's checks without the dust and bag) refuses it or it falls more than `*rune-power-slack*` short.
   Its tier follows from what it is: over run seeds 1 to 30, level 1's runes were 11 free, 7 stamina and
-  12 mana, deeper ones about two thirds mana (`tools/levelcheck`'s "rune tiers"). Or it is one of `*loot-spells*` (the tornado, `tempest`), which the forge
+  12 mana, deeper ones about two thirds mana (`tools/levelcheck`'s "rune tiers"). Or it is one of `*loot-spells*`, which the forge
   can't make: once a run at most, on the first level whose `:authored-chance` (0.35, 0.5) roll from the
-  run seed comes up (`authored-loot`); 13 of run seeds 1 to 15 had it. `place-loot` (after the glyphs,
+  run seed comes up (`authored-loot`). The list is empty now: the tornado, once its only spell, is a
+  Scroll of Tornado (`src/flask.lisp`). `place-loot` (after the glyphs,
   before gold and dust; `scatter-pickups` reserves the spots, `loot-count`) stands each as a
   `loot-pickup` (its `loot-stack`, given as a copy so a reset hands out the same) on a reward spot
   first, from a random state of the level's seed, so a load builds the same items; taken, it goes
@@ -1776,6 +1806,50 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   a spear, an enchanted sword and two runes east of the dust (`place-test-loot`, from seed 7 and the
   last level's `:loot`). `tools/hd status` shows an enchanted weapon as `sword[frost-edge]`. A
   stranded ogre's hoard (`place-hoards`, after the dust) is one more item; see "The ogre".
+  **Consumables**: a level's `:scrolls` and `:flasks` (`:loot` in `*run-levels*`: 0 and 2 on level 1, 1
+  and 3 on level 2, 1 and 4 on level 3, the settlement 0 and 1) are pickups of Scrolls of Tornado
+  (`*scrolls-a-pickup*`, 2 each, a reward spot first) and wildfire flasks (1 each, a floor spot first),
+  placed by `place-consumables` right after `place-loot`, from a random state of their own;
+  `loot-count` counts them, so `scatter-pickups` reserves their spots. A run finds 4 scrolls and 10
+  flasks, and the settlement's shop sells both (see "The settlement").
+- `src/flask.lisp` (after loot.lisp): the quickslot's consumables, the warrior's answers that need no
+  mana. Their `:use` in `*item-kinds*` says what `use-quickslot` does with one (`use-item`, a generic on
+  it; `consumable-lines` for the tooltip), at most one each `*quick-cooldown*` (0.6 s, the player's
+  `quick-timer`). **Scroll of Tornado** (`:tornado-scroll`, `:use :tornado`): `cast-spell` of `tempest`
+  from the eye, so `place-vortex` puts it where the aim meets the floor (`vortex-aim-point`), costing
+  nothing, refused while one of the player's own is up (`player-vortex`); a spell cast for the Ashen
+  Temple's rule. It was a rune: `migrate-tempest-runes` (after a load and the stairs) turns an older
+  bag's tempest rune into `*tempest-rune-scrolls*` (3) scrolls, off its key. **Wildfire flask**
+  (`:wildfire-flask`, `:use :flask`), Hexen's flechette with alchemical green fire: `throw-flask` launches
+  the spell `wildfire` as a `flask-projectile` (a `spell-projectile` whose `tick :before` adds
+  `*flask-gravity*`, 14 m/s², its strip a 4-frame tumble) from the right hand along the aim tipped up
+  `*flask-loft*`, at `*flask-speed*` (13 m/s). It bursts on whatever it meets as any projectile does: 14
+  to 20 fire over `*flask-burst-area*` (2 m) through `burst-spell` (windows break, rime melts, roots
+  burn), **the thrower too** (`*self-harming-spells*`, spells.lisp: the burst spares no caster; a death
+  to it reads "your own fire", `:own-fire`). It sounds as two clips, the flask smashing (`flask-shatter`, its impact sound) and the fireball's boom (`flask-explosion`, from its `spell-impact`). Water, deep or shallow, puts it out: it is doused
+  where it enters (`projectile-doused-p`, `douse-projectile`, spells.lisp: no burst, no fire; the
+  flask's method stands a splash with a puff of steam on the surface, `wildfire-splash`, its waterline
+  `*splash-waterline*` art pixels under its middle, throws `*splash-droplets*` droplets of the
+  `:water` spark ramp, which the water swallows again, and plays `flask-splash`),
+  and a burst on a body standing in water or over it lays no fire there (`water-under-p`). Its `spell-impact` lays a **fire patch** (`lay-fire-patch`,
+  not into deep water): a skin (`src/skins.lisp`) of kind `:wildfire` (`wildfire-pitch`, splashes of
+  burning pitch keyed see-through; `:glow` 1.1, its bright greens glowing unlit and flickering;
+  `:wall-height` 1 m), `*flask-patch-radius*` (2 m) for `*flask-patch-time*` (7 s). Every
+  `*flask-patch-tick*` (0.5 s, `patch-burn`) it burns every live creature on it `*flask-patch-dps*` (6)
+  a second (`burn`, fire resisted, by the thrower: kills and crimes are theirs) and the player
+  `*flask-patch-self-share*` (half) of that while their feet are on its floor, and strikes the skins and
+  roots under it with fire (`strike-skins`): a rime patch melts, a bloodroot's carpet burns, and a snare
+  whose cell burns lets go (`update-snare`; the throw itself also tears the player free, `break-snare`).
+  Tongues of green flame (`ground-flame`, the torch's flame turned green, `*flask-patch-flames*` a
+  second, pushed out flush against a wall or pillar they would sink into, `flame-spot`: a flat sprite
+  half in a wall showed as a vertical sliver), green embers and sparks (the `:wildfire` spark ramp), a flickering green lamp
+  (`*wildfire-light*`, made lazily so a loaded patch has one) and the `fire-patch` loop, all dying down
+  over its last second (`patch-strength`). A save keeps a flask in flight (a projectile) and the patch
+  (its `skin-record`, the burn timers too); its flames are left out (`level-effects`). Imps steal
+  them as they do potions (see "The imp"). To try them on the debug level,
+  which starts with 5 of each (`*debug-starting-items*`, Q on the flask):
+  `(game (use-quickslot *player*))`, `(game (cycle-quickslot *player* 1))` for the scroll, and
+  `(game (lay-fire-patch (v+ (feet *player*) (vec 0 0 -4)) (scene +main+)))`.
 - `src/inventory.lisp`: the inventory, the hotbar, the quickslot and the panel. `*item-kinds*` says
   what an item is (name, frame in `data/sprites/icons/items`, what it restores, how many fit in a
   stack); a pickup's `:amount` must match its item's, since a level's budget counts it. Potions stack
@@ -1791,11 +1865,11 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   every item** (the player's `inventory`, `*inventory-size*`, 20 cells); the hotbar and the quickslot
   only point into it, so binding a key frees no room: a hotbar slot (`*hotbar-slots*`, `:hot-1` ..
   `:hot-9`, the player's `hotbar`, `*hotbar-size*` long) holds a stack in the bag (`eq`), the quickslot
-  a potion kind. A slot is a cell's index, a hotbar slot or `:quick` (`slot-stack`, which shows the
+  a kind it takes (`quick-kind-p`: a potion, or a consumable with a `:use`, `src/flask.lisp`). A slot is a cell's index, a hotbar slot or `:quick` (`slot-stack`, which shows the
   quickslot as `*quick-view*`, its kind and the bag's total of it, `kind-total`). A drag
   (`move-stack`): between bag cells it moves, merges or swaps, and the keys bound to the stack follow;
-  a bag weapon or rune onto a hotbar slot binds that key (`bind-stack`, off any other), a potion onto
-  Q binds Q; two hotbar slots swap; a hotbar slot or Q dropped anywhere else is unbound. A stack that
+  a bag weapon or rune onto a hotbar slot binds that key (`bind-stack`, off any other), a potion or a
+  consumable onto Q binds Q; two hotbar slots swap; a hotbar slot or Q dropped anywhere else is unbound. A stack that
   leaves the bag is unbound (`prune-bindings`, from `sync-wanted` every tick, and `destroy-stack`).
   **Off hands**: each hotbar slot whose stack is a rune may also hold an off-hand rune (the player's
   `offhands`, as long as `hotbar`; slots `:off-1` .. `:off-9`, `*offhand-slots*`, `offhand-index`),
@@ -1813,9 +1887,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   bolt with Absorb Projectiles in its off hand, heal; an entry is a weapon, a spell or a list of a
   slot's and its off hand's, a spell a name or a spec, `kit-entry`, `kit-spell`), slot
   `*starting-slot*` (the sword) in hand; the rest is found (`src/loot.lisp`). The debug level starts
-  with `*debug-starting-hotbar*` instead, keys 1 to 9 (sword, bolt with Absorb, spear, tempest, heal,
-  maul, a stamina projectile "Flame Lance", a mana beam "Fire Ray", a stamina "Force Nova"), so the
-  recipes below that use keys 3, 4 and 6 work there. The hotbar draws in
+  with `*debug-starting-hotbar*` instead, keys 1 to 9 (sword, bolt with Absorb, spear, nothing (a NIL
+  entry: the tornado's rune was there), heal, maul, a stamina projectile "Flame Lance", a mana beam "Fire
+  Ray", a stamina "Force Nova"), so the recipes below that use keys 3 and 6 work there, and
+  `*debug-starting-items*` in the bag: 5 wildfire flasks and 5 Scrolls of Tornado, Q on the flask. The hotbar draws in
   rows of `*hotbar-columns*` (5) over the bars (`hot-position`; in one row of nine the hands covered the
   last), each slot with its key, the one asked for framed in gold, the others' icons dimmed in play, an
   enchanted weapon's border in its spell's colour. A rune's icon is its spell's look's (`stack-icon`:
@@ -1824,9 +1899,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `inventory`), and `migrate-bindings` brings an older save's held stacks into the bag, and
   `migrate-known-effects` teaches an older save what a run now starts knowing (Absorb). `give-item
   player kind count` puts items onto their stacks, then into empty cells (how many went in), and binds
-  an unbound Q to the first potion; `take-item` takes from the smallest stacks. Q (`use-quickslot`)
-  drinks one of its kind from the smallest stack, not at full; at none it stays bound, dimmed, and
-  shows 0. The mouse wheel in play (`cycle-quickslot`) binds Q to the next potion kind the bag holds. I
+  an unbound Q to the first potion or consumable; `take-item` takes from the smallest stacks. Q
+  (`use-quickslot`) uses one of its kind from the smallest stack: drinks a potion, not at full, or reads a
+  scroll or throws a flask (`use-item`, `src/flask.lisp`); at none it stays bound, dimmed, and shows 0.
+  The mouse wheel in play (`cycle-quickslot`) binds Q to the next such kind the bag holds. I
   opens the panel (`*game-state*` `:inventory`, frozen as `:map` is), I or Esc closes it. Parts of the
   panel are `inventory-part`s (`hud-shown-p` only in `:inventory`) with a `late-rank`, so its
   see-through back never covers world drawn after it. The quickslot has a row of its own above the
@@ -2049,6 +2125,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   to the `:effect` mixer, a space mixer, does it).
   To watch it, `(levels (node :music-director (scene +main+)))`, `(current ...)` and `(wanted ...)`. See "Sound and
   music".
+- `src/audio.lisp` (before sound.lisp): which output the sound plays through, and on Linux an ALSA
+  output of the game's own; see "Sound output on Linux" under "Standalone build".
 - `src/sound.lisp`: sound effects, through Harmony like the music. `audio/sfx.md` lists every
   sound the game needs and where its hook goes. `(play-sound :clip at)` plays a one-shot at a
   vec (positional clips; without AT, at the listener) or unplaced (first-person clips);
@@ -2075,7 +2153,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (distance / min)^-`*sound-rolloff*` (0.75: 4.5 dB a doubling; at 1 and 2 m, as it was, sounds
   were barely heard across a room), no quieter past `*sound-max-distance*` (50 m). A big sound keeps
   full volume further out (`*clip-min-distances*`: the tornado and the ogre's leap roar 12 m, its
-  landing and the firestorm's roar 10, the ogre's footsteps and the blizzard 8, a boss's omen cues, its break, its enrage roar and its room's turn 16, so they carry across its arena over the combat music, and the Thunder Ring's thunderclap 20). `tune-voice` sets them on a voice as it connects;
+  landing, the firestorm's roar and the wildfire flask's smash 10, its explosion 12, the ogre's footsteps and the blizzard 8, a boss's omen cues, its break, its enrage roar and its room's turn 16, so they carry across its arena over the combat music, and the Thunder Ring's thunderclap 20). `tune-voice` sets them on a voice as it connects;
   `(game (retune-sounds))` re-tunes those connected already after a change.
   **That distance is the way to the sound through the doorways** (`src/hearing.lisp`): a voice
   keeps its `source` and is placed where it is heard from (`hear-voice`: `location`, `gain`,
@@ -2428,7 +2506,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   and no creature can path through it (the player just steps over the gap), and
   `check-reachable` warns.
 - `src/main.lisp`: `main`, `setup-scene` and its passes, the tick cap, `status`, `launch`,
-  `dev-launch`.
+  `dev-launch`. `launch` carries on past GLFW's harmless errors (`*passing-glfw-errors*`, `pass-glfw-error`: logged,
+  the first ten and every hundredth): GLFW holds an error until the next call asks for it, mostly the
+  input loop's event polling, and a clipboard another program owned in a format GLFW couldn't read as
+  text (FORMAT-UNAVAILABLE, X11) stopped the main thread in the debugger and froze the game. Trial
+  ignores polling errors only in a `:trial-release` build, which this isn't. main.lisp also redefines
+  Trial's `await-event-queue` (package `org.shirakumo.fraf.trial.glfw`): Trial's waited on a request's
+  argument where the input loop marks its type, so reading the clipboard (`(clipboard context)`, the
+  only request that waits for an answer) never returned. A newer Trial that fixes it makes the
+  redefinition unneeded; check before updating the dists.
 - `src/dist.lisp`: the standalone build's entry point (`dist-main`) and its Deploy hooks; see
   "Standalone build" above.
 
@@ -3040,12 +3126,13 @@ pounce.
   `*flee-safe-distance*` it stands and watches. With nowhere to go it fights (`cornered`). A lone
   imp breaks below half health; one with a packmate below a fifth, or when the mate dies.
 - **Thief**: a claw that lands unblocked, with `*imp-steal-chance*` (35 percent, on
-  `*roll-random*`), takes one potion (`steal-item`, inventory.lisp: of the quickslot's kind first) and the view
-  flashes `*stolen-flash-color*`; a wandering imp goes for a pickup of `*stealable-kinds*` (herbs, shards, potions) within `*thief-sniff-range*`
+  `*roll-random*`), takes one consumable (`steal-item`, inventory.lisp: a potion, scroll or flask, its kind drawn alike
+  from those the bag holds, whatever Q is bound to) and the view
+  flashes `*stolen-flash-color*`; a wandering imp goes for a pickup of `*stealable-kinds*` (herbs, shards, potions, flasks and scrolls) within `*thief-sniff-range*`
   (`wander`, `seek-loot`, `reach-loot`) and takes it (`taken`), but only with the player within
   `*thief-witness-range*` (15 m) on its storey: left to wander unseen, 13 of a level's imps had
   carried off its pickups in three minutes. `stolen` is the pickup kind it
-  carries, shown over its head by a `carried-loot` (pickups.lisp, `*loot-scale*`). Carrying, it
+  carries (`stolen-count` how many of its item: one from the bag, a floor pickup's own count), shown over its head by a `carried-loot` (pickups.lisp, `*loot-scale*`). Carrying, it
   holds back (`holds-back-p`, which `think` asks before striking) and runs from a player within
   `*thief-keep-away*`, fighting only when cornered. Dead (`creature-died`, from `hurt` and `burn`), it
   drops it as a new pickup (`drop-loot`), past `*built-pickups*`; `reset-run` takes those away
@@ -4621,6 +4708,36 @@ tools/gen_image.py art/pickups/dust.png --prompt-file art/prompts/pickup-dust.tx
 python3 tools/slice_frames.py art/pickups/dust-2.png data/sprites/pickups --pixel 14 --filter box --anchor bottom --violet dust:4
 ```
 
+The wildfire flask (`src/flask.lisp`) is one generated sheet, `art/wildfire/flask-2.png`
+(`art/prompts/wildfire-flask.txt` with `style-common.txt`; the potions' sheet and the style anchor as
+references): a squat clay flask, its cracks and wick burning green, standing (its pickup, the wick
+flickering) in the first row and tumbling (its flight) in the second, sliced twice since only the
+pickup stands on its feet. Its burst is `art/wildfire/burst-2.png` (`wildfire-burst.txt`, the bolt
+sheet and the anchor), the burning ground's pitch `art/textures/wildfire-2.png`
+(`texture-wildfire.txt`, on magenta, keyed), and its flames are the torch's flame turned green (the
+spell-secondary branch's `data/sprites/fire/flame`, `git show ab8f5b3:data/sprites/fire/flame.png`).
+The splash where water puts a flask out is `art/wildfire/splash-2.png` (`wildfire-splash.txt`, the
+bolt sheet, the water texture and the anchor): the generator drew a band of water along every cell's
+foot, which the second command cuts away at the waterline (row 437 of each cell), so the real water
+shows under the splash; its eighth frame, ripples only, is left empty by that. The Scroll of Tornado's pickup is drawn by `tools/draw_loot.py` (`loot-scroll`), and both items'
+icons by `tools/draw_item_icons.py` (frames 5 and 6):
+
+```bash
+P=art/prompts; tools/gen_image.py art/wildfire/flask.png --prompt "$(cat $P/wildfire-flask.txt $P/style-common.txt)" --ref art/pickups/sheet-2.png --ref art/style/anchor.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/wildfire/flask-2.png data/sprites/pickups --pixel 11 --filter box --anchor bottom wildfire-flask:4 wf-skip:4 && rm data/sprites/pickups/wf-skip.*
+python3 tools/slice_frames.py art/wildfire/flask-2.png /tmp/wf --pixel 11 --filter box wf-skip:4 flight:4 && mv /tmp/wf/flight.* data/sprites/wildfire/
+P=art/prompts; tools/gen_image.py art/wildfire/burst.png --prompt "$(cat $P/wildfire-burst.txt $P/style-common.txt)" --ref art/spells/bolt.webp --ref art/style/anchor.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/wildfire/burst-2.png data/sprites/wildfire --pixel 6 --filter box burst:8
+tools/gen_image.py art/textures/wildfire.png --prompt-file art/prompts/texture-wildfire.txt --ref art/style/anchor.png --size 1024x1024 -n 2
+tools/make_texture.py art/textures/wildfire-2.png data/textures/wildfire --metres 2 --palette art/style/palette.txt --key
+tools/recolor_hue.py <torch flame strip> data/sprites/wildfire/tongue --from 30 --reach 60 --hue 105 --spread 0.5
+P=art/prompts; tools/gen_image.py art/wildfire/splash.png --prompt "$(cat $P/wildfire-splash.txt $P/style-common.txt)" --ref art/spells/bolt.webp --ref art/textures/water-1.png --ref art/style/anchor.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; import numpy as np; a=np.array(Image.open('art/wildfire/splash-2.png').convert('RGB')); [a.__setitem__((slice(y+437,y+505),slice(x,x+376)),(255,0,255)) for y in (4,516) for x in (5,388,772,1156)]; Image.fromarray(a).save('/tmp/splash-cut.png')"
+python3 tools/slice_frames.py /tmp/splash-cut.png data/sprites/wildfire --pixel 5 --filter box splash:7
+tools/restyle.py --house data/sprites/wildfire/splash.png
+tools/restyle.py --house data/sprites/pickups/wildfire-flask.png data/sprites/wildfire/flight.png data/sprites/wildfire/burst.png data/sprites/wildfire/tongue.png
+```
+
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its
 gaps (`art/prompts/gate-portcullis.txt`, the imp's turnaround and the stone wall as references),
 filling the square edge to edge so the sprite is the doorway's width; `--pixel 6.3` gives the
@@ -5303,14 +5420,14 @@ resume. WASD, Shift to run,
 Space to jump, C or Ctrl to crouch (in water: W swims where you look, Space up, C or Ctrl
 down; swim into a ledge at the surface to climb out), 1 to 9 for what the hotbar holds (at the
 start 1 the sword, 2 the fire bolt, 3 heal; whatever is found goes on the next free key), the mouse wheel to change the
-quickslot's potion, left click to attack (swing, thrust, or cast the spell in hand; a stamina or mana
+quickslot's potion or consumable, left click to attack (swing, thrust, or cast the spell in hand; a stamina or mana
 spell held overcharges, a beam held keeps on), right button with the casting hands to cast the slot's
 off-hand rune (held for Absorb Projectiles), right button
 held to raise the shield (a left click while it's up bashes) or, with the spear, pressed to sweep
 with the haft (the spear's thrust counters a leap or dive it meets) or, with the maul, pressed to
-shake the floor (its left button held charges the blow, let go strikes), Q to drink from the
-quickslot, I for the inventory (everything lives in the bag; drag a weapon or rune onto 1-9, a rune onto
-a rune slot's corner for its off hand, or a potion onto Q, to bind a key; see `src/inventory.lisp`), M for the automap (see `src/map-view.lisp`), F12 for a screenshot (there is no key to save or
+shake the floor (its left button held charges the blow, let go strikes), Q to use the
+quickslot (drink a potion, read a Scroll of Tornado, throw a wildfire flask), I for the inventory (everything lives in the bag; drag a weapon or rune onto 1-9, a rune onto
+a rune slot's corner for its off hand, or a potion, scroll or flask onto Q, to bind a key; see `src/inventory.lisp`), M for the automap (see `src/map-view.lisp`), F12 for a screenshot (there is no key to save or
 load: a run saves itself, see `src/save.lisp`), and E to talk to the
 townsperson looked at (see "The settlement") or, at an altar, to open the spellforge (see
 `src/forge.lisp`).
@@ -5341,7 +5458,7 @@ the player 4 to 12 m from it, and the log says where it leaps and what the shock
 The gale wraith floats at the back of the hall, east of the necromancer: `(setf (alert wraith) 30.0)`
 with the player in its sight sets it casting, `(casting-tempest-p wraith)` is true until the
 release, and a `(setf (stagger wraith) 0.3)` with `(stop-walking wraith 0.2)` is the flinch that breaks
-it. `(select-weapon *player* :4)` then `(player-attack *player*)` casts the player's tornado, and
+it. `(cycle-quickslot *player* 1)` then `(use-quickslot *player*)` reads a Scroll of Tornado, and
 `(whirl *player*)` is the vortex holding them. Right after several level builds in a row, time
 runs fast for a few seconds as Trial's fixed step catches up, so a vortex's age is no measure then.
 `(issue (scene +main+) 'mouse-scroll :delta -1.0 :pos (vec2 0 0))` inside `(game ...)` turns
@@ -5410,11 +5527,13 @@ ends it (a guard asking a fine has no Leave, and Esc there refuses it, `escape-t
 again (an Alloy panel lays itself out once). Services refuse while the watch is hostile or once the
 player has sacked the town (`refusing-p`):
 
-- **Shopkeeper**: buys and sells `*shop-goods*` (health and mana potions; the stock, 1 + depth of
-  each, is on the settlement), selling at `*sell-share*`. A page of its own (`*talk-page*` `:glyphs`,
+- **Shopkeeper**: buys and sells `*shop-goods*` (health and mana potions, wildfire flasks and Scrolls
+  of Tornado, `src/flask.lisp`; the stock, 1 + depth of each, at most `*shop-stock-limits*` (one
+  scroll), is on the settlement), selling at `*sell-share*`, on a page of its own (`*talk-page*`
+  `:sell`: with four goods, a buy and a sell row each ran the panel off a 720-row screen). A page of its own (`*talk-page*` `:glyphs`,
   `show-talk-page`) sells every glyph whose effect the player doesn't know (`shop-glyphs`, `buy-glyph`,
   `price :glyph`, priced as goods): bought, it is learnt at once (`learn-glyph`), so it takes no room
-  and needs no stock. Dead, its stall can be searched (`loot-item`), for potions only.
+  and needs no stock. Dead, its stall can be searched (`loot-item`) for its goods.
 - **Priest**: heals and restores mana to full, a fee per point, and blesses (`blessed`, a player
   slot: `*bless-time*` seconds of play in which blows do `*bless-scale*`, `blessing-scale` in
   `hurt-player`; carried down the stairs). Its button says what it does, and while it lasts the

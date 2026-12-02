@@ -12,5 +12,8 @@
    (#:chroma #:org.shirakumo.alloy.chroma)
    (#:harmony #:org.shirakumo.fraf.harmony)
    (#:mixed #:org.shirakumo.fraf.mixed)
+   ;; cl-mixed's ALSA output, which Harmony loads on Linux only (audio.lisp).
+   #+linux (#:alsa #:org.shirakumo.fraf.mixed.alsa)
+   #+linux (#:alsa-cffi #:org.shirakumo.fraf.mixed.alsa.cffi)
    (#:command-line #:org.shirakumo.deploy.command-line))
   (:export #:main #:launch))

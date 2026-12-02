@@ -6,17 +6,18 @@
 ;;; it differs only in its enchantment (its stack's, STACK-ENCHANTMENT), plain on the first level,
 ;;; more often enchanted and more strongly the deeper it lies. A found rune is a ready spell: a
 ;;; generated one, made as the spellforge would make it (a FORGE-DRAFT, forge.lisp), so it costs
-;;; what the forge would ask, or, now and then from the second level on, one the forge can't make
-;;; (*LOOT-SPELLS*: the tornado), never twice in a run.
+;;; what the forge would ask, or, now and then, one the forge can't make (*LOOT-SPELLS*), never twice
+;;; in a run. Besides, a level's :SCROLLS and :FLASKS are consumables for the quickslot (flask.lisp):
+;;; Scrolls of Tornado and wildfire flasks (PLACE-CONSUMABLES).
 ;;;
 ;;; What a level holds is its :LOOT (*RUN-LEVELS*, run.lisp; LOOT-PROPERTY). Everything is drawn
 ;;; from random states of the level's and the run's seeds, never from what the player has, so a
 ;;; load builds the same items: a save names the taken pickups by place, and keeps what the bag
 ;;; holds.
 
-(defparameter *loot-spells* '(tempest)
+(defparameter *loot-spells* '()
   "Spells the forge can't make that a level may hand out as a rune instead of a generated one,
-each once a run at most (AUTHORED-LOOT).")
+each once a run at most (AUTHORED-LOOT). The tornado was one; it is a scroll now (flask.lisp).")
 
 ;; The weapons a level may hand out are LOOT-WEAPONS (weapons.lisp): the templates with :LOOT.
 
@@ -33,9 +34,10 @@ key it leaves out comes from there."
         finally (return default)))
 
 (defun loot-count ()
-  "How many items the level in play hands out."
+  "How many items the level in play hands out, its consumables' pickups too (PLACE-CONSUMABLES)."
   (if (eq *level* :generated)
-      (+ (loot-property :weapons (current-level-entry) 0) (loot-property :runes (current-level-entry) 0))
+      (+ (loot-property :weapons (current-level-entry) 0) (loot-property :runes (current-level-entry) 0)
+         (loot-property :scrolls (current-level-entry) 0) (loot-property :flasks (current-level-entry) 0))
       0))
 
 (defun random-range (range random)
@@ -275,6 +277,28 @@ sword and two runes, as the deepest level makes them, from a fixed seed."
                              (let ((*loot-deliveries* '((:touch 1)))) (make-loot-rune random)))
           for x from 6.5 by 1.0
           do (add-loot container stack x 0 8.5))))
+
+;;; Consumables: a level's :SCROLLS pickups of Scrolls of Tornado (*SCROLLS-A-PICKUP* each) on reward
+;;; spots first, then its :FLASKS wildfire flasks on floor spots first. After the loot, before gold
+;;; and dust, from a random state of their own.
+
+(defparameter *scrolls-a-pickup* 2 "Scrolls of Tornado one found scroll pickup holds.")
+
+(defun place-consumables (container)
+  "Put the level's scrolls and flasks on spots no pickup took."
+  (multiple-value-bind (spots used) (free-pickup-spots)
+    (let ((random (sb-ext:seed-random-state (logxor *last-level-seed* #xF1A5)))
+          (entry (current-level-entry)))
+      (loop for (kind tiers count) in (list (list :tornado-scroll '(:reward :floor) (loot-property :scrolls entry 0))
+                                            (list :wildfire-flask '(:floor :reward) (loot-property :flasks entry 0)))
+            do (loop repeat count
+                     do (let ((spot (pick-spot spots tiers used random)))
+                          (if spot
+                              (let ((p (getf spot :position)))
+                                (add-pickup container kind (vx p) (vy p) (vz p) :phase (random 10.0 random))
+                                (setf spots (remove spot spots))
+                                (push (getf spot :block) used))
+                              (v:warn :hexmaw "No spot for a ~(~a~)." kind))))))))
 
 ;;; Hoards: an ogre that can't walk to the start (STRANDED-CREATURES, kit.lisp) guards a treasure,
 ;;; so the corner it can't leave is worth fighting into: a found item, always enchanted or a rune,

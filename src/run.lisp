@@ -10,21 +10,24 @@
   '((:rooms 16 :exit "descent" :altar-chance 1.0 :augury-chance 0.6
      :pool (("imp" 5) ("acolyte" 2) ("knight" 2) ("harpy" 1) ("necromancer" 1) ("rime-hag" 1.7))
      :loot (:weapons 1 :first-weapon :spear :enchant-chance 0.0
-            :runes 1 :rune-power (10 18) :rune-effects 1 :area-chance 0.0 :authored-chance 0.0)
+            :runes 1 :rune-power (10 18) :rune-effects 1 :area-chance 0.0 :authored-chance 0.0
+            :scrolls 0 :flasks 2)
      :skip-scale 1.0 :elite-chance 0.0 :abilities ()
      :sight 1.0 :hearing 1.0 :alert 1.0 :pause 1.0 :cooldown 1.0)
     (:rooms 19 :exit "descent" :altar-chance 0.4 :augury-chance 0.6
      :pool (("imp" 3) ("acolyte" 1) ("knight" 1) ("harpy" 1) ("necromancer" 1) ("ogre" 1) ("gale-wraith" 1)
             ("riftwalker" 1) ("rime-hag" 1.5) ("arc-votary" 1))
      :loot (:weapons 1 :enchant-chance 0.5 :enchant-cost (2 3) :enchant-effects 1
-            :runes 2 :rune-power (16 28) :rune-effects 2 :area-chance 0.3 :authored-chance 0.35)
+            :runes 2 :rune-power (16 28) :rune-effects 2 :area-chance 0.3 :authored-chance 0.35
+            :scrolls 1 :flasks 3)
      :skip-scale 0.75 :elite-chance 0.12 :abilities (:firestorm :flank-leap :rime-field :shield-charge)
      :sight 1.15 :hearing 1.3 :alert 1.3 :pause 0.85 :cooldown 0.9)
     (:rooms 22 :exit "arena" :altar-chance 0.4
      :pool (("imp" 2) ("acolyte" 1) ("knight" 2) ("harpy" 1) ("necromancer" 2) ("ogre" 2) ("gale-wraith" 2)
             ("riftwalker" 2) ("arc-votary" 1) ("bloodroot" 1))
      :loot (:weapons 2 :enchant-chance 0.8 :enchant-cost (3 6) :enchant-effects 2
-            :runes 2 :rune-power (24 40) :rune-effects 3 :area-chance 0.5 :authored-chance 0.5)
+            :runes 2 :rune-power (24 40) :rune-effects 3 :area-chance 0.5 :authored-chance 0.5
+            :scrolls 1 :flasks 4)
      :skip-scale 0.5 :elite-chance 0.2 :abilities (:firestorm :flank-leap :rime-field :shield-charge :blizzard :static-recoil)
      :sight 1.3 :hearing 1.6 :alert 1.6 :pause 0.7 :cooldown 0.8))
   "A run's levels, first to last. :ROOMS is how many rooms the generator aims for, and :EXIT
@@ -40,7 +43,8 @@ What the player finds there, :LOOT (loot.lisp): :WEAPONS swords and spears (the 
 :FIRST-WEAPON if it names one), each enchanted with :ENCHANT-CHANCE, its blows costing :ENCHANT-COST
 mana, with up to :ENCHANT-EFFECTS effects; and :RUNES ready spells costing :RUNE-MANA, with up to
 :RUNE-EFFECTS effects, a projectile's bursting with :AREA-CHANCE, and with :AUTHORED-CHANCE the
-level is the one of the run that has a spell the forge can't make (*LOOT-SPELLS*) instead.
+level is the one of the run that has a spell the forge can't make (*LOOT-SPELLS*) instead; and
+:SCROLLS pickups of Scrolls of Tornado and :FLASKS wildfire flasks for the quickslot (flask.lisp).
 
 How hard its monsters are. Decided as it is built (LEVEL-SETTINGS): :POOL, what a spawn_any
 picks from (*SPAWN-POOL*; leave a kind out rather than give it weight 0), which also limits named
@@ -54,7 +58,7 @@ may use besides their first ones (LEVEL-ABILITY-P: the acolyte's :FIRESTORM, the
 votary's :STATIC-RECOIL). A key left out keeps the variable, or 1.")
 
 (defparameter *settlement-level*
-  '(:core "town" :rooms 6 :exit NIL :min-wing 3 :altar-chance NIL :augury-chance NIL :loot (:weapons 0 :runes 1)
+  '(:core "town" :rooms 6 :exit NIL :min-wing 3 :altar-chance NIL :augury-chance NIL :loot (:weapons 0 :runes 1 :scrolls 0 :flasks 1)
     :settings ((*generator-blocks* . ("crypt" "cell" "cell-mirror" "chamber" "vestry" "vestry-mirror" "shrine" "corridor"
                                       "corridor-long" "corner" "tee" "cross" "arch" "narrow" "narrowing"
                                       "stair" "tower" "tower-mirror"))

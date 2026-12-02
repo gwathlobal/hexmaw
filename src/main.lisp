@@ -58,13 +58,26 @@ it is built: foreign symbols of our own crashed the Windows dump (TERMINATE-PROC
 to a silent output on any failure only when compiled as a release (:trial-release), which
 this build isn't: otherwise just on DEVICE-NOT-FOUND. A Windows machine with no sound device
 fails otherwise (XAudio2: \"Element not found\"), and the game stopped at start behind an error
-box. With no sound, play on silently."
+box. With no sound, play on silently.
+The output is the one HEXMAW_AUDIO asks for, if it starts, else DETECT-SOUND-OUTPUT's (audio.lisp)."
   (raise-open-file-limit)
-  (handler-case (apply #'org.shirakumo.fraf.trial.harmony:initialize-audio-backend main NIL
-                       (org.shirakumo.fraf.trial.harmony:server-initargs main))
-    (error (e)
-      (v:warn :hexmaw "No sound, playing on without: ~a" e)
-      (org.shirakumo.fraf.trial.harmony:initialize-audio-backend main :dummy))))
+  (let ((initargs (org.shirakumo.fraf.trial.harmony:server-initargs main)))
+    (flet ((try (backend device why)
+             (v:info :hexmaw "Sound through ~a: ~a." (sound-output-name backend) why)
+             (handler-case
+                 (progn (apply #'org.shirakumo.fraf.trial.harmony:try-audio-backend main (drain-for backend)
+                               (if (and device (eq backend :alsa)) (list* :device device initargs) initargs))
+                        T)
+               (error (e)
+                 (v:warn :hexmaw "~a wouldn't start: ~a" (sound-output-name backend) e)
+                 NIL))))
+      (multiple-value-bind (forced device) (requested-sound-output)
+        (or (and forced
+                 (try forced device (format NIL "asked for~@[, device ~a~]" device)))
+            (multiple-value-bind (backend why) (detect-sound-output)
+              (and (not (eq backend :dummy)) (try backend NIL why)))
+            (progn (v:warn :hexmaw "No sound, playing on without.")
+                   (org.shirakumo.fraf.trial.harmony:try-audio-backend main :dummy)))))))
 
 (defmethod finalize :around ((server harmony:server))
   ;; At quit, when Trial finalizes the sound server last of all: stop its thread, but leave its
@@ -73,9 +86,14 @@ box. With no sound, play on silently."
   (ignore-errors (mixed:end server))
   server)
 
+;; Before Trial's own: its display's INITIALIZE-INSTANCE sets up the first scene (SETUP-RENDERING,
+;; CHANGE-SCENE), and with no sound server yet ADD-SOUNDS made no voices and the music's weren't
+;; allocated, so the main menu at launch was silent until a level was built.
+(defmethod initialize-instance :before ((main main) &key)
+  (start-sound main))
+
 ;; The one :AFTER method MAIN may have: another would replace it.
 (defmethod initialize-instance :after ((main main) &key)
-  (start-sound main)
   ;; On the main thread, where GLFW wants it: makes Trial's monitor objects of GLFW's. Going
   ;; fullscreen at a monitor's own resolution (APPLY-FULLSCREEN) asks the primary one's video
   ;; mode, which only Trial's class answers; asked of GLFW's, it kills the game.
@@ -157,6 +175,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
         (migrate-weapon-items new)
         (migrate-enchantments new)
         (migrate-known-effects new)
+        (migrate-tempest-runes new)
         (settle-held new)
         (setf *carried-state* NIL))
       ;; A run's level as it is reached, the first too (a load is the moment its save already has).
@@ -207,6 +226,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (preload-hag scene)
   ;; And an acolyte's firestorm.
   (preload-firestorm scene)
+  (preload-flask scene)
   ;; And a bloodroot's seeds and snare.
   (preload-bloodroot scene)
   ;; So are raised skeletons.
@@ -524,6 +544,49 @@ frame rate.")
                 active (length *runtime-errors*)))
       "not running"))
 
+(defparameter *passing-glfw-errors*
+  '(:format-unavailable :platform-error :cursor-unavailable :feature-unavailable :feature-unimplemented
+    :invalid-value :invalid-enum)
+  "GLFW error codes the game logs and carries on past. GLFW keeps an error until the next call asks
+for it, which is mostly the input loop's event polling: there a clipboard (X11 selection) another
+program owned and GLFW couldn't convert, FORMAT-UNAVAILABLE, stopped the main thread in the debugger
+as the window got focus back, and the game froze. Trial ignores polling errors only in a
+:TRIAL-RELEASE build, which this isn't. A window that can't be made (:API-UNAVAILABLE,
+:VERSION-UNAVAILABLE, :PLATFORM-UNAVAILABLE) and the rest still signal.")
+
+(defvar *glfw-errors-passed* 0 "How many GLFW errors the game has carried on past, for the log.")
+
+(defun pass-glfw-error (error)
+  "Log a GLFW ERROR of *PASSING-GLFW-ERRORS* and take its \"Ignore the error\" restart (GLFW
+signals with CERROR). The first ten and every hundredth after, so a repeating one doesn't flood
+the log."
+  (when (member (org.shirakumo.fraf.glfw:code error) *passing-glfw-errors*)
+    (let ((n (incf *glfw-errors-passed*)))
+      (when (or (<= n 10) (zerop (mod n 100)))
+        (v:warn :hexmaw "Carrying on past a GLFW error (~d so far): ~a" n error)))
+    (continue error)))
+
+;; Trial's GLFW backend answers a request for the input thread (only the clipboard's read,
+;; `(clipboard context)`, asks one) by setting the request's argument to the answer and its type to
+;; T, but its AWAIT-EVENT-QUEUE waited for the argument to be T: so the asker waited for ever, unless
+;; the answer happened to be T. This one waits on the type, as the input loop marks it, then frees
+;; the cell. Redefined here rather than in the library, which isn't checked in; it isn't inlined, so
+;; REQUEST-EVENT-QUEUE's callers take it.
+(in-package #:org.shirakumo.fraf.trial.glfw)
+
+(defun await-event-queue (queue i)
+  (declare (type (simple-vector 128) queue))
+  (declare (type (integer 0 127) i))
+  (loop for cell = (the request (svref queue i))
+        do (if (eq (request-type cell) T)
+               (let ((result (shiftf (request-arg cell) +none+)))
+                 (setf (request-await cell) NIL
+                       (request-type cell) +none+)
+                 (return result))
+               (sleep 0.0001))))
+
+(in-package #:hexmaw)
+
 (defun launch (&rest args)
   ;; The player's settings (settings.lisp), before the window and the player exist.
   (load-settings-file)
@@ -537,7 +600,9 @@ frame rate.")
   ;; INITIALIZE-INSTANCE), as Settings' checkbox puts it.
   (let ((org.shirakumo.fraf.trial::*save-settings* NIL))
     (setf (setting :display :fullscreen) NIL))
-  (apply #'trial:launch 'main args))
+  ;; Trial's input loop runs in this thread (LAUNCH-WITH-CONTEXT), so the handler covers its polling.
+  (handler-bind ((org.shirakumo.fraf.glfw:glfw-error #'pass-glfw-error))
+    (apply #'trial:launch 'main args)))
 
 (defun dev-launch ()
   "Entry point for run.sh: eval server (and Swank if asked), then the game.

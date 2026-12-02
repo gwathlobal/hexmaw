@@ -171,6 +171,8 @@ closed."
                   (append (list (build-description)
                                 (format NIL "data: ~a" (uiop:native-namestring (data-path ""))))
                           problems
+                          ;; Never a problem: the game plays on silent without.
+                          #+linux (list (or (ignore-errors (sound-output-report)) "sound: couldn't tell"))
                           (list (if problems
                                     (format NIL "~d problem~:p found." (length problems))
                                     "All data files and libraries present."))))

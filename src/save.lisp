@@ -155,7 +155,7 @@ settlement's), else their values."
     turning chained))
 
 (defmethod saved-slots append ((imp imp))
-  '(downed knocked pounce-struck flank-leaping shriek shrieked fleeing cornered stolen))
+  '(downed knocked pounce-struck flank-leaping shriek shrieked fleeing cornered stolen stolen-count))
 
 (defmethod saved-slots append ((leaper leaper))
   '(attack-kind leap-from leap-to leap-apex leap-duration leap-time airborne falling fall-speed
@@ -314,7 +314,8 @@ altars' sigils, which the level is built with, or status auras, which come back 
       (for:for ((entity over (scene +main+)))
         (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup altar-sigil status-aura
                                                                        carried-loot storm-flame ring-flame falling-cinder
-                                                                       snare-sprite burrow-root blink-sign fallen-shield upheaval-dust)))
+                                                                       snare-sprite burrow-root blink-sign fallen-shield upheaval-dust
+                                                                       ground-flame)))
                    (container entity))
           (push entity effects))))
     (nreverse effects)))
@@ -799,6 +800,7 @@ was made with."
     (migrate-weapon-items *player*)
     (migrate-enchantments *player*)
     (migrate-known-effects *player*)
+    (migrate-tempest-runes *player*)
     ;; A save keeps what is on screen (HELD-RUNE) apart from a switch queued to the wanted slot.
     ;; One older than that kept only the wanted slot's rune: take what that slot holds in hand,
     ;; or its weapon and spell might not agree (the casting hands up with no spell).

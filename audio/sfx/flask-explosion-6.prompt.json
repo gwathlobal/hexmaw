@@ -1,0 +1,25 @@
+{
+  "prompt": "A fireball explosion going off instantly: a hard crunchy punchy boom you hear clearly on small speakers, a gritty mid-range blast and a roaring burst of flame rolling away over a second, like a grenade in a classic 1990s shooter such as Doom or Hexen. Starts immediately, no glass or pottery, not a muffled sub-bass rumble. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "audio/prompts/sfx-flask-explosion.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.4,
+  "output_format": "pcm_44100",
+  "n": 5,
+  "created": 1795484964,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.36,
+    1.36,
+    1.36,
+    1.36,
+    1.36
+  ]
+}

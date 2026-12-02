@@ -1,0 +1,18 @@
+A sprite sheet of a splash animation for a 1990s first-person dark fantasy dungeon game, in the same chunky hand-pixelled style as the attached references. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no glow painted into the background.
+
+REFERENCE IMAGES, in the order attached:
+1. The fire bolt's sheet: match its pixel size, its hard-edged shapes and how its burst grows and breaks apart over its frames.
+2. The dungeon's water texture: the water's colours, dark teal and slate blue with pale foam.
+3. The house style anchor: the pixel size, the palette.
+
+The effect: a small burning clay flask dropping into dark dungeon water and being put out, seen from the side at water level, standing on the water's surface (the bottom edge of each cell is the water line). Two rows of four frames, read left to right, top row first:
+1. a ring of water bursting up where it hit, a few droplets, a last lick of green flame vanishing into it;
+2. a crown of water thrown up, droplets flying out;
+3. the column of water at its tallest, about as tall as it is wide, droplets spraying out, a puff of white steam rising from its middle;
+4. the column collapsing, droplets falling, the steam rising higher;
+5. the water falling back into ripples, steam drifting up;
+6. low ripples and a few droplets, a thin wisp of steam;
+7. faint ripples, the last wisp;
+8. almost nothing: a few pale ripple pixels.
+
+Colours: dark teal and slate blue water, pale blue-white foam and droplets, white-grey steam, a touch of green only in frame 1. Each frame stands on the bottom of its cell, centred, clear magenta all round. Nothing crosses a cyan line.

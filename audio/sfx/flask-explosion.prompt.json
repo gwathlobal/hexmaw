@@ -1,0 +1,25 @@
+{
+  "prompt": "A big fiery explosion going off instantly: a loud deep boom with a hard punchy attack, a fireball blast roaring outward, its rumble and the rush of flames rolling away over about a second. Heavy and powerful but full-bodied, not only sub-bass, like a grenade or rocket explosion in a classic 1990s shooter. Starts immediately with no silence and no breaking glass or pottery. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "audio/prompts/sfx-flask-explosion.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.6,
+  "output_format": "pcm_44100",
+  "n": 5,
+  "created": 1795484929,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.6,
+    1.6,
+    1.6,
+    1.6,
+    1.6
+  ]
+}

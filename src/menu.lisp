@@ -519,6 +519,7 @@ new one only by then.")
         ((eq killed-by :drowning) "drowning")
         ((eq killed-by :fall) "a fall")
         ((eq killed-by :impact) "being thrown")
+        ((eq killed-by :own-fire) "your own fire")
         ((null killed-by) "something")
         ;; A creature, named as it died (KILLER-PHRASE, player.lisp).
         ((stringp killed-by) killed-by)

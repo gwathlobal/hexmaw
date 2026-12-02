@@ -39,14 +39,18 @@ the streets. A blueprint's npc and spawn conditions (CONDITION-EXCLUDED-P) say w
     "Stonereach" "Mirewatch")
   "The names a settlement may have.")
 
-(defparameter *shop-goods* '(:health-potion :mana-potion) "The items the shop sells (*ITEM-KINDS*).")
+(defparameter *shop-goods* '(:health-potion :mana-potion :wildfire-flask :tornado-scroll)
+  "The items the shop sells (*ITEM-KINDS*).")
+(defparameter *shop-stock-limits* '(:tornado-scroll 1)
+  "The most of a good the shop stocks, whatever its depth and faction.")
 
 (defparameter *base-prices*
-  '(:health-potion 30 :mana-potion 36 :heal 0.8 :mana 1.0 :bless 45 :training 60 :glyph 90)
+  '(:health-potion 30 :mana-potion 36 :wildfire-flask 40 :tornado-scroll 90 :heal 0.8 :mana 1.0 :bless 45 :training 60 :glyph 90)
   "Gold at the first depth: an item; healing a point of health or restoring one of mana; a
 blessing; the trainer's first step (each step after costs more, TRAINING-PRICE); a glyph the
 shopkeeper teaches (dialogue.lisp).")
-(defparameter *price-groups* '(:health-potion :goods :mana-potion :goods :heal :heal :mana :mana :bless :bless
+(defparameter *price-groups* '(:health-potion :goods :mana-potion :goods :wildfire-flask :goods
+                               :tornado-scroll :goods :heal :heal :mana :mana :bless :bless
                                :training :training :glyph :goods)
   "Which of a faction's :PRICES multipliers each price takes.")
 (defparameter *price-depth-step* 0.25 "How much dearer everything is per depth past the first.")
@@ -117,7 +121,8 @@ drawn from SEED, unless FACTION and CONDITION (a save's) or *SETTLEMENT-OVERRIDE
     (setf (settlement-stock settlement)
           (loop for kind in *shop-goods*
                 collect kind
-                collect (+ 1 depth (if (faction-property :random-stock settlement) (random 3 random) 0))))))
+                collect (let ((stock (+ 1 depth (if (faction-property :random-stock settlement) (random 3 random) 0))))
+                          (min stock (getf *shop-stock-limits* kind stock)))))))
 
 (defun note-town (map-block)
   "PLACE-BLOCK has placed a block tagged town: the settlement's."

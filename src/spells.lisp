@@ -335,9 +335,14 @@ hit-stop, and its own stamina against a raised shield."))
 (defmethod effect-shove ((source beam-pulse)) NIL)
 (defmethod effect-block-cost ((source beam-pulse)) (beam-pulse-block-cost source))
 
+(defparameter *self-harming-spells* '(wildfire)
+  "Spells whose burst strikes their caster too (the wildfire flask's, flask.lisp): BURST-SPELL spares
+no one, though the blow is still the caster's.")
+
 (defun burst-spell (spell point caster)
   "Burst SPELL's effects that have an area over every body within it of POINT, and over the skins
-it reaches (STRIKE-SKINS, skins.lisp: fire melts rime)."
+it reaches (STRIKE-SKINS, skins.lisp: fire melts rime). The caster and those it spares are left out,
+unless SPELL is one of *SELF-HARMING-SPELLS*."
   (dolist (effect (spell-effects spell))
     (when (and (target-effect-p effect) (< 0 (effect-area effect)))
       ;; Windows within it shatter, whatever it is made of (glass.lisp).
@@ -345,7 +350,8 @@ it reaches (STRIKE-SKINS, skins.lisp: fire melts rime)."
       (when (effect-element effect)
         (strike-skins (effect-element effect) point (effect-area effect) caster))
       (let ((burst (make-instance 'strike :spell spell :caster caster :origin point)))
-        (dolist (body (burst-victims point (effect-area effect) caster))
+        (dolist (body (burst-victims point (effect-area effect)
+                                     (unless (member (spell-name spell) *self-harming-spells*) caster)))
           (apply-effect (effect-kind effect) effect body burst))))))
 
 (defun strike-with-spell (spell victim origin caster &optional (at origin))
@@ -412,6 +418,7 @@ projectile about to reach it, so each is asked once.")
 (defparameter *spell-sounds*
   '(bolt (:flight :bolt-flight :impact :bolt-impact)
     cinder (:flight :cinder-flight :impact :cinder-impact)
+    wildfire (:flight :flask-flight :impact :flask-shatter)
     grave-skull (:cast :skull-cast :flight :skull-flight :impact :skull-impact)
     grave-spikes (:circle :grave-circle :strike :grave-spikes)
     exhume-grave (:strike :grave-spikes)
@@ -780,6 +787,18 @@ or NIL for a wall, floor or liquid (the rime field lays its patch, hag.lisp).")
     (declare (ignore name spell at caster container victim))
     NIL))
 
+(defgeneric projectile-doused-p (projectile liquid)
+  (:documentation "True if PROJECTILE, entering LIQUID from outside, is put out there with nothing
+done (a wildfire flask in water, flask.lisp), rather than bursting on its surface.")
+  (:method (projectile liquid) (declare (ignore projectile liquid)) NIL))
+
+(defgeneric douse-projectile (projectile liquid)
+  (:documentation "Put PROJECTILE out where it entered LIQUID, which douses it: by default a hiss, gone.")
+  (:method (projectile liquid)
+    (declare (ignore liquid))
+    (play-sound :bolt-hiss-water (location projectile))
+    (despawn projectile)))
+
 (defparameter *impact-skin-reach* 1.0
   "Metres round where a projectile strikes that its element reaches the skins (STRIKE-SKINS), at
 least: so the plain Fire Bolt melts rime.")
@@ -829,6 +848,8 @@ least: so the plain Fire Bolt melts rime.")
                  (burst-spell (spell spell-projectile) at (caster spell-projectile))
                  (projectile-landed spell-projectile at victim)
                  (impact spell-projectile :at at)))
+              ((and entered (projectile-doused-p spell-projectile entered))
+               (douse-projectile spell-projectile entered))
               ((or entered (setf hit (solid-overlapping (vx loc) (- (vy loc) r) (vz loc) r (* 2 r))))
                (let ((at (impact-point spell-projectile)))
                  ;; A window it struck shatters (glass.lisp).
@@ -867,10 +888,20 @@ least: so the plain Fire Bolt melts rime.")
 (define-shader-entity upright-fx (fx-sprite) ()
   (:documentation "An effect sprite turned only about +Y, standing upright as a billboard does."))
 
-(define-handler (upright-fx tick :after) ()
-  (let ((camera (camera (scene +main+))))
+(defun face-camera-yaw (sprite)
+  "Turn SPRITE about +Y to face the player's camera, if there is one."
+  (let ((camera (and +main+ (scene +main+) (camera (scene +main+)))))
     (when (typep camera 'fps-camera)
-      (!qfrom-angle (orientation upright-fx) +vy+ (- (vy (rotation camera)))))))
+      (!qfrom-angle (orientation sprite) +vy+ (- (vy (rotation camera)))))))
+
+(define-handler (upright-fx tick :after) ()
+  (face-camera-yaw upright-fx))
+
+;; As it is made, too: one entered during a tick is drawn before its first tick, and facing the
+;; world's axis for that frame, seen at a slant, it showed squeezed into vertical stripes (the
+;; wildfire's flames, spawned many a second, always had one so).
+(defmethod initialize-instance :after ((sprite upright-fx) &key)
+  (face-camera-yaw sprite))
 
 (defun spawn-standing-fx (name x y z container &key (class 'upright-fx))
   "Play effect animation NAME once, upright, standing on the floor at X Y Z."
