@@ -32,6 +32,8 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
 
 (define-shader-entity hud-element () ())
 
+(defmethod faces-camera-p ((element hud-element)) NIL)
+
 (defgeneric hud-shown-p (element)
   (:documentation "Whether ELEMENT draws this frame."))
 

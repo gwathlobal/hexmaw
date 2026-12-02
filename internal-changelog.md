@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Fixed: after any level build the weapons in hand, the hands and the hotbar's icons were gone. An effect
+  sprite now faces the camera as it is made, and the HUD's sprites (effect sprites too) were turned edge-on
+  with it; HUD pieces are left flat (`faces-camera-p`, fx.lisp and hud.lisp).
 - The Archnecromancer exhumes (Move): while fewer than 5 corpses lie round it, every 16 s, three graves
   are ringed round the player through a 1.2 s wind-up (one under them, two either side; four in phase
   two), then bone spikes burst up out of each, 10 to 16 with no shield and the player held 1 s (the
