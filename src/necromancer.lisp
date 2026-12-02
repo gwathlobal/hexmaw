@@ -147,7 +147,7 @@ SUMMONER hunts (or the player). Returns it."
   :elite elite-necromancer
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5) (:exhume "Exhume" :move :area 0.3)
-          (:grave-walk "Grave-walk" :strike))
+          (:grave-walk "Grave-walk" :strike :area 2.5))
   :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast
                           :kit (:arena "arena-crypt" :roar (necromancer-roar :front) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
                           :names (("Mor" "Vel" "Ossu" "Thren" "Kaz" "Ulm") ("dath" "gorn" "ary" "odin" "mire" "esk"))))
@@ -423,8 +423,9 @@ and, enraged, behind it."
 
 ;;; The grave-walk, the Archnecromancer's answer to a player who keeps on top of it (Strike): crowded
 ;;; for *GRAVE-WALK-CROWD* seconds, it sinks into the floor through its wind-up and comes up on the bier
-;;; of its crypt (arena-crypt.txt) furthest from them, rising as from its grave rise. A blow that makes
-;;; it flinch in the wind-up keeps it where it is; the count starts again from nothing either way.
+;;; of its crypt (arena-crypt.txt) furthest from them, rising as from its grave rise, and leaves its grave
+;;; circle (GRAVE-SPIKES) where it went down. A blow that makes it flinch in the wind-up keeps it where
+;;; it is; the count starts again from nothing either way.
 
 (defparameter *grave-walk-reach* 4.0 "Metres from it within which its target crowds it.")
 (defparameter *grave-walk-crowd* 2.5 "Seconds crowded before it grave-walks.")
@@ -477,6 +478,10 @@ of the arena's walls."
         (loc (location boss)))
     (setf (grave-walk-to boss) NIL)
     (when to
+      ;; Its grave circle where it went down, struck 2.5 s on: the player crowding it is in it.
+      (play-sound :grave-cast loc)
+      (cast-spell (find-spell 'grave-spikes) (floor-under (vec (vx loc) (+ (vy loc) 0.3) (vz loc)))
+                  (vec 0 0 -1) (container boss) :caster boss)
       (kick-dust (vcopy loc) 1.0 5 (container boss))
       (play-sound :skeleton-rise to)
       (v<- loc to)
