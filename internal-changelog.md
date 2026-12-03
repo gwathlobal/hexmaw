@@ -9,7 +9,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 - The Archnecromancer fights in a crypt of its own (`arena-crypt`, 5 × 5 cells): five biers 0.4 m high,
   sarcophagi and a middle pillar, two corpses laid by each bier (ten in all, against four before). And it
-  grave-walks (Strike): a player within 4 m of it for 2.5 s, it sinks into the floor through a 0.9 s
+  grave-walks (Strike): a player within 4 m of it for 2.5 s, it sinks into the floor through a 1 s
   wind-up and comes up on the bier furthest from them, so a melee player no longer pins it to one spot. Its
   grave circle draws itself in round it through the cast and strikes as it goes; broken by a flinch, it
   stays and the circle fades out.

@@ -139,7 +139,7 @@ SUMMONER hunts (or the player). Returns it."
                        :cooldown *exhume-cooldown* :first *exhume-first*)
               ;; The Archnecromancer's only: it sinks into the floor and comes up on another bier.
               (:grave-walk :animation 'necromancer-cast
-                           :frame-times '(0.2 0.3 0.15 0.35) :hit-frame 2 :pause 0.6
+                           :frame-times '(0.35 0.65 0.15 0.35) :hit-frame 2 :pause 0.6
                            :cooldown *grave-walk-cooldown* :first 0.0))
   ;; Its casts sound from the abilities (RELEASE-ATTACK), not a wind-up.
   :sounds (:alert :necro-alert :pain :necro-pain :death :necro-death :step :step-light)
