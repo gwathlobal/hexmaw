@@ -172,3 +172,7 @@ fire-patch-ignite 2
 fire-patch 2
 flask-explosion 6 gain=12
 flask-splash 3
+corpse-swell 3
+corpse-burst 3
+prison-close 2
+grave-surface 3
