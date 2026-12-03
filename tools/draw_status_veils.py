@@ -10,13 +10,16 @@ screen's edge, fading inward in steps (STATUS-VEIL, hud.lisp). Frames, in order:
 
   0, 1  ward: a lattice of hexagons in ward gold, laid along the left and right edges;
   2, 3  blessing: warm white rays of light, laid in the four corners;
-  4, 5  healing over time: green motes and small crosses, laid along the bottom edge and rising.
+  4, 5  healing over time: green motes and small crosses, laid along the bottom edge and rising;
+  6, 7  pain: dark blood red, wholly covered, cracked with brighter jagged veins, laid round the
+        edges toward where a blow came from (PAIN-VEIL, hud.lisp); flared while the hit is fresh.
 
 Each tile wraps (its left edge meets its right, its top its bottom), so the repeats join. Only
-the lines are drawn; the rest is transparent. The colours go through the master palette.
+the lines are drawn and the rest is transparent, but for pain, which covers its tile. The colours go through the master palette.
 """
 
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -30,6 +33,7 @@ GAP = 2
 WARD = ((255, 236, 160), (226, 186, 90), (150, 110, 40))
 BLESS = ((255, 250, 232), (250, 226, 170), (210, 170, 110))
 HEAL = ((210, 255, 190), (110, 220, 100), (50, 140, 60))
+PAIN = ((241, 20, 2), (172, 15, 7), (137, 11, 8), (95, 16, 13), (73, 4, 4))
 
 
 def put(img, x, y, color):
@@ -98,12 +102,39 @@ def heal(flare):
     return img
 
 
+def pain(flare):
+    """Blood red over the whole tile, mottled with a darker tone, and cracked by veins that wander
+    across it and down it. Each vein's steps up and down cancel out, so it meets itself across the
+    tile's edge. Flared, the ground is a tone brighter and the veins hot, with a dark rim under them."""
+    hot, bright, lit, ground, dark = PAIN
+    img = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
+    base = lit if flare else ground
+    for y in range(TILE):
+        for x in range(TILE):
+            put(img, x, y, base)
+    rng = random.Random(7)
+    for _ in range(18):
+        put(img, rng.randrange(TILE), rng.randrange(TILE), dark)
+    for start, across in ((3, True), (19, True), (9, False), (25, False)):
+        steps = [1] * 6 + [-1] * 6 + [0] * (TILE - 12)
+        rng.shuffle(steps)
+        a = start
+        for b, step in enumerate(steps):
+            x, y = (b, a) if across else (a, b)
+            put(img, x, y, hot if flare else bright)
+            if flare:
+                put(img, x + (0 if across else 1), y - (1 if across else 0), dark)
+            a += step
+    return img
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    frames = [ward(False), ward(True), bless(False), bless(True), heal(False), heal(True)]
+    frames = [ward(False), ward(True), bless(False), bless(True), heal(False), heal(True),
+              pain(False), pain(True)]
     palette = read_palette(HOUSE_PALETTE)
     strip = Image.new("RGBA", (len(frames) * (TILE + GAP), TILE), (0, 0, 0, 0))
     for i, frame in enumerate(frames):

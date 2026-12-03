@@ -276,9 +276,18 @@ machine shows whether the frame goes to drawing or to the fixed step catching up
       (setf (frames display) 0
             (since display) now))))
 
-;;; Pain: the whole view flashes red when the player is hurt.
+;;; Pain: the whole view flashes red when the player is hurt. A blow from somewhere (NOTE-PAIN) also
+;;; lays a band on the edge facing it (PAIN-VEIL, below), so its flash is fainter: a share of
+;;; *PAIN-COLOR*'s opacity by its damage. Harm with no direction (lava, drowning, a burn, a crash)
+;;; and the killing blow flash in full.
 
 (defparameter *pain-color* (vec4 0.75 0.0 0.0 0.4) "RGB and peak opacity of the pain flash.")
+(defparameter *pain-flash-least* 0.3
+  "The share of *PAIN-COLOR*'s opacity a blow with a direction flashes at *PAIN-FLASH-DAMAGE*'s first
+number or less, rising to the whole at its second.")
+(defparameter *pain-flash-damage* '(8 25) "Damage from which a blow's flash grows, and at which it is whole.")
+(defvar *pain-peak* 1.0 "The pain flash's peak now, a share of *PAIN-COLOR*'s opacity.")
+(defvar *pain-flash-color* (vec4 0 0 0 0) "The flash's colour as drawn, kept to allocate nothing.")
 
 (define-shader-entity pain-flash (hud-element vertex-entity transformed-entity)
   ((vertex-array :initform (// 'hexmaw 'hud-quad))
@@ -292,7 +301,11 @@ machine shows whether the frame goes to drawing or to the fixed step catching up
 
 (defgeneric flash-color (flash))
 
-(defmethod flash-color ((flash pain-flash)) *pain-color*)
+(defmethod flash-color ((flash pain-flash))
+  (let ((c *pain-color*) (out *pain-flash-color*))
+    (setf (vx out) (vx c) (vy out) (vy c) (vz out) (vz c)
+          (vw out) (* (vw c) *pain-peak*))
+    out))
 
 (defmethod render :before ((flash pain-flash) (program shader-program))
   (let ((c (flash-color flash)))
@@ -434,6 +447,224 @@ void main(){
   vec4 c = texelFetch(veils, texel, 0);
   if(c.a < 0.5) discard;
   color = vec4(c.rgb, alpha * fade);
+}")
+
+;;; Pain bands: a blow on the player from somewhere lays a band of the veils' pain tile on the
+;;; screen's edge facing it, drawn as the veils are: up to +PAIN-HIT-SLOTS+ at once, one a source. The
+;;; screen's edge is a compass, ahead up and behind down as on the automap: each edge art pixel's angle
+;;; round the middle (the corners at 45 degrees) is set against the blow's bearing from where the
+;;; player faces now, so the band slides up as they turn toward it. Full within *PAIN-ARC* of the
+;;; bearing, it tapers to nothing at *PAIN-ARC-END*; its depth and opacity grow with the damage, it
+;;; flares while fresh and fades out over *PAIN-BAND-TIME* of the world running. A blow from within
+;;; *PAIN-NEAR* across of the player's feet (a burn, lava, drowning, a crash, what is underfoot) has
+;;; no band.
+
+(defparameter *pain-near* 0.5 "Metres across within which a blow's source has no direction.")
+(defparameter *pain-merge* 0.5 "Radians apart within which a blow renews the band already there.")
+(defparameter *pain-band-time* 0.9 "Seconds of the world running a band shows.")
+(defparameter *pain-band-flare* 0.2 "Seconds of it the band shows flared, at full opacity.")
+(defparameter *pain-band-damage* '(3 25) "Damage at which a band is weakest and strongest.")
+(defparameter *pain-band-alpha* '(0.6 0.95) "A band's opacity at the edge, weakest and strongest.")
+(defparameter *pain-band* '(28 48) "HUD art pixels in from the edge a band reaches, weakest and strongest.")
+(defparameter *pain-arc* 0.55 "Radians either side of a blow's bearing its band is full.")
+(defparameter *pain-arc-end* 1.3 "Radians either side of it where the band has tapered to nothing.")
+(defparameter *pain-unseen* 1.0
+  "Radians from ahead past which a blow's source is out of view: its band is at least
+*PAIN-UNSEEN-STRENGTH*, since nothing else on screen says where it is.")
+(defparameter *pain-unseen-strength* 0.6 "The least strength, 0 to 1, of a band toward a source out of view.")
+(defparameter *pain-tile* 6 "The pain tile's frame in the veils' strip; the flared one follows it.")
+
+(defconstant +pain-hit-slots+ 4 "How many bands at once: the shader's vec4s.")
+(defvar *pain-hits* (make-array (* 4 +pain-hit-slots+) :element-type 'single-float :initial-element 0.0)
+  "Each band's source x and z, its strength (0 to 1) and the seconds left of it.")
+
+(defun clear-pain ()
+  "No bands and the flash's peak back to whole: a new player, a new scene."
+  (fill *pain-hits* 0.0)
+  (setf *pain-peak* 1.0))
+
+(defun pain-bearing (player x z)
+  "Radians from where PLAYER faces round to the point X, Z: 0 ahead, pi/2 right, -pi/2 left, pi behind."
+  ;; Typed: the generic SIN, COS and ATAN box a double each, and this runs every tick for every band.
+  (let* ((feet (feet player))
+         (dx (- (the single-float x) (the single-float (vx feet))))
+         (dz (- (the single-float z) (the single-float (vz feet))))
+         (yaw (the single-float (vy (rotation player))))
+         (s (sin yaw))
+         (c (cos yaw)))
+    (declare (type single-float dx dz yaw s c))
+    (atan (+ (* dx c) (* dz s)) (- (* dx s) (* dz c)))))
+
+(defun angle-gap (a b)
+  "Radians between the bearings A and B, 0 to pi."
+  (abs (- (mod (+ (- a b) 3.1415927) 6.2831855) 3.1415927)))
+
+(defun damage-share (amount range)
+  "Where AMOUNT falls in RANGE, (least most), 0 to 1."
+  (destructuring-bind (least most) range
+    (max 0.0 (min 1.0 (/ (- amount least) (float (- most least)))))))
+
+(defun add-pain-hit (player x z k)
+  "A band of strength K toward the point X, Z: renewing a band within *PAIN-MERGE* of it, else in a
+free slot, else in the one with the least left to show."
+  (let ((hits *pain-hits*)
+        (bearing (pain-bearing player x z))
+        (slot NIL))
+    (dotimes (i +pain-hit-slots+)
+      (let ((o (* 4 i)))
+        (when (and (< 0.0 (aref hits (+ o 3)))
+                   (< (angle-gap bearing (pain-bearing player (aref hits o) (aref hits (+ o 1)))) *pain-merge*))
+          (setf slot i k (max k (aref hits (+ o 2))))
+          (return))))
+    (unless slot
+      (let ((least NIL))
+        (dotimes (i +pain-hit-slots+)
+          (let* ((o (* 4 i))
+                 (left (aref hits (+ o 3)))
+                 (worth (if (<= left 0.0) -1.0 (* left (aref hits (+ o 2))))))
+            (when (or (null least) (< worth least))
+              (setf least worth slot i))))))
+    (let ((o (* 4 slot)))
+      (setf (aref hits o) (float x 0f0)
+            (aref hits (+ o 1)) (float z 0f0)
+            (aref hits (+ o 2)) (float k 0f0)
+            (aref hits (+ o 3)) (float *pain-band-time* 0f0)))))
+
+(defun note-pain (player from amount)
+  "PLAYER takes AMOUNT harm from point FROM, before the pain flash starts again (HURT-PLAYER): the
+flash's peak, and a band toward FROM unless it lies within *PAIN-NEAR* across of their feet."
+  (let* ((feet (feet player))
+         (directed (and from
+                        (< (* *pain-near* *pain-near*)
+                           (+ (expt (- (vx from) (vx feet)) 2) (expt (- (vz from) (vz feet)) 2)))))
+         (peak (if (and directed (< 0 (health player)))
+                   (+ *pain-flash-least* (* (- 1.0 *pain-flash-least*) (damage-share amount *pain-flash-damage*)))
+                   1.0))
+         (shown (* *pain-peak* (/ (pain player) *pain-time*))))
+    (setf *pain-peak* (max shown peak))
+    (when directed
+      (add-pain-hit player (vx from) (vz from) (damage-share amount *pain-band-damage*)))))
+
+(define-shader-entity pain-veil (hud-element vertex-entity transformed-entity)
+  ((vertex-array :initform (// 'hexmaw 'hud-quad))
+   (shown :initform NIL :accessor shown :documentation "Whether any band shows.")
+   (screen :initform (vec2 0 0) :reader veil-screen)
+   (bearings :initform (vec4 0 0 0 0) :reader bearings)
+   (alphas :initform (vec4 0 0 0 0) :reader alphas)
+   (depths :initform (vec4 0 0 0 0) :reader depths)
+   (flares :initform (vec4 0 0 0 0) :reader flares)))
+
+(defmethod stage :after ((veil pain-veil) (area staging-area))
+  (stage (// 'hexmaw 'veils) area))
+
+(defmethod bind-textures :after ((veil pain-veil))
+  (bind (// 'hexmaw 'veils) :texture0))
+
+(defmethod hud-shown-p ((veil pain-veil))
+  ;; On death too: the killing blow's band holds through the fall, as the flash does.
+  (and (call-next-method) (shown veil) (member *game-state* '(:playing :inventory :paused :dead))))
+
+(defun set-component (v i value)
+  (case i (0 (setf (vx v) value)) (1 (setf (vy v) value)) (2 (setf (vz v) value)) (T (setf (vw v) value))))
+
+(defun update-pain-veil (veil dt)
+  "Count the bands down while the world runs (they hold through hit-stop, as the flash does) and work
+out what each shows now, toward its source from where the player faces."
+  (let ((hits *pain-hits*)
+        (playing (not (frozen-p)))
+        (any NIL))
+    (dotimes (i +pain-hit-slots+)
+      (let* ((o (* 4 i))
+             (left (aref hits (+ o 3))))
+        (when playing
+          (setf left (max 0.0 (- left dt))
+                (aref hits (+ o 3)) left))
+        (cond ((<= left 0.0)
+               (set-component (alphas veil) i 0.0)
+               (set-component (depths veil) i 0.0))
+              (T
+               (let* ((bearing (pain-bearing *player* (aref hits o) (aref hits (+ o 1))))
+                      (k (if (< *pain-unseen* (abs bearing))
+                             (max (aref hits (+ o 2)) *pain-unseen-strength*)
+                             (aref hits (+ o 2))))
+                      (fresh (< (- *pain-band-time* left) *pain-band-flare*)))
+                 (setf any T)
+                 (set-component (bearings veil) i bearing)
+                 (set-component (alphas veil) i
+                                (* (min 1.0 (/ left (max 0.01 (- *pain-band-time* *pain-band-flare*))))
+                                   (destructuring-bind (least most) *pain-band-alpha*
+                                     (+ least (* k (- most least))))))
+                 (set-component (depths veil) i
+                                (destructuring-bind (least most) *pain-band*
+                                  (float (round (+ least (* k (- most least)))) 0f0)))
+                 (set-component (flares veil) i (if fresh 1.0 0.0)))))))
+    (setf (shown veil) any)))
+
+(defmethod render :around ((veil pain-veil) (program shader-program))
+  (with-depth-mask NIL
+    (call-next-method)))
+
+(defmethod render :before ((veil pain-veil) (program shader-program))
+  (let ((screen (veil-screen veil)))
+    (setf (vx screen) (float (width *context*) 0f0)
+          (vy screen) (float (height *context*) 0f0))
+    (setf (uniform program "veils") 0
+          (uniform program "scale") (float (hud-pixel-scale) 0f0)
+          (uniform program "screen") screen
+          (uniform program "tile") *veil-tile*
+          (uniform program "gap") *veil-gap*
+          (uniform program "first") *pain-tile*
+          (uniform program "arc") (float *pain-arc* 0f0)
+          (uniform program "arc_end") (float *pain-arc-end* 0f0)
+          (uniform program "bearings") (bearings veil)
+          (uniform program "alphas") (alphas veil)
+          (uniform program "depths") (depths veil)
+          (uniform program "flares") (flares veil))))
+
+(define-class-shader (pain-veil :fragment-shader)
+  "uniform sampler2D veils;
+uniform float scale;
+uniform vec2 screen;
+uniform int tile;
+uniform int gap;
+uniform int first;
+uniform float arc;
+uniform float arc_end;
+uniform vec4 bearings;
+uniform vec4 alphas;
+uniform vec4 depths;
+uniform vec4 flares;
+out vec4 color;
+const float PI = 3.14159265;
+
+void main(){
+  // Whole HUD art pixels, counted from the bottom left, and how far in from the nearest edge.
+  vec2 size = floor(screen / scale);
+  vec2 a = floor(gl_FragCoord.xy / scale);
+  vec2 edge = min(a, size - 1.0 - a);
+  float d = min(edge.x, edge.y);
+  // Most of the screen is further in than any band: out before the angle's ATAN.
+  if(max(max(depths.x, depths.y), max(depths.z, depths.w)) <= d) discard;
+  // Its angle round the middle: 0 up the screen, pi/2 to the right, the corners at 45 degrees.
+  vec2 p = (a + 0.5 - 0.5 * size) / (0.5 * size);
+  float at = atan(p.x, p.y);
+  float alpha = 0.0;
+  float flared = 0.0;
+  for(int i = 0; i < 4; i++){
+    if(alphas[i] <= 0.0) continue;
+    float off = abs(mod(at - bearings[i] + PI, 2.0 * PI) - PI);
+    float reach = depths[i] * clamp((arc_end - off) / (arc_end - arc), 0.0, 1.0);
+    if(reach <= d) continue;
+    float shown = alphas[i] * (1.0 - floor(4.0 * d / reach) / 4.0);
+    if(alpha < shown){ alpha = shown; flared = flares[i]; }
+  }
+  if(alpha <= 0.0) discard;
+  // The texture's rows run up from the image's bottom, as the screen's do.
+  ivec2 texel = ivec2(int(mod(a.x, float(tile))), int(mod(a.y, float(tile))));
+  texel.x += (first + int(flared)) * (tile + gap);
+  vec4 c = texelFetch(veils, texel, 0);
+  if(c.a < 0.5) discard;
+  color = vec4(c.rgb, alpha);
 }")
 
 ;;; Under water: the whole view, the hands with it, turned blue. The colour multiplies what
@@ -702,6 +933,7 @@ make it flicker.")
    (breath-label :initform (make-hud-text "AIR" 'breath-text) :reader breath-label)
    (breath-bar :initform (make-instance 'breath-bar :fill-color *breath-bar-color*) :reader breath-bar)
    (pain-flash :initform (make-instance 'pain-flash) :reader pain-flash)
+   (pain-veil :initform (make-instance 'pain-veil) :reader pain-veil)
    (restore-flash :initform (make-instance 'restore-flash) :reader restore-flash)
    (underwater-tint :initform (make-instance 'underwater-tint) :reader underwater-tint)
    (veils :initform (mapcar (lambda (kind) (make-instance 'status-veil :kind kind)) *veil-kinds*) :reader veils)
@@ -721,7 +953,7 @@ make it flicker.")
 
 (defun hud-elements (hud)
   ;; The flash first, so the bars draw over it.
-  (list* (pain-flash hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud)
+  (list* (pain-flash hud) (pain-veil hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud)
          (append (veils hud) (list
         (health-label hud) (health-bar hud) (health-text hud)
         (mana-label hud) (mana-bar hud) (mana-text hud)
@@ -733,6 +965,7 @@ make it flicker.")
 
 (defun add-hud (container)
   (setf *aimed-elite* NIL *aimed-left* 0.0)
+  (clear-pain)
   (let ((hud (make-instance 'hud)))
     (enter hud container)
     (dolist (element (hud-elements hud) hud)
@@ -799,7 +1032,7 @@ numbers; breath has none."
           (vy (scaling (boss-half hud))) (float bar-h 0f0)))
   ;; Behind every HUD element, in front of the world: anything nearer than -0.5 would
   ;; be within the near plane's 5 cm.
-  (dolist (cover (list* (pain-flash hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud) (veils hud)))
+  (dolist (cover (list* (pain-flash hud) (pain-veil hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud) (veils hud)))
     (place cover 0 0 -0.5)
     (setf (vx (scaling cover)) (float (width *context*) 0f0)
           (vy (scaling cover)) (float (height *context*) 0f0))))
@@ -859,6 +1092,7 @@ heals."
           do (setf (getf *veil-flares* kind) (max 0.0 (- left dt)))))
   (when *player*
     (update-veils hud dt)
+    (update-pain-veil (pain-veil hud) dt)
     (let ((hp (max 0 (health *player*)))
           (mp (floor (mana *player*)))
           (sp (floor (stamina *player*))))

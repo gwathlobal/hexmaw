@@ -1371,6 +1371,8 @@ Returns true if the shield took the blow."
       (incf (damage-taken player) (min amount (health player)))
       (decf (health player) amount)
       (when (< 0 amount)
+        ;; The flash's peak and a band toward FROM (hud.lisp).
+        (note-pain player from amount)
         (setf (pain player) *pain-time*))
       (when shove
         (let ((k (if blocked *block-shove-scale* 1.0)))
