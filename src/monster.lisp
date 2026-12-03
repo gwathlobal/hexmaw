@@ -370,6 +370,15 @@ MARK-POINTS; or NIL.")
 Archnecromancer's graves, necromancer.lisp).")
   (:method (boss) (declare (ignore boss)) ()))
 
+(defgeneric minion-class (boss)
+  (:documentation "The class of what BOSS's Summon calls up (boss.lisp): its own kind, at its normal size;
+the Archnecromancer's skeletons (necromancer.lisp).")
+  (:method (boss) (monster-name (creature-template boss))))
+
+(defgeneric max-minions (boss)
+  (:documentation "Most of BOSS's minions (LIVE-MINIONS) alive at once: Summon calls no more than makes that.
+*BOSS-MAX-MINIONS* by default (boss.lisp)."))
+
 (defgeneric boss-enraged (boss)
   (:documentation "What BOSS's kind does as it enrages at half health, besides the roar (boss.lisp).")
   (:method (boss) (declare (ignore boss))))

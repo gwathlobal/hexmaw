@@ -7,6 +7,16 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Archnecromancer doubles down on summoning: its second power is Summon, always, calling up skeletons
+  (`minion-class`, `max-minions`: a boss's Summon may call something other than its own kind, and the
+  Archnecromancer's cap, 5, counts every skeleton it stood up), no longer Skull barrage or Blink. Its phase
+  two is two moves, replacing the grave rise: the **bone prison** (its phase-two power, Move), a ring under
+  the player then a cage of 20 bone bars bursting up on it that stands 7 s, a bar broken in a blow or two
+  opening a way out (`bone-bar`, new art from `art/prompts/bone-bar.txt`); and the **corpse burst** (its
+  own move, Move), corpses round the player filling with green light, motes streaming into them at eye
+  height so the tell shows looking straight ahead, then bursting for 14 to 20.
+- Fixed: a fresh build of the game failed to load: the grave-walk's `walk-circle` subclassed `spell-circle`
+  before spells.lisp defined it. It is in spells.lisp now.
 - The Archnecromancer fights in a crypt of its own (`arena-crypt`, 5 × 5 cells): five biers 0.4 m high,
   sarcophagi and a middle pillar, two corpses laid by each bier (ten in all, against four before). And it
   grave-walks (Strike): a player within 4 m of it for 2.5 s, it sinks into the floor through a 1 s

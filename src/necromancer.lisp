@@ -80,6 +80,7 @@ SUMMONER hunts (or the player). Returns it."
 (defparameter *exhume-cooldown* 16.0 "Seconds from one exhume (the Archnecromancer's) to the next.")
 (defparameter *exhume-first* 6.0 "Seconds of cooldown its exhume starts with.")
 (defparameter *grave-walk-cooldown* 9.0 "Seconds from one grave-walk (the Archnecromancer's) to the next.")
+(defparameter *corpse-burst-cooldown* 10.0 "Seconds from one corpse burst (the Archnecromancer's) to the next.")
 
 (define-shader-entity necromancer (ability-user creature)
   ((raise-target :initform NIL :accessor raise-target :documentation "The corpse it is raising.")
@@ -92,7 +93,12 @@ SUMMONER hunts (or the player). Returns it."
    (crowding :initform 0.0 :accessor crowding
              :documentation "Seconds its target has kept within *GRAVE-WALK-REACH* (the Archnecromancer's).")
    (grave-walk-to :initform NIL :accessor grave-walk-to
-                  :documentation "The bier its grave-walk comes up on, on its top.")))
+                  :documentation "The bier its grave-walk comes up on, on its top.")
+   (burst-corpses :initform () :accessor burst-corpses
+                  :documentation "The corpses its corpse burst (the Archnecromancer's) is filling, to burst.")
+   (burst-points :initform () :accessor burst-points :documentation "Where they lie, on the floor: its rings.")
+   (burst-lamps :initform () :accessor burst-lamps :documentation "A lamp over each, through the wind-up.")
+   (burst-sound :initform NIL :accessor burst-sound :documentation "The wind-up's loop while it runs.")))
 
 (define-monster necromancer
   ;; Sliced at 128 px tall for its 2 m, staff included, at the imp's art pixel size.
@@ -140,24 +146,31 @@ SUMMONER hunts (or the player). Returns it."
               ;; The Archnecromancer's only: it sinks into the floor and comes up on another bier.
               (:grave-walk :animation 'necromancer-cast
                            :frame-times '(0.35 0.65 0.15 0.35) :hit-frame 2 :pause 0.6
-                           :cooldown *grave-walk-cooldown* :first 0.0))
+                           :cooldown *grave-walk-cooldown* :first 0.0)
+              ;; The Archnecromancer's, in its phase two: corpses round the player fill with green light
+              ;; and burst.
+              (:corpse-burst :animation 'necromancer-cast
+                             :frame-times '(0.3 1.2 0.2 0.4) :hit-frame 2 :pause 0.8
+                             :cooldown *corpse-burst-cooldown* :first 0.0))
   ;; Its casts sound from the abilities (RELEASE-ATTACK), not a wind-up.
   :sounds (:alert :necro-alert :pain :necro-pain :death :necro-death :step :step-light)
   :gold 14
   :elite elite-necromancer
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5) (:exhume "Exhume" :move :area 0.3)
-          (:grave-walk "Grave-walk" :strike :area 0.3))
+          (:grave-walk "Grave-walk" :strike :area 0.3) (:corpse-burst "Corpse burst" :move :area 0.3))
   :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast
-                          :kit (:arena "arena-crypt" :roar (necromancer-roar :front) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
+                          :kit (:arena "arena-crypt" :roar (necromancer-roar :front) :second (:summon) :phase-two :bone-prison :room :gutter :turn 2.0 :rear 1.25)
                           :names (("Mor" "Vel" "Ossu" "Thren" "Kaz" "Ulm") ("dath" "gorn" "ary" "odin" "mire" "esk"))))
 
 (defmethod spares-p ((n necromancer) target) (undead target))
 
 ;;; The Archnecromancer (boss.lisp). Its signature is its raise: corpses lie in its arena for it
 ;;; (DRESS-ARENA), and while any it raised stands its front is warded, threads of green light running
-;;; from each to it. Its phase two is the grave rise: it sinks into the floor through the wind-up, a
-;;; ring marked under the player (Move), and rises there, bone spikes bursting up round it.
+;;; from each to it. Its second power is Summon, which calls up skeletons (MINION-CLASS); all its dead
+;;; standing count against MAX-MINIONS. Its phase two is the bone prison (Move): a ring under the player,
+;;; then a cage of bone bars bursting up on it; and its corpse burst (Move): corpses round the player fill
+;;; with green light, then burst.
 
 (defparameter *arena-corpses* 4 "Corpses laid in an Archnecromancer's arena for it to raise.")
 (defparameter *boss-raise-frame-times* '(0.3 0.7 0.25 0.35)
@@ -171,8 +184,12 @@ SUMMONER hunts (or the player). Returns it."
         (call-next-method))))
 
 (defparameter *thread-interval* 0.06 "Seconds between the motes of light its standing dead send it.")
-(defparameter *grave-rise-radius* 2.5)
-(defparameter *grave-rise-up* 0.5 "Seconds it takes to rise out of the floor.")
+(defparameter *grave-walk-rise* 0.5 "Seconds it takes to rise out of the floor at a grave-walk's end.")
+(defparameter *archnecro-max-dead* 5
+  "Most of the Archnecromancer's dead standing at once, raised or summoned: its Summon calls no more.")
+
+(defmethod minion-class ((boss necromancer-boss)) 'skeleton-warrior)
+(defmethod max-minions ((boss necromancer-boss)) *archnecro-max-dead*)
 
 (defun lay-corpse (boss at facing container &key summoned)
   "Lay a skeleton long dead at AT, BOSS's to raise. Its summoner BOSS, so the test level doesn't revive
@@ -316,7 +333,8 @@ and, enraged, behind it."
   (setf (exhume-points boss) (exhume-spots boss))
   (start-ability boss :exhume))
 
-(defmethod mark-points ((boss necromancer-boss)) (exhume-points boss))
+(defmethod mark-points ((boss necromancer-boss))
+  (if (eq (move boss) :corpse-burst) (burst-points boss) (exhume-points boss)))
 
 (defmethod power-mark ((boss necromancer-boss) (name (eql :exhume)))
   (list :points *exhume-radius* :height *exhume-mark-height*))
@@ -382,48 +400,24 @@ and, enraged, behind it."
                    (spray-sparks at (v- (vec (vx to) (+ (vy to) 1.6) (vz to)) at) 1 :ramp :grave
                                  :speed '(3.0 5.0) :spread 0.05))))))
   (update-exhume-hold boss dt)
-  ;; Its rise, after the grave rise's release.
+  (update-corpse-burst boss dt)
+  ;; Its rise, after a grave-walk's release.
   (when (<= 0 (power-run boss))
-    (when (< *grave-rise-up* (incf (power-run boss) dt))
+    (when (< *grave-walk-rise* (incf (power-run boss) dt))
       (setf (power-run boss) -1.0))))
-
-(define-boss-power :grave-rise
-  :label "Grave rise" :cooldown 14.0 :frame-times '(0.4 1.1 0.2 0.5) :pause 1.0 :omen :move :area 0.5
-  :deny '(:flyer :rooted)
-  :usable (lambda (boss) (and (boss-sees-target-p boss 14.0) (not (target-swimming-p (hunt-target boss)))))
-  :start (lambda (boss)
-           (v<- (power-point boss) (floor-under (body-feet (hunt-target boss))))
-           (start-power-attack boss :grave-rise)
-           T)
-  :release (lambda (boss) (grave-rise boss)))
-
-(defmethod power-mark ((boss necromancer-boss) (name (eql :grave-rise)))
-  (list :point *grave-rise-radius*))
-
-(defun grave-rise (boss)
-  "The grave rise's release: BOSS comes up at its POWER-POINT, bone spikes bursting round it."
-  (let ((to (power-point boss))
-        (loc (location boss)))
-    (play-sound :skeleton-rise loc)
-    (v<- loc to)
-    (let ((kb (momentum boss))) (setf (vx kb) 0.0 (vy kb) 0.0 (vz kb) 0.0))
-    (setf (path boss) ()
-          (power-run boss) 0.0)
-    (face-target boss)
-    (cast-spell (find-spell 'grave-rise) (vcopy to) (vec 0 0 -1) (container boss) :caster boss)))
 
 (defmethod draw-sink ((boss necromancer-boss))
   (let ((h (sprite-height boss)))
-    (cond ((and (member (move boss) '(:grave-rise :grave-walk)) (winding-p boss))
+    (cond ((and (eq (move boss) :grave-walk) (winding-p boss))
            ;; Through the wind-up, deeper and deeper: under by the release.
            (* h (expt (move-progress boss (move boss)) 2)))
           ((<= 0 (power-run boss))
-           (* h (max 0.0 (- 1.0 (/ (power-run boss) *grave-rise-up*)))))
+           (* h (max 0.0 (- 1.0 (/ (power-run boss) *grave-walk-rise*)))))
           (T (call-next-method)))))
 
 ;;; The grave-walk, the Archnecromancer's answer to a player who keeps on top of it (Strike): crowded
 ;;; for *GRAVE-WALK-CROWD* seconds, it sinks into the floor through its wind-up and comes up on the bier
-;;; of its crypt (arena-crypt.txt) furthest from them, rising as from its grave rise. Its grave circle
+;;; of its crypt (arena-crypt.txt) furthest from them, rising out of the floor there. Its grave circle
 ;;; (a WALK-CIRCLE) draws itself in round it through the wind-up and strikes as it goes. A blow that makes
 ;;; it flinch in the wind-up keeps it where it is and the circle fades out; the count starts again from
 ;;; nothing either way.
@@ -433,27 +427,7 @@ and, enraged, behind it."
 (defparameter *grave-walk-min* 7.0 "Metres from its target that a bier it comes up on is at least.")
 (defparameter *walk-circle-fade* 0.4 "Seconds a broken grave-walk's circle takes to draw itself out.")
 
-(define-shader-entity walk-circle (spell-circle)
-  ((fading :initform NIL :accessor fading
-           :documentation "Once its grave-walk broke, the age it had then, which it draws out from."))
-  (:documentation "The grave-walk's grave circle: drawn in as its caster winds up (its age that wind-up's
-share of its spell's long one), struck by the release (GRAVE-WALK); if the wind-up breaks, it draws
-itself out over *WALK-CIRCLE-FADE* and is gone."))
-
-(define-handler (walk-circle tick :before) (dt)
-  (unless (or (frozen-p) (struck walk-circle))
-    (let ((boss (caster walk-circle))
-          (whole (spell-windup (spell walk-circle))))
-      (cond ((and (not (fading walk-circle)) boss (not (dead boss))
-                  (eq (move boss) :grave-walk) (winding-p boss))
-             ;; Short of the whole, so it never strikes itself: the release strikes it.
-             (setf (age walk-circle) (* 0.99 whole (move-progress boss :grave-walk))))
-            (T
-             (unless (fading walk-circle)
-               (setf (fading walk-circle) (max 1.0 (age walk-circle))))
-             (when (<= (decf (age walk-circle) (* dt (/ (fading walk-circle) *walk-circle-fade*))) 0)
-               (setf (age walk-circle) 0.0)
-               (despawn walk-circle)))))))
+;; Its circle, WALK-CIRCLE, is in spells.lisp, after SPELL-CIRCLE.
 
 (defun walk-circle-of (boss)
   "BOSS's grave-walk circle being drawn, if any."
@@ -532,6 +506,282 @@ of the arena's walls."
       (spray-sparks (vec (vx to) (+ (vy to) 0.3) (vz to)) NIL 24 :ramp :grave :speed '(2.0 5.0))
       (face-target boss))))
 
+;;; The bone prison, the Archnecromancer's phase two (Move): a ring stands round where the player is,
+;;; then a cage of *PRISON-BARS* bone bars (BONE-BAR) bursts up on it, too close together to pass. A
+;;; player on the ring as it closes is hurt and thrown in. The bars stand *PRISON-TIME*, or till its
+;;; death; each breaks to a blow or two, and its skulls and circles pass them by (they are undead), so a
+;;; player who stays in the cage is a mark. It never closes the cage round itself: its target must be
+;;; *PRISON-MIN* off.
+
+(defparameter *prison-radius* 2.4 "Metres from the ring's middle to its bars.")
+(defparameter *prison-bars* 20
+  "Bars round the ring: with *BAR-BODY*, the gaps between them (bodies are upright boxes) under the player's
+width whichever way the ring runs.")
+(defparameter *prison-time* 7.0 "Seconds the bars stand.")
+(defparameter *prison-min* 5.0 "Metres off its target must be for it to raise the prison.")
+(defparameter *prison-range* 14.0 "Metres off, in sight, its target may be.")
+(defparameter *prison-damage* '(8 12) "Harm to one on the ring as the bars burst up; no shield takes it.")
+(defparameter *prison-throw* 4.0 "M/s one on the ring is thrown in by.")
+(defparameter *prison-mark-height* 2.2 "Metres the ring's curtain rises through the wind-up.")
+(defparameter *bar-height* 2.4 "Metres a bar stands.")
+(defparameter *bar-body* 0.3 "Metres a bar's body reaches from its middle (to its square's sides).")
+(defparameter *bar-health* 12 "A sword's blow or two; a Fire Bolt and a bit. One broken opens a way out.")
+
+(define-shader-entity bone-bar (creature)
+  ((warden :initarg :warden :initform NIL :accessor warden :documentation "The Archnecromancer that raised it.")
+   (bar-age :initform 0.0 :accessor bar-age :documentation "Seconds since it burst up.")))
+
+(define-monster bone-bar
+  ;; One view: a column of fused bones looks the same from every side. Its death crumbles it to a heap,
+  ;; and played backwards (SHOW-RISING) assembles it out of the floor.
+  :sprites ("bone-bar" :height *bar-height* :views (:front)
+            :strips ((death-animation "death" :fps 16 :size (/ 154 64.0))))
+  :stats (max-health *bar-health*
+          pain-chance 0
+          body-radius *bar-body*
+          walk-speed 0.0
+          wander-radius 0.0
+          knockback-scale 0.0
+          undead T
+          bleeds NIL
+          death-blood 0)
+  :sounds (:pain :bone-hit :death :bone-shatter))
+
+(defmethod rooted-p ((bar bone-bar)) T)
+(defmethod wander ((bar bone-bar)) (setf (idle-timer bar) (wander-pause)))
+
+(define-handler (bone-bar tick :before) ()
+  (let ((m (momentum bone-bar)))
+    (setf (vx m) 0.0 (vy m) 0.0 (vz m) 0.0)))
+
+(define-handler (bone-bar tick :after) (dt)
+  (unless (frozen-p)
+    (cond ((dead bone-bar)
+           ;; Crumbled: gone once its heap has fallen.
+           (when (and (container bone-bar) (< (+ (death-duration bone-bar) 0.3) (dead bone-bar)))
+             (despawn bone-bar)))
+          (T
+           (let ((warden (warden bone-bar)))
+             (when (or (< *prison-time* (incf (bar-age bone-bar) dt))
+                       (null warden) (dead warden) (null (container warden)))
+               (burn bone-bar (health bone-bar))))))))
+
+(defun prison-up-p (boss)
+  "True while any bar of BOSS's prison stands."
+  (loop for c across *creatures*
+        thereis (and (typep c 'bone-bar) (eq (warden c) boss) (not (dead c)) (container c))))
+
+(defmethod power-mark ((boss necromancer-boss) (name (eql :bone-prison)))
+  (list :point *prison-radius* :height *prison-mark-height*))
+
+(defparameter *bar-radii* '(2.4 2.15 1.9 2.65)
+  "Metres from the ring's middle a bar may stand, tried in turn: where a pillar or a sarcophagus stands on
+the ring, the bar stands just in front of it or behind it, so no gap opens beside it.")
+
+(defun bar-spot (centre angle)
+  "Where the prison's bar at ANGLE round CENTRE stands: on a floor within a metre of CENTRE's, out of rock,
+at the first of *BAR-RADII* that has room; or NIL where rock fills them all (and closes the ring itself)."
+  (loop for r in *bar-radii*
+        for x = (+ (vx centre) (* r (sin angle)))
+        for z = (- (vz centre) (* r (cos angle)))
+        for y = (or (and *nav-grid* (nav-floor-at x (+ (vy centre) 0.5) z))
+                    (and (solid-at x (- (vy centre) 0.1) z) (vy centre)))
+        when (and y (< (abs (- y (vy centre))) 1.0)
+                  (not (solid-at x (+ y 0.2) z))
+                  (not (solid-at x (+ y 1.0) z)))
+          return (vec x y z)))
+
+(defun bar-spots (centre)
+  "Where the prison's bars round CENTRE stand."
+  (loop for i below *prison-bars*
+        for spot = (bar-spot centre (float (* i (/ (* 2 pi) *prison-bars*)) 0f0))
+        when spot collect spot))
+
+(defun close-prison (boss)
+  "The bone prison's release: its bars burst up round its POWER-POINT, one on the ring thrown in."
+  (let* ((at (vcopy (power-point boss)))
+         (container (container boss))
+         (player *player*))
+    ;; One on the ring is hurt and thrown in, out from under the bars.
+    (when (and player (< 0 (health player)))
+      (let* ((feet (feet player))
+             (dx (- (vx feet) (vx at))) (dz (- (vz feet) (vz at)))
+             (d (sqrt (+ (* dx dx) (* dz dz)))))
+        (when (and (< (abs (- d *prison-radius*)) (+ *bar-body* *player-radius* 0.1))
+                   (< -0.6 (- (vy feet) (vy at)) 2.0))
+          (let* ((ux (/ dx (max d 1f-3))) (uz (/ dz (max d 1f-3)))
+                 (in (- *prison-radius* *bar-body* *player-radius* 0.15)))
+            (setf (vx feet) (+ (vx at) (* in ux)) (vz feet) (+ (vz at) (* in uz)))
+            (hurt-player player (roll *prison-damage*)
+                         (vec (+ (vx at) (* 2 *prison-radius* ux)) (vy feet) (+ (vz at) (* 2 *prison-radius* uz)))
+                         :shove *prison-throw* :unblockable T :by boss)))))
+    (dolist (spot (bar-spots at))
+      (let ((bar (make-instance 'bone-bar :location spot :summoned T :warden boss)))
+        (setf (rising bar) (death-duration bar))
+        (spawn-creature bar container)
+        (update-creature-look bar)
+        (kick-grit (vx spot) (vy spot) (vz spot) 4)))
+    (kick-dust at *prison-radius* 8 container)
+    (play-sound :grave-spikes at)
+    (play-sound :bone-shatter at)
+    (kick-camera-from at 0.5 14.0)))
+
+(define-boss-power :bone-prison
+  :label "Bone prison" :cooldown 15.0 :frame-times '(0.3 1.0 0.2 0.4) :pause 0.8 :omen :move
+  :deny '(:flyer :rooted)
+  :band (lambda (boss) (declare (ignore boss)) (list :far *prison-min* *prison-range*))
+  :usable (lambda (boss)
+            (let ((target (hunt-target boss)))
+              (and (boss-sees-target-p boss *prison-range*) (on-a-floor-p target)
+                   (not (target-swimming-p target)) (not (prison-up-p boss)))))
+  :start (lambda (boss)
+           (v<- (power-point boss) (floor-under (body-feet (hunt-target boss))))
+           (start-power-attack boss :bone-prison)
+           T)
+  :release #'close-prison)
+
+;;; The corpse burst, its other phase two (Move, its own move): the corpses lying round the player,
+;;; up to *CORPSE-BURST-COUNT* within *CORPSE-BURST-REACH* (the nearest within *CORPSE-BURST-TRIGGER*),
+;;; fill with its green light through the wind-up, motes of it streaming into each from all round and
+;;; above, at the height of the player's eye, so it shows looking straight ahead; a ring stands round
+;;; each. Then each bursts (the spell CORPSE-BURST), bone shrapnel striking all round it. A corpse
+;;; pulped by the maul or raised meanwhile doesn't burst.
+
+(defparameter *corpse-burst-reach* 7.0 "Metres from its target a corpse it bursts may lie.")
+(defparameter *corpse-burst-trigger* 4.0 "Metres from its target the nearest such corpse must lie.")
+(defparameter *corpse-burst-count* 3 "Most corpses it bursts at once.")
+(defparameter *corpse-burst-radius* 2.5 "The burst's reach, for its ring (the spell's area).")
+(defparameter *corpse-burst-mark-height* 1.8 "Metres each ring's curtain rises.")
+(defparameter *burst-motes* '(40.0 150.0) "Motes a second streaming into each corpse, at the wind-up's start and end.")
+(defparameter *burst-mote-from* '(1.2 2.8) "Metres across from the corpse its motes start.")
+(defparameter *burst-mote-height* '(0.9 2.9) "Metres over its floor its motes start.")
+(defparameter *burst-mote-time* '(0.35 0.6) "Seconds a mote takes to reach the corpse.")
+(defparameter *burst-light-radius* 3.5)
+(defparameter *burst-mote-clearance* 1.2 "Metres from the player's eye no mote starts.")
+
+(defun corpses-round (boss target)
+  "Up to *CORPSE-BURST-COUNT* corpses lying within *CORPSE-BURST-REACH* of TARGET, nearest first, on
+BOSS's side of its arena's walls."
+  (let ((feet (body-feet target))
+        (found ()))
+    (loop for c across *creatures*
+          for at = (location c)
+          for d = (sqrt (+ (expt (- (vx at) (vx feet)) 2) (expt (- (vz at) (vz feet)) 2)))
+          when (and (< d *corpse-burst-reach*) (raisable-p c)
+                    (< (abs (- (vy at) (vy feet))) 1.5)
+                    (same-arena-side-p (location boss) at 0.5))
+            do (push (cons d c) found))
+    (setf found (sort found #'< :key #'car))
+    (when (and found (< (car (first found)) *corpse-burst-trigger*))
+      (mapcar #'cdr (subseq found 0 (min *corpse-burst-count* (length found)))))))
+
+(defgeneric corpse-burst-ready-p (necromancer)
+  (:documentation "The corpses NECROMANCER bursts now, or NIL: only the Archnecromancer, in its phase two.")
+  (:method ((necromancer necromancer)) NIL))
+
+(defmethod corpse-burst-ready-p ((boss necromancer-boss))
+  (let ((target (hunt-target boss)))
+    (and target
+         (enraged boss)
+         (ready-p boss :corpse-burst)
+         (on-a-floor-p target)
+         (corpses-round boss target))))
+
+(defun begin-corpse-burst (boss)
+  (let ((corpses (corpses-round boss (hunt-target boss))))
+    (setf (burst-corpses boss) corpses
+          (burst-points boss) (mapcar (lambda (c)
+                                        (let ((at (location c)))
+                                          (floor-under (vec (vx at) (+ (vy at) 0.3) (vz at)))))
+                                      corpses))
+    (play-sound :grave-cast (location boss))
+    (start-ability boss :corpse-burst)))
+
+(defun corpse-bursting-p (boss)
+  "True while BOSS's corpse burst winds up."
+  (and (not (dead boss)) (eq (move boss) :corpse-burst) (winding-p boss) (burst-corpses boss)))
+
+(defun draw-mote (from to time ramp)
+  "Throw one spark from FROM that comes to TO in TIME seconds, under the sparks' gravity and drag
+(sparks.lisp), and goes out there."
+  (let* ((c (float *spark-drag* 0f0))
+         (g (float *spark-gravity* 0f0))
+         (time (float time 0f0))
+         (f (/ (- 1f0 (exp (- (* c time)))) c)))
+    (spawn-spark 1 (spark-ramp-index ramp) (vx from) (vy from) (vz from)
+                 (/ (- (vx to) (vx from)) f)
+                 (- (/ (+ (- (vy to) (vy from)) (/ (* g time) c)) f) (/ g c))
+                 (/ (- (vz to) (vz from)) f)
+                 time)))
+
+(defun update-corpse-burst (boss dt)
+  "The corpse burst's tell: each corpse lit, stirring, motes of green light streaming into it; put
+out once the wind-up is over or broken."
+  (cond ((corpse-bursting-p boss)
+         (let* ((k (move-progress boss :corpse-burst))
+                (rate (+ (first *burst-motes*) (* k (- (second *burst-motes*) (first *burst-motes*)))))
+                (lamps (burst-lamps boss))
+                (eye (and *player* (v+ (feet *player*) (vec 0 (eye *player*) 0)))))
+           (unless (and lamps (every (lambda (lamp) (find lamp *lamps*)) lamps))
+             (dolist (lamp lamps) (remove-lamp lamp))
+             (setf lamps (loop for at in (burst-points boss)
+                               collect (add-lamp (vec (vx at) (+ (vy at) 0.6) (vz at)) (vec 0 0 0)
+                                                 *burst-light-radius* :flicker 0.3))
+                   (burst-lamps boss) lamps))
+           (loop for corpse in (burst-corpses boss)
+                 for at in (burst-points boss)
+                 for lamp in lamps
+                 do (let ((color (color lamp))
+                          (live (raisable-p corpse))
+                          (glow (* 1.4 (+ 0.2 k))))
+                      (setf (vx color) (if live (* glow (vx *raise-light-color*)) 0.0)
+                            (vy color) (if live (* glow (vy *raise-light-color*)) 0.0)
+                            (vz color) (if live (* glow (vz *raise-light-color*)) 0.0))
+                      (when live
+                        (setf (stirring corpse) 0.1)
+                        (let ((to (vec (vx at) (+ (vy at) 0.25) (vz at))))
+                          (loop repeat (floor (+ (* rate dt) (random 1.0)))
+                                do (let* ((a (random (float (* 2 pi) 0f0)))
+                                          (r (range-random *burst-mote-from*))
+                                          (from (vec (+ (vx at) (* r (sin a)))
+                                                     (+ (vy at) (range-random *burst-mote-height*))
+                                                     (+ (vz at) (* r (cos a))))))
+                                     ;; None from right by the eye, where a streak fills the view.
+                                     (unless (or (solid-at (vx from) (vy from) (vz from))
+                                                 (and eye (< (vdistance from eye) *burst-mote-clearance*)))
+                                       (draw-mote from to (range-random *burst-mote-time*) :grave))))))))
+           (let ((first-at (first (burst-points boss))))
+             (if (burst-sound boss)
+                 (move-loop (burst-sound boss) first-at)
+                 (setf (burst-sound boss) (start-loop :raise-channel first-at))))))
+        (T
+         (setf (burst-sound boss) (stop-loop (burst-sound boss)))
+         (when (burst-lamps boss)
+           (dolist (lamp (burst-lamps boss)) (remove-lamp lamp))
+           (setf (burst-lamps boss) ()))
+         ;; Broken off: the corpses lie as they were.
+         (unless (and (eq (move boss) :corpse-burst) (winding-p boss))
+           (setf (burst-corpses boss) () (burst-points boss) ())))))
+
+(defmethod power-mark ((boss necromancer-boss) (name (eql :corpse-burst)))
+  (list :points *corpse-burst-radius* :height *corpse-burst-mark-height*))
+
+(defun burst-corpses-now (boss)
+  "The corpse burst's release: each corpse still whole bursts, bone shrapnel all round it."
+  (let ((spell (find-spell 'corpse-burst))
+        (container (container boss)))
+    (loop for corpse in (burst-corpses boss)
+          for at in (burst-points boss)
+          do (when (and corpse container (raisable-p corpse))
+               (let ((mid (vec (vx at) (+ (vy at) 0.5) (vz at))))
+                 (tear-apart corpse :from (vec (vx at) (- (vy at) 1.0) (vz at)))
+                 (burst-spell spell mid boss)
+                 (play-impact spell mid container)
+                 (spray-sparks mid NIL 40 :ramp :grave :speed '(4.0 10.0))
+                 (spray-sparks (vec (vx at) (+ (vy at) 0.1) (vz at)) NIL 16 :kind :grit :speed '(2.0 6.0))
+                 (kick-camera-from mid 0.5 12.0))))
+    (setf (burst-corpses boss) () (burst-points boss) ())))
+
 (defun raisable-p (corpse)
   "True if CORPSE can be raised: dead and done falling, whole, and of flesh or bone."
   (and (dead corpse)
@@ -572,6 +822,8 @@ else throw skulls, or close in."
           ((and (backs-off-p necromancer distance) (retreat necromancer)))
           ((exhume-ready-p necromancer)
            (begin-exhume necromancer))
+          ((corpse-burst-ready-p necromancer)
+           (begin-corpse-burst necromancer))
           ((and (ready-p necromancer :raise)
                 (setf corpses (corpses-to-raise necromancer (raise-count necromancer))))
            (setf (raise-target necromancer) (first corpses)
@@ -621,7 +873,8 @@ else throw skulls, or close in."
       (:raise (raise-corpse necromancer))
       (:nova (cast-grave-circle necromancer))
       (:exhume (exhume necromancer))
-      (:grave-walk (grave-walk necromancer)))
+      (:grave-walk (grave-walk necromancer))
+      (:corpse-burst (burst-corpses-now necromancer)))
     (when (< 0 (ability-cooldown ability))
       (setf (getf (cooldowns necromancer) (ability-name ability)) (* (ability-cooldown ability) (depth-scale :cooldown))))))
 

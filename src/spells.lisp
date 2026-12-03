@@ -423,6 +423,7 @@ projectile about to reach it, so each is asked once.")
     grave-spikes (:circle :grave-circle :strike :grave-spikes)
     exhume-grave (:strike :grave-spikes)
     grave-walk-circle (:circle :grave-circle :strike :grave-spikes)
+    corpse-burst (:impact :gib-burst)
     rune-circle (:circle :rune-circle-hum :strike :rune-circle-strike)
     thunder-ring (:circle :votary-beam :strike :thunder-ring-strike)
     upheaval (:circle :upheaval-churn :strike :upheaval-strike)
@@ -1546,6 +1547,29 @@ at what it struck."
    (rings-left :initform () :accessor rings-left :documentation "Rings of the strike yet to burst.")
    (sound :initform NIL :accessor circle-sound :documentation "Its loop through the wind-up.")))
 
+;; The Archnecromancer's grave-walk's circle (necromancer.lisp).
+(define-shader-entity walk-circle (spell-circle)
+  ((fading :initform NIL :accessor fading
+           :documentation "Once its grave-walk broke, the age it had then, which it draws out from."))
+  (:documentation "The grave-walk's grave circle: drawn in as its caster winds up (its age that wind-up's
+share of its spell's long one), struck by the release (GRAVE-WALK); if the wind-up breaks, it draws
+itself out over *WALK-CIRCLE-FADE* and is gone."))
+
+(define-handler (walk-circle tick :before) (dt)
+  (unless (or (frozen-p) (struck walk-circle))
+    (let ((boss (caster walk-circle))
+          (whole (spell-windup (spell walk-circle))))
+      (cond ((and (not (fading walk-circle)) boss (not (dead boss))
+                  (eq (move boss) :grave-walk) (winding-p boss))
+             ;; Short of the whole, so it never strikes itself: the release strikes it.
+             (setf (age walk-circle) (* 0.99 whole (move-progress boss :grave-walk))))
+            (T
+             (unless (fading walk-circle)
+               (setf (fading walk-circle) (max 1.0 (age walk-circle))))
+             (when (<= (decf (age walk-circle) (* dt (/ (fading walk-circle) *walk-circle-fade*))) 0)
+               (setf (age walk-circle) 0.0)
+               (despawn walk-circle)))))))
+
 (defun circle-radius (spell)
   (reduce #'max (spell-effects spell) :key #'effect-area :initial-value 0))
 
@@ -2144,12 +2168,12 @@ first effect's kind."
 (define-fx-animation grave-circle "sprites/grave/circle" :loop T :size (/ 328 64.0))
 (define-fx-animation grave-spikes "sprites/grave/spikes" :fps 12 :size (/ 115 64.0))
 
-;; The Archnecromancer's grave rise (necromancer.lisp): it comes up out of the floor in the middle,
-;; the spikes bursting at once.
-(define-spell grave-rise (:delivery :circle :windup 0.05 :title "Grave Rise"
-                          :circle-animation 'grave-circle :strike-animation 'grave-spikes)
+;; The Archnecromancer's corpse burst (necromancer.lisp): a corpse full of its green light bursts,
+;; bone shrapnel striking all round it; burst by hand (BURST-SPELL), its look the grave skull's burst.
+(define-spell corpse-burst (:delivery :touch :title "Corpse Burst" :impact-animation 'grave-skull-burst
+                            :light-color (vec 0.4 1.8 0.5) :light-radius 5.0)
   (:damage :magnitude '(14 20) :area 2.5)
-  (:knockback :magnitude '(5 5) :area 2.5))
+  (:knockback :magnitude '(7 7) :area 2.5))
 
 ;; The Archnecromancer's exhume (necromancer.lisp): a grave tears open, bone spikes bursting up out of it,
 ;; holding what stands in it, and leaves a corpse lying there.

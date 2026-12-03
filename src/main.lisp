@@ -231,6 +231,8 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (preload-bloodroot scene)
   ;; So are raised skeletons.
   (preload (make-instance 'skeleton-warrior) scene)
+  ;; And the bars of an Archnecromancer's bone prison.
+  (preload (make-instance 'bone-bar) scene)
   ;; And the circle an Archnecromancer's grave-walk draws.
   (preload (make-instance 'walk-circle :spell (find-spell 'grave-walk-circle) :centre (vec 0 0 0)
                                       :animation (find-fx-animation 'grave-circle))

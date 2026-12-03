@@ -52,6 +52,7 @@ the last its phase two, (\"ogre\" :fire-volley :summon :blink). NIL for the run'
 (defparameter *boss-roar-time* 1.0 "Seconds it stands roaring when it enrages.")
 (defparameter *haste-speed* 1.35 "How much faster Haste makes its walk and its attacks.")
 (defparameter *boss-max-minions* 3 "Most of its minions alive at once: Summon calls no more than makes that.")
+(defmethod max-minions (boss) (declare (ignore boss)) *boss-max-minions*)
 (defparameter *minion-shards* 4 "Most mana shards its minions drop in a fight, one each as they die.")
 (defparameter *boss-quake-radius* 5.0 "Metres its Shockwave reaches.")
 (defparameter *boss-quake-camera-shake* 1.0 "Strength of the camera shake its Shockwave gives up close (KICK-CAMERA-FROM).")
@@ -396,9 +397,9 @@ Crone's shards go at the shins (hag.lisp).")
                       (container boss) :caster boss))))))
 
 (defun live-minions (boss)
-  "BOSS's minions alive: those its Summon called, of its kind. Not what else it raised (the
-Archnecromancer's skeletons) nor anyone else's summons."
-  (let ((class (monster-name (creature-template boss))))
+  "BOSS's minions alive: those it summoned of its MINION-CLASS (for the Archnecromancer, every skeleton it
+stood up, raised or summoned), not anyone else's summons."
+  (let ((class (minion-class boss)))
     (count-if (lambda (c) (and (summoned c) (eq (summoner c) boss) (typep c class) (not (dead c))))
               *creatures*)))
 
@@ -418,8 +419,8 @@ Archnecromancer's skeletons) nor anyone else's summons."
 (defun summon-spots (boss)
   "Where BOSS's minions will rise: two, three enraged, fanned out in front of it, each on the
 floor a body of its kind fits, or fewer where none does."
-  (let* ((class (monster-name (creature-template boss)))
-         (n (min (if (enraged boss) 3 2) (- *boss-max-minions* (live-minions boss))))
+  (let* ((class (minion-class boss))
+         (n (min (if (enraged boss) 3 2) (- (max-minions boss) (live-minions boss))))
          (loc (location boss))
          (yaw (facing boss))
          (d (+ (body-radius boss) 1.5))
@@ -455,8 +456,8 @@ from, through the cast. True if there was room for any."
 
 (defun summon-minions (boss)
   "Summon's release: from each of BOSS's sigils flame bursts up, and one of its kind, at its
-normal size, gets up out of it."
-  (let ((class (monster-name (creature-template boss)))
+normal size (its MINION-CLASS), gets up out of it."
+  (let ((class (minion-class boss))
         (sigils ()))
     (for:for ((entity over (container boss)))
       (when (and (typep entity 'summon-sigil) (eq (caster entity) boss) (not (burst entity)))
@@ -717,7 +718,7 @@ volleys).")
 
 (define-boss-power :summon
   :label "Summoner" :cooldown 15.0 :frame-times '(0.4 0.7 0.25 0.35) :pause 1.0 :omen :strike
-  :usable (lambda (boss) (< (live-minions boss) *boss-max-minions*))
+  :usable (lambda (boss) (< (live-minions boss) (max-minions boss)))
   :start #'begin-summon
   :release #'summon-minions)
 
