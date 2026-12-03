@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-161 clips; tier 1: 99 clips, 350 s of takes, tier 2: 36 clips, 101.5 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 522.5 s, about 5,225 credits for everything.
+169 clips; tier 1: 102 clips, 364.1 s of takes, tier 2: 41 clips, 120.7 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 555.8 s, about 5,558 credits for everything.
 
 ## Player: weapons and shield
 
@@ -255,6 +255,14 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 | blink-out | 2 | P | 1.2 | 2 | `blink` boss.lisp:464 |
 | blink-in | 2 | P | 1.2 | 2 | `blink` boss.lisp:469 |
 | ward-hum | 3 | P L | 2 | 2 | the ward's glow, boss.lisp:733 |
+| corpse-swell | 1 | P L | 2 | 3 | `update-corpse-burst` necromancer.lisp, the Archnecromancer's corpse burst winding up, at the first corpse (wet and swelling: never the raise's whisper, which says to interrupt) |
+| corpse-burst | 1 | P | 1.2 | 3 | `burst-corpses-now` necromancer.lisp, each corpse bursting, with `gib-burst` |
+| prison-close | 1 | P | 1.5 | 3 | `close-prison` necromancer.lisp, the bone prison's bars bursting up round the player |
+| prison-crumble | 2 | P | 2 | 3 | `crumble-prison` necromancer.lisp, the whole cage falling apart at once (a bar broken alone plays `bone-shatter`) |
+| grave-sink | 2 | P | 1.2 | 3 | `begin-grave-walk` necromancer.lisp, the Archnecromancer sinking into the floor |
+| grave-surface | 2 | P | 1.2 | 3 | `grave-walk` necromancer.lisp, it comes up at its bier |
+| necro-sigil | 2 | P L | 1.5 | 2 | the summon sigil's loop for the Archnecromancer (`summon-look`), in place of `summon-sigil` |
+| necro-summon-burst | 2 | P | 1 | 3 | `summon-minions` boss.lisp for the Archnecromancer (`summon-look`), in place of `summon-burst` |
 
 ## World ambience
 

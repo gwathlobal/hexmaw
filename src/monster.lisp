@@ -377,8 +377,8 @@ the Archnecromancer's skeletons (necromancer.lisp).")
 
 (defgeneric summon-look (boss)
   (:documentation "How BOSS's Summon looks (boss.lisp): its sigil's fx animation, its lamp's colour at
-full strength and the colours of the flame bursting up from it, as three values. Embers by default;
-the Archnecromancer's greens (necromancer.lisp)."))
+full strength, the colours of the flame bursting up from it, its loop through the cast and the clip
+of the burst, as five values. Embers by default; the Archnecromancer's greens (necromancer.lisp)."))
 
 (defgeneric max-minions (boss)
   (:documentation "Most of BOSS's minions (LIVE-MINIONS) alive at once: Summon calls no more than makes that.

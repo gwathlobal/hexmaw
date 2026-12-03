@@ -199,7 +199,7 @@ SUMMONER hunts (or the player). Returns it."
   (list (vec 0.1 1.0 0.35) (vec 0.5 1.0 0.15) (vec 0.15 0.95 0.65) (vec 0.05 0.55 0.25) (vec 0.8 1.0 0.7))
   "The flame bursting up from them, as *SIGIL-FLAME-COLORS* (boss.lisp): the grave circle's greens.")
 (defmethod summon-look ((boss necromancer-boss))
-  (values 'summon-sigil-grave *grave-sigil-light* *grave-sigil-flames*))
+  (values 'summon-sigil-grave *grave-sigil-light* *grave-sigil-flames* :necro-sigil :necro-summon-burst))
 
 (defun lay-corpse (boss at facing container &key summoned)
   "Lay a skeleton long dead at AT, BOSS's to raise. Its summoner BOSS, so the test level doesn't revive
@@ -488,7 +488,7 @@ of the arena's walls."
   (start-ability boss :grave-walk)
   (let* ((loc (location boss))
          (c (floor-under (vec (vx loc) (+ (vy loc) 0.3) (vz loc)))))
-    (play-sound :grave-cast loc)
+    (play-sound :grave-sink loc)
     (enter (make-instance 'walk-circle :spell (find-spell 'grave-walk-circle) :caster boss
                                        :centre c :location (vcopy c)
                                        :animation (find-fx-animation 'grave-circle))
@@ -507,7 +507,7 @@ of the arena's walls."
           (strike-circle circle)
           (burst-ring circle (pop (rings-left circle)))))
       (kick-dust (vcopy loc) 1.0 5 (container boss))
-      (play-sound :skeleton-rise to)
+      (play-sound :grave-surface to)
       (v<- loc to)
       (let ((kb (momentum boss))) (setf (vx kb) 0.0 (vy kb) 0.0 (vz kb) 0.0))
       (setf (path boss) ()
@@ -539,7 +539,9 @@ width whichever way the ring runs.")
 
 (define-shader-entity bone-bar (creature)
   ((warden :initarg :warden :initform NIL :accessor warden :documentation "The Archnecromancer that raised it.")
-   (bar-age :initform 0.0 :accessor bar-age :documentation "Seconds since it burst up.")))
+   (bar-age :initform 0.0 :accessor bar-age :documentation "Seconds since it burst up.")
+   (crumbling :initform NIL :accessor crumbling
+              :documentation "True once the prison falls apart: the whole cage plays one sound, not each bar.")))
 
 (define-monster bone-bar
   ;; One view: a column of fused bones looks the same from every side. Its death crumbles it to a heap,
@@ -558,6 +560,9 @@ width whichever way the ring runs.")
   :sounds (:pain :bone-hit :death :bone-shatter))
 
 (defmethod rooted-p ((bar bone-bar)) T)
+(defmethod creature-sound :around ((bar bone-bar) event)
+  (unless (and (eq event :death) (crumbling bar))
+    (call-next-method)))
 (defmethod wander ((bar bone-bar)) (setf (idle-timer bar) (wander-pause)))
 
 (define-handler (bone-bar tick :before) ()
@@ -574,7 +579,21 @@ width whichever way the ring runs.")
            (let ((warden (warden bone-bar)))
              (when (or (< *prison-time* (incf (bar-age bone-bar) dt))
                        (null warden) (dead warden) (null (container warden)))
-               (burn bone-bar (health bone-bar))))))))
+               (crumble-prison bone-bar)))))))
+
+(defun crumble-prison (bar)
+  "BAR's prison falls apart: every bar of its warden's still standing crumbles at once, to one sound."
+  (let ((bars (loop for c across *creatures*
+                    when (and (typep c 'bone-bar) (eq (warden c) (warden bar)) (not (dead c)) (container c))
+                      collect c)))
+    (when bars
+      (let ((x 0.0) (y 0.0) (z 0.0) (n (float (length bars) 0f0)))
+        (dolist (b bars)
+          (let ((at (location b))) (incf x (vx at)) (incf y (vy at)) (incf z (vz at))))
+        (play-sound :prison-crumble (vec (/ x n) (/ y n) (/ z n))))
+      (dolist (b bars)
+        (setf (crumbling b) T)
+        (burn b (health b))))))
 
 (defun prison-up-p (boss)
   "True while any bar of BOSS's prison stands."
@@ -632,8 +651,7 @@ at the first of *BAR-RADII* that has room; or NIL where rock fills them all (and
         (update-creature-look bar)
         (kick-grit (vx spot) (vy spot) (vz spot) 4)))
     (kick-dust at *prison-radius* 8 container)
-    (play-sound :grave-spikes at)
-    (play-sound :bone-shatter at)
+    (play-sound :prison-close at)
     (kick-camera-from at 0.5 14.0)))
 
 (define-boss-power :bone-prison
@@ -763,7 +781,7 @@ out once the wind-up is over or broken."
            (let ((first-at (first (burst-points boss))))
              (if (burst-sound boss)
                  (move-loop (burst-sound boss) first-at)
-                 (setf (burst-sound boss) (start-loop :raise-channel first-at))))))
+                 (setf (burst-sound boss) (start-loop :corpse-swell first-at))))))
         (T
          (setf (burst-sound boss) (stop-loop (burst-sound boss)))
          (when (burst-lamps boss)
@@ -787,6 +805,7 @@ out once the wind-up is over or broken."
                  (tear-apart corpse :from (vec (vx at) (- (vy at) 1.0) (vz at)))
                  (burst-spell spell mid boss)
                  (play-impact spell mid container)
+                 (play-sound :corpse-burst mid)
                  (spray-sparks mid NIL 40 :ramp :grave :speed '(4.0 10.0))
                  (spray-sparks (vec (vx at) (+ (vy at) 0.1) (vz at)) NIL 16 :kind :grit :speed '(2.0 6.0))
                  (kick-camera-from mid 0.5 12.0))))

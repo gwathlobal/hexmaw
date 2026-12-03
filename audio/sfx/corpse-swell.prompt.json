@@ -1,0 +1,21 @@
+{
+  "prompt": "Dead bodies swelling with necromantic power, about to burst: a wet straining gurgle of bloating flesh and creaking bone under an inward-rushing ghostly wind, tense and rising, no voices or whispers. Retro 1990s first-person fantasy game sound effect, one even texture that loops seamlessly, no start or ending, no music.",
+  "prompt_file": "audio/prompts/sfx-corpse-swell.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": true,
+  "duration_seconds": 2.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1796326448,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    2.25,
+    2.25,
+    2.25
+  ]
+}

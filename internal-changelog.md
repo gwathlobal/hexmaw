@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Archnecromancer's new moves have sounds of their own: the corpse burst's swell and burst, the bone prison closing and crumbling (the whole cage at once, `crumble-prison`), the grave-walk's sink and surfacing, and a necromantic summon sigil and burst (`summon-look`'s fourth and fifth values). Take 1 of each for now.
+
 - The Archnecromancer's summoning sigils, their light and the flame bursting from them are green (`summon-look`, `tools/draw_summon_sigil.py --look grave`).
 
 - The Archnecromancer doubles down on summoning: its second power is Summon, always, calling up skeletons

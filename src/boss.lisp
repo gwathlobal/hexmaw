@@ -469,7 +469,7 @@ normal size (its MINION-CLASS), gets up out of it."
              (target (hunt-target boss)))
         (when (and target (hostile-p minion target))
           (set-target minion target))
-        (play-sound :summon-burst at)
+        (play-sound (nth-value 4 (summon-look boss)) at)
         (setf (burst sigil) 0.0
               (rising minion) (death-duration minion)
               (alert minion) (alert-time))
@@ -492,7 +492,7 @@ normal size (its MINION-CLASS), gets up out of it."
 
 (defmethod summon-look (boss)
   (declare (ignore boss))
-  (values 'summon-sigil *sigil-light-color* *sigil-flame-colors*))
+  (values 'summon-sigil *sigil-light-color* *sigil-flame-colors* :summon-sigil :summon-burst))
 
 (define-shader-entity summon-sigil (fx-sprite)
   ((caster :initarg :caster :initform NIL :reader caster)
@@ -543,7 +543,9 @@ normal size (its MINION-CLASS), gets up out of it."
       (enter (sigil-flame summon-sigil) (container summon-sigil)))
     (setf (sigil-sound summon-sigil)
           (hold-loop (sigil-sound summon-sigil)
-                     (and (container summon-sigil) (not (burst summon-sigil)) :summon-sigil) c))
+                     (and (container summon-sigil) (not (burst summon-sigil))
+                          (nth-value 3 (summon-look (caster summon-sigil))))
+                     c))
     (unless (frozen-p)
       ;; At its caster's pace, so it is drawn in as the cast's release comes (omens.lisp).
       (incf (age summon-sigil) (* dt (cast-pace (caster summon-sigil))))
