@@ -21,7 +21,7 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
 (defparameter *stamina-bar-color* (vec4 0.26 0.44 0.17 1))
 (defparameter *breath-bar-color* (vec4 0.42 0.58 0.66 1))
 ;; What a bar lost shows as a trail in its ramp's palest tone (art/style/palette.txt), flat, and
-;; the empty part blinks in it when an action is refused for want of the resource.
+;; what is left blinks in it when an action is refused for want of the resource.
 (defparameter *health-trail-color* (vec4 (/ #xf9 255.0) (/ #x84 255.0) (/ #x97 255.0) 1))
 (defparameter *mana-trail-color* (vec4 (/ #x94 255.0) (/ #xbd 255.0) (/ #xfe 255.0) 1))
 (defparameter *stamina-trail-color* (vec4 (/ #xb4 255.0) (/ #xee 255.0) (/ #x93 255.0) 1))
@@ -77,7 +77,7 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
           :documentation "Where the trail ends in points of the value, NIL before the first tick.")
    (last-value :initform 0.0 :accessor last-value :documentation "The value at the last tick.")
    (trail-hold :initform 0.0 :accessor trail-hold :documentation "Seconds before the trail drains.")
-   (blink-lit :initform 0.0 :accessor blink-lit :documentation "1.0 while the empty part shows lit, else 0.0.")))
+   (blink-lit :initform 0.0 :accessor blink-lit :documentation "1.0 while what is left shows lit, else 0.0.")))
 
 ;;; The trail: a loss leaves the span lost drawn in TRAIL-COLOR for *BAR-TRAIL-HOLD*, then it
 ;;; drains to the value at *BAR-TRAIL-DRAIN*, a whole art pixel at a time as the shader rounds its
@@ -90,7 +90,7 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
 (defparameter *bar-trail-drain* 0.6 "How fast the trail drains, in bars a second.")
 (defparameter *bar-trail-least* 1.0
   "Points lost in one tick that hold the trail: more than any steady spending loses a tick.")
-(defparameter *bar-blink-step* 0.08 "Seconds the empty part shows lit, and then dark, in a blink.")
+(defparameter *bar-blink-step* 0.08 "Seconds what is left shows lit, and then as it is, in a blink.")
 
 (defun update-bar-trail (bar value max dt playing)
   "Move BAR's trail after its VALUE out of MAX, DT seconds on; only while PLAYING does it hold or
@@ -112,7 +112,7 @@ drain. No allocation."
           (trail-fraction bar) (min 1.0 (/ (trail bar) max)))))
 
 (defun bar-blink (left)
-  "1.0 while a blink with LEFT seconds to go shows the empty part lit, else 0.0."
+  "1.0 while a blink with LEFT seconds to go shows what is left lit, else 0.0."
   (if (and (< 0.0 left) (oddp (floor left *bar-blink-step*))) 1.0 0.0))
 
 (defun size-bar (bar width height)
@@ -158,12 +158,15 @@ void main(){
   vec2 px = min(floor(bar_uv * art_size), art_size - 1.0);
   bool frame = px.x < 1.0 || px.y < 1.0 || art_size.x - 1.0 <= px.x || art_size.y - 1.0 <= px.y;
   bool filled = px.x - 1.0 < floor(fill_fraction * (art_size.x - 2.0) + 0.5);
-  // What was lost, rounded as the fill is; and the whole empty part while a refusal blinks it.
+  // What was lost, rounded as the fill is.
   bool trail = px.x - 1.0 < floor(trail_fraction * (art_size.x - 2.0) + 0.5);
-  color = filled ? fill_color : (trail || 0.5 < blink) ? trail_color : back_color;
+  // A refusal blinks what is left, flat in the trail's tone; at least the first art pixel, so an
+  // empty bar blinks too.
+  bool lit = 0.5 < blink && (filled || px.x < 2.0);
+  color = lit ? trail_color : filled ? fill_color : trail ? trail_color : back_color;
   // Three tones of the fill's ramp, so it reads as a solid bar lit from above.
-  if(filled && art_size.y - 2.0 <= px.y) color.rgb = min(color.rgb * 1.32, 1.0);
-  if(filled && px.y < 2.0) color.rgb *= 0.68;
+  if(filled && !lit && art_size.y - 2.0 <= px.y) color.rgb = min(color.rgb * 1.32, 1.0);
+  if(filled && !lit && px.y < 2.0) color.rgb *= 0.68;
   if(frame) color = frame_color;
 }")
 

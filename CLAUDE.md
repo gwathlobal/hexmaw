@@ -1658,8 +1658,8 @@ real time instead.
   and a second one during the hold or the drain holds it again from where it is: running, the
   maul's charge, an overcharge and an Absorb lose less a tick and the drain keeps up, so steady
   spending shows none, and breath never trails. A gain draws none and cuts it back. It holds and
-  drains only in `:playing`. **A refusal for want of mana or stamina** blinks that bar's empty part
-  in the same tone, three times (`refuse-for-want`, player.lisp: the player's `mana-blink` and
+  drains only in `:playing`. **A refusal for want of mana or stamina** blinks what is left of that
+  bar (at least its first art pixel, so an empty bar blinks too) in the same tone, flat, three times (`refuse-for-want`, player.lisp: the player's `mana-blink` and
   `stamina-blink`, `*bar-blink-time*`; the shader's `blink`), once however many ticks it is refused
   in a row (`*refusal-quiet*`): a cast that can't be paid (`player-cast`, with `:cast-fizzle`), a
   beam's pulse or a held Absorb run dry, an overcharge or the maul's charge that can't grow, a jump,

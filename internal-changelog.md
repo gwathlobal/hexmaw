@@ -10,7 +10,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 - The HP, MP, SP and AIR bars show what was lost: the span lost stays in a pale tone of the bar's
   colour for 0.4 s, then drains to the value a whole art pixel at a time (`update-bar-trail`,
   hud.lisp; a second loss holds it again, a gain cuts it back, steady spending such as running shows
-  none). An action refused for want of mana or stamina blinks the empty part of its bar three times
+  none). An action refused for want of mana or stamina blinks what is left of its bar three times (at
+  least one art pixel, so an empty bar blinks too)
   (`refuse-for-want`, player.lisp): a fizzled cast, a beam or Absorb run dry, an overcharge or maul
   charge that can't grow, a jump, the maul's press, a sweep or earthshake (with the `refused` sound),
   and the shield giving way for want of stamina. Two uniforms more in the `hud-bar` shader.
