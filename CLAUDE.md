@@ -1672,6 +1672,26 @@ real time instead.
   counted item (dust's pile, gold's, a kill's gold) puts "+25 arcane dust" just above
   the crosshair for `*pickup-note-time*` (`note-pickup`, the `pickup-banner`; the item's `:note`,
   else its name), pickups of one kind in quick succession adding up.
+- `src/low-health.lisp` (after hud.lisp): the low-health warning. At or under `*low-health-on*`
+  (a quarter) of the player's `max-health` (so it follows the trainer's raises), and until health is
+  back over `*low-health-off*` (0.30, so a few points healed at the line don't flicker it), a
+  `heart-veil` beats: a first-person `heartbeat` one-shot every `beat-interval`, 0.85 s (about 70 a
+  minute) at the line to `*heartbeat-fast*` 0.42 at 1 health, louder as it falls
+  (`*heartbeat-volume*` to `*heartbeat-loud*`). One-shots timed by the code, not a loop, since a
+  loop's tempo is its file's. On each beat the screen's edges swell: drawn as the status veils are
+  (hud.lisp), a whole-screen quad whose shader lays a 64 px tile (`data/sprites/veils/heart.png`,
+  `tools/draw_heart_veil.py data/sprites/veils`: mottled clotted blood and veins in the palette's
+  darkest reds, solid, so it darkens rather than glows; a second tile for the beat) round all four
+  edges at once, deepest in the corners, in whole HUD art pixels and four steps of fade. Its reach
+  (`*heart-band*` to `*heart-band-deep*`) and opacity grow with severity (`*low-health*`, 0 at the
+  line, 1 at 1 health), and `heart-swell` peaks on the clip's two thumps (`*heart-dub*` apart, so
+  the clip's take must keep its first thump at its start: `start=` in its pick). Its `late-rank` is
+  -0.5, so the veils, flashes and bars draw over it. The music dips to `*low-health-music*` (0.7,
+  `music-target`, music.lisp) meanwhile. It runs only in `:playing` (`low-health-p`): the pause, the
+  map, the inventory, death and victory stop it, and a heal over the line fades it over
+  `*heart-fade-out*`. Settings' Low health warning (`*low-health-warning*`, saved) turns it all off.
+  Nothing saved: health says whether it is on. Its tick allocates nothing. To see it: `(game (setf
+  (health *player*) 10))`.
 - `src/menu.lisp`: the main menu and the Esc pause menu, built with Alloy (Trial's UI
   toolkit) in their own pass, which draws only while a panel is up, laid over the game by the
   HUD pass (`menu-overlay`, main.lisp). Their font is Jersey 15
@@ -1747,7 +1767,8 @@ real time instead.
   returns to it. It has Fullscreen (`*fullscreen*`), Render scale (`*render-scale-setting*`: the
   world drawn at a whole fraction of the window, full to a quarter, `render-divisor`), Mouse sensitivity
   (`*mouse-sensitivity-setting*`, shown as `sensitivity-text` writes it), Music and Sound
-  volume (`*music-volume*`, `*sound-volume*`, music.lisp), Screen shake (`*screen-shake*`, player.lisp), Show FPS (`*show-fps*`), Controls
+  volume (`*music-volume*`, `*sound-volume*`, music.lisp), Screen shake (`*screen-shake*`, player.lisp), Low health
+  warning (`*low-health-warning*`, low-health.lisp), Show FPS (`*show-fps*`), Controls
   (`open-controls`) and, in a debug version (`*debug-version*`), Debug minimap (`*map-debug*`:
   the automap shows every block, creature markers and block names, not kept in the file).
   The rows' variables are in `src/settings.lisp`. A toggle or slider row calls

@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-156 clips; tier 1: 96 clips, 341 s of takes, tier 2: 34 clips, 94 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 506 s, about 5,060 credits for everything.
+157 clips; tier 1: 96 clips, 341 s of takes, tier 2: 35 clips, 101 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 513 s, about 5,130 credits for everything.
 
 ## Player: weapons and shield
 
@@ -102,6 +102,7 @@ First-person unless marked.
 | surface-gasp | 3 | 1P | 0.8 | 2 | `update-breath` player.lisp:413, surfacing with breath low |
 | drowning | 3 | 1P | 0.8 | 2 | drown damage, player.lisp:424 |
 | lava-step | 2 | 1P | 0.6 | 2 | `wading` becomes `:lava`, player.lisp:503 |
+| heartbeat | 2 | 1P | 1.0 | 7 | `heart-veil` tick low-health.lisp, every beat below a quarter of `max-health`, faster as it falls |
 
 ## Creatures
 

@@ -85,7 +85,8 @@ first explore-2, too much drone to explore to) and the victory screen's.")
   (case *game-state*
     (:paused *music-pause-volume*)
     (:loading 0.0)
-    (T 1.0)))
+    ;; Under the heartbeat at low health (low-health.lisp).
+    (T (if (low-health-p) *low-health-music* 1.0))))
 
 (defclass music-director (entity listener)
   ((name :initform :music-director)

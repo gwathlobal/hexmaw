@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A low-health warning (`src/low-health.lisp`): at a quarter of the player's most health or less, a
+  heartbeat (the new `heartbeat` clip, one-shots timed by the code) quickens from about 78 to 125 a
+  minute as health falls, the screen's edges darken with clotted blood that swells on each beat,
+  deepest in the corners (a tile of its own, `tools/draw_heart_veil.py`), and the music dips to 0.7.
+  It goes off over 30%, so it doesn't flicker at the line, and only shows in play. Settings has a Low
+  health warning toggle for it.
 - Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
   to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
   and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,
