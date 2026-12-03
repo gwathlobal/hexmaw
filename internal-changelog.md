@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Damage shows where it came from: a blow lays a band of blood red on the screen's edge facing its
+  source, along a rounded oval, ahead at the top and behind at the bottom, sliding round as the
+  player turns, deeper and stronger with the damage and never faint for a source out of view; up to
+  four at once (`pain-veil`, hud.lisp, a pain tile added to the veils' strip). The full-screen pain flash is
+  fainter for such a blow, 0.12 at 8 damage or less (it was 0.4 for every hit), whole at 25; the
+  killing blow and harm with no direction (lava, drowning, burns, crashes) flash as before. The
+  firestorm and the wildfire patch now pass the player's feet as where their harm comes from, since
+  it is underfoot.
 - A low-health warning (`src/low-health.lisp`): at a quarter of the player's most health or less, a
   heartbeat (the new `heartbeat` clip, one-shots timed by the code) quickens from about 78 to 125 a
   minute as health falls, an oval of clotted blood darkens the view's edges and swells on each

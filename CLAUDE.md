@@ -1663,7 +1663,25 @@ real time instead.
   `hurt-player`'s blessing and the heal tick). They are tiles of `data/sprites/veils/veils.png`,
   drawn by `tools/draw_status_veils.py data/sprites/veils`, repeated by the fragment shader at the
   HUD's art pixel size. To see them: `(game (afflict *player* :ward 20 30.0) (afflict *player* :heal 2
-  20.0) (setf (blessed *player*) 100.0))`. Gold has
+  20.0) (setf (blessed *player*) 100.0))`. **Damage shows its direction**: a blow lays a band of the
+  veils' pain tile (frames 6 and 7, blood red cracked with veins) on the screen's edge facing where it
+  came from (`pain-veil`, `note-pain` from `hurt-player`'s FROM), along a rounded oval: its inner
+  edge touches the middle of each side and curves a little further in at the corners (`*pain-oval*`,
+  its exponent, 3: at 2, a true oval as the low-health vignette's, the corners of a 16:9 screen
+  were big wedges and the bands read too large). The edge is a compass, ahead up and
+  behind down as on the automap: each edge art pixel's angle round the middle is set against the
+  source's bearing from where the player faces now (`pain-bearing`), so the band slides up as they
+  turn to it; full within `*pain-arc*`, thinning and fading in steps to nothing at `*pain-arc-end*`,
+  so a corner fills only for a blow from that quarter. Up to four at once (`*pain-hits*`, a source within `*pain-merge*` renewing
+  its band), each deeper and stronger with the damage (`*pain-band*`, `*pain-band-alpha*` over
+  `*pain-band-damage*`), at least `*pain-unseen-strength*` when the source is out of view, flared
+  for `*pain-band-flare*` and gone after `*pain-band-time*` of the world running (they hold through
+  hit-stop and the death fall). A FROM within `*pain-near*` across of the feet has no band: so harm
+  from underfoot or with no direction (burns, lava, drowning, crashes, the firestorm and the wildfire
+  patch) passes the player's feet. A blow with a band flashes the view only `*pain-flash-least*` of
+  `*pain-color*`'s 0.4 at 8 damage or less, whole at 25 (`*pain-flash-damage*`, `*pain-peak*`); the
+  killing blow and harm with no band flash whole. To see one: `(game (hurt-player *player* 10 (v+
+  (feet *player*) (vec 0 0 3)) :shove NIL))`, a blow from behind at yaw 0. Gold has
   no label of its own: it is stacks in the bag.
   `show-message` puts a line across the view for `*message-time*` (a glyph's, kill gold the bag
   had no room for, the watch's warnings; `hud-say` formats one), and `*interact-prompt*` under it says what E does with
