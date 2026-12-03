@@ -8,8 +8,8 @@
 ;;; The beat is a one-shot (HEARTBEAT, a lub-dub, first-person) the code times, not a loop: a
 ;;; loop's tempo is its file's, and the tempo here follows health. The pulse is a HEART-VEIL, drawn
 ;;; as the status veils are (hud.lisp): a whole-screen quad whose fragment shader lays a tile of
-;;; tools/draw_heart_veil.py's strip in whole HUD art pixels, here round all four edges at once,
-;;; deepest in the corners, darkening them, and swelling on each beat. A HUD-wide effect of one
+;;; tools/draw_heart_veil.py's strip in whole HUD art pixels, here in an oval round the view,
+;;; least at the middle of each side and most in the corners, darkening them, and swelling on each beat. A HUD-wide effect of one
 ;;; side of the screen (an attacker's direction) or a light one (a ward, a blessing) reads apart
 ;;; from it. The music dips a little meanwhile (MUSIC-TARGET, music.lisp).
 ;;;
@@ -27,11 +27,13 @@
 (defparameter *heartbeat-loud* 0.75 "The beat's volume at 1 health.")
 (defparameter *low-health-music* 0.7 "Share of the music's volume while it is on.")
 
-(defparameter *heart-band* 36.0
-  "HUD art pixels that decide how far the pulse reaches in at *LOW-HEALTH-ON*: 0.6 of it along a
-side, further at the corners.")
-(defparameter *heart-band-deep* 72.0 "The same at 1 health.")
-(defparameter *heart-band-beat* 14.0 "HUD art pixels the band swells by on a beat.")
+(defparameter *heart-inner* 0.98
+  "Where the pulse's oval starts at *LOW-HEALTH-ON*, between beats: the screen's centre is 0, the
+middle of each side 1 and its corners 1.41, so it barely reaches the sides' middles and reaches
+furthest in at the corners.")
+(defparameter *heart-inner-deep* 0.9 "The same at 1 health.")
+(defparameter *heart-inner-beat* 0.07 "How much further in it reaches at a beat's peak.")
+(defparameter *heart-soft* 0.3 "How far past its start, on the same measure, it reaches full strength.")
 (defparameter *heart-rest-alpha* 0.45 "The pulse's opacity at the edge between beats, at *LOW-HEALTH-ON*.")
 (defparameter *heart-deep-alpha* 0.6 "The same at 1 health.")
 (defparameter *heart-beat-alpha* 0.85 "Its opacity at the edge at a beat's peak.")
@@ -85,13 +87,14 @@ second's after it."
   (let* ((k (severity veil))
          ;; In quarters, as the art steps.
          (swell (/ (ceiling (* 4 (heart-swell (since-beat veil)))) 4.0))
-         (band (+ (lerp *heart-band* *heart-band-deep* k) (* swell *heart-band-beat*)))
+         (inner (- (lerp *heart-inner* *heart-inner-deep* k) (* swell *heart-inner-beat*)))
          (rest (lerp *heart-rest-alpha* *heart-deep-alpha* k))
          (screen (veil-screen veil)))
     (vsetf screen (width *context*) (height *context*))
     (setf (uniform program "tiles") 0
           (uniform program "beat") (if (< 0.5 swell) 1 0)
-          (uniform program "band") (float (floor band) 0f0)
+          (uniform program "inner") (float inner 0f0)
+          (uniform program "soft") (float *heart-soft* 0f0)
           (uniform program "scale") (float (hud-pixel-scale) 0f0)
           (uniform program "screen") screen
           (uniform program "alpha") (float (* (strength veil) (lerp rest *heart-beat-alpha* swell)) 0f0))))
@@ -99,7 +102,8 @@ second's after it."
 (define-class-shader (heart-veil :fragment-shader)
   "uniform sampler2D tiles;
 uniform int beat;
-uniform float band;
+uniform float inner;
+uniform float soft;
 uniform float scale;
 uniform vec2 screen;
 uniform float alpha;
@@ -109,13 +113,11 @@ void main(){
   // Whole HUD art pixels, counted from the bottom left.
   vec2 size = floor(screen / scale);
   vec2 a = floor(gl_FragCoord.xy / scale);
-  vec2 edge = min(a, size - 1.0 - a);
-  // Round all four edges: S is 1 at an edge and 0 BAND in, and grows past 1 toward a corner,
-  // so the visible part (over 0.4) reaches 0.6 of BAND in along the sides and further at the
-  // corners.
-  float s = length(max(vec2(band) - edge, 0.0)) / band;
-  if(s <= 0.4) discard;
-  float fade = ceil(4.0 * min((s - 0.4) / 0.6, 1.0)) / 4.0;
+  // An oval: R is 0 at the screen's centre, 1 at the middle of each side and 1.41 at the
+  // corners, so past INNER it reaches the sides' middles least and the corners most.
+  float r = length((a + 0.5 - size * 0.5) / (size * 0.5));
+  if(r <= inner) discard;
+  float fade = ceil(4.0 * min((r - inner) / soft, 1.0)) / 4.0;
   ivec2 texel = ivec2(int(mod(a.x, 64.0)), int(mod(a.y, 64.0)));
   texel.x += beat * (64 + 2);
   vec4 c = texelFetch(tiles, texel, 0);

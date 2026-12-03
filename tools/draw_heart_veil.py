@@ -4,8 +4,8 @@ tools/slice_frames.py writes:
 
   tools/draw_heart_veil.py data/sprites/veils
 
-writes heart.png and heart.lisp: two tiles of TILE HUD art pixels, laid round all four edges of
-the screen, deepest in the corners, and fading inward in steps.
+writes heart.png and heart.lisp: two tiles of TILE HUD art pixels, laid in an oval round the
+view, thin at the middle of each side and deepest in the corners, fading inward in steps.
 
   0  rest: near-black clotted blood, mottled, with dark veins wandering through it;
   1  beat: the mottle a tone up and the veins lit through with brighter blood.

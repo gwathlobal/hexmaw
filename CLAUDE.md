@@ -1681,9 +1681,11 @@ real time instead.
   loop's tempo is its file's. On each beat the screen's edges swell: drawn as the status veils are
   (hud.lisp), a whole-screen quad whose shader lays a 64 px tile (`data/sprites/veils/heart.png`,
   `tools/draw_heart_veil.py data/sprites/veils`: mottled clotted blood and veins in the palette's
-  darkest reds, solid, so it darkens rather than glows; a second tile for the beat) round all four
-  edges at once, deepest in the corners, in whole HUD art pixels and four steps of fade. Its reach
-  (`*heart-band*` to `*heart-band-deep*`) and opacity grow with severity (`*low-health*`, 0 at the
+  darkest reds, solid, so it darkens rather than glows; a second tile for the beat) in an oval round the
+  view: measured from the centre over the screen's half-size, 1 at each side's middle and 1.41 at a
+  corner, so past `*heart-inner*` (0.98) it barely reaches the sides' middles and reaches furthest in
+  at the corners, in whole HUD art pixels and four steps of fade over `*heart-soft*`. Its reach
+  (`*heart-inner*` to `*heart-inner-deep*`, less `*heart-inner-beat*` at a peak) and opacity grow with severity (`*low-health*`, 0 at the
   line, 1 at 1 health), and `heart-swell` peaks on the clip's two thumps (`*heart-dub*` apart, so
   the clip's take must keep its first thump at its start: `start=` in its pick). Its `late-rank` is
   -0.5, so the veils, flashes and bars draw over it. The music dips to `*low-health-music*` (0.7,
