@@ -1650,6 +1650,23 @@ real time instead.
   the window's size whatever the render scale (see "Passes" under "Per-frame code"); place them
   on whole pixels, since a half-pixel position drops an edge row. Overlapping elements
   take a depth in `place` (below 0 is further back). `hud-top` is where the bars end.
+  **What a bar lost** stays drawn as a trail in its ramp's palest tone (`*health-trail-color*` and
+  the rest, flat, from the palette) for `*bar-trail-hold*` (0.4 s), then drains to the value at
+  `*bar-trail-drain*` (0.6 of the bar a second), a whole art pixel at a time (`update-bar-trail`,
+  the shader's `trail_fraction`, rounded as the fill is). It is kept in points, so the trainer
+  raising a maximum is no loss. Only a drop of `*bar-trail-least*` (1 point) in one tick holds it,
+  and a second one during the hold or the drain holds it again from where it is: running, the
+  maul's charge, an overcharge and an Absorb lose less a tick and the drain keeps up, so steady
+  spending shows none, and breath never trails. A gain draws none and cuts it back. It holds and
+  drains only in `:playing`. **A refusal for want of mana or stamina** blinks that bar's empty part
+  in the same tone, three times (`refuse-for-want`, player.lisp: the player's `mana-blink` and
+  `stamina-blink`, `*bar-blink-time*`; the shader's `blink`), once however many ticks it is refused
+  in a row (`*refusal-quiet*`): a cast that can't be paid (`player-cast`, with `:cast-fizzle`), a
+  beam's pulse or a held Absorb run dry, an overcharge or the maul's charge that can't grow, a jump,
+  the maul's press, a sweep or an earthshake (with `:refused`), and the shield giving way for want of
+  stamina (`hurt-player`). Other `hud-bar`s (the boss's) draw neither. Not saved. To see them:
+  `(game (hurt-player *player* 25 (v+ (feet *player*) (vec 0 0 -2)) :by :lava :shove nil))`, and
+  `(game (refuse-for-want *player* :mana))`.
   `hud-shown-p` decides whether an element draws (by default, not on the main menu). The
   frame counter (`fps-display`) sits in the upper-left corner while `*show-fps*` is on,
   on every screen, counting frames in its render and updating every `*fps-interval*`.

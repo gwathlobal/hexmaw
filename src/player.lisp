@@ -167,6 +167,14 @@ delta is dropped (CAPTURE-MOUSE).")
    (quickslot :initform NIL :accessor quickslot
               :documentation "The kind of potion Q drinks from the bag, or NIL.")
    (stamina :initform *max-stamina* :accessor stamina)
+   (mana-blink :initform 0.0 :accessor mana-blink
+               :documentation "Seconds left of the mana bar's blink at a refusal (REFUSE-FOR-WANT).")
+   (stamina-blink :initform 0.0 :accessor stamina-blink
+                  :documentation "Seconds left of the stamina bar's blink at a refusal.")
+   (mana-quiet :initform 0.0 :accessor mana-quiet
+               :documentation "Seconds a further refusal for mana stays quiet: it was refused just now.")
+   (stamina-quiet :initform 0.0 :accessor stamina-quiet
+                  :documentation "Seconds a further refusal for stamina stays quiet.")
    (winded :initform NIL :accessor winded
            :documentation "True from running out of stamina until *WINDED-RECOVER*: no running.")
    (cast-timer :initform 0.0 :accessor cast-timer)
@@ -322,6 +330,26 @@ for a free spell."
     (:mana (<= amount (mana player)))
     (T T)))
 
+(defparameter *bar-blink-time* 0.48
+  "Seconds the empty part of a bar blinks when an action is refused for want of what it holds:
+three blinks of *BAR-BLINK-STEP* (hud.lisp).")
+(defparameter *refusal-quiet* 0.05
+  "Seconds after a refusal in which another of the same resource starts no blink or sound, so one
+refused every tick (Space held, a charge that can't grow) blinks once.")
+
+(defun refuse-for-want (player resource &optional sound)
+  "An action of PLAYER's is refused for want of RESOURCE, :MANA or :STAMINA: its bar's empty part
+blinks (hud.lisp) and SOUND plays, unless it was refused a moment ago."
+  (flet ((refuse (quiet)
+           (when (<= quiet 0.0)
+             (if (eq resource :mana)
+                 (setf (mana-blink player) *bar-blink-time*)
+                 (setf (stamina-blink player) *bar-blink-time*))
+             (when sound (play-sound sound)))))
+    (case resource
+      (:mana (refuse (mana-quiet player)) (setf (mana-quiet player) *refusal-quiet*))
+      (:stamina (refuse (stamina-quiet player)) (setf (stamina-quiet player) *refusal-quiet*)))))
+
 (defun pay (player resource amount)
   (case resource
     (:stamina (decf (stamina player) amount))
@@ -361,7 +389,7 @@ then instead (HOLD-CHANNEL). Returns true if it was cast."
       (let ((cost (if held (* cost (beam-pulse-share)) cost)))
         (when (and (<= (cast-timer player) 0) (not (busy-casting-p player)))
           (cond ((not (can-pay-p player resource cost))
-                 (play-sound :cast-fizzle)
+                 (refuse-for-want player resource :cast-fizzle)
                  NIL)
                 (T
                  (setf (cast-timer player) (if (eq (spell-tier spell) :free) *free-cast-cooldown* *cast-cooldown*)
@@ -406,9 +434,11 @@ then instead (HOLD-CHANNEL). Returns true if it was cast."
          (want (max 0.0 (min 1.0 (/ (- held *overcharge-delay*) (- *overcharge-full* *overcharge-delay*))))))
     (multiple-value-bind (resource cost) (spell-price spell)
       (let ((more (* cost (- want (overcharge player)))))
-        (when (and (< 0 more) (can-pay-p player resource more))
-          (pay player resource more)
-          (setf (overcharge player) want))))))
+        (when (< 0 more)
+          (cond ((can-pay-p player resource more)
+                 (pay player resource more)
+                 (setf (overcharge player) want))
+                (T (refuse-for-want player resource))))))))
 
 ;;; Channelling: a beam rune or an Absorb is held, not cast. While its button is held a beam stays
 ;;; on from the hands' release, striking every *BEAM-PULSE* with a share of its effects for the
@@ -502,7 +532,7 @@ aim; or let it go."
                (if (can-pay-p player :stamina cost)
                    (progn (pay player :stamina cost)
                           (setf (channel-sound player) (hold-loop (channel-sound player) :absorb-channel (location player))))
-                   (progn (play-sound :cast-fizzle) (end-channel player)))))
+                   (progn (refuse-for-want player :stamina :cast-fizzle) (end-channel player)))))
             (T (update-beam player spell dt))))))
 
 (defun update-beam (player spell dt)
@@ -515,7 +545,7 @@ aim; or let it go."
       (multiple-value-bind (resource price) (spell-price spell)
         (let ((cost (* price (beam-pulse-share))))
           (if (not (can-pay-p player resource cost))
-              (progn (play-sound :cast-fizzle) (end-channel player))
+              (progn (refuse-for-want player resource :cast-fizzle) (end-channel player))
               (let* ((dir (look-direction player))
                      (origin (channel-origin player dir))
                      (pulses (channel-pulses player))
@@ -1028,6 +1058,10 @@ and not the last step of the stair.")
   (setf (cast-timer player) (max 0.0 (- (cast-timer player) dt))
         (pain player) (max 0.0 (- (pain player) dt))
         (restore-flash player) (max 0.0 (- (restore-flash player) dt))
+        (mana-blink player) (max 0.0 (- (mana-blink player) dt))
+        (stamina-blink player) (max 0.0 (- (stamina-blink player) dt))
+        (mana-quiet player) (max 0.0 (- (mana-quiet player) dt))
+        (stamina-quiet player) (max 0.0 (- (stamina-quiet player) dt))
         (guard-broken player) (max 0.0 (- (guard-broken player) dt))
         (snare-guard player) (max 0.0 (- (snare-guard player) dt)))
   ;; Roots let go of a player whose bloodroot is dead or gone (a reset, a rebuild).
@@ -1232,11 +1266,12 @@ at SPEED, out of liquid KIND if any."
     (when (snared-p player)
       (setf (vx vel) 0f0 (vz vel) 0f0))
     (when (and (grounded player) (held-p :jump) (not crouching) (not (heaving-p player)) (not (overcharging-p player))
-               (not (snared-p player))
-               (<= *jump-stamina* (stamina player)))
-      (decf (stamina player) *jump-stamina*)
-      (play-sound :jump)
-      (setf (vy vel) (float (* *jump-speed* (if kind (liquid-property kind :jump) 1.0)) 0f0)))
+               (not (snared-p player)))
+      (cond ((<= *jump-stamina* (stamina player))
+             (decf (stamina player) *jump-stamina*)
+             (play-sound :jump)
+             (setf (vy vel) (float (* *jump-speed* (if kind (liquid-property kind :jump) 1.0)) 0f0)))
+            (T (refuse-for-want player :stamina :refused))))
     (decf (vy vel) (* *gravity* dt))
     ;; Steps only while walking: not mid-air, and not on the frame a jump starts.
     (let ((walking (and (grounded player) (<= (vy vel) 0)))
@@ -1352,6 +1387,7 @@ Returns true if the shield took the blow."
                 (T
                  (setf (stamina player) 0.0
                        blocked NIL)
+                 (refuse-for-want player :stamina)
                  (play-sound :shield-guard-break)
                  (break-guard player (max *stamina-guard-break* (or guard-break 0)))))))
       ;; The priest's blessing (dialogue.lisp).

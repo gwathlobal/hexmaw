@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The HP, MP, SP and AIR bars show what was lost: the span lost stays in a pale tone of the bar's
+  colour for 0.4 s, then drains to the value a whole art pixel at a time (`update-bar-trail`,
+  hud.lisp; a second loss holds it again, a gain cuts it back, steady spending such as running shows
+  none). An action refused for want of mana or stamina blinks the empty part of its bar three times
+  (`refuse-for-want`, player.lisp): a fizzled cast, a beam or Absorb run dry, an overcharge or maul
+  charge that can't grow, a jump, the maul's press, a sweep or earthshake (with the `refused` sound),
+  and the shield giving way for want of stamina. Two uniforms more in the `hud-bar` shader.
 - Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
   to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
   and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,

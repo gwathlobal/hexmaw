@@ -208,9 +208,11 @@ guard rises, :DRAW as it comes up (its template's SOUNDS)."
 (defun start-alternate (player blow)
   "Start the alternate blow BLOW, a press of the right button: not before the weapon is ready, nor
 during another blow, nor without its stamina."
-  (when (and (weapon-ready-p player) (not (attacking-p player)) (<= (blow-stamina blow) (stamina player)))
-    (decf (stamina player) (blow-stamina blow))
-    (start-second-blow player blow)))
+  (when (and (weapon-ready-p player) (not (attacking-p player)))
+    (if (< (stamina player) (blow-stamina blow))
+        (refuse-for-want player :stamina :refused)
+        (progn (decf (stamina player) (blow-stamina blow))
+               (start-second-blow player blow)))))
 
 (defmethod bash-strike (player (blow bash))
   (bash-hit player blow))

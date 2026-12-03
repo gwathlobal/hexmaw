@@ -276,7 +276,7 @@ Death and victory screens have their music; F12 needs nothing.
 | menu-back | 3 | 1P | 0.5 | 2 | `close-settings`, `close-load-menu`, `keep-save`, `cancel-delete`, `resume-game` (menu.lisp) |
 | menu-slider | 3 | 1P | 0.5 | 2 | slider setter menu.lisp:330 |
 | game-saved | 3 | 1P | 1 | 2 | `save-and-exit` menu.lisp, saved (the autosaves are silent) |
-| refused | 3 | 1P | 0.5 | 2 | a refused save, load, delete or quickslot |
+| refused | 3 | 1P | 0.5 | 2 | a refused save, load, delete or quickslot; a jump, maul blow, sweep or earthshake refused for want of stamina (`refuse-for-want`) |
 | map-open | 3 | 1P | 0.8 | 2 | `open-map` map-view.lisp:253 |
 | map-close | 3 | 1P | 0.6 | 2 | `close-map` map-view.lisp:259 |
 | map-storey | 3 | 1P | 0.5 | 2 | `step-map-storey` map-view.lisp:243, the storey changes |
