@@ -173,6 +173,11 @@ fire-patch 2
 flask-explosion 6 gain=12
 flask-splash 3
 corpse-swell 3
-corpse-burst 3
-prison-close 2
-grave-surface 3
+corpse-burst 1
+prison-close 2 end=0.64
+grave-surface 2
+prison-crumble 2
+necro-sigil 2
+necro-summon-burst 1
+grave-sink 7
+necro-summon-burst 5
