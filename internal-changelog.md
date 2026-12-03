@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Fixed the weapons, shield and hotbar icons vanishing after a new run, a load or a reset with
+  the player facing anywhere but north. They are effect sprites, which since the flask's merge face
+  the camera as they are made, so they were turned edge-on to the screen. A HUD element is now put
+  back flat as it is made.
 - A sword or spear blow that lands kicks the weapon's sprite back a few art pixels (the slash 2
   right and 3 down, toward the fist; the thrust 4 down the shaft), held through the hit-stop and
   eased back over 0.08 s, so a hit no longer looks like a miss in the hand. The view doesn't move.

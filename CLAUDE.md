@@ -851,7 +851,8 @@ real time instead.
   no fog. Projectiles are effect sprites. `face-camera` turns a sprite parallel to the view
   plane: about X by the pitch, then about +Y by the yaw (`nq*` turns by its first quaternion
   first, so the pitch's goes first). An effect sprite takes its first frame and faces the camera as it is made, not only each
-  tick (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
+  tick (a HUD element is put back flat on the screen, `initialize-instance :after` on `hud-element`:
+  the weapons and hotbar icons, made facing a turned camera, drew edge-on and vanished) (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
   drawn before its first, and showed its whole strip squeezed into one cell for that frame, which
   the wildfire's flames, 16 a second, made a steady flicker of vertical stripes.
 - `src/gore.lisp`: blood. `hurt` takes `:from`, the point the blow came from (the sword
