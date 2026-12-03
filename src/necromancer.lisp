@@ -139,7 +139,7 @@ SUMMONER hunts (or the player). Returns it."
                        :cooldown *exhume-cooldown* :first *exhume-first*)
               ;; The Archnecromancer's only: it sinks into the floor and comes up on another bier.
               (:grave-walk :animation 'necromancer-cast
-                           :frame-times '(0.3 0.6 0.2 0.4) :hit-frame 2 :pause 0.6
+                           :frame-times '(0.2 0.3 0.15 0.35) :hit-frame 2 :pause 0.6
                            :cooldown *grave-walk-cooldown* :first 0.0))
   ;; Its casts sound from the abilities (RELEASE-ATTACK), not a wind-up.
   :sounds (:alert :necro-alert :pain :necro-pain :death :necro-death :step :step-light)
@@ -147,7 +147,7 @@ SUMMONER hunts (or the player). Returns it."
   :elite elite-necromancer
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:raise "Raise dead" :strike) (:nova "Grave circle" :move :area 2.5) (:exhume "Exhume" :move :area 0.3)
-          (:grave-walk "Grave-walk" :strike :area 2.5))
+          (:grave-walk "Grave-walk" :strike :area 0.3))
   :boss (necromancer-boss :title "Archnecromancer" :scale 1.5 :traits (:caster) :strip necromancer-cast
                           :kit (:arena "arena-crypt" :roar (necromancer-roar :front) :second (:skull-barrage :blink) :phase-two :grave-rise :room :gutter :turn 2.0 :rear 1.25)
                           :names (("Mor" "Vel" "Ossu" "Thren" "Kaz" "Ulm") ("dath" "gorn" "ary" "odin" "mire" "esk"))))
@@ -423,13 +423,45 @@ and, enraged, behind it."
 
 ;;; The grave-walk, the Archnecromancer's answer to a player who keeps on top of it (Strike): crowded
 ;;; for *GRAVE-WALK-CROWD* seconds, it sinks into the floor through its wind-up and comes up on the bier
-;;; of its crypt (arena-crypt.txt) furthest from them, rising as from its grave rise, and leaves its grave
-;;; circle (GRAVE-SPIKES) where it went down. A blow that makes it flinch in the wind-up keeps it where
-;;; it is; the count starts again from nothing either way.
+;;; of its crypt (arena-crypt.txt) furthest from them, rising as from its grave rise. Its grave circle
+;;; (a WALK-CIRCLE) draws itself in round it through the wind-up and strikes as it goes. A blow that makes
+;;; it flinch in the wind-up keeps it where it is and the circle fades out; the count starts again from
+;;; nothing either way.
 
 (defparameter *grave-walk-reach* 4.0 "Metres from it within which its target crowds it.")
 (defparameter *grave-walk-crowd* 2.5 "Seconds crowded before it grave-walks.")
 (defparameter *grave-walk-min* 7.0 "Metres from its target that a bier it comes up on is at least.")
+(defparameter *walk-circle-fade* 0.4 "Seconds a broken grave-walk's circle takes to draw itself out.")
+
+(define-shader-entity walk-circle (spell-circle)
+  ((fading :initform NIL :accessor fading
+           :documentation "Once its grave-walk broke, the age it had then, which it draws out from."))
+  (:documentation "The grave-walk's grave circle: drawn in as its caster winds up (its age that wind-up's
+share of its spell's long one), struck by the release (GRAVE-WALK); if the wind-up breaks, it draws
+itself out over *WALK-CIRCLE-FADE* and is gone."))
+
+(define-handler (walk-circle tick :before) (dt)
+  (unless (or (frozen-p) (struck walk-circle))
+    (let ((boss (caster walk-circle))
+          (whole (spell-windup (spell walk-circle))))
+      (cond ((and (not (fading walk-circle)) boss (not (dead boss))
+                  (eq (move boss) :grave-walk) (winding-p boss))
+             ;; Short of the whole, so it never strikes itself: the release strikes it.
+             (setf (age walk-circle) (* 0.99 whole (move-progress boss :grave-walk))))
+            (T
+             (unless (fading walk-circle)
+               (setf (fading walk-circle) (max 1.0 (age walk-circle))))
+             (when (<= (decf (age walk-circle) (* dt (/ (fading walk-circle) *walk-circle-fade*))) 0)
+               (setf (age walk-circle) 0.0)
+               (despawn walk-circle)))))))
+
+(defun walk-circle-of (boss)
+  "BOSS's grave-walk circle being drawn, if any."
+  (let ((found NIL))
+    (for:for ((e over (container boss)))
+      (when (and (typep e 'walk-circle) (eq (caster e) boss) (not (struck e)) (not (fading e)))
+        (setf found e)))
+    found))
 
 (defun count-grave-crowding (necromancer dt)
   "Count the seconds the Archnecromancer's target stands within *GRAVE-WALK-REACH* of it, falling as
@@ -470,6 +502,13 @@ of the arena's walls."
         (crowding boss) 0.0)
   (kick-dust (vcopy (location boss)) 0.8 4 (container boss))
   (start-ability boss :grave-walk)
+  (let* ((loc (location boss))
+         (c (floor-under (vec (vx loc) (+ (vy loc) 0.3) (vz loc)))))
+    (play-sound :grave-cast loc)
+    (enter (make-instance 'walk-circle :spell (find-spell 'grave-walk-circle) :caster boss
+                                       :centre c :location (vcopy c)
+                                       :animation (find-fx-animation 'grave-circle))
+           (container boss)))
   T)
 
 (defun grave-walk (boss)
@@ -478,10 +517,11 @@ of the arena's walls."
         (loc (location boss)))
     (setf (grave-walk-to boss) NIL)
     (when to
-      ;; Its grave circle where it went down, struck 2.5 s on: the player crowding it is in it.
-      (play-sound :grave-cast loc)
-      (cast-spell (find-spell 'grave-spikes) (floor-under (vec (vx loc) (+ (vy loc) 0.3) (vz loc)))
-                  (vec 0 0 -1) (container boss) :caster boss)
+      ;; Its grave circle strikes where it went down.
+      (let ((circle (walk-circle-of boss)))
+        (when circle
+          (strike-circle circle)
+          (burst-ring circle (pop (rings-left circle)))))
       (kick-dust (vcopy loc) 1.0 5 (container boss))
       (play-sound :skeleton-rise to)
       (v<- loc to)

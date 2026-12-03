@@ -422,6 +422,7 @@ projectile about to reach it, so each is asked once.")
     grave-skull (:cast :skull-cast :flight :skull-flight :impact :skull-impact)
     grave-spikes (:circle :grave-circle :strike :grave-spikes)
     exhume-grave (:strike :grave-spikes)
+    grave-walk-circle (:circle :grave-circle :strike :grave-spikes)
     rune-circle (:circle :rune-circle-hum :strike :rune-circle-strike)
     thunder-ring (:circle :votary-beam :strike :thunder-ring-strike)
     upheaval (:circle :upheaval-churn :strike :upheaval-strike)
@@ -2155,6 +2156,13 @@ first effect's kind."
 (define-spell exhume-grave (:delivery :circle :windup 0.05 :title "Exhume"
                             :circle-animation 'grave-circle :strike-animation 'grave-spikes)
   (:damage :magnitude '(10 16) :area 0.9))
+
+;; The Archnecromancer's grave-walk's (necromancer.lisp): the grave circle, its wind-up its caster's,
+;; struck as it sinks away (WALK-CIRCLE), so its own never runs out.
+(define-spell grave-walk-circle (:delivery :circle :windup 100.0 :title "Grave-walk"
+                                 :circle-animation 'grave-circle :strike-animation 'grave-spikes)
+  (:damage :magnitude '(14 22) :area 2.5)
+  (:knockback :magnitude '(3 3) :area 2.5))
 
 (define-spell grave-spikes (:delivery :circle :windup 2.5
                             :circle-animation 'grave-circle

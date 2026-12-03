@@ -170,6 +170,9 @@ settlement's), else their values."
 (defmethod saved-slots append ((circle spell-circle))
   '(spell caster centre struck rings-left))
 
+(defmethod saved-slots append ((circle walk-circle))
+  '(fading))
+
 (defmethod saved-slots append ((storm firestorm))
   '(target burning fading pulse-timer))
 

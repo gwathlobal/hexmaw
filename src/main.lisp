@@ -231,6 +231,10 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (preload-bloodroot scene)
   ;; So are raised skeletons.
   (preload (make-instance 'skeleton-warrior) scene)
+  ;; And the circle an Archnecromancer's grave-walk draws.
+  (preload (make-instance 'walk-circle :spell (find-spell 'grave-walk-circle) :centre (vec 0 0 0)
+                                      :animation (find-fx-animation 'grave-circle))
+           scene)
   ;; And on the test level the guards STAGE-FIGHT (level.lisp) sets against monsters.
   (when (eq *level* :test)
     (preload (make-npc "guard" (vec 0 0 0) 0.0) scene))
