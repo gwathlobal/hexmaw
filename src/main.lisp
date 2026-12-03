@@ -206,6 +206,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (add-shard-pools scene)
   (add-bolt-lines scene)
   (add-settlement-director scene)
+  (add-heart-veil scene)
   (add-hud scene)
   (add-inventory-view scene)
   (add-status-icons scene)

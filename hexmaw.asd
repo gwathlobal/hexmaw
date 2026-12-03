@@ -58,6 +58,7 @@
                (:file "townsfolk")
                (:file "pickups")
                (:file "hud")
+               (:file "low-health")
                (:file "weapons")
                (:file "hands")
                (:file "sword")

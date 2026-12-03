@@ -153,3 +153,4 @@ fire-patch-ignite 2
 fire-patch 2
 flask-explosion 6 gain=12
 flask-splash 3
+heartbeat 6 start=0.04
