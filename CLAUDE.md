@@ -2043,6 +2043,17 @@ real time instead.
   `wall-strike-value`), the bash shoves the player back 1.5 m/s; the sword, the spear and the haft
   have none (the spear's jolt frame pulled its point away from the sparks). `tools/spark_shots.sh`'s
   `wall-*` shots stage each at its hit frame.
+  **Recoil**: a sword or spear blow that lands kicks its sprite back along the weapon, the view
+  unmoved (the sword and spear have no camera kick): its blow's `:sprite-recoil`, art pixels right
+  and down (the slash 2 and 3, toward the fist; the thrust 0 and 4, down the shaft), `recoil-weapon`
+  from the default `swing-strike` (× `*shield-recoil-scale*`, 1.5, off a covering shield) and from
+  `wall-strike` (× `*wall-recoil-scale*`, 0.5). It snaps out, holds through the hit-stop (its
+  `recoil-left`, on the `wield`, runs down in `update-weapons`) and `*weapon-recoil-hold*` (0.03 s)
+  more, then eases back over `*weapon-recoil-return*` (0.08 s) in whole art pixels
+  (`weapon-recoil-pixels`, laid on by `layout-sword`). The counter, the brace, the bash, the sweep
+  and the maul have none; `weapon-tip-direction` takes it back off, so wall sparks start at the
+  unrecoiled tip. Not saved. To see it: under `*hit-stop*` 1000, `(setf (swing-time *player*) 0.24)`
+  and `(recoil-weapon *player* (weapon-swing (find-weapon :sword)))`.
 - `src/spear.lisp`: the spear, held in both hands, so no shield. Against the sword it reaches further
   (its thrust's reach, 3.5 m against 2) in a narrower arc (0.3 rad), staggers more (pain bonus
   35) and is slower: the thrust (a `thrust` blow, `define-weapon :spear`) takes 0.68 s against 0.53
