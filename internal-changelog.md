@@ -8,7 +8,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 ## Unreleased
 
 - Damage shows where it came from: a blow lays a band of blood red on the screen's edge facing its
-  source, ahead at the top and behind at the bottom, sliding round as the player turns, deeper and
+  source, an oval as the low-health vignette is, ahead at the top and behind at the bottom, sliding round as the player turns, deeper and
   stronger with the damage and never faint for a source out of view; up to four at once
   (`pain-veil`, hud.lisp, a pain tile added to the veils' strip). The full-screen pain flash is
   fainter for such a blow, 0.12 at 8 damage or less (it was 0.4 for every hit), whole at 25; the

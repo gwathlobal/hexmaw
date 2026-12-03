@@ -450,8 +450,9 @@ void main(){
 }")
 
 ;;; Pain bands: a blow on the player from somewhere lays a band of the veils' pain tile on the
-;;; screen's edge facing it, drawn as the veils are: up to +PAIN-HIT-SLOTS+ at once, one a source. The
-;;; screen's edge is a compass, ahead up and behind down as on the automap: each edge art pixel's angle
+;;; screen's edge facing it, drawn as the veils are but in an oval, as the low-health vignette is (it
+;;; touches the middle of each side and reaches furthest in at the corners): up to +PAIN-HIT-SLOTS+ at
+;;; once, one a source. The screen's edge is a compass, ahead up and behind down as on the automap: each edge art pixel's angle
 ;;; round the middle (the corners at 45 degrees) is set against the blow's bearing from where the
 ;;; player faces now, so the band slides up as they turn toward it. Full within *PAIN-ARC* of the
 ;;; bearing, it tapers to nothing at *PAIN-ARC-END*; its depth and opacity grow with the damage, it
@@ -465,13 +466,18 @@ void main(){
 (defparameter *pain-band-flare* 0.2 "Seconds of it the band shows flared, at full opacity.")
 (defparameter *pain-band-damage* '(3 25) "Damage at which a band is weakest and strongest.")
 (defparameter *pain-band-alpha* '(0.6 0.95) "A band's opacity at the edge, weakest and strongest.")
-(defparameter *pain-band* '(28 48) "HUD art pixels in from the edge a band reaches, weakest and strongest.")
+(defparameter *pain-band* '(28 48)
+  "HUD art pixels in from its oval a band reaches, weakest and strongest: so at the middle of each side
+of the screen, and further in toward the corners, which lie outside the oval.")
 (defparameter *pain-arc* 0.55 "Radians either side of a blow's bearing its band is full.")
 (defparameter *pain-arc-end* 1.3 "Radians either side of it where the band has tapered to nothing.")
 (defparameter *pain-unseen* 1.0
   "Radians from ahead past which a blow's source is out of view: its band is at least
 *PAIN-UNSEEN-STRENGTH*, since nothing else on screen says where it is.")
 (defparameter *pain-unseen-strength* 0.6 "The least strength, 0 to 1, of a band toward a source out of view.")
+(defparameter *pain-oval* 2.0
+  "The bands' shape, an exponent: 2 an oval touching the middle of each side (the corners, outside
+it, fill where a band reaches them), higher toward a rectangle with rounded corners.")
 (defparameter *pain-tile* 6 "The pain tile's frame in the veils' strip; the flared one follows it.")
 
 (defconstant +pain-hit-slots+ 4 "How many bands at once: the shader's vec4s.")
@@ -616,6 +622,7 @@ out what each shows now, toward its source from where the player faces."
           (uniform program "first") *pain-tile*
           (uniform program "arc") (float *pain-arc* 0f0)
           (uniform program "arc_end") (float *pain-arc-end* 0f0)
+          (uniform program "oval") (float *pain-oval* 0f0)
           (uniform program "bearings") (bearings veil)
           (uniform program "alphas") (alphas veil)
           (uniform program "depths") (depths veil)
@@ -630,6 +637,7 @@ uniform int gap;
 uniform int first;
 uniform float arc;
 uniform float arc_end;
+uniform float oval;
 uniform vec4 bearings;
 uniform vec4 alphas;
 uniform vec4 depths;
@@ -638,24 +646,33 @@ out vec4 color;
 const float PI = 3.14159265;
 
 void main(){
-  // Whole HUD art pixels, counted from the bottom left, and how far in from the nearest edge.
+  // Whole HUD art pixels, counted from the bottom left, and from the middle.
   vec2 size = floor(screen / scale);
   vec2 a = floor(gl_FragCoord.xy / scale);
-  vec2 edge = min(a, size - 1.0 - a);
-  float d = min(edge.x, edge.y);
+  vec2 half_size = 0.5 * size;
+  vec2 q = a + 0.5 - half_size;
+  // An oval, as the low-health vignette's: R is 1 on the oval touching the middle of each side
+  // (1.41 at the corners; OVAL, its exponent, above 2 draws the corners in). D is how many art pixels in from it this one is, along the line from the
+  // middle, so a band is as deep everywhere; past the oval, out to the corners, it is 0.
+  vec2 p = q / half_size;
+  vec2 m = pow(abs(p), vec2(oval));
+  float r = pow(m.x + m.y, 1.0 / oval);
+  float d = max(0.0, length(q) * (1.0 / max(r, 0.0001) - 1.0));
   // Most of the screen is further in than any band: out before the angle's ATAN.
   if(max(max(depths.x, depths.y), max(depths.z, depths.w)) <= d) discard;
   // Its angle round the middle: 0 up the screen, pi/2 to the right, the corners at 45 degrees.
-  vec2 p = (a + 0.5 - 0.5 * size) / (0.5 * size);
   float at = atan(p.x, p.y);
   float alpha = 0.0;
   float flared = 0.0;
   for(int i = 0; i < 4; i++){
     if(alphas[i] <= 0.0) continue;
     float off = abs(mod(at - bearings[i] + PI, 2.0 * PI) - PI);
-    float reach = depths[i] * clamp((arc_end - off) / (arc_end - arc), 0.0, 1.0);
+    // Toward its ends it thins and fades, in steps, so a corner past the oval fills only for a blow
+    // from that corner.
+    float taper = ceil(4.0 * clamp((arc_end - off) / (arc_end - arc), 0.0, 1.0)) / 4.0;
+    float reach = depths[i] * taper;
     if(reach <= d) continue;
-    float shown = alphas[i] * (1.0 - floor(4.0 * d / reach) / 4.0);
+    float shown = alphas[i] * taper * (1.0 - floor(4.0 * d / reach) / 4.0);
     if(alpha < shown){ alpha = shown; flared = flares[i]; }
   }
   if(alpha <= 0.0) discard;
