@@ -191,6 +191,16 @@ SUMMONER hunts (or the player). Returns it."
 (defmethod minion-class ((boss necromancer-boss)) 'skeleton-warrior)
 (defmethod max-minions ((boss necromancer-boss)) *archnecro-max-dead*)
 
+;; Its summoning sigils are the necromancer's green (tools/draw_summon_sigil.py --look grave), and
+;; the flame that bursts up from them its grave circles' greens.
+(define-fx-animation summon-sigil-grave "sprites/summon/sigil-grave" :loop T :size (/ 139 64.0))
+(defparameter *grave-sigil-light* (vec 0.4 1.8 0.5) "Its sigils' lamp at full strength, before the burst.")
+(defparameter *grave-sigil-flames*
+  (list (vec 0.1 1.0 0.35) (vec 0.5 1.0 0.15) (vec 0.15 0.95 0.65) (vec 0.05 0.55 0.25) (vec 0.8 1.0 0.7))
+  "The flame bursting up from them, as *SIGIL-FLAME-COLORS* (boss.lisp): the grave circle's greens.")
+(defmethod summon-look ((boss necromancer-boss))
+  (values 'summon-sigil-grave *grave-sigil-light* *grave-sigil-flames*))
+
 (defun lay-corpse (boss at facing container &key summoned)
   "Lay a skeleton long dead at AT, BOSS's to raise. Its summoner BOSS, so the test level doesn't revive
 it (STAYS-DEAD-P); SUMMONED for one laid in play, so a save recreates it and a reset takes it away."

@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Archnecromancer's summoning sigils, their light and the flame bursting from them are green (`summon-look`, `tools/draw_summon_sigil.py --look grave`).
+
 - The Archnecromancer doubles down on summoning: its second power is Summon, always, calling up skeletons
   (`minion-class`, `max-minions`: a boss's Summon may call something other than its own kind, and the
   Archnecromancer's cap, 5, counts every skeleton it stood up), no longer Skull barrage or Blink. Its phase

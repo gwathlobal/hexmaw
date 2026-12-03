@@ -4484,7 +4484,8 @@ holds, release, recover) and a flinch, made with `tools/gen_monster_views.sh wra
 and a front-only death (`wraith-death.txt`) that settles into an empty heap of rags. It has no walk.
 The sign under its tornado's cast is drawn: `tools/draw_gale_sign.py data/sprites/gale`. So is the
 boss's summoning sigil (embers: a double ring, an inverted triangle, flame tongues):
-`tools/draw_summon_sigil.py data/sprites/summon`.
+`tools/draw_summon_sigil.py data/sprites/summon`, and with `--look grave` the Archnecromancer's green one
+(`summon-look`, which gives a boss its sigil, its lamp and its flame).
 
 ```bash
 python3 tools/slice_turnaround.py art/wraith/turnaround-1.png data/sprites/wraith/turnaround --height 115 --filter box --mirror back-quarter

@@ -444,7 +444,7 @@ from, through the cast. True if there was room for any."
       (start-power-attack boss :summon)
       (dolist (at spots T)
         (enter (make-instance 'summon-sigil :caster boss :centre at :location (vcopy at)
-                                            :animation (find-fx-animation 'summon-sigil))
+                                            :animation (find-fx-animation (summon-look boss)))
                (container boss))))))
 
 (defun summoning-p (boss)
@@ -490,6 +490,10 @@ normal size (its MINION-CLASS), gets up out of it."
 
 (define-fx-animation summon-sigil "sprites/summon/sigil" :loop T :size (/ 139 64.0))
 
+(defmethod summon-look (boss)
+  (declare (ignore boss))
+  (values 'summon-sigil *sigil-light-color* *sigil-flame-colors*))
+
 (define-shader-entity summon-sigil (fx-sprite)
   ((caster :initarg :caster :initform NIL :reader caster)
    (centre :initarg :centre :reader centre)
@@ -534,7 +538,8 @@ normal size (its MINION-CLASS), gets up out of it."
     (when (and (burst summon-sigil) (null (sigil-flame summon-sigil)) (container summon-sigil))
       (setf (sigil-flame summon-sigil)
             (make-instance 'aurora :centre (vcopy c) :radius *sigil-flame-radius*
-                                   :colors *sigil-flame-colors* :spin 0.6 :twist 0.35))
+                                   :colors (nth-value 2 (summon-look (caster summon-sigil)))
+                                   :spin 0.6 :twist 0.35))
       (enter (sigil-flame summon-sigil) (container summon-sigil)))
     (setf (sigil-sound summon-sigil)
           (hold-loop (sigil-sound summon-sigil)
@@ -552,14 +557,15 @@ normal size (its MINION-CLASS), gets up out of it."
            (count (getf atlas :frames))
            (k (sigil-strength summon-sigil))
            (lamp (sigil-lamp summon-sigil))
+           (light (nth-value 1 (summon-look (caster summon-sigil))))
            (flame (sigil-flame summon-sigil))
            (burst (burst summon-sigil)))
       (strip-uv (frame-uv summon-sigil) atlas (sign-frame (age summon-sigil) (power-hit-time :summon) count) count)
       (when lamp
         (let ((color (color lamp)))
-          (setf (vx color) (* k (vx *sigil-light-color*))
-                (vy color) (* k (vy *sigil-light-color*))
-                (vz color) (* k (vz *sigil-light-color*)))))
+          (setf (vx color) (* k (vx light))
+                (vy color) (* k (vy light))
+                (vz color) (* k (vz light)))))
       (when (and flame burst)
         ;; Up fast and tall, then guttering out.
         (let ((u (/ burst *sigil-burst-time*)))

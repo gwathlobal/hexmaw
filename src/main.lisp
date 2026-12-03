@@ -195,7 +195,8 @@ RGBA-ICON would put them. An icon that won't load only logs."
     (when boss
       (preload (make-instance (monster-name (creature-template boss))) scene)
       ;; And the sigils they rise from.
-      (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation 'summon-sigil)) scene)
+      (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation (summon-look boss)))
+               scene)
       ;; And its moves' marks on the floor (omens.lisp), and the lava its turn may pour (turn.lisp).
       (preload-boss-marks scene)
       (preload-turn scene)

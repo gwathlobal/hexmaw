@@ -375,6 +375,11 @@ Archnecromancer's graves, necromancer.lisp).")
 the Archnecromancer's skeletons (necromancer.lisp).")
   (:method (boss) (monster-name (creature-template boss))))
 
+(defgeneric summon-look (boss)
+  (:documentation "How BOSS's Summon looks (boss.lisp): its sigil's fx animation, its lamp's colour at
+full strength and the colours of the flame bursting up from it, as three values. Embers by default;
+the Archnecromancer's greens (necromancer.lisp)."))
+
 (defgeneric max-minions (boss)
   (:documentation "Most of BOSS's minions (LIVE-MINIONS) alive at once: Summon calls no more than makes that.
 *BOSS-MAX-MINIONS* by default (boss.lisp)."))

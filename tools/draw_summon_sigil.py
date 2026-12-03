@@ -4,8 +4,10 @@ rise, as a strip in the format tools/slice_frames.py writes (frames left to righ
 transparent gaps, plus a .lisp index):
 
   tools/draw_summon_sigil.py data/sprites/summon
+  tools/draw_summon_sigil.py data/sprites/summon --look grave
 
-writes sigil.png/.lisp there. (The flame that bursts up from it is a shader, the aurora
+writes sigil.png/.lisp there, or with --look grave sigil-grave.png/.lisp, the same sigil in the
+necromancer's greens (the Archnecromancer's). (The flame that bursts up from it is a shader, the aurora
 in spells.lisp.)
 
 sigil: a double ring in embers with an inverted triangle inside, a bead on each of its
@@ -30,10 +32,12 @@ RADIUS = 0.9
 GAP = 2
 TONGUES = 9
 
-DARK = (58, 12, 4, 255)
-MID = (186, 58, 14, 255)
-BRIGHT = (255, 146, 36, 255)
-WHITE = (255, 228, 160, 255)
+# Each look's dark, mid, bright and white.
+LOOKS = {
+    "ember": ((58, 12, 4, 255), (186, 58, 14, 255), (255, 146, 36, 255), (255, 228, 160, 255)),
+    "grave": ((6, 40, 18, 255), (24, 140, 62, 255), (110, 232, 96, 255), (214, 255, 196, 255)),
+}
+DARK, MID, BRIGHT, WHITE = LOOKS["ember"]
 
 
 def write_strip(out, name, frames):
@@ -95,11 +99,14 @@ def sigil_frame(stage, pulse):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out", help="directory to write the sigil into")
+    ap.add_argument("--look", choices=sorted(LOOKS), default="ember", help="its colours (default ember)")
     args = ap.parse_args()
+    global DARK, MID, BRIGHT, WHITE
+    DARK, MID, BRIGHT, WHITE = LOOKS[args.look]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     frames = [sigil_frame((i + 1) / 8, 0) for i in range(8)] + [sigil_frame(1.0, p) for p in range(4)]
-    write_strip(out, "sigil", frames)
+    write_strip(out, "sigil" if args.look == "ember" else f"sigil-{args.look}", frames)
 
 
 if __name__ == "__main__":
