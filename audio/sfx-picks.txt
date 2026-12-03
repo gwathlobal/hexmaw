@@ -178,6 +178,5 @@ prison-close 2 end=0.64
 grave-surface 2
 prison-crumble 2
 necro-sigil 2
-necro-summon-burst 1
 grave-sink 7
 necro-summon-burst 5
