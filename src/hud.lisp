@@ -450,8 +450,8 @@ void main(){
 }")
 
 ;;; Pain bands: a blow on the player from somewhere lays a band of the veils' pain tile on the
-;;; screen's edge facing it, drawn as the veils are but in an oval, as the low-health vignette is (it
-;;; touches the middle of each side and reaches furthest in at the corners): up to +PAIN-HIT-SLOTS+ at
+;;; screen's edge facing it, drawn as the veils are but along a rounded oval (*PAIN-OVAL*: it touches
+;;; the middle of each side and reaches a little further in at the corners): up to +PAIN-HIT-SLOTS+ at
 ;;; once, one a source. The screen's edge is a compass, ahead up and behind down as on the automap: each edge art pixel's angle
 ;;; round the middle (the corners at 45 degrees) is set against the blow's bearing from where the
 ;;; player faces now, so the band slides up as they turn toward it. Full within *PAIN-ARC* of the
@@ -465,19 +465,20 @@ void main(){
 (defparameter *pain-band-time* 0.9 "Seconds of the world running a band shows.")
 (defparameter *pain-band-flare* 0.2 "Seconds of it the band shows flared, at full opacity.")
 (defparameter *pain-band-damage* '(3 25) "Damage at which a band is weakest and strongest.")
-(defparameter *pain-band-alpha* '(0.6 0.95) "A band's opacity at the edge, weakest and strongest.")
-(defparameter *pain-band* '(28 48)
+(defparameter *pain-band-alpha* '(0.45 0.75) "A band's opacity at the edge, weakest and strongest.")
+(defparameter *pain-band* '(16 28)
   "HUD art pixels in from its oval a band reaches, weakest and strongest: so at the middle of each side
 of the screen, and further in toward the corners, which lie outside the oval.")
-(defparameter *pain-arc* 0.55 "Radians either side of a blow's bearing its band is full.")
-(defparameter *pain-arc-end* 1.3 "Radians either side of it where the band has tapered to nothing.")
+(defparameter *pain-arc* 0.45 "Radians either side of a blow's bearing its band is full.")
+(defparameter *pain-arc-end* 1.0 "Radians either side of it where the band has tapered to nothing.")
 (defparameter *pain-unseen* 1.0
   "Radians from ahead past which a blow's source is out of view: its band is at least
 *PAIN-UNSEEN-STRENGTH*, since nothing else on screen says where it is.")
-(defparameter *pain-unseen-strength* 0.6 "The least strength, 0 to 1, of a band toward a source out of view.")
-(defparameter *pain-oval* 2.0
+(defparameter *pain-unseen-strength* 0.5 "The least strength, 0 to 1, of a band toward a source out of view.")
+(defparameter *pain-oval* 3.0
   "The bands' shape, an exponent: 2 an oval touching the middle of each side (the corners, outside
-it, fill where a band reaches them), higher toward a rectangle with rounded corners.")
+it, fill where a band reaches them: on a 16:9 screen big wedges), higher toward a rectangle with
+rounded corners. 3 keeps the curve with the corners' wedges small.")
 (defparameter *pain-tile* 6 "The pain tile's frame in the veils' strip; the flared one follows it.")
 
 (defconstant +pain-hit-slots+ 4 "How many bands at once: the shader's vec4s.")
@@ -651,8 +652,8 @@ void main(){
   vec2 a = floor(gl_FragCoord.xy / scale);
   vec2 half_size = 0.5 * size;
   vec2 q = a + 0.5 - half_size;
-  // An oval, as the low-health vignette's: R is 1 on the oval touching the middle of each side
-  // (1.41 at the corners; OVAL, its exponent, above 2 draws the corners in). D is how many art pixels in from it this one is, along the line from the
+  // A rounded oval: R is 1 on it, touching the middle of each side (at the corners 1.41 for an oval,
+  // OVAL 2, as the low-health vignette's; a higher OVAL draws the corners in). D is how many art pixels in from it this one is, along the line from the
   // middle, so a band is as deep everywhere; past the oval, out to the corners, it is 0.
   vec2 p = q / half_size;
   vec2 m = pow(abs(p), vec2(oval));

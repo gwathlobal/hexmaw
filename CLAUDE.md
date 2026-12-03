@@ -1665,10 +1665,10 @@ real time instead.
   HUD's art pixel size. To see them: `(game (afflict *player* :ward 20 30.0) (afflict *player* :heal 2
   20.0) (setf (blessed *player*) 100.0))`. **Damage shows its direction**: a blow lays a band of the
   veils' pain tile (frames 6 and 7, blood red cracked with veins) on the screen's edge facing where it
-  came from (`pain-veil`, `note-pain` from `hurt-player`'s FROM), in an oval as the low-health
-  vignette's: its inner edge is an oval touching the middle of each side, so the corners, outside it,
-  fill where a band reaches them (`*pain-oval*`, its exponent: 2 an oval, higher draws the corners
-  in). The edge is a compass, ahead up and
+  came from (`pain-veil`, `note-pain` from `hurt-player`'s FROM), along a rounded oval: its inner
+  edge touches the middle of each side and curves a little further in at the corners (`*pain-oval*`,
+  its exponent, 3: at 2, a true oval as the low-health vignette's, the corners of a 16:9 screen
+  were big wedges and the bands read too large). The edge is a compass, ahead up and
   behind down as on the automap: each edge art pixel's angle round the middle is set against the
   source's bearing from where the player faces now (`pain-bearing`), so the band slides up as they
   turn to it; full within `*pain-arc*`, thinning and fading in steps to nothing at `*pain-arc-end*`,
