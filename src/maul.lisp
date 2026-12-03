@@ -69,10 +69,11 @@
 ;; The left button raises it, for its STAMINA; with less, it isn't raised.
 (defmethod start-blow ((blow charged-blow) player)
   (let ((cost (blow-stamina blow)))
-    (unless (or (swing-time player) (charge-time player) (bash-time player)
-                (< (stamina player) cost))
-      (decf (stamina player) cost)
-      (setf (charge-time player) 0.0))))
+    (unless (or (swing-time player) (charge-time player) (bash-time player))
+      (if (< (stamina player) cost)
+          (refuse-for-want player :stamina :refused)
+          (progn (decf (stamina player) cost)
+                 (setf (charge-time player) 0.0))))))
 
 (defun update-blow-charge (player dt)
   "Wind the charge of the weapon in hand up while the left button is held (stamina buys it past the
@@ -89,7 +90,10 @@ once the button has been held its CRY-DELAY, and the blow cuts it off."
                (setf (charge-time player) (min least (+ time dt)))
                (when (and (attack-held player) (< time cry) (<= cry (charge-time player)))
                  (setf (charge-voice player) (play-sound :maul-charge))))
-              ((and (attack-held player) (< time full) (< 0.0 (stamina player)))
+              ((and (attack-held player) (< time full) (<= (stamina player) 0.0))
+               ;; Held with nothing left to wind it on: the charge stops where it is.
+               (refuse-for-want player :stamina))
+              ((and (attack-held player) (< time full))
                (let ((grow (min dt (- full time) (/ (stamina player) rate))))
                  (decf (stamina player) (* grow rate))
                  (setf (charge-time player) (+ time grow))

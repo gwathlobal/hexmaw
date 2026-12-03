@@ -20,6 +20,12 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
 (defparameter *mana-bar-color* (vec4 0.20 0.28 0.56 1))
 (defparameter *stamina-bar-color* (vec4 0.26 0.44 0.17 1))
 (defparameter *breath-bar-color* (vec4 0.42 0.58 0.66 1))
+;; What a bar lost shows as a trail in its ramp's palest tone (art/style/palette.txt), flat, and
+;; what is left blinks in it when an action is refused for want of the resource.
+(defparameter *health-trail-color* (vec4 (/ #xf9 255.0) (/ #x84 255.0) (/ #x97 255.0) 1))
+(defparameter *mana-trail-color* (vec4 (/ #x94 255.0) (/ #xbd 255.0) (/ #xfe 255.0) 1))
+(defparameter *stamina-trail-color* (vec4 (/ #xb4 255.0) (/ #xee 255.0) (/ #x93 255.0) 1))
+(defparameter *breath-trail-color* (vec4 (/ #xde 255.0) (/ #xeb 255.0) (/ #xfd 255.0) 1))
 (defparameter *hud-bar-back-color* (vec4 0.17 0.13 0.11 0.9))
 (defparameter *hud-frame-color* (vec4 0.07 0.05 0.04 1) "The dark frame round bars and slots.")
 
@@ -62,7 +68,52 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
    (fill-fraction :initform 1.0 :accessor fill-fraction)
    (fill-color :initarg :fill-color :initform (vec4 1 1 1 1) :accessor fill-color)
    (art-size :initform (vec2 *hud-bar-width* *hud-bar-height*) :reader art-size
-             :documentation "Art pixels across and up, the frame included.")))
+             :documentation "Art pixels across and up, the frame included.")
+   ;; The trail (UPDATE-BAR-TRAIL): only the player's bars set one; the others draw none.
+   (trail-color :initarg :trail-color :initform (vec4 0 0 0 1) :accessor trail-color)
+   (trail-fraction :initform 0.0 :accessor trail-fraction
+                   :documentation "Where the trail of what was lost ends, as the fill's fraction.")
+   (trail :initform NIL :accessor trail
+          :documentation "Where the trail ends in points of the value, NIL before the first tick.")
+   (last-value :initform 0.0 :accessor last-value :documentation "The value at the last tick.")
+   (trail-hold :initform 0.0 :accessor trail-hold :documentation "Seconds before the trail drains.")
+   (blink-lit :initform 0.0 :accessor blink-lit :documentation "1.0 while what is left shows lit, else 0.0.")))
+
+;;; The trail: a loss leaves the span lost drawn in TRAIL-COLOR for *BAR-TRAIL-HOLD*, then it
+;;; drains to the value at *BAR-TRAIL-DRAIN*, a whole art pixel at a time as the shader rounds its
+;;; end. Kept in points, so the trainer raising the maximum (and the value with it) is no loss.
+;;; Only a drop of *BAR-TRAIL-LEAST* in one tick holds it: a run, the maul's charge, an
+;;; overcharge or an Absorb spend less than that a tick, and the drain keeps up with them, so steady
+;;; spending shows no trail. A gain draws none and cuts the trail back to the value.
+
+(defparameter *bar-trail-hold* 0.4 "Seconds the span lost stays before it drains.")
+(defparameter *bar-trail-drain* 0.6 "How fast the trail drains, in bars a second.")
+(defparameter *bar-trail-least* 1.0
+  "Points lost in one tick that hold the trail: more than any steady spending loses a tick.")
+(defparameter *bar-blink-step* 0.08 "Seconds what is left shows lit, and then as it is, in a blink.")
+
+(defun update-bar-trail (bar value max dt playing)
+  "Move BAR's trail after its VALUE out of MAX, DT seconds on; only while PLAYING does it hold or
+drain. No allocation."
+  (let ((value (float value 0f0))
+        (max (float (max max 1) 0f0))
+        (trail (trail bar)))
+    (cond ((or (null trail) (<= trail value))
+           (setf (trail bar) value (trail-hold bar) 0.0))
+          ((<= *bar-trail-least* (- (last-value bar) value))
+           ;; Another blow lengthens the span from where it is now and holds it afresh.
+           (setf (trail-hold bar) *bar-trail-hold*))
+          ((not playing))
+          ((< 0.0 (trail-hold bar))
+           (setf (trail-hold bar) (max 0.0 (- (trail-hold bar) dt))))
+          (T
+           (setf (trail bar) (max value (- trail (* *bar-trail-drain* max dt))))))
+    (setf (last-value bar) value
+          (trail-fraction bar) (min 1.0 (/ (trail bar) max)))))
+
+(defun bar-blink (left)
+  "1.0 while a blink with LEFT seconds to go shows what is left lit, else 0.0."
+  (if (and (< 0.0 left) (oddp (floor left *bar-blink-step*))) 1.0 0.0))
 
 (defun size-bar (bar width height)
   "Make BAR WIDTH by HEIGHT art pixels, drawn at HUD-PIXEL-SCALE."
@@ -76,7 +127,10 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
   (setf (uniform program "fill_color") (fill-color bar))
   (setf (uniform program "back_color") *hud-bar-back-color*)
   (setf (uniform program "frame_color") *hud-frame-color*)
-  (setf (uniform program "art_size") (art-size bar)))
+  (setf (uniform program "art_size") (art-size bar))
+  (setf (uniform program "trail_fraction") (float (trail-fraction bar) 0f0))
+  (setf (uniform program "trail_color") (trail-color bar))
+  (setf (uniform program "blink") (float (blink-lit bar) 0f0)))
 
 (define-class-shader (hud-bar :vertex-shader)
   "layout (location = TRIAL_V_UV) in vec2 in_uv;
@@ -94,6 +148,9 @@ uniform vec4 fill_color;
 uniform vec4 back_color;
 uniform vec4 frame_color;
 uniform vec2 art_size;
+uniform float trail_fraction;
+uniform vec4 trail_color;
+uniform float blink;
 out vec4 color;
 
 void main(){
@@ -101,10 +158,15 @@ void main(){
   vec2 px = min(floor(bar_uv * art_size), art_size - 1.0);
   bool frame = px.x < 1.0 || px.y < 1.0 || art_size.x - 1.0 <= px.x || art_size.y - 1.0 <= px.y;
   bool filled = px.x - 1.0 < floor(fill_fraction * (art_size.x - 2.0) + 0.5);
-  color = filled ? fill_color : back_color;
+  // What was lost, rounded as the fill is.
+  bool trail = px.x - 1.0 < floor(trail_fraction * (art_size.x - 2.0) + 0.5);
+  // A refusal blinks what is left, flat in the trail's tone; at least the first art pixel, so an
+  // empty bar blinks too.
+  bool lit = 0.5 < blink && (filled || px.x < 2.0);
+  color = lit ? trail_color : filled ? fill_color : trail ? trail_color : back_color;
   // Three tones of the fill's ramp, so it reads as a solid bar lit from above.
-  if(filled && art_size.y - 2.0 <= px.y) color.rgb = min(color.rgb * 1.32, 1.0);
-  if(filled && px.y < 2.0) color.rgb *= 0.68;
+  if(filled && !lit && art_size.y - 2.0 <= px.y) color.rgb = min(color.rgb * 1.32, 1.0);
+  if(filled && !lit && px.y < 2.0) color.rgb *= 0.68;
   if(frame) color = frame_color;
 }")
 
@@ -940,16 +1002,16 @@ make it flicker.")
    (shown-message :initform NIL :accessor shown-message)
    (prompt-line :initform (make-hud-text "" 'interact-prompt) :reader prompt-line)
    (health-label :initform (make-hud-text "HP") :reader health-label)
-   (health-bar :initform (make-instance 'hud-bar :fill-color *health-bar-color*) :reader health-bar)
+   (health-bar :initform (make-instance 'hud-bar :fill-color *health-bar-color* :trail-color *health-trail-color*) :reader health-bar)
    (health-text :initform (make-hud-text) :reader health-text)
    (mana-label :initform (make-hud-text "MP") :reader mana-label)
-   (mana-bar :initform (make-instance 'hud-bar :fill-color *mana-bar-color*) :reader mana-bar)
+   (mana-bar :initform (make-instance 'hud-bar :fill-color *mana-bar-color* :trail-color *mana-trail-color*) :reader mana-bar)
    (mana-text :initform (make-hud-text) :reader mana-text)
    (stamina-label :initform (make-hud-text "SP") :reader stamina-label)
-   (stamina-bar :initform (make-instance 'hud-bar :fill-color *stamina-bar-color*) :reader stamina-bar)
+   (stamina-bar :initform (make-instance 'hud-bar :fill-color *stamina-bar-color* :trail-color *stamina-trail-color*) :reader stamina-bar)
    (stamina-text :initform (make-hud-text) :reader stamina-text)
    (breath-label :initform (make-hud-text "AIR" 'breath-text) :reader breath-label)
-   (breath-bar :initform (make-instance 'breath-bar :fill-color *breath-bar-color*) :reader breath-bar)
+   (breath-bar :initform (make-instance 'breath-bar :fill-color *breath-bar-color* :trail-color *breath-trail-color*) :reader breath-bar)
    (pain-flash :initform (make-instance 'pain-flash) :reader pain-flash)
    (pain-veil :initform (make-instance 'pain-veil) :reader pain-veil)
    (restore-flash :initform (make-instance 'restore-flash) :reader restore-flash)
@@ -1120,6 +1182,14 @@ heals."
             (fill-fraction (mana-bar hud)) (/ (mana *player*) (max-mana *player*))
             (fill-fraction (stamina-bar hud)) (/ (stamina *player*) (max-stamina *player*))
             (fill-fraction (breath-bar hud)) (/ (breath *player*) *breath-time*))
+      ;; What each bar lost (a trail) and a refusal's blink (REFUSE-FOR-WANT, player.lisp).
+      (let ((playing (eq *game-state* :playing)))
+        (update-bar-trail (health-bar hud) hp (max-health *player*) dt playing)
+        (update-bar-trail (mana-bar hud) (mana *player*) (max-mana *player*) dt playing)
+        (update-bar-trail (stamina-bar hud) (stamina *player*) (max-stamina *player*) dt playing)
+        (update-bar-trail (breath-bar hud) (breath *player*) *breath-time* dt playing))
+      (setf (blink-lit (mana-bar hud)) (bar-blink (mana-blink *player*))
+            (blink-lit (stamina-bar hud)) (bar-blink (stamina-blink *player*)))
       ;; Re-uploading text costs a buffer update, so only when a number changes: each is
       ;; kept with its maximum (the trainer raises them) as one integer.
       (let ((max-hp (max-health *player*)) (max-mp (floor (max-mana *player*))) (max-sp (floor (max-stamina *player*))))
