@@ -603,6 +603,7 @@ killing blow that overkills by that fraction of its most, if its own needs more 
       (hit-stop))
     (when (<= (health creature) 0)
       (creature-noise creature :death)
+      (confirm-kill creature by)
       (cond ((gib-p creature amount gib-overkill)
              (tear-apart creature :from from))
             ((bleeds creature)
@@ -654,8 +655,48 @@ a flash and it notices, but no flinch, blood or hit-stop, which would freeze the
       (stop-walking creature)
       (creature-noise creature :death)
       (setf (dead creature) 0.0)
+      (confirm-kill creature by :burn T)
       (creature-died creature by))
     (harmed creature amount by)))
+
+;;; The kill confirm: a killing blow by the player holds the world a little longer than a hit
+;;; and thuds in the player's ears, wherever it fell, under the creature's own death cry.
+
+(defparameter *kill-hit-stop* 0.10 "Seconds of hit-stop on a killing blow by the player (a hit's is *HIT-STOP-TIME*).")
+(defparameter *big-kill-hit-stop* 0.14
+  "Seconds of hit-stop on a killing blow by the player at a creature of *BIG-KILL-HEALTH* or more.")
+(defparameter *big-kill-health* 100
+  "MAX-HEALTH from which a kill is a big one: the ogre, the bloodroot, an elite knight, a boss.")
+(defparameter *kill-confirm-gap* 0.25
+  "Seconds of real time after a kill confirm in which another kill gets none, so one act that
+kills several (a nova, whose sphere reaches them one after another) confirms once.")
+(defparameter *kill-thud-volume* '(30 0.5 150 0.9)
+  "The kill thud's volume by the creature's MAX-HEALTH: the first at the first or under, the second
+at the second or over, between them in proportion. Fodder thuds softly, the big ones fully.")
+(defparameter *kill-thud-spread* 0.1 "The kill thud's volume varies by up to this share either way.")
+(defparameter *burn-kill-thud-scale* 0.7 "The kill thud's volume on a burn's kill, which has no stop.")
+
+(defvar *last-kill-confirm* 0 "GET-INTERNAL-REAL-TIME of the last kill confirm. Not saved.")
+
+(defun kill-thud-volume (creature burn)
+  (destructuring-bind (low soft high full) *kill-thud-volume*
+    (let ((k (max 0.0 (min 1.0 (/ (- (max-health creature) low) (float (- high low) 0f0))))))
+      (* (+ soft (* k (- full soft)))
+         (+ 1.0 (* *kill-thud-spread* (- (random 2.0) 1.0)))
+         (if burn *burn-kill-thud-scale* 1.0)))))
+
+(defun confirm-kill (creature by &key burn)
+  "CREATURE has just died to BY: if BY is the player, the kill confirm, *KILL-HIT-STOP* (a big kill's
+longer) and the first-person KILL-THUD, unless another came within *KILL-CONFIRM-GAP*. A BURN's kill
+(a status, a fire patch, a tornado's whirl) thuds softer and doesn't stop: it lands long after the
+act, and burns never freeze the world."
+  (when (and by (eq by *player*))
+    (let ((now (get-internal-real-time)))
+      (unless (< (- now *last-kill-confirm*) (* *kill-confirm-gap* internal-time-units-per-second))
+        (setf *last-kill-confirm* now)
+        (unless burn
+          (hit-stop (if (<= *big-kill-health* (max-health creature)) *big-kill-hit-stop* *kill-hit-stop*)))
+        (play-sound :kill-thud NIL (kill-thud-volume creature burn))))))
 
 (defun escape-liquid (creature)
   "Set CREATURE, standing in lava or afloat in deep water, walking to the nearest dry cell.

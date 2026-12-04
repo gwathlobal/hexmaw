@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A kill confirm (`confirm-kill`, creature.lisp): a killing blow by the player holds the world
+  `*kill-hit-stop*` (0.10 s, against a hit's 0.06; 0.14 for a creature of 100 health or more) and
+  plays `kill-thud`, a short low first-person thump under the death cry, softer on fodder. A burn's
+  kill (a status, a fire patch, the tornado) thuds softer and doesn't stop; kills within
+  `*kill-confirm-gap*` (0.25 s) confirm once, so a nova or sweep killing several is one stop.
 - Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
   to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
   and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,

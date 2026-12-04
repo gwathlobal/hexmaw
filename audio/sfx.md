@@ -222,6 +222,7 @@ No sound per splat or drip: one burst lands 20 to 40 drops.
 | gib-burst | 1 | P | 1 | 3 | `burst-gibs` gore.lisp:524 |
 | bone-shatter | 1 | P | 1 | 3 | `burst-gibs` gore.lisp:524, dry (skeleton) |
 | gib-bounce | 3 | P | 0.5 | 3 | `step-gib` gore.lisp, above 3 m/s, one every 0.3 s at most, at half volume |
+| kill-thud | 1 | 1P | 0.5 | 5 | `confirm-kill` creature.lisp, a kill by the player (`hurt`, `burn`): the kill confirm, under the death cry; softer on fodder and burns, one per `*kill-confirm-gap*` |
 
 ## Boss and arena
 
