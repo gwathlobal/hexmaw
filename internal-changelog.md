@@ -15,7 +15,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   art pixels right and 3 up, against the cut; the thrust 8 down the shaft), held through the hit-stop and
   eased back over 0.08 s, so a hit no longer looks like a miss in the hand. The view doesn't move.
   Half as much on a wall, half again off a knight's shield; the spear's counter keeps its jolt frame
-  alone. Data on the blow (`:sprite-recoil`), so another weapon opts in with a line.
+  alone. Data on the blow (`:sprite-recoil`), so another weapon opts in with a line. A sword blow
+  that strikes something also skips its follow-through frame, holding the frame where it struck
+  instead (`:stopped-frames`), so a hit stops dead and a miss sweeps through; the swing's timing
+  doesn't change.
 - Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
   to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
   and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,

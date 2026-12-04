@@ -44,6 +44,9 @@
                ;; and a little up, as if the body stopped the blade. No more than *SWORD-DROP* up, or
                ;; the arm's cut-off end shows at the bottom.
                :sprite-recoil (7 -3)
+               ;; The follow-through, the blade carrying on down: on a hit the blade stays where it
+               ;; struck instead, the swing's timing unchanged.
+               :stopped-frames (5)
                ;; The blade's tip in strip frame 8.
                :tip (:sword 140 167)))
 
@@ -199,7 +202,8 @@ guard rises, :DRAW as it comes up (its template's SOUNDS)."
   (unless (swing-time player)
     (play-sound (weapon-sound (weapon player) :swing))
     (setf (swing-time player) 0.0
-          (swing-pending player) T)))
+          (swing-pending player) T
+          (swing-stopped (wield player)) NIL)))
 
 ;; A plain swing starts at once.
 (defmethod start-blow ((blow blow) player)
@@ -238,9 +242,11 @@ is over."
         when (< time end) return frame))
 
 (defun recoil-weapon (player blow &optional (scale 1.0))
-  "BLOW landed: kick its weapon's sprite back by its SPRITE-RECOIL times SCALE, if it has one."
+  "BLOW landed: kick its weapon's sprite back by its SPRITE-RECOIL times SCALE, if it has one, and stop
+its follow-through (BLOW-STOPPED-FRAMES)."
   (let ((recoil (blow-sprite-recoil blow))
         (wield (wield player)))
+    (setf (swing-stopped wield) T)
     (when recoil
       (setf (recoil-x wield) (float (* scale (first recoil)) 0f0)
             (recoil-y wield) (float (* scale (second recoil)) 0f0)
@@ -594,6 +600,9 @@ blow runs: the swing's, else the idle loop's. A charged blow shows its charge fi
     (let* ((template (sprite-template sprite))
            (time (swing-time player))
            (swing (and time (frame-at time (blow-frame-times blow)))))
+      ;; Once it has struck something, its follow-through shows the hit frame.
+      (when (and swing (swing-stopped (wield player)) (member swing (blow-stopped-frames blow)))
+        (setf swing (blow-hit-frame blow)))
       (if swing
           (+ (weapon-frame-index template :swing) swing)
           (mod (floor (* (age sprite) (animation-fps (sprite-animation sprite))))

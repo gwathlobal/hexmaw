@@ -46,6 +46,10 @@ and the :WOOD-SOUND on wood, and its feel, a :CAMERA kick, :HIT-STOP and a :RECO
                   :documentation "(X Y): art pixels right and down (negative: left and up) its weapon's
 sprite kicks back when the blow lands on a creature (RECOIL-WEAPON, sword.lisp), back against the blow's
 motion: a thrust's down its shaft, a cut's back along the way it came. NIL for none. The view doesn't move.")
+   (stopped-frames :initarg :stopped-frames :initform () :reader blow-stopped-frames
+                   :documentation "Frames of the blow, counted from 0, that show its hit frame instead once
+it has struck something (a creature or a wall, RECOIL-WEAPON): its follow-through, which would say
+nothing stopped it. A miss plays them.")
    (tip :initarg :tip :initform NIL :reader blow-tip
         :documentation "(SPRITE X Y): the sprite (a key of *WEAPON-SPRITES*) and the art pixel of its
 strip's cell, from the cell's top-left corner, where the weapon strikes in the blow's hit frame, which
