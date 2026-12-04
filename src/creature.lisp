@@ -670,11 +670,11 @@ a flash and it notices, but no flinch, blood or hit-stop, which would freeze the
 (defparameter *kill-confirm-gap* 0.25
   "Seconds of real time after a kill confirm in which another kill gets none, so one act that
 kills several (a nova, whose sphere reaches them one after another) confirms once.")
-(defparameter *kill-thud-volume* '(30 0.5 150 0.9)
+(defparameter *kill-thud-volume* '(30 0.75 150 1.0)
   "The kill thud's volume by the creature's MAX-HEALTH: the first at the first or under, the second
 at the second or over, between them in proportion. Fodder thuds softly, the big ones fully.")
 (defparameter *kill-thud-spread* 0.1 "The kill thud's volume varies by up to this share either way.")
-(defparameter *burn-kill-thud-scale* 0.7 "The kill thud's volume on a burn's kill, which has no stop.")
+(defparameter *burn-kill-thud-scale* 0.8 "The kill thud's volume on a burn's kill, which has no stop.")
 
 (defvar *last-kill-confirm* 0 "GET-INTERNAL-REAL-TIME of the last kill confirm. Not saved.")
 
