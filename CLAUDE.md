@@ -2057,8 +2057,9 @@ real time instead.
   (`weapon-recoil-pixels`, laid on by `layout-sword`). The counter, the brace, the bash, the sweep
   and the maul have none; `weapon-tip-direction` takes it back off, so wall sparks start at the
   unrecoiled tip. A blow that struck something also stops its follow-through: its
-  `:stopped-frames` (the slash's 5, the blade carrying on down) show its hit frame instead, so the
-  blade holds where it struck for 0.13 s and goes straight to recovery, the swing's timing unchanged,
+  `:stopped-frames` show its hit frame instead (the slash's 5, the blade carrying on down: it holds
+  where it struck for 0.13 s and goes straight to recovery; the thrust's 5, the pull back: the point
+  stays in for 0.22 s, since 0.12 s felt shorter than the sword's), the swing's timing unchanged,
   while a miss sweeps through (`swing-stopped` on the `wield`, set by `recoil-weapon`, cleared as a
   swing starts; read in `blow-frame`). Not saved. To see it: under `*hit-stop*` 1000, `(setf (swing-time *player*) 0.24)`
   and `(recoil-weapon *player* (weapon-swing (find-weapon :sword)))`.

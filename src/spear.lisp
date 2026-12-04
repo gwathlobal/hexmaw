@@ -39,6 +39,8 @@
                         :sound :blade-hit-stone :wood-sound :blade-hit-wood)
                  ;; Back down the shaft, toward the player: it runs nearly straight down from the point.
                  :sprite-recoil (0 8)
+                 ;; The pull back: on a hit the point stays in what it struck a moment longer.
+                 :stopped-frames (5)
                  ;; The point at full extension, strip frame 8.
                  :tip (:spear 165 18))
   ;; The haft's sweep: wound up to the right, the sweep (where it lands), the follow-through,
