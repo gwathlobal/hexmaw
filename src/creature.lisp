@@ -113,8 +113,13 @@ creatures in development live; :GALLERY, every level block laid out (kit.lisp); 
   (or (< 0.0 *hit-stop*)
       (not (eq *game-state* :playing))))
 
-(defun hit-stop (&optional (time *hit-stop-time*))
-  (setf *hit-stop* (max *hit-stop* (float time 0f0))))
+(defun hit-stop (&optional (time *hit-stop-time*) source)
+  "Freeze the world for TIME seconds, or keep a longer freeze. SOURCE is what struck or crashed, a
+creature or a point: the world freezes only while the player sees it (PLAYER-SEES-P), since a freeze
+from something out of sight, an ogre landing behind them, is a hitch. NIL, the player's own blow or
+body, always freezes it."
+  (when (or (null source) (player-sees-p source))
+    (setf *hit-stop* (max *hit-stop* (float time 0f0)))))
 
 ;;; Vortices (vortex.lisp) pull, whirl and throw the player and creatures alike, so what
 ;;; that takes lives on both.
@@ -600,7 +605,7 @@ killing blow that overkills by that fraction of its most, if its own needs more 
         (creature-noise creature :pain)))
     ;; A blow between two creatures doesn't freeze the world: the player isn't in that fight.
     (unless (typep by 'creature)
-      (hit-stop))
+      (hit-stop *hit-stop-time* creature))
     (when (<= (health creature) 0)
       (creature-noise creature :death)
       (confirm-kill creature by)
@@ -655,48 +660,70 @@ a flash and it notices, but no flinch, blood or hit-stop, which would freeze the
       (stop-walking creature)
       (creature-noise creature :death)
       (setf (dead creature) 0.0)
-      (confirm-kill creature by :burn T)
       (creature-died creature by))
     (harmed creature amount by)))
 
-;;; The kill confirm: a killing blow by the player holds the world a little longer than a hit
-;;; and thuds in the player's ears, wherever it fell, under the creature's own death cry.
+;;; Hit-stop needs the player to see what caused it (HIT-STOP's SOURCE), and a melee kill holds the
+;;; world a little longer than a melee hit.
 
-(defparameter *kill-hit-stop* 0.10 "Seconds of hit-stop on a killing blow by the player (a hit's is *HIT-STOP-TIME*).")
+(defparameter *kill-hit-stop* 0.10
+  "Seconds of hit-stop on a killing melee blow by the player (a hit's is *HIT-STOP-TIME*). Not a
+spell's kill: hit-stop is the language of a blow landing.")
 (defparameter *big-kill-hit-stop* 0.14
-  "Seconds of hit-stop on a killing blow by the player at a creature of *BIG-KILL-HEALTH* or more.")
+  "Seconds of hit-stop on a killing melee blow by the player at a creature of *BIG-KILL-HEALTH* or more.")
 (defparameter *big-kill-health* 100
   "MAX-HEALTH from which a kill is a big one: the ogre, the bloodroot, an elite knight, a boss.")
-(defparameter *kill-confirm-gap* 0.25
-  "Seconds of real time after a kill confirm in which another kill gets none, so one act that
-kills several (a nova, whose sphere reaches them one after another) confirms once.")
-(defparameter *kill-thud-volume* '(30 0.75 150 1.0)
-  "The kill thud's volume by the creature's MAX-HEALTH: the first at the first or under, the second
-at the second or over, between them in proportion. Fodder thuds softly, the big ones fully.")
-(defparameter *kill-thud-spread* 0.1 "The kill thud's volume varies by up to this share either way.")
-(defparameter *burn-kill-thud-scale* 0.8 "The kill thud's volume on a burn's kill, which has no stop.")
+(defparameter *seen-point-radius* 0.6
+  "Metres round a point source of hit-stop (a blow with no creature behind it) that counts as seen.")
 
-(defvar *last-kill-confirm* 0 "GET-INTERNAL-REAL-TIME of the last kill confirm. Not saved.")
+(defvar *melee-blow* NIL
+  "True while the player's melee blow lands (UPDATE-WEAPONS, sword.lisp), so a kill it makes gets
+*KILL-HIT-STOP*.")
 
-(defun kill-thud-volume (creature burn)
-  (destructuring-bind (low soft high full) *kill-thud-volume*
-    (let ((k (max 0.0 (min 1.0 (/ (- (max-health creature) low) (float (- high low) 0f0))))))
-      (* (+ soft (* k (- full soft)))
-         (+ 1.0 (* *kill-thud-spread* (- (random 2.0) 1.0)))
-         (if burn *burn-kill-thud-scale* 1.0)))))
+(defun confirm-kill (creature by)
+  "CREATURE has just died to BY: a melee blow of the player's holds the world *KILL-HIT-STOP*, a big
+kill's longer."
+  (when (and *melee-blow* by (eq by *player*))
+    (hit-stop (if (<= *big-kill-health* (max-health creature)) *big-kill-hit-stop* *kill-hit-stop*)
+              creature)))
 
-(defun confirm-kill (creature by &key burn)
-  "CREATURE has just died to BY: if BY is the player, the kill confirm, *KILL-HIT-STOP* (a big kill's
-longer) and the first-person KILL-THUD, unless another came within *KILL-CONFIRM-GAP*. A BURN's kill
-(a status, a fire patch, a tornado's whirl) thuds softer and doesn't stop: it lands long after the
-act, and burns never freeze the world."
-  (when (and by (eq by *player*))
-    (let ((now (get-internal-real-time)))
-      (unless (< (- now *last-kill-confirm*) (* *kill-confirm-gap* internal-time-units-per-second))
-        (setf *last-kill-confirm* now)
-        (unless burn
-          (hit-stop (if (<= *big-kill-health* (max-health creature)) *big-kill-hit-stop* *kill-hit-stop*)))
-        (play-sound :kill-thud NIL (kill-thud-volume creature burn))))))
+(defun player-sight-clear-p (x y z)
+  "True if nothing solid stands between the player's eye and point X Y Z. Conses nothing."
+  (let* ((eye (location *player*))
+         (ex (vx eye)) (ey (vy eye)) (ez (vz eye))
+         (dx (- x ex)) (dy (- y ey)) (dz (- z ez))
+         (steps (ceiling (sqrt (+ (* dx dx) (* dy dy) (* dz dz))) 0.1)))
+    (loop with step = (/ 1f0 (max 1 steps))
+          for i from 1 below steps
+          for k single-float = (* i step)
+          never (solid-at (+ ex (* k dx)) (+ ey (* k dy)) (+ ez (* k dz))))))
+
+(defun player-sees-p (source)
+  "True if the player can see SOURCE, a creature or a point: the middle or, for a creature, the top
+of its body (a sphere of its BODY-RADIUS; a point's of *SEEN-POINT-RADIUS*) within the view, with a
+clear line from the eye to it. True with no player or window."
+  (let ((player *player*)
+        (context (and +main+ (context +main+))))
+    (if (or (null player) (null context) (not (typep player 'fps-camera)))
+        T
+        (multiple-value-bind (x y z r top)
+            (if (typep source 'creature)
+                (let ((feet (body-feet source))
+                      (h (float (sprite-height source) 0f0)))
+                  (values (vx feet) (+ (vy feet) (* 0.5 h)) (vz feet)
+                          (float (body-radius source) 0f0) (+ (vy feet) (* 0.85 h))))
+                (values (vx source) (vy source) (vz source)
+                        (float *seen-point-radius* 0f0) (+ (vy source) *seen-point-radius*)))
+          (let* ((eye (location player))
+                 (pitch (vx (rotation player)))
+                 (yaw (vy (rotation player)))
+                 (cy (cos yaw)) (sy (sin yaw)) (cp (cos pitch)) (sp (sin pitch))
+                 (tan-y (float (tan (* (/ pi 360) (fov player))) 0f0))
+                 (tan-x (* tan-y (/ (float (max 1 (width context)) 0f0) (max 1 (height context))))))
+            (flet ((seen-at (py)
+                     (and (sphere-in-view-p (- x (vx eye)) (- py (vy eye)) (- z (vz eye)) r cy sy cp sp tan-x tan-y)
+                          (player-sight-clear-p x py z))))
+              (or (seen-at y) (seen-at top))))))))
 
 (defun escape-liquid (creature)
   "Set CREATURE, standing in lava or afloat in deep water, walking to the nearest dry cell.
@@ -732,7 +759,7 @@ and a moment's brace, unless it's in the middle of an attack."
   (unless (eq (brain creature) :attacking)
     (setf (brace creature) *block-time*)
     (stop-walking creature *block-time*))
-  (hit-stop *block-hit-stop*))
+  (hit-stop *block-hit-stop* creature))
 
 (defun push-creature (creature direction speed &key heft)
   "Knock CREATURE along DIRECTION (only its horizontal part counts) at SPEED m/s, scaled

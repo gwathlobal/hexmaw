@@ -1375,7 +1375,8 @@ Returns true if the shield took the blow."
       (when shove
         (let ((k (if blocked *block-shove-scale* 1.0)))
           (shove-player player from (* k (if (eq shove T) *player-knockback* shove)) (and lift (* k lift))))
-        (hit-stop)
+        ;; Frozen only if the player sees who struck: a blow from behind isn't a moment to hold.
+        (hit-stop *hit-stop-time* (if (typep by 'creature) by from))
         (kick-camera (hurt-shake amount) player)))
     (when (<= (health player) 0)
       (player-dies player by))

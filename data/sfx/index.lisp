@@ -94,7 +94,6 @@
 (:name "item-drop" :files ("item-drop.ogg") :seconds (0.204) :space NIL :loop NIL)
 (:name "item-pick" :files ("item-pick.ogg") :seconds (0.48) :space NIL :loop NIL)
 (:name "jump" :files ("jump.ogg") :seconds (0.367) :space NIL :loop NIL)
-(:name "kill-thud" :files ("kill-thud.ogg") :seconds (0.37) :space NIL :loop NIL)
 (:name "knight-alert" :files ("knight-alert.ogg") :seconds (1.2) :space T :loop NIL)
 (:name "knight-death" :files ("knight-death.ogg") :seconds (2.0) :space T :loop NIL)
 (:name "knight-mace" :files ("knight-mace.ogg") :seconds (0.68) :space T :loop NIL)
