@@ -805,7 +805,8 @@ at its back, who stands 40 degrees off its facing more than at its back.)"
       (let ((player *player*))
         (when (and player (< 0 (health player)) (in-circle-p storm (feet player) *player-radius*))
           (play-sound :player-burn)
-          (hurt-player player (roll damage) (centre storm) :shove NIL :unblockable T :by caster)
+          ;; From underfoot, so no band shows a direction (NOTE-PAIN, hud.lisp).
+          (hurt-player player (roll damage) (feet player) :shove NIL :unblockable T :by caster)
           (when (< 0 (health player))
             (afflict player :damage rate time :element :fire :caster caster))))))))
 

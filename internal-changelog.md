@@ -371,6 +371,47 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   - `tools/boss_grammar.sh`: every allowed power of every kind alone, in pairs and enraged, run
     faster than real time in the game, checking pace, windows and overlaps.
 
+- Fixed the weapons, shield and hotbar icons vanishing after a new run, a load or a reset with
+  the player facing anywhere but north. They are effect sprites, which since the flask's merge face
+  the camera as they are made, so they were turned edge-on to the screen. A HUD element is now put
+  back flat as it is made.
+- A sword or spear blow that lands kicks the weapon's sprite back against the blow (the slash 7
+  art pixels right and 3 up, against the cut; the thrust 8 down the shaft), held through the hit-stop and
+  eased back over 0.08 s, so a hit no longer looks like a miss in the hand. The view doesn't move.
+  Half as much on a wall, half again off a knight's shield; the spear's counter keeps its jolt frame
+  alone. Data on the blow (`:sprite-recoil`), so another weapon opts in with a line. A sword blow
+  that strikes something also skips its follow-through frame, holding the frame where it struck
+  instead (`:stopped-frames`), so a hit stops dead and a miss sweeps through; a spear
+  thrust that strikes holds full extension through its pull back; the swing's timing
+  doesn't change.
+- The HP, MP, SP and AIR bars show what was lost: the span lost stays in a pale tone of the bar's
+  colour for 0.4 s, then drains to the value a whole art pixel at a time (`update-bar-trail`,
+  hud.lisp; a second loss holds it again, a gain cuts it back, steady spending such as running shows
+  none). An action refused for want of mana or stamina blinks what is left of its bar three times,
+  at least one art pixel so an empty bar blinks too (`refuse-for-want`, player.lisp): a fizzled
+  cast, a beam or Absorb run dry, an overcharge or maul charge that can't grow, a jump, the maul's
+  press, a sweep or earthshake (with the `refused` sound), and the shield giving way for want of
+  stamina. Two uniforms more in the `hud-bar` shader.
+- Damage shows where it came from: a blow lays a band of blood red on the screen's edge facing its
+  source, along a rounded oval, ahead at the top and behind at the bottom, sliding round as the
+  player turns, deeper and stronger with the damage and never faint for a source out of view; up to
+  four at once (`pain-veil`, hud.lisp, a pain tile added to the veils' strip). The full-screen pain flash is
+  fainter for such a blow, 0.12 at 8 damage or less (it was 0.4 for every hit), whole at 25; the
+  killing blow and harm with no direction (lava, drowning, burns, crashes) flash as before. The
+  firestorm and the wildfire patch now pass the player's feet as where their harm comes from, since
+  it is underfoot.
+- A low-health warning (`src/low-health.lisp`): at a quarter of the player's most health or less, a
+  heartbeat (the new `heartbeat` clip, one-shots timed by the code) quickens from about 78 to 125 a
+  minute as health falls, an oval of clotted blood darkens the view's edges and swells on each
+  beat, thin at the middle of each side and deepest in the corners (a tile of its own, `tools/draw_heart_veil.py`), and the music dips to 0.7.
+  It goes off over 30%, so it doesn't flicker at the line, and only shows in play. Settings has a Low
+  health warning toggle for it.
+- Hit-stop freezes the world only when the player sees what caused it (`hit-stop`'s source,
+  `player-sees-p`: in view and in a clear line): an ogre landing behind the player, a blow from
+  behind, a knight crashing out of sight no longer freeze it. A killing melee blow by the player holds
+  it `*kill-hit-stop*` (0.10 s, against a hit's 0.06; 0.14 for a creature of 100 health or more).
+  A first-person kill thud was tried and dropped: the classic games confirm a kill with the death
+  itself.
 - Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
   to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
   and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,

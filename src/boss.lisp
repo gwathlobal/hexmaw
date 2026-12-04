@@ -703,7 +703,7 @@ volleys).")
                       *quake-player-lift* :inner (body-radius boss))
                (kick-dust at (* 0.6 *boss-quake-radius*) *ogre-dust-puffs* (container boss))
                (kick-camera-from at *boss-quake-camera-shake* *boss-quake-shake-reach*)
-               (hit-stop *leap-hit-stop*))))
+               (hit-stop *leap-hit-stop* boss))))
 
 ;; The wraith's tornado: the sign is drawn under the player when the cast begins, and the
 ;; tornado forms on it at the release (wraith.lisp). Only one of its own up at a time.
@@ -981,7 +981,7 @@ template's BOSS-STRIP, or else its attack's).")
   (begin-turn boss)
   (play-sound :boss-enrage (location boss))
   (kick-dust (location boss) (* 0.6 *boss-quake-radius*) *ogre-dust-puffs* (container boss))
-  (hit-stop 0.3)
+  (hit-stop 0.3 boss)
   (boss-enraged boss))
 
 (defun update-boss-glow (boss)

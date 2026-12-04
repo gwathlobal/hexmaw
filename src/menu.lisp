@@ -596,6 +596,7 @@ way out. Death ends the run: its save is gone by then (PLAYER-DIES)."))
     ("Music volume" :slider *music-volume*)
     ("Sound volume" :slider *sound-volume*)
     ("Screen shake" :toggle *screen-shake*)
+    ("Low health warning" :toggle *low-health-warning*)
     ("Show FPS" :toggle *show-fps*)
     ,@(when *debug-version* '(("Debug minimap" :toggle *map-debug*)))
     ("Controls" open-controls)
@@ -693,6 +694,7 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
   "PLAYER back at the spawn point, looking north, with full health, mana and stamina."
   (end-channel player)
   (respawn player)
+  (clear-pain)
   (setf (health player) *player-max-health*
         (pain player) 0.0
         (restore-flash player) 0.0

@@ -101,6 +101,7 @@
 (:name "harpy-dive" :files ("harpy-dive.ogg") :seconds (0.854) :space T :loop NIL)
 (:name "harpy-flap" :files ("harpy-flap.ogg") :seconds (0.459) :space T :loop NIL)
 (:name "harpy-pain" :files ("harpy-pain.ogg") :seconds (0.48) :space T :loop NIL)
+(:name "heartbeat" :files ("heartbeat.ogg") :seconds (0.852) :space NIL :loop NIL)
 (:name "ice-slide" :files ("ice-slide.ogg") :seconds (2.25) :space NIL :loop T)
 (:name "imp-alert" :files ("imp-alert.ogg") :seconds (1.0) :space T :loop NIL)
 (:name "imp-claw" :files ("imp-claw.ogg") :seconds (0.445) :space T :loop NIL)

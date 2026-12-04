@@ -40,6 +40,13 @@
                :sound :sword-swing :verb "swing"
                :wall (:sparks 8 :grit 4 :speed (3.0 7.0) :spread 0.8
                       :sound :blade-hit-stone :wood-sound :blade-hit-wood)
+               ;; Back against the cut, which sweeps left and a little down through the hit frame: right
+               ;; and a little up, as if the body stopped the blade. No more than *SWORD-DROP* up, or
+               ;; the arm's cut-off end shows at the bottom.
+               :sprite-recoil (7 -3)
+               ;; The follow-through, the blade carrying on down: on a hit the blade stays where it
+               ;; struck instead, the swing's timing unchanged.
+               :stopped-frames (5)
                ;; The blade's tip in strip frame 8.
                :tip (:sword 140 167)))
 
@@ -90,6 +97,18 @@ keeps the proportions of its render and of the generator's restyle.")
   "Art pixels the strip reaches past the right edge. The arm runs off that edge in the
 cut, so this must be more than the sway, or the cut-off end shows.")
 (defparameter *sword-bob* 3.0 "Sway at walking speed, in art pixels.")
+
+;;; A blow that strikes something (LAND-BLOW) shows it in the hand: its follow-through frames show
+;;; its hit frame instead (its BLOW-STOPPED-FRAMES), and its sprite kicks back against the blow (its
+;;; SPRITE-RECOIL) at once, holds through the hit-stop (the countdown runs in UPDATE-WEAPONS, which a
+;;; frozen world doesn't) and *WEAPON-RECOIL-HOLD* more, then eases back in whole art pixels. Only
+;;; the sprite moves: not the view, the aim, the hit tests or the wall strike's line
+;;; (WEAPON-TIP-DIRECTION takes it back off).
+(defparameter *weapon-recoil-hold* 0.03
+  "Seconds of play a landed blow's recoil holds at its peak, after any hit-stop, before it eases back.")
+(defparameter *weapon-recoil-return* 0.08 "Seconds of play the recoil takes to ease back to rest.")
+(defparameter *shield-recoil-scale* 1.5 "The recoil of a blade that rings off a covering shield, against a plain hit's.")
+(defparameter *wall-recoil-scale* 0.5 "The recoil of a blow striking a wall, against a hit's.")
 
 ;;; Weapon state lives on the player: WEAPON (and HELD-SPELL, for the hands) is the one on
 ;;; screen, WANTED-WEAPON (and WANTED-SPELL) the one asked for, from the hotbar slot
@@ -186,7 +205,8 @@ guard rises, :DRAW as it comes up (its template's SOUNDS)."
   (unless (swing-time player)
     (play-sound (weapon-sound (weapon player) :swing))
     (setf (swing-time player) 0.0
-          (swing-pending player) T)))
+          (swing-pending player) T
+          (swing-stopped (wield player)) NIL)))
 
 ;; A plain swing starts at once.
 (defmethod start-blow ((blow blow) player)
@@ -209,9 +229,11 @@ guard rises, :DRAW as it comes up (its template's SOUNDS)."
 (defun start-alternate (player blow)
   "Start the alternate blow BLOW, a press of the right button: not before the weapon is ready, nor
 during another blow, nor without its stamina."
-  (when (and (weapon-ready-p player) (not (attacking-p player)) (<= (blow-stamina blow) (stamina player)))
-    (decf (stamina player) (blow-stamina blow))
-    (start-second-blow player blow)))
+  (when (and (weapon-ready-p player) (not (attacking-p player)))
+    (if (< (stamina player) (blow-stamina blow))
+        (refuse-for-want player :stamina :refused)
+        (progn (decf (stamina player) (blow-stamina blow))
+               (start-second-blow player blow)))))
 
 (defmethod bash-strike (player (blow bash))
   (bash-hit player blow))
@@ -223,6 +245,28 @@ is over."
         for duration in frame-times
         sum duration into end
         when (< time end) return frame))
+
+(defun land-blow (player blow &optional (scale 1.0))
+  "BLOW struck a creature or a wall: stop its follow-through (BLOW-STOPPED-FRAMES) and kick its
+weapon's sprite back by its SPRITE-RECOIL times SCALE, if it has one."
+  (let ((recoil (blow-sprite-recoil blow))
+        (wield (wield player)))
+    (setf (swing-stopped wield) T)
+    (when recoil
+      (setf (recoil-x wield) (float (* scale (first recoil)) 0f0)
+            (recoil-y wield) (float (* scale (second recoil)) 0f0)
+            (recoil-left wield) (float (+ *weapon-recoil-hold* *weapon-recoil-return*) 0f0)))))
+
+(defun weapon-recoil-pixels (player)
+  "Art pixels right and down the sprite of the weapon in hand is kicked back now, as two whole numbers:
+the peak through the hold, then the peak times the square of the share of the return left."
+  (let* ((wield (wield player))
+         (left (recoil-left wield)))
+    (if (<= left 0.0)
+        (values 0 0)
+        (let* ((k (min 1.0 (/ left (max 0.001 *weapon-recoil-return*))))
+               (f (* k k)))
+          (values (round (* f (recoil-x wield))) (round (* f (recoil-y wield))))))))
 
 (defun swing-frame (time weapon)
   "Frame of WEAPON's swing at TIME seconds into it, or NIL once it is over."
@@ -311,9 +355,14 @@ as three values, or NIL if its sprite isn't there."
                (ch (float (getf atlas :cell-height) 0f0))
                (loc (location sprite))
                (size (scaling sprite))
+               ;; Art pixels the weapon's sprite is kicked back (LAYOUT-SWORD), taken back off so the
+               ;; line starts at the tip unrecoiled: a guard has none.
+               (kicked (eq sprite-name (weapon player)))
+               (kick-x (if kicked (nth-value 0 (weapon-recoil-pixels player)) 0))
+               (kick-y (if kicked (nth-value 1 (weapon-recoil-pixels player)) 0))
                ;; Window pixels, from the bottom-left (the HUD's quads stand on their corner).
-               (px (+ (vx loc) (* (vx size) (/ (+ ax 0.5) cw))))
-               (py (+ (vy loc) (* (vy size) (/ (- ch ay 0.5) ch))))
+               (px (+ (vx loc) (* (vx size) (/ (- (+ ax 0.5) kick-x) cw))))
+               (py (+ (vy loc) (* (vy size) (/ (+ (- ch ay 0.5) kick-y) ch))))
                (context (context +main+))
                (w (float (width context) 0f0))
                (h (float (height context) 0f0))
@@ -364,6 +413,7 @@ screen (WEAPON-TIP-DIRECTION; the crosshair without one) meets a solid within RE
               (flet ((by-charge (key) (wall-strike-value (getf props key) charge)))
                 (let ((strike (solid-strike s))
                       (at (vec x y z)))
+                  (land-blow player blow *wall-recoil-scale*)
                   (wall-sparks x y z nx ny nz dx dy dz strike
                                :sparks (round (by-charge :sparks)) :grit (round (by-charge :grit))
                                :speed (by-charge :speed) :spread (getf props :spread))
@@ -384,8 +434,11 @@ screen (WEAPON-TIP-DIRECTION; the crosshair without one) meets a solid within RE
 (defmethod swing-strike (player (blow blow) target)
   (play-sound (if (bleeds target) :blade-hit-flesh :blade-hit-bone) (location target))
   ;; The shield doesn't stop the blade, but the blade rings off it.
-  (when (shielded-p target (feet player))
-    (shield-sparks target))
+  (let ((shielded (shielded-p target (feet player))))
+    (when shielded
+      (shield-sparks target))
+    ;; It shows in the hand, the kick harder off a shield.
+    (land-blow player blow (if shielded *shield-recoil-scale* 1.0)))
   (hurt target (roll (blow-damage blow)) :from (feet player) :by player
                                          :pain-bonus (blow-pain-bonus blow)
                                          :stagger (blow-stagger-on blow target))
@@ -474,7 +527,8 @@ in hand's (STACK-ENCHANTMENT, inventory.lisp), each weapon having its own."
       (setf (swing-pending player) NIL)
       ;; As the blow lands, it tears free of roots holding the player (bloodroot.lisp).
       (break-snare player)
-      (swing-hit player))
+      (let ((*melee-blow* T))
+        (swing-hit player)))
     (unless (swing-frame (swing-time player) (weapon player))
       (setf (swing-time player) NIL)))
   (when (bash-time player)
@@ -482,12 +536,15 @@ in hand's (STACK-ENCHANTMENT, inventory.lisp), each weapon having its own."
     (when (and (bash-pending player) (<= (bash-hit-time (weapon player)) (bash-time player)))
       (setf (bash-pending player) NIL)
       (break-snare player)
-      (let ((*damage-source* (second-blow (weapon player))))
+      (let ((*damage-source* (second-blow (weapon player)))
+            (*melee-blow* T))
         (bash-strike player (second-blow (weapon player)))))
     ;; A bash that glanced off a knight's shield knocked the guard aside (BREAK-GUARD), ending it.
     (unless (and (bash-time player) (frame-at (bash-time player) (blow-frame-times (second-blow (weapon player)))))
       (setf (bash-time player) NIL)))
   (setf (weapon-jolt player) (max 0.0 (- (weapon-jolt player) dt)))
+  (let ((wield (wield player)))
+    (setf (recoil-left wield) (max 0.0 (- (recoil-left wield) dt))))
   (update-blow-charge player dt)
   ;; The guard (the shield) rises while the block is held with its weapon in hand and staying
   ;; there, once any swing is over; it stays up through a bash. With no guard in hand, one still
@@ -552,6 +609,9 @@ blow runs: the swing's, else the idle loop's. A charged blow shows its charge fi
     (let* ((template (sprite-template sprite))
            (time (swing-time player))
            (swing (and time (frame-at time (blow-frame-times blow)))))
+      ;; Once it has struck something, its follow-through shows the hit frame.
+      (when (and swing (swing-stopped (wield player)) (member swing (blow-stopped-frames blow)))
+        (setf swing (blow-hit-frame blow)))
       (if swing
           (+ (weapon-frame-index template :swing) swing)
           (mod (floor (* (age sprite) (animation-fps (sprite-animation sprite))))
@@ -605,8 +665,8 @@ hands: from the sword strip's cell height, so they all share one art pixel size.
 
 (defun layout-sword (sprite)
   "Put the strip's right edge past the screen's (or its template's aim on the screen's middle),
-sunk below the bottom edge, lowered while switching, and offset by the sway. As with the hands,
-the sway only ever dips."
+sunk below the bottom edge, lowered while switching, offset by the sway and kicked back by a blow
+that struck (WEAPON-RECOIL-PIXELS). As with the hands, the sway only ever dips."
   (multiple-value-bind (sx sy) (sword-scale)
     (let* ((atlas (animation-atlas (sprite-animation sprite)))
            (context (context +main+))
@@ -617,15 +677,19 @@ the sway only ever dips."
                        (+ (round (width context) 2) (* aim sx))
                        (width context)))
            (bob (* *sword-bob* (bob-amount sprite)))
-           (phase (bob-phase sprite)))
+           (phase (bob-phase sprite))
+           (kick-x (nth-value 0 (weapon-recoil-pixels *player*)))
+           (kick-y (nth-value 1 (weapon-recoil-pixels *player*))))
       (setf (vx (scaling sprite)) (float w 0f0)
             (vy (scaling sprite)) (float h 0f0))
       (place sprite
              ;; A strip whose pictures reach past the corner says how far (make_shield.py).
-             (+ (- corner w) (* (getf atlas :overhang *sword-overhang*) sx) (round (* bob sx (cos phase))))
+             (+ (- corner w) (* (getf atlas :overhang *sword-overhang*) sx) (round (* bob sx (cos phase)))
+                (* kick-x sx))
              (- (+ (* *sword-drop* sy)
                    (round (* bob sy (abs (sin phase))))
-                   (round (* h (weapon-drop *player*)))))
+                   (round (* h (weapon-drop *player*)))
+                   (* kick-y sy)))
              *weapon-depth*))))
 
 ;; Replaces FX-SPRITE's tick, which would face it into the world.

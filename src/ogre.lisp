@@ -513,7 +513,7 @@ short: the ogre's quake, by default.")
         (quake ogre at *quake-radius* *quake-damage* *quake-shove* *quake-player-shove* *quake-player-lift*
                :inner (body-radius ogre))
         (kick-camera-from at *quake-camera-shake* *quake-shake-reach*)
-        (hit-stop *leap-hit-stop*))
+        (hit-stop *leap-hit-stop* ogre))
       (kick-dust at (* 0.6 *quake-radius*) *ogre-dust-puffs* (container ogre)))))
 
 ;; Off the ground, its leap; else whatever charge its kind has (the knight boss's shield charge).

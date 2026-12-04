@@ -180,3 +180,4 @@ prison-crumble 2
 necro-sigil 2
 grave-sink 7
 necro-summon-burst 4
+heartbeat 6 start=0.04

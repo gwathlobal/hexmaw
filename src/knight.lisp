@@ -497,7 +497,7 @@ carries on as its momentum, so it skids."
     (creature-noise knight :crash)
     (kick-dust (vec (+ (vx loc) (* r fx)) (vy loc) (+ (vz loc) (* r fz))) 0.3 3 (container knight))
     (kick-camera-from loc *charge-camera-shake* *charge-shake-reach*)
-    (hit-stop *charge-crash-hit-stop*)
+    (hit-stop *charge-crash-hit-stop* knight)
     (reel-from-charge knight :crash)
     ;; The Black Knight so stopped is well on its way to breaking (stagger.lisp).
     (add-stagger knight *charge-crash-stagger*)))

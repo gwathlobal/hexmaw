@@ -548,7 +548,14 @@ real time instead.
   `*max-pain-chance*` (75), so nothing can be held in its flinch. Knockback carries a creature
   whatever the pain roll: while its `momentum` is over `*shove-hold-speed*` (1.5 m/s; `shoved-p`;
   on ice, over what its walk reaches there, `walk-top-speed`) it neither walks nor lunges, so a hunter doesn't walk straight back through a push. A killing blow and
-  `always-pained-p` (a harpy mid-dive) always interrupt. The `acolyte`
+  `always-pained-p` (a harpy mid-dive) always interrupt. **Hit-stop is seen**: `hit-stop`'s SOURCE (a creature or a point)
+  freezes the world only if the player sees it (`player-sees-p`: the middle or top of its body within
+  the view and in a clear line from the eye), so an ogre landing behind them, a blow from behind or a
+  knight crashing round a corner doesn't freeze it; with no source (the player's own blow, wall strike
+  or crash) it always does. A new `hit-stop` call passes what caused it. A killing melee blow by the
+  player (`*melee-blow*`, bound by `update-weapons` round a swing's or second blow's landing;
+  `confirm-kill`) holds the world `*kill-hit-stop*` (0.10 s; `*big-kill-hit-stop*` 0.14 from
+  `*big-kill-health*`, 100); a spell's kill keeps a hit's 0.06. The `acolyte`
   (`src/acolyte.lisp`) is the ranged one, with a cast, flinch and death but no walk: it glides
   in the standing pose, its robe hiding its feet. Its death burns, so it has a `death-glow`:
   a lamp that rises and fades with the fire on `death-glow-times`, then leaves `*lamps*`.
@@ -879,7 +886,8 @@ real time instead.
   no fog. Projectiles are effect sprites. `face-camera` turns a sprite parallel to the view
   plane: about X by the pitch, then about +Y by the yaw (`nq*` turns by its first quaternion
   first, so the pitch's goes first). An effect sprite takes its first frame and faces the camera as it is made, not only each
-  tick (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
+  tick (a HUD element is put back flat on the screen, `initialize-instance :after` on `hud-element`:
+  the weapons and hotbar icons, made facing a turned camera, drew edge-on and vanished) (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
   drawn before its first, and showed its whole strip squeezed into one cell for that frame, which
   the wildfire's flames, 16 a second, made a steady flicker of vertical stripes.
 - `src/gore.lisp`: blood. `hurt` takes `:from`, the point the blow came from (the sword
@@ -1943,6 +1951,23 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the window's size whatever the render scale (see "Passes" under "Per-frame code"); place them
   on whole pixels, since a half-pixel position drops an edge row. Overlapping elements
   take a depth in `place` (below 0 is further back). `hud-top` is where the bars end.
+  **What a bar lost** stays drawn as a trail in its ramp's palest tone (`*health-trail-color*` and
+  the rest, flat, from the palette) for `*bar-trail-hold*` (0.4 s), then drains to the value at
+  `*bar-trail-drain*` (0.6 of the bar a second), a whole art pixel at a time (`update-bar-trail`,
+  the shader's `trail_fraction`, rounded as the fill is). It is kept in points, so the trainer
+  raising a maximum is no loss. Only a drop of `*bar-trail-least*` (1 point) in one tick holds it,
+  and a second one during the hold or the drain holds it again from where it is: running, the
+  maul's charge, an overcharge and an Absorb lose less a tick and the drain keeps up, so steady
+  spending shows none, and breath never trails. A gain draws none and cuts it back. It holds and
+  drains only in `:playing`. **A refusal for want of mana or stamina** blinks what is left of that
+  bar (at least its first art pixel, so an empty bar blinks too) in the same tone, flat, three times (`refuse-for-want`, player.lisp: the player's `mana-blink` and
+  `stamina-blink`, `*bar-blink-time*`; the shader's `blink`), once however many ticks it is refused
+  in a row (`*refusal-quiet*`): a cast that can't be paid (`player-cast`, with `:cast-fizzle`), a
+  beam's pulse or a held Absorb run dry, an overcharge or the maul's charge that can't grow, a jump,
+  the maul's press, a sweep or an earthshake (with `:refused`), and the shield giving way for want of
+  stamina (`hurt-player`). Other `hud-bar`s (the boss's) draw neither. Not saved. To see them:
+  `(game (hurt-player *player* 25 (v+ (feet *player*) (vec 0 0 -2)) :by :lava :shove nil))`, and
+  `(game (refuse-for-want *player* :mana))`.
   `hud-shown-p` decides whether an element draws (by default, not on the main menu). The
   frame counter (`fps-display`) sits in the upper-left corner while `*show-fps*` is on,
   on every screen, counting frames in its render and updating every `*fps-interval*`.
@@ -1957,7 +1982,25 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `hurt-player`'s blessing and the heal tick). They are tiles of `data/sprites/veils/veils.png`,
   drawn by `tools/draw_status_veils.py data/sprites/veils`, repeated by the fragment shader at the
   HUD's art pixel size. To see them: `(game (afflict *player* :ward 20 30.0) (afflict *player* :heal 2
-  20.0) (setf (blessed *player*) 100.0))`. Gold has
+  20.0) (setf (blessed *player*) 100.0))`. **Damage shows its direction**: a blow lays a band of the
+  veils' pain tile (frames 6 and 7, blood red cracked with veins) on the screen's edge facing where it
+  came from (`pain-veil`, `note-pain` from `hurt-player`'s FROM), along a rounded oval: its inner
+  edge touches the middle of each side and curves a little further in at the corners (`*pain-oval*`,
+  its exponent, 3: at 2, a true oval as the low-health vignette's, the corners of a 16:9 screen
+  were big wedges and the bands read too large). The edge is a compass, ahead up and
+  behind down as on the automap: each edge art pixel's angle round the middle is set against the
+  source's bearing from where the player faces now (`pain-bearing`), so the band slides up as they
+  turn to it; full within `*pain-arc*`, thinning and fading in steps to nothing at `*pain-arc-end*`,
+  so a corner fills only for a blow from that quarter. Up to four at once (`*pain-hits*`, a source within `*pain-merge*` renewing
+  its band), each deeper and stronger with the damage (`*pain-band*`, `*pain-band-alpha*` over
+  `*pain-band-damage*`), at least `*pain-unseen-strength*` when the source is out of view, flared
+  for `*pain-band-flare*` and gone after `*pain-band-time*` of the world running (they hold through
+  hit-stop and the death fall). A FROM within `*pain-near*` across of the feet has no band: so harm
+  from underfoot or with no direction (burns, lava, drowning, crashes, the firestorm and the wildfire
+  patch) passes the player's feet. A blow with a band flashes the view only `*pain-flash-least*` of
+  `*pain-color*`'s 0.4 at 8 damage or less, whole at 25 (`*pain-flash-damage*`, `*pain-peak*`); the
+  killing blow and harm with no band flash whole. To see one: `(game (hurt-player *player* 10 (v+
+  (feet *player*) (vec 0 0 3)) :shove NIL))`, a blow from behind at yaw 0. Gold has
   no label of its own: it is stacks in the bag.
   `show-message` puts a line across the view for `*message-time*` (a glyph's, kill gold the bag
   had no room for, the watch's warnings; `hud-say` formats one), and `*interact-prompt*` under it says what E does with
@@ -1966,6 +2009,28 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   counted item (dust's pile, gold's, a kill's gold) puts "+25 arcane dust" just above
   the crosshair for `*pickup-note-time*` (`note-pickup`, the `pickup-banner`; the item's `:note`,
   else its name), pickups of one kind in quick succession adding up.
+- `src/low-health.lisp` (after hud.lisp): the low-health warning. At or under `*low-health-on*`
+  (a quarter) of the player's `max-health` (so it follows the trainer's raises), and until health is
+  back over `*low-health-off*` (0.30, so a few points healed at the line don't flicker it), a
+  `heart-veil` beats: a first-person `heartbeat` one-shot every `beat-interval`, 0.85 s (about 70 a
+  minute) at the line to `*heartbeat-fast*` 0.42 at 1 health, louder as it falls
+  (`*heartbeat-volume*` to `*heartbeat-loud*`). One-shots timed by the code, not a loop, since a
+  loop's tempo is its file's. On each beat the screen's edges swell: drawn as the status veils are
+  (hud.lisp), a whole-screen quad whose shader lays a 64 px tile (`data/sprites/veils/heart.png`,
+  `tools/draw_heart_veil.py data/sprites/veils`: mottled clotted blood and veins in the palette's
+  darkest reds, solid, so it darkens rather than glows; a second tile for the beat) in an oval round the
+  view: measured from the centre over the screen's half-size, 1 at each side's middle and 1.41 at a
+  corner, so past `*heart-inner*` (0.98) it barely reaches the sides' middles and reaches furthest in
+  at the corners, in whole HUD art pixels and four steps of fade over `*heart-soft*`. Its reach
+  (`*heart-inner*` to `*heart-inner-deep*`, less `*heart-inner-beat*` at a peak) and opacity grow with severity (`*low-health*`, 0 at the
+  line, 1 at 1 health), and `heart-swell` peaks on the clip's two thumps (`*heart-dub*` apart, so
+  the clip's take must keep its first thump at its start: `start=` in its pick). Its `late-rank` is
+  -0.5, so the veils, flashes and bars draw over it. The music dips to `*low-health-music*` (0.7,
+  `music-target`, music.lisp) meanwhile. It runs only in `:playing` (`low-health-p`): the pause, the
+  map, the inventory, death and victory stop it, and a heal over the line fades it over
+  `*heart-fade-out*`. Settings' Low health warning (`*low-health-warning*`, saved) turns it all off.
+  Nothing saved: health says whether it is on. Its tick allocates nothing. To see it: `(game (setf
+  (health *player*) 10))`.
 - `src/menu.lisp`: the main menu and the Esc pause menu, built with Alloy (Trial's UI
   toolkit) in their own pass, which draws only while a panel is up, laid over the game by the
   HUD pass (`menu-overlay`, main.lisp). Their font is Jersey 15
@@ -2043,7 +2108,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   returns to it. It has Fullscreen (`*fullscreen*`), Render scale (`*render-scale-setting*`: the
   world drawn at a whole fraction of the window, full to a quarter, `render-divisor`), Mouse sensitivity
   (`*mouse-sensitivity-setting*`, shown as `sensitivity-text` writes it), Music and Sound
-  volume (`*music-volume*`, `*sound-volume*`, music.lisp), Screen shake (`*screen-shake*`, player.lisp), Show FPS (`*show-fps*`), Controls
+  volume (`*music-volume*`, `*sound-volume*`, music.lisp), Screen shake (`*screen-shake*`, player.lisp), Low health
+  warning (`*low-health-warning*`, low-health.lisp), Show FPS (`*show-fps*`), Controls
   (`open-controls`) and, in a debug version (`*debug-version*`), Debug minimap (`*map-debug*`:
   the automap shows every block, creature markers and block names, not kept in the file).
   The rows' variables are in `src/settings.lisp`. A toggle or slider row calls
@@ -2339,6 +2405,23 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `wall-strike-value`), the bash shoves the player back 1.5 m/s; the sword, the spear and the haft
   have none (the spear's jolt frame pulled its point away from the sparks). `tools/spark_shots.sh`'s
   `wall-*` shots stage each at its hit frame.
+  **A blow that strikes shows it in the hand** (`land-blow`, from the default `swing-strike` and
+  from `wall-strike`; the view never moves, the sword and spear having no camera kick). Its
+  `:stopped-frames` show its hit frame instead, so the weapon stays where it struck and a miss sweeps
+  through: the slash's follow-through (5, the blade carrying on down; it holds 0.13 s) and the
+  thrust's pull back (5; 0.22 s, since 0.12 felt shorter than the sword's), the swing's timing
+  unchanged (`swing-stopped` on the `wield`, cleared as a swing starts, read in `blow-frame`). Its
+  `:sprite-recoil` kicks the sprite back against the blow, art pixels right and down: the slash 7
+  right and 3 up, against the cut, which sweeps left and a little down through its hit frame (never
+  more than `*sword-drop*` up, or the arm's cut-off end shows; 2 right and 3 down, toward the fist,
+  read as the swing carrying on), the thrust 8 down its shaft; × `*shield-recoil-scale*` (1.5) off a
+  covering shield, × `*wall-recoil-scale*` (0.5) on a wall. It snaps out, holds through the hit-stop
+  (its `recoil-left` runs down in `update-weapons`) and `*weapon-recoil-hold*` (0.03 s) more, then
+  eases back over `*weapon-recoil-return*` (0.08 s) in whole art pixels (`weapon-recoil-pixels`, laid
+  on by `layout-sword`, taken back off by `weapon-tip-direction`, so wall sparks start at the
+  unrecoiled tip). The counter, the brace, the bash, the sweep and the maul have neither. Not saved.
+  To see it: under `*hit-stop*` 1000, `(setf (swing-time *player*) 0.24)` and
+  `(land-blow *player* (weapon-swing (find-weapon :sword)))`.
 - `src/spear.lisp`: the spear, held in both hands, so no shield. Against the sword it reaches further
   (its thrust's reach, 3.5 m against 2) in a narrower arc (0.3 rad), staggers more (pain bonus
   35) and is slower: the thrust (a `thrust` blow, `define-weapon :spear`) takes 0.68 s against 0.53

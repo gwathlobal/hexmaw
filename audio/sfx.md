@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-169 clips; tier 1: 102 clips, 364.1 s of takes, tier 2: 41 clips, 120.7 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 555.8 s, about 5,558 credits for everything.
+170 clips; tier 1: 102 clips, 364.1 s of takes, tier 2: 42 clips, 127.7 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 562.8 s, about 5,628 credits for everything.
 
 ## Player: weapons and shield
 
@@ -102,6 +102,7 @@ First-person unless marked.
 | surface-gasp | 3 | 1P | 0.8 | 2 | `update-breath` player.lisp:413, surfacing with breath low |
 | drowning | 3 | 1P | 0.8 | 2 | drown damage, player.lisp:424 |
 | lava-step | 2 | 1P | 0.6 | 2 | `wading` becomes `:lava`, player.lisp:503 |
+| heartbeat | 2 | 1P | 1.0 | 7 | `heart-veil` tick low-health.lisp, every beat below a quarter of `max-health`, faster as it falls |
 
 ## Creatures
 
@@ -302,7 +303,7 @@ Death and victory screens have their music; F12 needs nothing.
 | menu-back | 3 | 1P | 0.5 | 2 | `close-settings`, `close-load-menu`, `keep-save`, `cancel-delete`, `resume-game` (menu.lisp) |
 | menu-slider | 3 | 1P | 0.5 | 2 | slider setter menu.lisp:330 |
 | game-saved | 3 | 1P | 1 | 2 | `save-and-exit` menu.lisp, saved (the autosaves are silent) |
-| refused | 3 | 1P | 0.5 | 2 | a refused save, load, delete or quickslot |
+| refused | 3 | 1P | 0.5 | 2 | a refused save, load, delete or quickslot; a jump, maul blow, sweep or earthshake refused for want of stamina (`refuse-for-want`) |
 | map-open | 3 | 1P | 0.8 | 2 | `open-map` map-view.lisp:253 |
 | map-close | 3 | 1P | 0.6 | 2 | `close-map` map-view.lisp:259 |
 | map-storey | 3 | 1P | 0.5 | 2 | `step-map-storey` map-view.lisp:243, the storey changes |
