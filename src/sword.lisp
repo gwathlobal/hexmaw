@@ -40,8 +40,10 @@
                :sound :sword-swing :verb "swing"
                :wall (:sparks 8 :grit 4 :speed (3.0 7.0) :spread 0.8
                       :sound :blade-hit-stone :wood-sound :blade-hit-wood)
-               ;; Back along the blade toward the fist, which runs from its tip down and right.
-               :sprite-recoil (2 3)
+               ;; Back against the cut, which sweeps left and a little down through the hit frame: right
+               ;; and a little up, as if the body stopped the blade. No more than *SWORD-DROP* up, or
+               ;; the arm's cut-off end shows at the bottom.
+               :sprite-recoil (7 -3)
                ;; The blade's tip in strip frame 8.
                :tip (:sword 140 167)))
 

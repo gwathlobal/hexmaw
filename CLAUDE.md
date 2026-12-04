@@ -2046,7 +2046,10 @@ real time instead.
   `wall-*` shots stage each at its hit frame.
   **Recoil**: a sword or spear blow that lands kicks its sprite back along the weapon, the view
   unmoved (the sword and spear have no camera kick): its blow's `:sprite-recoil`, art pixels right
-  and down (the slash 2 and 3, toward the fist; the thrust 0 and 4, down the shaft), `recoil-weapon`
+  and down, back against the blow's motion (the slash 7 right and 3 up, against the cut, which sweeps
+  left and a little down through its hit frame, and never more than `*sword-drop*` up or the arm's
+  cut-off end shows; the thrust 8 down the shaft; 2 and 3 toward the fist, the first try, read as the
+  swing carrying on and was too small to see), `recoil-weapon`
   from the default `swing-strike` (× `*shield-recoil-scale*`, 1.5, off a covering shield) and from
   `wall-strike` (× `*wall-recoil-scale*`, 0.5). It snaps out, holds through the hit-stop (its
   `recoil-left`, on the `wield`, runs down in `update-weapons`) and `*weapon-recoil-hold*` (0.03 s)

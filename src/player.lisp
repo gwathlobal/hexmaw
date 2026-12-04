@@ -123,8 +123,8 @@ tornado's rune, which is a scroll now (*DEBUG-STARTING-ITEMS*), and the keys aft
 it aside (BREAK-GUARD).")
    ;; The sprite's recoil on a landed blow (RECOIL-WEAPON, sword.lisp). Reached through the WIELD
    ;; only, so never saved or carried down the stairs.
-   (recoil-x :initform 0.0 :accessor recoil-x :documentation "Art pixels right the recoil's peak moves the weapon.")
-   (recoil-y :initform 0.0 :accessor recoil-y :documentation "Art pixels down the recoil's peak moves the weapon.")
+   (recoil-x :initform 0.0 :accessor recoil-x :documentation "Art pixels right (negative: left) the recoil's peak moves the weapon.")
+   (recoil-y :initform 0.0 :accessor recoil-y :documentation "Art pixels down (negative: up) the recoil's peak moves the weapon.")
    (recoil-left :initform 0.0 :accessor recoil-left :documentation "Seconds of play left of the recoil, 0 at rest."))
   (:documentation "What the player's weapon is doing (sword.lisp, weapons.lisp): its swing, charge and
 second blow, its guard, a counter's jolt and a landed blow's recoil. The player's accessors of the same names reach it, so a

@@ -43,9 +43,9 @@ WALL-SPARKS' :SPARKS, :GRIT, :SPEED and :SPREAD before the surface's share, the 
 and the :WOOD-SOUND on wood, and its feel, a :CAMERA kick, :HIT-STOP and a :RECOIL in m/s. A value
 (:CHARGE least full) runs between the two by a charged blow's charge. NIL: it strikes no wall.")
    (sprite-recoil :initarg :sprite-recoil :initform NIL :reader blow-sprite-recoil
-                  :documentation "(X Y): art pixels right and down its weapon's sprite kicks back when the
-blow lands on a creature (RECOIL-WEAPON, sword.lisp), back along the weapon toward the hands; NIL for
-none. The view doesn't move.")
+                  :documentation "(X Y): art pixels right and down (negative: left and up) its weapon's
+sprite kicks back when the blow lands on a creature (RECOIL-WEAPON, sword.lisp), back against the blow's
+motion: a thrust's down its shaft, a cut's back along the way it came. NIL for none. The view doesn't move.")
    (tip :initarg :tip :initform NIL :reader blow-tip
         :documentation "(SPRITE X Y): the sprite (a key of *WEAPON-SPRITES*) and the art pixel of its
 strip's cell, from the cell's top-left corner, where the weapon strikes in the blow's hit frame, which
