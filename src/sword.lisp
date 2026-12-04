@@ -520,7 +520,8 @@ in hand's (STACK-ENCHANTMENT, inventory.lisp), each weapon having its own."
       (setf (swing-pending player) NIL)
       ;; As the blow lands, it tears free of roots holding the player (bloodroot.lisp).
       (break-snare player)
-      (swing-hit player))
+      (let ((*melee-blow* T))
+        (swing-hit player)))
     (unless (swing-frame (swing-time player) (weapon player))
       (setf (swing-time player) NIL)))
   (when (bash-time player)
@@ -528,7 +529,8 @@ in hand's (STACK-ENCHANTMENT, inventory.lisp), each weapon having its own."
     (when (and (bash-pending player) (<= (bash-hit-time (weapon player)) (bash-time player)))
       (setf (bash-pending player) NIL)
       (break-snare player)
-      (bash-strike player (second-blow (weapon player))))
+      (let ((*melee-blow* T))
+        (bash-strike player (second-blow (weapon player)))))
     ;; A bash that glanced off a knight's shield knocked the guard aside (BREAK-GUARD), ending it.
     (unless (and (bash-time player) (frame-at (bash-time player) (blow-frame-times (second-blow (weapon player)))))
       (setf (bash-time player) NIL)))

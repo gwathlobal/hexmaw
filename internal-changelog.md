@@ -42,6 +42,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   beat, thin at the middle of each side and deepest in the corners (a tile of its own, `tools/draw_heart_veil.py`), and the music dips to 0.7.
   It goes off over 30%, so it doesn't flicker at the line, and only shows in play. Settings has a Low
   health warning toggle for it.
+- Hit-stop freezes the world only when the player sees what caused it (`hit-stop`'s source,
+  `player-sees-p`: in view and in a clear line): an ogre landing behind the player, a blow from
+  behind, a knight crashing out of sight no longer freeze it. A killing melee blow by the player holds
+  it `*kill-hit-stop*` (0.10 s, against a hit's 0.06; 0.14 for a creature of 100 health or more).
+  A first-person kill thud was tried and dropped: the classic games confirm a kill with the death
+  itself.
 - Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
   to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
   and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,

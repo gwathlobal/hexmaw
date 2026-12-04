@@ -538,7 +538,14 @@ real time instead.
   `*max-pain-chance*` (75), so nothing can be held in its flinch. Knockback carries a creature
   whatever the pain roll: while its `momentum` is over `*shove-hold-speed*` (1.5 m/s; `shoved-p`;
   on ice, over what its walk reaches there, `walk-top-speed`) it neither walks nor lunges, so a hunter doesn't walk straight back through a push. A killing blow and
-  `always-pained-p` (a harpy mid-dive) always interrupt. The `acolyte`
+  `always-pained-p` (a harpy mid-dive) always interrupt. **Hit-stop is seen**: `hit-stop`'s SOURCE (a creature or a point)
+  freezes the world only if the player sees it (`player-sees-p`: the middle or top of its body within
+  the view and in a clear line from the eye), so an ogre landing behind them, a blow from behind or a
+  knight crashing round a corner doesn't freeze it; with no source (the player's own blow, wall strike
+  or crash) it always does. A new `hit-stop` call passes what caused it. A killing melee blow by the
+  player (`*melee-blow*`, bound by `update-weapons` round a swing's or second blow's landing;
+  `confirm-kill`) holds the world `*kill-hit-stop*` (0.10 s; `*big-kill-hit-stop*` 0.14 from
+  `*big-kill-health*`, 100); a spell's kill keeps a hit's 0.06. The `acolyte`
   (`src/acolyte.lisp`) is the ranged one, with a cast, flinch and death but no walk: it glides
   in the standing pose, its robe hiding its feet. Its death burns, so it has a `death-glow`:
   a lamp that rises and fades with the fire on `death-glow-times`, then leaves `*lamps*`.
