@@ -97,10 +97,12 @@ keeps the proportions of its render and of the generator's restyle.")
 cut, so this must be more than the sway, or the cut-off end shows.")
 (defparameter *sword-bob* 3.0 "Sway at walking speed, in art pixels.")
 
-;;; A blow that lands kicks its sprite back (its blow's SPRITE-RECOIL) at once, holds it through the
-;;; hit-stop (the countdown runs in UPDATE-WEAPONS, which a frozen world doesn't) and *WEAPON-RECOIL-HOLD*
-;;; more, then eases it back in whole art pixels. Only the sprite moves: not the view, the aim, the hit
-;;; tests or the wall strike's line (WEAPON-TIP-DIRECTION takes it back off).
+;;; A blow that strikes something (LAND-BLOW) shows it in the hand: its follow-through frames show
+;;; its hit frame instead (its BLOW-STOPPED-FRAMES), and its sprite kicks back against the blow (its
+;;; SPRITE-RECOIL) at once, holds through the hit-stop (the countdown runs in UPDATE-WEAPONS, which a
+;;; frozen world doesn't) and *WEAPON-RECOIL-HOLD* more, then eases back in whole art pixels. Only
+;;; the sprite moves: not the view, the aim, the hit tests or the wall strike's line
+;;; (WEAPON-TIP-DIRECTION takes it back off).
 (defparameter *weapon-recoil-hold* 0.03
   "Seconds of play a landed blow's recoil holds at its peak, after any hit-stop, before it eases back.")
 (defparameter *weapon-recoil-return* 0.08 "Seconds of play the recoil takes to ease back to rest.")
@@ -241,9 +243,9 @@ is over."
         sum duration into end
         when (< time end) return frame))
 
-(defun recoil-weapon (player blow &optional (scale 1.0))
-  "BLOW landed: kick its weapon's sprite back by its SPRITE-RECOIL times SCALE, if it has one, and stop
-its follow-through (BLOW-STOPPED-FRAMES)."
+(defun land-blow (player blow &optional (scale 1.0))
+  "BLOW struck a creature or a wall: stop its follow-through (BLOW-STOPPED-FRAMES) and kick its
+weapon's sprite back by its SPRITE-RECOIL times SCALE, if it has one."
   (let ((recoil (blow-sprite-recoil blow))
         (wield (wield player)))
     (setf (swing-stopped wield) T)
@@ -253,8 +255,8 @@ its follow-through (BLOW-STOPPED-FRAMES)."
             (recoil-left wield) (float (+ *weapon-recoil-hold* *weapon-recoil-return*) 0f0)))))
 
 (defun weapon-recoil-pixels (player)
-  "Art pixels right and down the weapon's sprite is kicked back now, as two whole numbers: the peak
-through the hold, then the peak times the square of the share of the return left."
+  "Art pixels right and down the sprite of the weapon in hand is kicked back now, as two whole numbers:
+the peak through the hold, then the peak times the square of the share of the return left."
   (let* ((wield (wield player))
          (left (recoil-left wield)))
     (if (<= left 0.0)
@@ -262,13 +264,6 @@ through the hold, then the peak times the square of the share of the return left
         (let* ((k (min 1.0 (/ left (max 0.001 *weapon-recoil-return*))))
                (f (* k k)))
           (values (round (* f (recoil-x wield))) (round (* f (recoil-y wield))))))))
-
-(defgeneric sprite-recoil-pixels (sprite player)
-  (:documentation "Art pixels right and down SPRITE is kicked back now (WEAPON-RECOIL-PIXELS): a weapon
-sprite's while its weapon is in hand, a guard's never.")
-  (:method (sprite player)
-    (declare (ignore sprite player))
-    (values 0 0)))
 
 (defun swing-frame (time weapon)
   "Frame of WEAPON's swing at TIME seconds into it, or NIL once it is over."
@@ -356,12 +351,14 @@ as three values, or NIL if its sprite isn't there."
                (ch (float (getf atlas :cell-height) 0f0))
                (loc (location sprite))
                (size (scaling sprite))
-               ;; Window pixels, from the bottom-left (the HUD's quads stand on their corner), from
-               ;; where the sprite sits with no recoil (LAYOUT-SWORD; a guard has none).
-               (px (+ (vx loc) (* (vx size) (/ (+ ax 0.5) cw))))
-               (py (+ (vy loc) (* (vy size) (/ (- ch ay 0.5) ch))))
-               (px (- px (* (vx size) (/ (nth-value 0 (sprite-recoil-pixels sprite player)) cw))))
-               (py (+ py (* (vy size) (/ (nth-value 1 (sprite-recoil-pixels sprite player)) ch))))
+               ;; Art pixels the weapon's sprite is kicked back (LAYOUT-SWORD), taken back off so the
+               ;; line starts at the tip unrecoiled: a guard has none.
+               (kicked (eq sprite-name (weapon player)))
+               (kick-x (if kicked (nth-value 0 (weapon-recoil-pixels player)) 0))
+               (kick-y (if kicked (nth-value 1 (weapon-recoil-pixels player)) 0))
+               ;; Window pixels, from the bottom-left (the HUD's quads stand on their corner).
+               (px (+ (vx loc) (* (vx size) (/ (- (+ ax 0.5) kick-x) cw))))
+               (py (+ (vy loc) (* (vy size) (/ (+ (- ch ay 0.5) kick-y) ch))))
                (context (context +main+))
                (w (float (width context) 0f0))
                (h (float (height context) 0f0))
@@ -412,7 +409,7 @@ screen (WEAPON-TIP-DIRECTION; the crosshair without one) meets a solid within RE
               (flet ((by-charge (key) (wall-strike-value (getf props key) charge)))
                 (let ((strike (solid-strike s))
                       (at (vec x y z)))
-                  (recoil-weapon player blow *wall-recoil-scale*)
+                  (land-blow player blow *wall-recoil-scale*)
                   (wall-sparks x y z nx ny nz dx dy dz strike
                                :sparks (round (by-charge :sparks)) :grit (round (by-charge :grit))
                                :speed (by-charge :speed) :spread (getf props :spread))
@@ -436,8 +433,8 @@ screen (WEAPON-TIP-DIRECTION; the crosshair without one) meets a solid within RE
   (let ((shielded (shielded-p target (feet player))))
     (when shielded
       (shield-sparks target))
-    ;; The sprite kicks back, harder off a shield.
-    (recoil-weapon player blow (if shielded *shield-recoil-scale* 1.0)))
+    ;; It shows in the hand, the kick harder off a shield.
+    (land-blow player blow (if shielded *shield-recoil-scale* 1.0)))
   (hurt target (roll (blow-damage blow)) :from (feet player) :by player
                                          :pain-bonus (blow-pain-bonus blow))
   (push-creature target (v- (location target) (feet player))
@@ -654,38 +651,34 @@ hands: from the sword strip's cell height, so they all share one art pixel size.
          (sy (max 1 (round (* *sword-height* (height (context +main+))) (getf atlas :cell-height)))))
     (values (max 1 (round (* sy *sword-stretch*))) sy)))
 
-(defmethod sprite-recoil-pixels ((sprite weapon-sprite) player)
-  (if (eq (weapon player) (sprite-kind sprite))
-      (weapon-recoil-pixels player)
-      (values 0 0)))
-
 (defun layout-sword (sprite)
   "Put the strip's right edge past the screen's (or its template's aim on the screen's middle),
-sunk below the bottom edge, lowered while switching, offset by the sway and kicked back by a landed
-blow's recoil. As with the hands, the sway only ever dips."
+sunk below the bottom edge, lowered while switching, offset by the sway and kicked back by a blow
+that struck (WEAPON-RECOIL-PIXELS). As with the hands, the sway only ever dips."
   (multiple-value-bind (sx sy) (sword-scale)
-    (multiple-value-bind (rx ry) (sprite-recoil-pixels sprite *player*)
-      (let* ((atlas (animation-atlas (sprite-animation sprite)))
-             (context (context +main+))
-             (w (* sx (getf atlas :cell-width)))
-             (h (* sy (getf atlas :cell-height)))
-             (aim (weapon-aim-pixels (sprite-template sprite)))
-             (corner (if aim
-                         (+ (round (width context) 2) (* aim sx))
-                         (width context)))
-             (bob (* *sword-bob* (bob-amount sprite)))
-             (phase (bob-phase sprite)))
-        (setf (vx (scaling sprite)) (float w 0f0)
-              (vy (scaling sprite)) (float h 0f0))
-        (place sprite
-               ;; A strip whose pictures reach past the corner says how far (make_shield.py).
-               (+ (- corner w) (* (getf atlas :overhang *sword-overhang*) sx) (round (* bob sx (cos phase)))
-                  (* rx sx))
-               (- (+ (* *sword-drop* sy)
-                     (round (* bob sy (abs (sin phase))))
-                     (round (* h (weapon-drop *player*)))
-                     (* ry sy)))
-               *weapon-depth*)))))
+    (let* ((atlas (animation-atlas (sprite-animation sprite)))
+           (context (context +main+))
+           (w (* sx (getf atlas :cell-width)))
+           (h (* sy (getf atlas :cell-height)))
+           (aim (weapon-aim-pixels (sprite-template sprite)))
+           (corner (if aim
+                       (+ (round (width context) 2) (* aim sx))
+                       (width context)))
+           (bob (* *sword-bob* (bob-amount sprite)))
+           (phase (bob-phase sprite))
+           (kick-x (nth-value 0 (weapon-recoil-pixels *player*)))
+           (kick-y (nth-value 1 (weapon-recoil-pixels *player*))))
+      (setf (vx (scaling sprite)) (float w 0f0)
+            (vy (scaling sprite)) (float h 0f0))
+      (place sprite
+             ;; A strip whose pictures reach past the corner says how far (make_shield.py).
+             (+ (- corner w) (* (getf atlas :overhang *sword-overhang*) sx) (round (* bob sx (cos phase)))
+                (* kick-x sx))
+             (- (+ (* *sword-drop* sy)
+                   (round (* bob sy (abs (sin phase))))
+                   (round (* h (weapon-drop *player*)))
+                   (* kick-y sy)))
+             *weapon-depth*))))
 
 ;; Replaces FX-SPRITE's tick, which would face it into the world.
 (define-handler (weapon-sprite tick) (dt)
@@ -710,10 +703,6 @@ blow's recoil. As with the hands, the sway only ever dips."
           :documentation "The guard it draws, by name (DEFINE-GUARD)."))
   (:documentation "A guard on screen, drawn while a weapon whose guard it is is in hand. Its KIND is
 the first weapon whose guard it is: it sinks with that one's strip."))
-
-(defmethod sprite-recoil-pixels ((sprite guard-sprite) player)
-  (declare (ignore player))
-  (values 0 0))
 
 (defmethod sprite-shown-p ((sprite guard-sprite))
   (let ((template (find-weapon (weapon *player*) NIL)))
