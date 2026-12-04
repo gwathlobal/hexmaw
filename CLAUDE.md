@@ -851,7 +851,8 @@ real time instead.
   no fog. Projectiles are effect sprites. `face-camera` turns a sprite parallel to the view
   plane: about X by the pitch, then about +Y by the yaw (`nq*` turns by its first quaternion
   first, so the pitch's goes first). An effect sprite takes its first frame and faces the camera as it is made, not only each
-  tick (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
+  tick (a HUD element is put back flat on the screen, `initialize-instance :after` on `hud-element`:
+  the weapons and hotbar icons, made facing a turned camera, drew edge-on and vanished) (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
   drawn before its first, and showed its whole strip squeezed into one cell for that frame, which
   the wildfire's flames, 16 a second, made a steady flicker of vertical stripes.
 - `src/gore.lisp`: blood. `hurt` takes `:from`, the point the blow came from (the sword
@@ -2101,6 +2102,23 @@ real time instead.
   `wall-strike-value`), the bash shoves the player back 1.5 m/s; the sword, the spear and the haft
   have none (the spear's jolt frame pulled its point away from the sparks). `tools/spark_shots.sh`'s
   `wall-*` shots stage each at its hit frame.
+  **A blow that strikes shows it in the hand** (`land-blow`, from the default `swing-strike` and
+  from `wall-strike`; the view never moves, the sword and spear having no camera kick). Its
+  `:stopped-frames` show its hit frame instead, so the weapon stays where it struck and a miss sweeps
+  through: the slash's follow-through (5, the blade carrying on down; it holds 0.13 s) and the
+  thrust's pull back (5; 0.22 s, since 0.12 felt shorter than the sword's), the swing's timing
+  unchanged (`swing-stopped` on the `wield`, cleared as a swing starts, read in `blow-frame`). Its
+  `:sprite-recoil` kicks the sprite back against the blow, art pixels right and down: the slash 7
+  right and 3 up, against the cut, which sweeps left and a little down through its hit frame (never
+  more than `*sword-drop*` up, or the arm's cut-off end shows; 2 right and 3 down, toward the fist,
+  read as the swing carrying on), the thrust 8 down its shaft; × `*shield-recoil-scale*` (1.5) off a
+  covering shield, × `*wall-recoil-scale*` (0.5) on a wall. It snaps out, holds through the hit-stop
+  (its `recoil-left` runs down in `update-weapons`) and `*weapon-recoil-hold*` (0.03 s) more, then
+  eases back over `*weapon-recoil-return*` (0.08 s) in whole art pixels (`weapon-recoil-pixels`, laid
+  on by `layout-sword`, taken back off by `weapon-tip-direction`, so wall sparks start at the
+  unrecoiled tip). The counter, the brace, the bash, the sweep and the maul have neither. Not saved.
+  To see it: under `*hit-stop*` 1000, `(setf (swing-time *player*) 0.24)` and
+  `(land-blow *player* (weapon-swing (find-weapon :sword)))`.
 - `src/spear.lisp`: the spear, held in both hands, so no shield. Against the sword it reaches further
   (its thrust's reach, 3.5 m against 2) in a narrower arc (0.3 rad), staggers more (pain bonus
   35) and is slower: the thrust (a `thrust` blow, `define-weapon :spear`) takes 0.68 s against 0.53

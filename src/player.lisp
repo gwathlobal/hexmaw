@@ -120,10 +120,20 @@ tornado's rune, which is a scroll now (*DEBUG-STARTING-ITEMS*), and the keys aft
                 :documentation "Seconds the weapon still shows the jolt of a counter (spear.lisp).")
    (guard-broken :initform 0.0 :accessor guard-broken
                  :documentation "Seconds left before the guard can be raised again, after a blow knocked
-it aside (BREAK-GUARD)."))
+it aside (BREAK-GUARD).")
+   ;; A blow that struck something, shown in the hand (LAND-BLOW, sword.lisp). Reached through the
+   ;; WIELD only, so never saved or carried down the stairs.
+   (recoil-x :initform 0.0 :accessor recoil-x
+             :documentation "Art pixels right (negative: left) the recoil's peak moves the weapon.")
+   (recoil-y :initform 0.0 :accessor recoil-y
+             :documentation "Art pixels down (negative: up) the recoil's peak moves the weapon.")
+   (recoil-left :initform 0.0 :accessor recoil-left :documentation "Seconds of play left of the recoil, 0 at rest.")
+   (swing-stopped :initform NIL :accessor swing-stopped
+                  :documentation "True once the swing in hand has struck something: its follow-through
+frames show the hit frame (BLOW-STOPPED-FRAMES)."))
   (:documentation "What the player's weapon is doing (sword.lisp, weapons.lisp): its swing, charge and
-second blow, its guard and a counter's jolt. The player's accessors of the same names reach it, so a
-save keeps them by those names."))
+second blow, its guard, a counter's jolt and a blow that struck. The player's accessors of the same
+names reach the first of those, so a save keeps them by those names."))
 
 (defclass player (fps-camera whirlable afflicted)
   ((name :initform :player)

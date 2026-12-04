@@ -7,6 +7,19 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Fixed the weapons, shield and hotbar icons vanishing after a new run, a load or a reset with
+  the player facing anywhere but north. They are effect sprites, which since the flask's merge face
+  the camera as they are made, so they were turned edge-on to the screen. A HUD element is now put
+  back flat as it is made.
+- A sword or spear blow that lands kicks the weapon's sprite back against the blow (the slash 7
+  art pixels right and 3 up, against the cut; the thrust 8 down the shaft), held through the hit-stop and
+  eased back over 0.08 s, so a hit no longer looks like a miss in the hand. The view doesn't move.
+  Half as much on a wall, half again off a knight's shield; the spear's counter keeps its jolt frame
+  alone. Data on the blow (`:sprite-recoil`), so another weapon opts in with a line. A sword blow
+  that strikes something also skips its follow-through frame, holding the frame where it struck
+  instead (`:stopped-frames`), so a hit stops dead and a miss sweeps through; a spear
+  thrust that strikes holds full extension through its pull back; the swing's timing
+  doesn't change.
 - The HP, MP, SP and AIR bars show what was lost: the span lost stays in a pale tone of the bar's
   colour for 0.4 s, then drains to the value a whole art pixel at a time (`update-bar-trail`,
   hud.lisp; a second loss holds it again, a gain cuts it back, steady spending such as running shows

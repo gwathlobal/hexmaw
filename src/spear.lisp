@@ -37,6 +37,10 @@
                  :counter-pain-bonus 100 :jolt-time 0.25 :brace-recoil 2.5 :brace-hit-stop 0.08
                  :wall (:sparks 8 :grit 3 :speed (3.0 7.5) :spread 0.5
                         :sound :blade-hit-stone :wood-sound :blade-hit-wood)
+                 ;; Back down the shaft, toward the player: it runs nearly straight down from the point.
+                 :sprite-recoil (0 8)
+                 ;; The pull back: on a hit the point stays in what it struck a moment longer.
+                 :stopped-frames (5)
                  ;; The point at full extension, strip frame 8.
                  :tip (:spear 165 18))
   ;; The haft's sweep: wound up to the right, the sweep (where it lands), the follow-through,

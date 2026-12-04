@@ -38,6 +38,13 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
 
 (define-shader-entity hud-element () ())
 
+;; Flat on the screen. An effect sprite faces the camera as it is made (FX-SPRITE, fx.lisp), and the
+;; weapons and the hotbar's icons are effect sprites: made with the player looking anywhere but
+;; straight north (a new run, a load), they were turned edge-on and drew nothing.
+(defmethod initialize-instance :after ((element hud-element) &key)
+  (when (typep element 'transformed-entity)
+    (setf (orientation element) (quat))))
+
 (defgeneric hud-shown-p (element)
   (:documentation "Whether ELEMENT draws this frame."))
 
