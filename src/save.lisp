@@ -137,7 +137,7 @@ settlement's), else their values."
   '(tempest-point))
 
 (defmethod saved-slots append ((riftwalker riftwalker))
-  '(blink-cooldown blink-timer pounce call-target call-point))
+  '(blink-cooldown blink-timer pounce call-target call-point flurry-step flurry-clock flurry-spot))
 
 (defmethod saved-slots append ((votary arc-votary))
   '(pulse-timer lost-timer static-charge recoil charge-idle))

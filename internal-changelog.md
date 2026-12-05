@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Rift Lord's second power is Summon or the Rift volley (Shockwave dropped: it moved nobody, and pushed away a player its push already sends off): five rifts fanned, each a pull, swap or push drawn as it leaves (`boss-volley` giving `cast-fan` a function). From its phase two it also has the Rift flurry (Strike): the rift held up with a sign behind the player, then three blinks round them, a stab after each, the next spot's sign showing ahead (riftwalker.lisp; saved: `flurry-step`, `flurry-clock`, `flurry-spot`).
+
 - A rift never puts anyone where their body touches a solid (`free-spot`, `spot-away`, `rift-spot-ok-p`): the nav grid ignores a step's height, so a summoned riftwalker's push put the player in an arena groove overlapping its rim, inside the floor slab, and collision pushed them out through it past the arena's walls into the void. Nor where the nav grid has no floor, or across a sealed arena's walls; a refused move is logged with a backtrace.
 
 - The Archnecromancer's new moves have sounds of their own: the corpse burst's swell and burst, the bone prison closing and crumbling (the whole cage at once, `crumble-prison`), the grave-walk's sink and surfacing, and a necromantic summon sigil and burst (`summon-look`'s fourth and fifth values). Take 1 of each for now.

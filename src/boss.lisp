@@ -379,7 +379,9 @@ Crone's shards go at the shins (hag.lisp).")
   (:method ((boss boss) target) (aim-height target)))
 
 (defun cast-fan (boss spell count spread)
-  "Cast COUNT of SPELL from in front of BOSS at what it hunts, fanned over SPREAD radians."
+  "Cast COUNT of SPELL from in front of BOSS at what it hunts, fanned over SPREAD radians. SPELL may
+be a function of the projectile's index giving its spell (the Rift Lord's volley, each rift drawn as
+it leaves)."
   (let* ((loc (location boss))
          (target (hunt-target boss))
          (feet (body-feet target))
@@ -392,7 +394,7 @@ Crone's shards go at the shins (hag.lisp).")
       (dotimes (i count)
         (let* ((a (if (< 1 count) (* spread (- (/ i (1- count)) 0.5)) 0.0))
                (c (cos a)) (s (sin a)))
-          (cast-spell (find-spell spell) (vcopy origin)
+          (cast-spell (find-spell (if (functionp spell) (funcall spell i) spell)) (vcopy origin)
                       (vec (- (* c (vx aim)) (* s (vz aim))) (vy aim) (+ (* s (vx aim)) (* c (vz aim))))
                       (container boss) :caster boss))))))
 
