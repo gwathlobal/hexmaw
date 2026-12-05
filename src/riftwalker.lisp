@@ -176,6 +176,7 @@ arena's walls. Or NIL."
                                      :within *rift-away-within* :min-distance least :max-walk most
                                      :test (lambda (p)
                                              (and (same-arena-side-p from p (+ r 0.5))
+                                                  (fits-at-p (vx p) (+ (vy p) 0.01) (vz p) r h)
                                                   (not (body-overlapping (vx p) (+ (vy p) 0.05) (vz p) (float r 0f0)
                                                                          (- (float h 0f0) 0.05) actor))))))))))
 
@@ -204,12 +205,14 @@ for the player, whose view flashes instead: the burst would stand in front of th
                    *rift-light-color* *rift-light-radius*))))
 
 (defun rift-spot-ok-p (actor to)
-  "True if a rift may put ACTOR at TO: a floor of the nav grid under it, within a step, and on
-ACTOR's side of the arena's walls. A rift once put the player in the void past a corridor's wall,
-outside a sealed arena, and they fell out of the world."
+  "True if a rift may put ACTOR at TO: a floor of the nav grid under it, within a step, its body
+touching no solid, and on ACTOR's side of the arena's walls. A push once put the player in an
+arena's groove overlapping its rim, inside the floor slab, and collision pushed them out through
+it past the walls, and they fell out of the world."
   (let ((floor (and *nav-grid* (nav-floor-at (vx to) (+ (vy to) 0.2) (vz to)))))
     (and floor
          (< (abs (- floor (vy to))) 0.5)
+         (fits-at-p (vx to) (+ (vy to) 0.01) (vz to) (body-radius actor) (body-height actor))
          (same-arena-side-p (body-feet actor) to 0.0))))
 
 (defun rift-move (actor to &key yaw (container (and *player* (container *player*))))

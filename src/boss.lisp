@@ -591,7 +591,11 @@ given, and on the same side of the arena's walls as point FROM (default POINT). 
     (multiple-value-bind (i j k) (let ((*nav-hazards* :avoid)) (nav-nearest-fitting point radius height :search search))
       (when i
         (let ((to (nav-point i j k)))
+          ;; The body must touch no solid there: the nav grid ignores a step's height, so a cell in
+          ;; a groove may fit a body that overlaps its rim, and one put there was pushed out through
+          ;; the floor slab, past the arena's walls.
           (when (and (same-arena-side-p (or from point) to (+ radius 0.5))
+                     (fits-at-p (vx to) (+ (vy to) 0.01) (vz to) radius height)
                      (or (null sight-of) (clear-path-p to sight-of 1.0))
                      (not (body-overlapping (vx to) (+ (vy to) 0.05) (vz to) (float radius 0f0)
                                             (- (float height 0f0) 0.05) ignore)))
