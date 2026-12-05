@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A rift never moves anyone where the nav grid has no floor, or across a sealed arena's walls (`rift-spot-ok-p`, riftwalker.lisp): one put the player in the void past a corridor outside the Rift Lord's arena, and they fell out of the world. A refused move is logged with a backtrace, since its cause isn't found yet.
+
 - The Archnecromancer's new moves have sounds of their own: the corpse burst's swell and burst, the bone prison closing and crumbling (the whole cage at once, `crumble-prison`), the grave-walk's sink and surfacing, and a necromantic summon sigil and burst (`summon-look`'s fourth and fifth values). Take 1 of each for now.
 
 - The Archnecromancer's summoning sigils, their light and the flame bursting from them are green (`summon-look`, `tools/draw_summon_sigil.py --look grave`).

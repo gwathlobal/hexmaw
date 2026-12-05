@@ -203,13 +203,30 @@ for the player, whose view flashes instead: the burst would stand in front of th
       (attach-glow (spawn-fx 'rift-flash (vec (vx feet) (+ (vy feet) (* 0.5 (body-height actor))) (vz feet)) container)
                    *rift-light-color* *rift-light-radius*))))
 
+(defun rift-spot-ok-p (actor to)
+  "True if a rift may put ACTOR at TO: a floor of the nav grid under it, within a step, and on
+ACTOR's side of the arena's walls. A rift once put the player in the void past a corridor's wall,
+outside a sealed arena, and they fell out of the world."
+  (let ((floor (and *nav-grid* (nav-floor-at (vx to) (+ (vy to) 0.2) (vz to)))))
+    (and floor
+         (< (abs (- floor (vy to))) 0.5)
+         (same-arena-side-p (body-feet actor) to 0.0))))
+
 (defun rift-move (actor to &key yaw (container (and *player* (container *player*))))
-  "Step ACTOR through a rift to TO, a flash where it leaves and where it arrives."
-  (rift-flash actor container)
-  (play-sound :rift-blink (vcopy (body-feet actor)))
-  (teleport-actor actor to :yaw yaw)
-  (rift-flash actor container)
-  (play-sound :rift-blink (vcopy (body-feet actor))))
+  "Step ACTOR through a rift to TO, a flash where it leaves and where it arrives. True if it went;
+a TO that RIFT-SPOT-OK-P refuses is logged with a backtrace, and nothing moves."
+  (cond ((rift-spot-ok-p actor to)
+         (rift-flash actor container)
+         (play-sound :rift-blink (vcopy (body-feet actor)))
+         (teleport-actor actor to :yaw yaw)
+         (rift-flash actor container)
+         (play-sound :rift-blink (vcopy (body-feet actor)))
+         T)
+        (T
+         (v:warn :hexmaw "A rift refused to move ~a from ~a to ~a: no floor there, or across the arena's walls.~%~a"
+                 (type-of actor) (body-feet actor) to
+                 (with-output-to-string (s) (sb-debug:print-backtrace :count 15 :stream s)))
+         NIL)))
 
 ;;; The rifts' effects, on the player, and on a creature one strikes once a knight's shield has
 ;;; sent it back as the knight's own.
@@ -252,7 +269,7 @@ is a creature that nothing moves (a sleeping boss)."
                                                                                    :from here))
              (to-here (free-spot here (body-radius caster) (body-height caster) :search 1 :ignore target
                                                                                  :from there)))
-        (when (and to-there to-here)
+        (when (and to-there to-here (rift-spot-ok-p target to-there) (rift-spot-ok-p caster to-here))
           ;; The target keeps its facing, so the caster ends up behind it.
           (rift-move target to-there)
           (rift-move caster to-here :yaw (bearing to-here to-there))
