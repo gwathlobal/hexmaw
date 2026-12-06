@@ -1,0 +1,55 @@
+; The Black Knight's lair (its kit's :ARENA, boss.lisp): the chargers' pit (arena-pit.txt) with no
+; grooves, a floor of lists for its shield charge to run across from wall to wall in both its phases.
+; Lava filling grooves at its turn stopped every charge short of them (CHARGE-EDGE-AHEAD-P), and
+; its phase two, which charges a player who keeps off, had nothing left to do. Its four pillars,
+; pushed into the corners, are what a player baits it into. As arena.txt: 4 x 4 cells, 9 m tall,
+; one doorway from the south, the boss at the north end and a pickup on a block in each corner by
+; the door. No tag the generator grows from: it places this itself, last, on a far doorway.
+cells 4 4
+storeys 2
+tags arena
+material pillar 0.62 0.36 0.30
+material dais 0.58 0.47 0.30
+legend
+  o box 0 top pillar
+  P wall pillar                     ; the pillar over storey 1, with no slab under it
+  B spawn boss south
+  R box 0 0.8 dais, pickup reward
+
+plan 0
+################################
+#..............................#
+T..............BB..............T
+#...oooo................oooo...#
+#...oooo................oooo...#
+#..............................#
+#..............................#
+T..............................T
+#..............................#
+#..............................#
+T..............................T
+#...oooo................oooo...#
+#...oooo................oooo...#
+#..............................#
+#RR..........................RR#
+#..............................#
+#########ssssss#################
+
+plan 1
+################################
+#                              #
+#                              #
+#   PPPP                PPPP   #
+T   PPPP                PPPP   T
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#   PPPP                PPPP   #
+#   PPPP                PPPP   #
+T                              T
+#                              #
+#                              #
+################################

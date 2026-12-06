@@ -82,6 +82,32 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
 (defparameter *charge-crash-hit-stop* 0.05)
 (defparameter *charge-debug* NIL "When true, log every charge, refusal and stop.")
 
+;;; The Black Knight's phase two charges without let: a target in range is always charged, the
+;;; cooldown is short, a run that misses turns and runs once more, and a wall doesn't stun it.
+
+(defparameter *relentless-charge-cooldown* 4.0
+  "Seconds from one charge setting off to the next once the Black Knight has cast its shield aside.")
+(defparameter *charge-again-turn* 6.0
+  "Radians a second it turns to its target through a second run's tell: it wheels round at once.")
+
+;;; The turning blow, the Black Knight's answer to a player who keeps at its back, where its slow
+;;; turn and the shield never reach: lingering there makes it wheel round with the mace in a blow
+;;; that strikes all round it. Its own move, so every run's Black Knight has it whatever second
+;;; power the run drew.
+
+(defparameter *turning-reach* 2.5 "Metres between the bodies within which a target at its back crowds it.")
+(defparameter *turning-behind* 1.2 "Radians off the way it faces past which a target is at its back.")
+(defparameter *turning-crowd* 1.2
+  "Seconds a target must keep at its back before it turns on it. Anywhere else the count falls as fast.")
+(defparameter *turning-cooldown* 7.0 "Seconds from one turning blow to the next.")
+(defparameter *turning-first* 3.0)
+(defparameter *turning-turn* 6.0 "Radians a second it wheels round through the blow's wind-up.")
+(defparameter *turning-hit-reach* 2.0 "Metres between the bodies, all round it, that the blow reaches.")
+(defparameter *turning-damage* '(14 20))
+(defparameter *turning-shove* 9.0 "Speed in m/s the blow throws its target away.")
+(defparameter *turning-lift* 2.5)
+(defparameter *turning-guard-break* 1.0 "Seconds a raised shield it strikes stays knocked aside.")
+
 (defun charge-log (knight format &rest args)
   (when *charge-debug*
     (v:info :hexmaw "~:(~a~) at ~,1f ~,1f: ~?" (type-of knight) (vx (location knight)) (vz (location knight)) format args)))
@@ -96,6 +122,10 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
    (charge-paw :initform 0.0 :accessor charge-paw
                :documentation "Seconds until its feet scrape again in the tell, or its shield in the run.")
    (crash-pose :initform 0.0 :accessor crash-pose :documentation "Seconds it still shows the crash frame.")
+   (charge-again :initform NIL :accessor charge-again
+                 :documentation "True once its charge has missed and run again: one more run at most.")
+   (rear-crowd :initform 0.0 :accessor rear-crowd
+               :documentation "Seconds its target has kept at its back (the Black Knight's turning blow).")
    (scrape-sound :initform NIL :accessor scrape-sound
                  :documentation "Its shield's grating along the floor while its charge runs, or NIL.")
    (scrape-volume :initform 1.0 :accessor scrape-volume
@@ -163,7 +193,11 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
               ;; The tell bellows, its alert.
               (:shield-charge :sound :knight-alert
                               :frame-times (list *charge-windup* 1000.0) :hit-frame 1
-                              :pause *charge-recover* :cooldown *charge-cooldown* :first *charge-first*))
+                              :pause *charge-recover* :cooldown *charge-cooldown* :first *charge-first*)
+              ;; The Black Knight's only: it wheels round with the mace on a target at its back.
+              (:turning-blow :animation 'knight-attack :sound :knight-alert
+                             :frame-times '(0.5 0.3 0.25 0.4) :hit-frame 2 :pause 0.6
+                             :cooldown *turning-cooldown* :first *turning-first*))
   ;; The charge's blow and its crash are a shield bash's and a guard knocked aside.
   :sounds (:alert :knight-alert :pain :knight-pain :death :knight-death :step :step-armour
            :ram :bash-hit :crash :maul-guard-break)
@@ -172,10 +206,10 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
   ;; Its front turns spells back already.
   :elite-denies (:warded)
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:shield-charge "Shield charge" :move))
+  :tells ((:shield-charge "Shield charge" :move) (:turning-blow "Turning blow" :move))
   ;; It leaps as a boss, so LEAPER is mixed in.
   :boss (knight-boss :title "Black Knight" :scale 1.6 :traits (:charger)
-                     :kit (:roar (knight-bare-roar :front) :second (:shockwave :grave-circle) :phase-two :cast-shield :room :channels :turn 1.8 :rear 1.25)
+                     :kit (:arena "arena-lists" :roar (knight-bare-roar :front) :second (:shockwave :grave-circle) :phase-two :cast-shield :room NIL :turn 1.8 :rear 1.25)
                      :names (("Sir Ve" "Sir Mor" "Lord Ca" "Sir Ath" "Dame Ser" "Lord Ul") ("dric" "vane" "drel" "mont" "wyn" "brand"))))
 
 ;; The Black Knight's phase two (boss.lisp): at half health it casts its shield aside and takes the
@@ -373,7 +407,8 @@ the :SPEAR set against it. A boss's are shorter (boss.lisp).")
          (< (abs (- (vy (body-feet target)) (vy (location knight)))) *charge-rise*)
          ;; A raised shield draws the charge, but not the Black Knight's: a boss answers no
          ;; press (rule 5).
-         (or (and (not (typep knight 'boss)) (target-guarding-p target (location knight)))
+         (or (relentless-p knight)
+             (and (not (typep knight 'boss)) (target-guarding-p target (location knight)))
              (< (random 100 *roll-random*) *charge-chance*))
          (clear-path-p (location knight) (body-feet target) (cast-height knight))
          ;; A run that reaches its target: the line to where the bodies meet, since its own body
@@ -389,9 +424,73 @@ the :SPEAR set against it. A boss's are shorter (boss.lisp).")
            (or (nav-line-clear-p from to (body-radius knight) (sprite-height knight) (step-height knight))
                (progn (charge-log knight "no straight run to the target") NIL))))))
 
+(defun relentless-p (knight)
+  "True if KNIGHT is the Black Knight with its shield cast aside: its charge is relentless."
+  (and (typep knight 'boss) (has-power-p knight :cast-shield)))
+
+(defun turning-blow-ready-p (knight)
+  "True if KNIGHT, the Black Knight, turns on a target that has kept at its back long enough."
+  (and (typep knight 'boss)
+       (<= *turning-crowd* (rear-crowd knight))
+       (ready-p knight :turning-blow)))
+
+(defun turning-p (knight)
+  (and (eq (brain knight) :attacking) (current-ability knight)
+       (eq :turning-blow (ability-name (current-ability knight)))))
+
+(defun count-rear-crowd (knight dt)
+  "Count the seconds KNIGHT's target keeps at its back within *TURNING-REACH*, falling as fast while
+it doesn't."
+  (let ((target (and (not (dead knight)) (hunting-p knight) (hunt-target knight))))
+    (setf (rear-crowd knight)
+          (if (and target (target-live-p target) (not (turning-p knight))
+                   (target-within-p knight *turning-reach* target)
+                   (< *turning-behind* (target-angle knight target)))
+              (min (+ (rear-crowd knight) dt) (* 2 *turning-crowd*))
+              (max 0.0 (- (rear-crowd knight) dt))))))
+
+(defun turning-strike (knight)
+  "The turning blow lands: its target, anywhere round it within reach, struck and thrown away."
+  (let ((target (hunt-target knight))
+        (loc (location knight)))
+    (creature-noise knight :ram)
+    (kick-dust loc (+ (body-radius knight) 0.8) 6 (container knight))
+    (kick-camera-from loc 0.4 10.0)
+    (when (and target (target-live-p target)
+               (target-within-p knight *turning-hit-reach* target)
+               (clear-path-p loc (body-feet target) 1.0))
+      (strike-target target (roll *turning-damage*) loc :shove *turning-shove* :lift *turning-lift*
+                                                        :guard-break *turning-guard-break* :by knight))))
+
+(defmethod release-attack ((knight knight))
+  (if (turning-p knight)
+      (progn (turning-strike knight)
+             (setf (getf (cooldowns knight) :turning-blow) *turning-cooldown*))
+      (call-next-method)))
+
+;; It stands its ground and wheels round: no lunge, and a fast turn through the wind-up; a second run's
+;; tell wheels round as fast.
+(defmethod lunge-speed ((knight knight))
+  (unless (turning-p knight) (call-next-method)))
+
+(defmethod turn-speed :around ((knight knight))
+  (if (or (turning-p knight) (and (charge-again knight) (eq (charge knight) :windup)))
+      (max *turning-turn* (or (call-next-method) 0.0))
+      (call-next-method)))
+
 (defmethod special-attack ((knight knight))
-  (when (charge-ready-p knight)
+  (cond ((turning-blow-ready-p knight)
+         (setf (rear-crowd knight) 0.0)
+         (v<- (power-point knight) (location knight))
+         (start-ability knight :turning-blow)
+         T)
+        ((charge-ready-p knight) (start-charge knight))))
+
+(defun start-charge (knight)
+  "Start KNIGHT's shield charge: its tell, crouched behind its shield."
+  (progn
     (setf (charge knight) :windup
+          (charge-again knight) NIL
           (charge-stall knight) 0.0
           (charge-paw knight) 0.0
           (charge-bowled knight) ()
@@ -400,6 +499,26 @@ the :SPEAR set against it. A boss's are shorter (boss.lisp).")
     (charge-log knight "crouches to charge, ~,1f m off" (target-distance knight))
     (start-ability knight :shield-charge)
     T))
+
+;; The turning blow's reach, ringed round it through the wind-up (omens.lisp).
+(defmethod power-mark ((boss knight-boss) (name (eql :turning-blow)))
+  (list :point (+ (body-radius boss) *turning-hit-reach*)))
+
+(defun charge-missed (knight pause)
+  "KNIGHT's run ended without striking its target. Relentless, it turns and runs once more; else it
+stands PAUSE seconds."
+  (let ((target (hunt-target knight)))
+    (if (and (relentless-p knight) (not (charge-again knight)) target (target-live-p target))
+        (progn
+          (charge-log knight "misses, and turns to run again")
+          (setf (charge knight) :windup
+                (charge-again knight) T
+                (charge-stall knight) 0.0
+                (charge-paw knight) 0.0
+                (charge-bowled knight) ()
+                (attack-time knight) 0.0
+                (attack-pending knight) T))
+        (end-charge knight pause))))
 
 (defmethod attack-step ((knight knight) dt)
   (if (eq :shield-charge (ability-name (current-ability knight)))
@@ -441,7 +560,9 @@ carries on as its momentum, so it skids."
           (charge-yaw knight) yaw
           (charge-paw knight) 0.0
           (charge-left knight) (float (min *charge-max-run* (+ (max 0.0 along) *charge-overshoot*)) 0f0)
-          (getf (cooldowns knight) :shield-charge) (* *charge-cooldown* (depth-scale :cooldown)))
+          (getf (cooldowns knight) :shield-charge) (if (relentless-p knight)
+                                                        *relentless-charge-cooldown*
+                                                        (* *charge-cooldown* (depth-scale :cooldown))))
     (note-move-release knight)
     (charge-log knight "charges, ~,1f m to run" (charge-left knight))))
 
@@ -510,7 +631,11 @@ carries on as its momentum, so it skids."
     (kick-dust (vec (+ (vx loc) (* r fx)) (vy loc) (+ (vz loc) (* r fz))) 0.3 3 (container knight))
     (kick-camera-from loc *charge-camera-shake* *charge-shake-reach*)
     (hit-stop *charge-crash-hit-stop* knight)
-    (reel-from-charge knight :crash)
+    ;; Relentless, a wall doesn't stun it: it shakes it off and runs again.
+    (if (relentless-p knight)
+        (progn (setf (crash-pose knight) 0.25)
+               (charge-missed knight *charge-recover*))
+        (reel-from-charge knight :crash))
     ;; The Black Knight so stopped is well on its way to breaking (stagger.lisp).
     (add-stagger knight *charge-crash-stagger*)))
 
@@ -591,7 +716,7 @@ trail, though they keep *CHARGE-SCRAPE-CARRY* of its speed): as many as the floo
              (charge-strike knight target fx fz))
             ((charge-edge-ahead-p knight fx fz)
              (charge-log knight "stops short of an edge")
-             (end-charge knight *charge-recover*))
+             (charge-missed knight *charge-recover*))
             (T
              (when (and body (not (member body (charge-bowled knight))) (target-live-p body))
                (bowl-aside knight body fx fz))
@@ -608,12 +733,12 @@ trail, though they keep *CHARGE-SCRAPE-CARRY* of its speed): as many as the floo
                        ((< moved (* step 1/3))
                         (when (< *charge-stall-time* (incf (charge-stall knight) dt))
                           (charge-log knight "held up")
-                          (end-charge knight *charge-recover*)))
+                          (charge-missed knight *charge-recover*)))
                        (T (setf (charge-stall knight) 0.0)
                           (scrape-shield knight fx fz dt)))
                  (when (and (eq (charge knight) :running) (<= (charge-left knight) 0))
                    (charge-log knight "runs out")
-                   (end-charge knight *charge-recover*)))))))))
+                   (charge-missed knight *charge-recover*)))))))))
 
 (defun charge-step (knight dt)
   "Run DT seconds of KNIGHT's shield charge: the tell, then the run."
@@ -672,6 +797,8 @@ trail, though they keep *CHARGE-SCRAPE-CARRY* of its speed): as many as the floo
 (define-handler (knight tick :after) (dt)
   (unless (frozen-p)
     (run-cooldowns knight dt)
+    (when (typep knight 'boss)
+      (count-rear-crowd knight dt))
     (setf (crash-pose knight) (max 0.0 (- (crash-pose knight) dt)))
     ;; Its shield's foot grates along the floor while it runs.
     (setf (scrape-sound knight)

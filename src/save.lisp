@@ -125,7 +125,7 @@ settlement's), else their values."
 
 
 (defmethod saved-slots append ((knight knight))
-  '(charge charge-yaw charge-left charge-stall charge-bowled crash-pose))
+  '(charge charge-yaw charge-left charge-stall charge-bowled crash-pose charge-again rear-crowd))
 
 (defmethod saved-slots append ((necromancer necromancer))
   '(raise-target raise-extras exhume-points crowding grave-walk-to burst-corpses burst-points))
