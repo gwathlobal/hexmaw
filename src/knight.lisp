@@ -428,6 +428,9 @@ the :SPEAR set against it. A boss's are shorter (boss.lisp).")
   "True if KNIGHT is the Black Knight with its shield cast aside: its charge is relentless."
   (and (typep knight 'boss) (has-power-p knight :cast-shield)))
 
+(defmethod tell-label ((knight knight) (name (eql :shield-charge)) label)
+  (if (relentless-p knight) "Relentless charge" label))
+
 (defun turning-blow-ready-p (knight)
   "True if KNIGHT, the Black Knight, turns on a target that has kept at its back long enough."
   (and (typep knight 'boss)

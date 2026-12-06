@@ -66,6 +66,11 @@ elites' cyan, violet and bone-white.")
 
 ;;; Tells.
 
+(defgeneric tell-label (creature name label)
+  (:documentation "What CREATURE's own move NAME is called now, LABEL being its tell's: a kind whose
+move changes with its phase names it anew (knight.lisp).")
+  (:method (creature name label) (declare (ignore creature name)) label))
+
 (defun move-tell (creature name)
   "What CREATURE's move NAME is announced as: true if it is, then its label, omen, the seconds its
 strike stays pending (NIL for no area strike) and whether it raises a standing field. Its kind's
@@ -74,7 +79,7 @@ tell, or the boss power of that name."
          (entry (and name template (assoc name (monster-tells template)))))
     (cond (entry
            (destructuring-bind (label omen &key area field) (rest entry)
-             (values T label omen area field)))
+             (values T (tell-label creature name label) omen area field)))
           ((and name (typep creature 'boss) (gethash name *boss-powers*))
            (let ((power (gethash name *boss-powers*)))
              (values T (boss-power-label creature name) (power-omen power) (power-area power) (power-field-p power))))

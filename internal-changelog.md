@@ -7,6 +7,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Black Knight's charge reads "Relentless charge" on the boss bar once its shield is cast aside, not "Shield charge" (`tell-label`, omens.lisp: a kind may rename its own move by phase).
 - The Black Knight is no longer one build's walkover in each phase. In phase one a melee player stood at its back and jumped the Shockwave; now a target kept at its back within 2.5 m for 1.2 s makes it wheel round with the mace, a Move that strikes all round it (its turning blow, its own move, so every run's Black Knight has it whatever second power it drew). In phase two a ranged player had nothing to fear once its shield was gone; now its charge is relentless: always taken at a target 3.5 to 10 m off (no 30% roll), every 4 s, a run that misses wheels round and runs once more, and a wall no longer stuns it. Its charge stopped short of every lava groove after its turn, so it fights in a lair of its own, `arena-lists`, the chargers' pit with no grooves (its kit's `:room` NIL).
 
 - The bosses' Shockwave strikes whole within three quarters of its ring (`*boss-quake-full*`, boss.lisp), fading only over the last 1.25 m. It faded from the boss's body out, so a player 3 to 4 m off, where its band starts it, took 5 to 9 of its 12 to 20: the Black Knight's dealt 21 over four waves and 53 over six in two fights. A raised shield never changed it (it is `:unblockable`); a jump still clears it.
