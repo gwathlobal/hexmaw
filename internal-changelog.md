@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Arc Hierophant is no pushover up close or behind cover. Its static recoil blinks it away as the votary's does (6 to 9 m, kept to its side of the arena's walls; `recoil-spot` now tries more ways and distances, so one backed against a wall gets out), every 8 s at most (`*boss-recoil-cooldown*`, `recoil-cooldown`); it turns at 3 rad/s (was 2), so a walk no longer keeps behind it. A beam stopped on a pillar standing in water runs into the pool and strikes everyone in that water within 2.5 m of the pillar, behind it too (`stone-strike`, any votary). Its phase two, renamed Stone conduit (`:stone-conduit`, was Stone carries, which never struck anyone behind a pillar: its floor strike skipped bodies in water and needed a line the pillar blocked), strikes everyone within 2.5 m of the struck pillar's sides, wet or dry.
+
 - The Rift Lord's Rift flurry comes from the start of its fight, two blinks, three enraged and 0.5 s apart rather than 0.6 (`flurry-blinks`, `flurry-beat`): its phase one at range was trivial, its rifts sidestepped. The lingering rifts are taken out again: they changed nothing.
 
 - The Rift Lord's rifts that miss linger: one bursting on a wall or floor, striking no one, opens on the floor nearest where it burst for 6 s, a rift over a low curtain in its colour, and the player stepping into it is pulled, swapped or pushed as it would have done (`lingering-rift`, riftwalker.lisp; saved). Sidestepping still answers a rift, but every miss mines the floor. The three rifts' moves are functions now (`rift-pull-move`, `rift-swap-move`, `rift-push-move`).

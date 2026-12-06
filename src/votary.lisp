@@ -64,6 +64,9 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   "Damage a second its stored charge dissipates at once *RECOIL-HOLD* has passed with no more: a full one in 1.5 s.")
 (defparameter *recoil-beat* 0.5 "Seconds of darkness and silence between the charge filling and the burst.")
 (defparameter *recoil-cooldown* 14.0 "Seconds after a static recoil before it stores charge again.")
+(defparameter *boss-recoil-cooldown* 8.0
+  "The Arc Hierophant's: under a sword its charge fills at once, so this is how often it bursts and
+blinks away from a player who keeps on top of it. Not scaled by depth, as no boss's powers are.")
 (defparameter *recoil-blink* '(6.0 9.0) "Metres it blinks away after the burst, to a spot in sight of its target.")
 (defparameter *recoil-dim* 0.92 "How much of its lamp the full charge puts out.")
 (defparameter *recoil-tint* (vec 0.03 0.03 0.07 0.6)
@@ -177,7 +180,7 @@ jitter up across the whole view. The pain flash and the sparks show the strike."
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:arc-beam "Arc beam" :guard :field T) (:static-recoil "Static recoil" :move :area 0))
   :boss (votary-boss :title "Arc Hierophant" :scale 1.6 :traits (:caster)
-                     :kit (:arena "arena-shallows" :roar (votary-roar :front) :second (:fire-volley :shockwave) :phase-two :stone-carries :turn 2.0 :rear 1.25)
+                     :kit (:arena "arena-shallows" :roar (votary-roar :front) :second (:fire-volley :shockwave) :phase-two :stone-conduit :turn 3.0 :rear 1.25)
                      :names (("Ze" "Ka" "Vol" "Ther" "Ion" "Ster") ("ran" "thas" "tric" "mion" "is" "oph"))))
 
 (defgeneric votary-beam-spell (votary)
@@ -322,8 +325,8 @@ VICTIM. True if it struck anything hostile."
   (floor-strike-at votary (body-feet victim) victim))
 
 (defun floor-strike-at (votary f victim)
-  "Electrify the floor under point F as FLOOR-STRIKE does, sparing VICTIM (the body the beam struck,
-or NIL). True if it struck anything hostile."
+  "Electrify the floor under point F as FLOOR-STRIKE does, sparing VICTIM (the body the beam struck, a
+list of bodies struck already, or NIL). True if it struck anything hostile."
   (let* ((fy (or (and *nav-grid* (nav-floor-at (vx f) (+ (vy f) 0.3) (vz f))) (vy f)))
          (c (floor-point votary))
          (reach (floor-reach votary))
@@ -333,7 +336,8 @@ or NIL). True if it struck anything hostile."
           (floor-live votary) T)
     (let ((from (vec (vx c) (+ fy 0.3) (vz c))))
       (dolist (body (live-bodies))
-        (unless (or (eq body victim) (eq body votary) (in-water-p body))
+        (unless (or (eq body victim) (and (listp victim) (member body victim)) (eq body votary)
+                    (in-water-p body))
           (let ((feet (body-feet body)))
             (when (and (< (abs (- (vy feet) fy)) 0.4)
                        (< (+ (expt (- (vx feet) (vx c)) 2) (expt (- (vz feet) (vz c)) 2))
@@ -347,9 +351,9 @@ or NIL). True if it struck anything hostile."
               (when (hostile-p votary body) (setf hostile T)))))))
     hostile))
 
-(defgeneric stone-carries-p (votary)
-  (:documentation "True if VOTARY's beam, stopped by stone, electrifies the floor at its foot: an Arc
-Hierophant's in its phase two.")
+(defgeneric stone-conduit-p (votary)
+  (:documentation "True if VOTARY's beam, stopped by stone, electrifies the stone all round and the
+floor at its foot: an Arc Hierophant's in its phase two (STONE-STRIKE).")
   (:method (votary) (declare (ignore votary)) NIL))
 
 (defun beam-foot (end dir)
@@ -360,6 +364,94 @@ face and down, or NIL with no floor within 4 m under it."
          (z (- (vz end) (* 0.4 (vz dir))))
          (floor (and *nav-grid* (nav-floor-at x y z))))
     (and floor (< (- y floor) 4.0) (vec x floor z))))
+
+;;; Stone: a beam stopped on a pillar. One standing in water runs it into the pool (the Hierophant's
+;;; lair has a pool round every pillar but one), so hiding in it behind the pillar is the worst cover;
+;;; with the Hierophant's Stone conduit the pillar carries it all round, wet or dry.
+
+(defparameter *stone-reach* 2.5
+  "Metres from a pillar's sides that a beam stopped on it reaches: through the pool it stands in, and
+with Stone conduit all round it on its floor.")
+(defparameter *stone-widest* 3.2 "Widest a solid may be either way and still be a pillar for STONE-STRIKE, not a wall.")
+(defparameter *stone-bolts* 4 "Bolts crawling round a pillar that conducts, each pulse.")
+
+(defun struck-stone (end dir)
+  "The solid a beam that stopped at END along DIR stopped on, if it is a pillar (no wider than
+*STONE-WIDEST* either way), or NIL. BEAM-END stops a step short of it."
+  (let* ((d (+ *beam-step* 0.02))
+         (s (solid-overlapping (+ (vx end) (* d (vx dir))) (- (+ (vy end) (* d (vy dir))) 0.04)
+                               (+ (vz end) (* d (vz dir))) 0.04 0.08)))
+    (and s
+         (<= (- (aref s 3) (aref s 0)) *stone-widest*)
+         (<= (- (aref s 5) (aref s 2)) *stone-widest*)
+         s)))
+
+(defun stone-distance (s x z)
+  "Metres across from X Z to solid S's sides; 0 inside it."
+  (let ((dx (max 0.0 (- (aref s 0) x) (- x (aref s 3))))
+        (dz (max 0.0 (- (aref s 2) z) (- z (aref s 5)))))
+    (sqrt (+ (* dx dx) (* dz dz)))))
+
+(defun conduct-strike (votary body spell stone feet)
+  "Strike BODY, its feet at FEET, with SPELL through the water or floor from the pillar STONE: it comes
+from below, so no shield meets it; an arc from the stone's side to its ankles."
+  (let* ((y (+ (vy feet) 0.3))
+         (from (vec (max (aref stone 0) (min (aref stone 3) (vx feet))) y
+                    (max (aref stone 2) (min (aref stone 5) (vz feet)))))
+         (source (make-instance 'floor-pulse :spell spell :caster votary :origin from)))
+    (arc-bolt from (vec (vx feet) y (vz feet)) :life 0.15)
+    (dolist (effect (spell-effects spell))
+      (when (target-effect-p effect)
+        (apply-effect (effect-kind effect) effect body source)))))
+
+(defun stone-bolts (votary stone end foot conduit)
+  "Lightning on the pillar STONE the beam stopped on at END: down its face into the pool at FOOT, and
+with Stone conduit (CONDUIT) crawling round its corners to the floor."
+  (declare (ignore votary))
+  (let ((fy (vy foot)))
+    (bolt-line (vx end) (vy end) (vz end) (vx foot) (+ fy 0.1) (vz foot) 4
+               :roughness 0.2 :width 2.0 :white 0.3 :branch 0.2 :life 0.15)
+    (when conduit
+      (dotimes (i *stone-bolts*)
+        (let* ((x (if (< (random 1.0) 0.5) (- (aref stone 0) 0.05) (+ (aref stone 3) 0.05)))
+               (z (if (< (random 1.0) 0.5) (- (aref stone 2) 0.05) (+ (aref stone 5) 0.05)))
+               (y (+ fy 0.3 (random (max 0.1 (- (vy end) fy))))))
+          (bolt-line (vx end) (vy end) (vz end) x y z 4 :roughness 0.25 :width 1.5 :white 0.3 :life 0.15)
+          (bolt-line x y z x (+ fy 0.05) z 3 :roughness 0.2 :width 1.5 :white 0.3 :branch 0.3 :life 0.15))))))
+
+(defun stone-strike (votary end dir)
+  "A pulse of VOTARY's beam stopped on stone at END, coming along DIR. A pillar (STRUCK-STONE) standing
+in water runs it into the pool: WATER-STRIKE from its foot, and every body in water within *STONE-REACH*
+of its sides, behind it too, with the beam made wet. With Stone conduit (STONE-CONDUIT-P) the stone
+carries it all round: every body on its floor within *STONE-REACH* of a pillar's sides, wet or dry (dry,
+as the electrified floor strikes), and the floor at its foot out to FLOOR-REACH (FLOOR-STRIKE-AT), a
+wall's too. True if it struck anything hostile."
+  (let* ((foot (beam-foot end dir))
+         (conduit (stone-conduit-p votary))
+         (stone (and foot (struck-stone end dir)))
+         (water (and foot (liquid-at (vx foot) (+ (vy foot) 0.1) (vz foot))))
+         (pool (and water (member (liquid-kind water) '(:water :shallows)) T)))
+    (when (and foot (or conduit (and pool stone)))
+      (let ((hostile NIL) (struck ()))
+        (when pool
+          (when (water-strike votary foot NIL) (setf hostile T))
+          (setf struck (copy-list (water-bodies votary))))
+        (when stone
+          (dolist (body (live-bodies))
+            (let ((feet (body-feet body)))
+              (when (and (not (eq body votary))
+                         (not (member body struck))
+                         (< (abs (- (vy feet) (vy foot))) 1.0)
+                         (< (stone-distance stone (vx feet) (vz feet)) (+ *stone-reach* (body-radius body))))
+                (let ((wet (in-water-p body)))
+                  (when (or conduit (and pool wet))
+                    (conduct-strike votary body (if wet (wet-spell votary) (floor-spell votary)) stone feet)
+                    (push body struck)
+                    (when (hostile-p votary body) (setf hostile T)))))))
+          (stone-bolts votary stone end foot conduit))
+        (when (and conduit (floor-strike-at votary foot struck))
+          (setf hostile T))
+        hostile))))
 
 (defun arc-bolt (from to &key (life 0.12))
   "Draw a jagged arc of lightning between points FROM and TO."
@@ -430,11 +522,10 @@ round that, and the water. Returns where the beam stops and the body it reached 
           (setf wet-at end))
         (when (and wet-at (water-strike votary wet-at wet-body))
           (setf hit T))
-        ;; Stopped by stone, the Hierophant's in its phase two: the floor at the stone's foot.
-        (when (and (null victim) (null wet-at) (stone-carries-p votary))
-          (let ((foot (beam-foot end dir)))
-            (when (and foot (floor-strike-at votary foot NIL))
-              (setf hit T))))
+        ;; Stopped by stone: a pillar standing in water runs it into the pool, and the Hierophant's
+        ;; Stone conduit carries it all round the stone (STONE-STRIKE).
+        (when (and (null victim) (null wet-at) (stone-strike votary end dir))
+          (setf hit T))
         (setf (lost-timer votary) (if hit 0.0 (+ (lost-timer votary) *beam-pulse*)))
         (strike-skins :shock end *impact-skin-reach* votary)
         ;; Its burst, but not on or right by the player (on the water they swim in), where it would
@@ -833,6 +924,10 @@ side."
 ;;; silent, unflinching, then bursts in a shock nova round itself (its allies too) and blinks away along
 ;;; a bolt to a spot in sight of its target.
 
+(defgeneric recoil-cooldown (votary)
+  (:documentation "Seconds after VOTARY's static recoil before it stores charge again.")
+  (:method ((votary arc-votary)) (* *recoil-cooldown* (depth-scale :cooldown))))
+
 (defgeneric recoil-spell (votary)
   (:documentation "The name of the nova VOTARY's static recoil bursts in.")
   (:method ((votary arc-votary)) 'static-recoil))
@@ -907,17 +1002,24 @@ window are over (omens.lisp), and holds it till then.")
 
 (defun recoil-spot (votary)
   "Where VOTARY blinks after its burst: a free spot *RECOIL-BLINK* metres off, away from its target
-first, in sight of it, with a clear line from where it stands; or NIL."
+first, in sight of it, with a clear line from where it stands; or NIL. Each way round it is tried at
+a random distance and then at the blink's least and most, so one backed against a wall (a boss at its arena's
+end) still finds a way out along it."
   (let* ((loc (location votary))
          (target (hunt-target votary))
          (feet (and target (body-feet target)))
          (away (if feet (+ (bearing feet loc) 0.0) (random (* 2 pi)))))
-    (loop for i in '(0 1 -1 2 -2 3 -3 4)
+    (loop for (i reach) in '((0 NIL) (1 NIL) (-1 NIL) (2 NIL) (-2 NIL) (3 NIL) (-3 NIL)
+                             (0 :near) (1 :near) (-1 :near) (2 :near) (-2 :near) (3 :near) (-3 :near)
+                             (2 :far) (-2 :far) (3 :far) (-3 :far) (4 NIL) (4 :far))
           for yaw = (+ away (* i (/ pi 4)) (- (random 0.4) 0.2))
-          for d = (random-between *recoil-blink*)
+          for d = (case reach
+                    (:near (first *recoil-blink*))
+                    (:far (second *recoil-blink*))
+                    (T (random-between *recoil-blink*)))
           for p = (vec (+ (vx loc) (* d (sin yaw))) (vy loc) (- (vz loc) (* d (cos yaw))))
           for to = (free-spot p (body-radius votary) (sprite-height votary)
-                              :search 1 :ignore votary :sight-of feet :from loc)
+                              :search 2 :ignore votary :sight-of feet :from loc)
           when (and to
                     (clear-path-p loc to 1.2)
                     (< (abs (- (vy to) (vy loc))) 1.0)
@@ -928,18 +1030,18 @@ first, in sight of it, with a clear line from where it stands; or NIL."
 
 (defun discharge-static (votary)
   "The beat is over: VOTARY bursts in its nova, a flash and a kick of the view, and blinks away along
-a bolt (not a boss, which keeps to its place in the arena)."
+a bolt (a boss too, kept to its side of the arena's walls by RECOIL-SPOT's FREE-SPOT)."
   (note-move-release votary)
   (let ((chest (votary-chest votary))
         (container (container votary)))
     (setf (static-charge votary) 0.0
           (recoil votary) 0.0
-          (getf (cooldowns votary) :static-recoil) (* *recoil-cooldown* (depth-scale :cooldown)))
+          (getf (cooldowns votary) :static-recoil) (recoil-cooldown votary))
     (cast-spell (find-spell (recoil-spell votary)) chest (vec 0 0 -1) container :caster votary)
     (attach-glow (spawn-fx 'shock-burst chest container) *recoil-flash* 8.0)
     (spray-sparks chest NIL 24 :ramp :shock :speed '(2.0 6.0))
     (kick-camera-from chest 0.7 12.0)
-    (let ((to (and (not (typep votary 'boss)) (recoil-spot votary))))
+    (let ((to (recoil-spot votary)))
       (when to
         (teleport-actor votary to :yaw (and (hunt-target votary) (bearing to (body-feet (hunt-target votary)))))
         (let ((there (votary-chest votary)))
@@ -1035,16 +1137,17 @@ what shows of it: the sparks drawn in, and the whine."
 
 (defmethod boss-volley ((boss votary-boss)) (values 'arc-spark "Arc volley"))
 
-;; Its phase two: stone carries it. A beam stopped by a pillar or a wall electrifies the floor at
-;; that stone's foot (VOTARY-PULSE), so cover hides the body but not the feet.
-(define-boss-power :stone-carries
-  :label "Stone carries" :passive T :deny '(:flyer :rooted))
+;; Its phase two: the stone conducts. A beam stopped by a pillar electrifies everyone round it, any
+;; side, wet or dry, and the floor at its foot (STONE-STRIKE), so cover by a pillar is no cover.
+(define-boss-power :stone-conduit
+  :label "Stone conduit" :passive T :deny '(:flyer :rooted))
 
-(defmethod stone-carries-p ((boss votary-boss)) (has-power-p boss :stone-carries))
+(defmethod stone-conduit-p ((boss votary-boss)) (has-power-p boss :stone-conduit))
 
 (defmethod votary-beam-spell ((boss votary-boss)) 'hierophant-beam)
 (defmethod floor-reach ((boss votary-boss)) 5.0)
 (defmethod recoil-spell ((boss votary-boss)) 'hierophant-recoil)
+(defmethod recoil-cooldown ((boss votary-boss)) *boss-recoil-cooldown*)
 
 ;;; As a boss (omens.lisp): its beat at the grammar's pace, its burst never in a wind-up or window.
 

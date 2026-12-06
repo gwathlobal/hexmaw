@@ -1359,7 +1359,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Rift
   | Storm Wraith | its own tempest and gale front (Move: the gust throws the player anywhere but in a block's lee, wraith.lisp), its slip aside from long shots, and in phase two its catch and return (Guard), its tornadoes at `*storm-vortex-speed*` (2.6 m/s, a walk's no escape) climbing ledges to `*storm-vortex-climb*` (2.3 m, so its lair's 1.8 m gallery is no refuge; `caster-vortex-speed`, `caster-vortex-climb`, vortex.lisp) | fire volley (sparks, at any range in sight, point blank too), thunder ring | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`; aslant, behind or 3.5 m off where a wall is in the way), cast as `twin-tempest`, whose vortex cuts the player off 5 m off rather than chase them: ahead of them while they move faster than `*escape-speed*`, else across from the other, never within 60° of it, holding its bearing while the other holds the player (`flank-point`, `escape-bearing`, `*flanking-spells*`, vortex.lisp): both chasing, they ran together in two seconds; square to the player's side, it left the way out open (wraith.lisp) |
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`); a rift never puts a body where it touches a solid, has no floor, or across the arena's walls (`free-spot`, `rift-spot-ok-p`); and its **Rift flurry** (Strike, within 12 m, so also its answer to a player who keeps off; cooldown 9 s): the rift held up 0.8 s with a rift sign behind the player, then two blinks round them (behind, a side), each stab 0.2 s after, the next sign showing ahead; enraged three (the other side too), 0.5 s apart rather than 0.6 (`begin-flurry`, `run-flurry`, `flurry-sign`) | summon, rift volley (`:fire-volley` as five rifts, each a pull, swap or push drawn as it leaves) | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
   | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp); and her **effigies** (below "The rime hag"): a whiteout, then she and three pale copies of her round the player. From the start she also raises a **squall** round a player who keeps off |
-  | Arc Hierophant | its own beam, live floor and recoil | fire volley (arcs), shockwave | `:stone-carries` (passive): a beam stopped by stone electrifies the floor at its foot (`beam-foot`, `floor-strike-at`) (votary.lisp) |
+  | Arc Hierophant | its own beam, live floor and recoil, the recoil blinking it 6 to 9 m off within its arena every `*boss-recoil-cooldown*` (8 s) at most; it turns at 3 rad/s, 0.9 holding the beam | fire volley (arcs), shockwave | `:stone-conduit` (passive): a beam stopped by a pillar strikes everyone within `*stone-reach*` (2.5 m) of its sides, any side, wet or dry, and electrifies the floor at its foot (`stone-strike`, `beam-foot`, `floor-strike-at`) (votary.lisp) |
   | Mother Root | its own roots, snare, burrow and Bloom | shockwave, upheaval | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
   A power's ground marks are `power-mark`'s too (omens.lisp): `(:point radius)`, a ring at its
@@ -1500,7 +1500,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `*gutter-ambient*` (0.35; `*ambient-scale*`, lights.lisp, which `clear-level` and `unturn-room` put
   back to 1) (`gutter-torches`, `update-gutter`), so the arena goes near black and the boss shows by its
   glow; **`:rime`** (the Winter Crone): her hoarfrost, her phase-two power, is the rime; the
-  Mother Root (`overgrowth`) and the Arc Hierophant (`stone-carries`) have no room of their own, their
+  Mother Root (`overgrowth`) and the Arc Hierophant (`stone-conduit`) have no room of their own, their
   phase two being their turn. It plays `arena-turn`, a rumble, a gust and a boom, for every kind whatever its room does. Its
   phase-two power, if its rotation has it, comes next (`phase-two-first`), slow as any first use. From
   then on a power it has shown may go straight into the next it has shown (`chain-next-p`, from
@@ -3029,7 +3029,9 @@ itself), with a `shock-burst` flash, `votary-recoil` and a camera kick, and blin
 `recoil-spot`, `*recoil-blink*` (6 to 9 m) off, away from its target first, in its sight and beyond its
 `keep-away` (`teleport-actor`, riftwalker.lisp). `*recoil-cooldown*` (14 s, × `:cooldown`) before it stores
 again (`:static-recoil` in its `cooldowns`). The Hierophant's is `hierophant-recoil` (5.5 m, 8 to 12),
-and it stays in its arena. To see it: `(setf (static-charge v) 12.0)` for the tell, `17.9` and a blow for
+every `*boss-recoil-cooldown*` (8 s, not by depth), and its blink keeps to its side of the arena's walls
+(`free-spot`); `recoil-spot` tries each way round at a random distance, then the least and the most, so one
+backed against a wall still gets out past its target. To see it: `(setf (static-charge v) 12.0)` for the tell, `17.9` and a blow for
 the burst.
 It resists shock 0.75 and teaches it (`taught-effect`): killed by a player who doesn't
 know shock, it drops the shock glyph. Kill gold 10. It spawns from level 2 of a run on (weight 1 in
@@ -3037,6 +3039,14 @@ both pools), and the 30% spawn of the `pool`, `cistern`, `canal-end`, `creek-cav
 `creek-spring`, `creek-sink` and `creek-sink-sump` is `arc-votary|acolyte`, so it stands on their
 ledges and banks from level 2 on (an acolyte on level 1). As a boss it is the Arc Hierophant
 (`votary-boss`: `hierophant-beam`, 4 to 6 a pulse, its floor electrified 5 m round; a power in play stops its beam).
+**A beam stopped on stone** (`stone-strike`): a pillar (`struck-stone`, a solid no wider than `*stone-widest*`
+either way, so not a wall) standing in water runs it into the pool, any votary's: `water-strike` from its
+foot, and every body in water within `*stone-reach*` (2.5 m) of the pillar's sides, behind it too, with the
+wet beam, no shield meeting it (`conduct-strike`, an arc from the stone's side to its ankles; bolts down the
+face, `stone-bolts`). So in the Hierophant's lair, where every pillar but the one by the door stands in a
+pool, hiding in the water behind a pillar is the worst cover. Its Stone conduit adds the dry ones round it
+(the electrified floor's strike) and the floor at the foot of any stone, a wall's too, with bolts crawling
+round the pillar's corners.
 On the debug level it stands behind the hall's north-west pillar.
 
 To try it on the debug level: `(setf *debug-hall-monsters* t *debug-level-monsters* (list
