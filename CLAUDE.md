@@ -3121,7 +3121,9 @@ time `hunt` asks.
   `*charge-boss-spear-reel*` 0.5), and Haste and enrage speed it through the scaled `dt`, as an
   elite's haste does. In its phase two it casts the shield aside (`:cast-shield`): from then on its
   charge meets the spear's counter from the front, not the brace, and it wears its look without the
-  shield (`apply-knight-look`, "Monster sprites"), the shield lying flat on the floor beside it.
+  shield (`apply-knight-look`, "Monster sprites"), the shield lying flat on the floor beside it. Its
+  phase-two speed lengthens its steps (`stride-scale`, `*knight-boss-stride-haste*`) as well as
+  quickening them, and its walk without the shield has its own stride (`*bare-knight-stride*`).
 - **Saving**: `charge`, `charge-yaw`, `charge-left`, `charge-stall`, `charge-bowled` and `crash-pose`, besides
   the ability-user's `ability` and `cooldowns`; a save mid-run loads mid-run. `tools/hd status`
   shows `charge:windup` or `charge:running` beside a knight's brain. `*charge-debug*` logs every

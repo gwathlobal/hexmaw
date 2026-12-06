@@ -18,6 +18,14 @@
 ;;; maul's earthshake flinches it out of the run, and a flinch from behind ends it like any attack.
 
 (defparameter *knight-height* 1.95 "Knight height in metres, helm to sabatons, about the shield's height.")
+(defparameter *knight-stride* 0.3 "Metres a walk frame, its walk strip's step behind the shield.")
+(defparameter *bare-knight-stride* 0.35
+  "Metres a walk frame of the Black Knight's walk without its shield: that strip's step, 0.69 m between
+the feet in its side view, is longer than the shielded walk's.")
+(defparameter *knight-boss-stride-haste* 0.5
+  "How much of its walk's speed-up (Haste, enrage: MOVE-SPEED) the Black Knight takes as longer steps
+rather than quicker ones, as a power of it: at 0 its legs cycled 1.55 times as fast in phase two, a
+sprint's cadence on a walking pose that seemed to get nowhere; at 1 its cadence would never change.")
 
 ;;; The shield charge.
 
@@ -125,7 +133,7 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
   :stats (max-health 60
           ;; Plate and a steady stance: most blows don't stagger it.
           pain-chance 8
-          stride 0.3
+          stride *knight-stride*
           body-radius 0.45
           shield-views 1
           turn-speed 3.0
@@ -178,6 +186,9 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
 
 (defmethod shield-views ((boss knight-boss))
   (unless (has-power-p boss :cast-shield) (call-next-method)))
+
+(defmethod stride-scale ((boss knight-boss))
+  (expt (move-speed boss) *knight-boss-stride-haste*))
 
 (defmethod hasted-p ((boss knight-boss))
   (or (has-power-p boss :cast-shield) (call-next-method)))
@@ -277,6 +288,7 @@ once its shield is gone.")
             (death-animation boss) death
             (block-animation boss) block
             (boss-look boss) look
+            (stride boss) (if (eq look :bare) *bare-knight-stride* *knight-stride*)
             (vx base) (float (* h (/ (getf atlas :cell-width) (getf atlas :cell-height))) 0f0)
             (vy base) (float h 0f0))
       (when (and (eq look :bare) (container boss))

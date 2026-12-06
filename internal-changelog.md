@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Black Knight walks with longer steps in phase two, not quicker ones. Hasted and enraged it chased at 3.7 m/s on its 0.48 m stride, 7.7 walk frames a second: a sprint's cadence on a walking pose that seemed to get nowhere. Its stride now takes the square root of its walk's speed-up (`stride-scale`, a generic on `stride-length`, creature.lisp; `*knight-boss-stride-haste*`), and its walk without the shield its own strip's step (`*bare-knight-stride*`, 0.35 m, set by `apply-knight-look`): 5.1 frames a second, against 4.6 in phase one.
+
 - The Arc Hierophant is no pushover up close or behind cover. Its static recoil blinks it away as the votary's does (6 to 9 m, kept to its side of the arena's walls; `recoil-spot` now tries more ways and distances, so one backed against a wall gets out), every 8 s at most (`*boss-recoil-cooldown*`, `recoil-cooldown`); it turns at 3 rad/s (was 2), so a walk no longer keeps behind it. A beam stopped on a pillar standing in water runs into the pool and strikes everyone in that water within 2.5 m of the pillar, behind it too (`stone-strike`, any votary). Its phase two, renamed Stone conduit (`:stone-conduit`, was Stone carries, which never struck anyone behind a pillar: its floor strike skipped bodies in water and needed a line the pillar blocked), strikes everyone within 2.5 m of the struck pillar's sides, wet or dry.
 
 - The Rift Lord's Rift flurry comes from the start of its fight, two blinks, three enraged and 0.5 s apart rather than 0.6 (`flurry-blinks`, `flurry-beat`): its phase one at range was trivial, its rifts sidestepped. The lingering rifts are taken out again: they changed nothing.

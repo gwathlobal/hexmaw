@@ -543,10 +543,15 @@ Its template's SOUNDS (monster.lisp), or a method of its class's."))
 (defparameter *creature-step-volume* 0.9)
 (defparameter *creature-step-reach* 25.0 "Metres from the player within which a creature's footsteps play.")
 
+(defgeneric stride-scale (creature)
+  (:documentation "What CREATURE's steps are lengthened by besides its size: a kind whose boss
+walks faster with longer steps rather than only quicker ones (knight.lisp).")
+  (:method ((creature creature)) 1.0))
+
 (defun stride-length (creature)
   "Metres CREATURE walks per walk frame: its STRIDE, at the size it is drawn (a boss or an elite
-is its kind's art drawn bigger, so its steps are longer)."
-  (* (stride creature) (size-scale creature)))
+is its kind's art drawn bigger, so its steps are longer), times its STRIDE-SCALE."
+  (* (stride creature) (size-scale creature) (stride-scale creature)))
 
 (defun creature-steps (creature)
   "A footstep (its :STEP clip) every two walk frames, from the distance walked: two to a cycle."
