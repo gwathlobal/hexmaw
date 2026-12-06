@@ -256,39 +256,54 @@ is a creature that nothing moves (a sleeping boss)."
   (let ((caster (caster source)))
     (and (typep caster 'creature) (not (dead caster)) caster)))
 
+;; What each rift does to what it strikes, or to the player stepping into a lingering one (below).
+
+(defun rift-pull-move (caster target)
+  "Put TARGET in front of CASTER, turned to it. True if it went."
+  (let* ((at (location caster))
+         (to (spot-around at (bearing at (body-feet target))
+                          (+ (body-radius caster) (body-radius target) *rift-pull-gap*) target
+                          :sight-of at :from (body-feet target))))
+    (when (and to (rift-move target to :yaw (bearing to at)))
+      (when (typep caster 'riftwalker)
+        (face-target caster))
+      T)))
+
+(defun rift-push-move (target)
+  "Send TARGET off to a spot a walk away (SPOT-AWAY). True if it went."
+  (let ((to (spot-away target)))
+    (and to (rift-move target to))))
+
+(defun rift-swap-move (caster target)
+  "Trade CASTER's and TARGET's places, TARGET keeping its facing; a riftwalker then blinks in
+behind it (POUNCE). True if they went."
+  (let* ((here (vcopy (body-feet target)))
+         (there (vcopy (location caster)))
+         (to-there (free-spot there (body-radius target) (body-height target) :search 1 :ignore caster
+                                                                               :from here))
+         (to-here (free-spot here (body-radius caster) (body-height caster) :search 1 :ignore target
+                                                                             :from there)))
+    (when (and to-there to-here (rift-spot-ok-p target to-there) (rift-spot-ok-p caster to-here))
+      ;; The target keeps its facing, so the caster ends up behind it.
+      (rift-move target to-there)
+      (rift-move caster to-here :yaw (bearing to-here to-there))
+      (when (and (typep caster 'riftwalker) (eq target (hunt-target caster)))
+        (setf (pounce caster) *pounce-delay*))
+      T)))
+
 (defmethod apply-effect ((kind (eql :teleport-to)) effect target source)
   (let ((caster (live-caster source)))
     (unless (or (null caster) (rift-stopped-p target source))
-      (let* ((at (location caster))
-             (to (spot-around at (bearing at (body-feet target))
-                              (+ (body-radius caster) (body-radius target) *rift-pull-gap*) target
-                              :sight-of at :from (body-feet target))))
-        (when to
-          (rift-move target to :yaw (bearing to at))
-          (when (typep caster 'riftwalker)
-            (face-target caster)))))))
+      (rift-pull-move caster target))))
 
 (defmethod apply-effect ((kind (eql :teleport-away)) effect target source)
   (unless (rift-stopped-p target source)
-    (let ((to (spot-away target)))
-      (when to
-        (rift-move target to)))))
+    (rift-push-move target)))
 
 (defmethod apply-effect ((kind (eql :swap)) effect target source)
   (let ((caster (live-caster source)))
     (unless (or (null caster) (rift-stopped-p target source))
-      (let* ((here (vcopy (body-feet target)))
-             (there (vcopy (location caster)))
-             (to-there (free-spot there (body-radius target) (body-height target) :search 1 :ignore caster
-                                                                                   :from here))
-             (to-here (free-spot here (body-radius caster) (body-height caster) :search 1 :ignore target
-                                                                                 :from there)))
-        (when (and to-there to-here (rift-spot-ok-p target to-there) (rift-spot-ok-p caster to-here))
-          ;; The target keeps its facing, so the caster ends up behind it.
-          (rift-move target to-there)
-          (rift-move caster to-here :yaw (bearing to-here to-there))
-          (when (and (typep caster 'riftwalker) (eq target (hunt-target caster)))
-            (setf (pounce caster) *pounce-delay*)))))))
+      (rift-swap-move caster target))))
 
 ;;; The blink.
 
@@ -383,6 +398,126 @@ whatever it was doing. True if it went."
             (declare (ignore i))
             (nth (random (length *rift-volley-spells*) *roll-random*) *rift-volley-spells*))
           "Rift volley"))
+
+;;; Lingering rifts: a rift of the Rift Lord's that misses (bursting on a wall, a floor or a pillar,
+;;; striking no one) stays open on the floor nearest where it burst for *RIFT-LINGER* seconds, a rift
+;;; hanging over a low curtain in its colour. The player stepping into one gets what it would have
+;;; done: violet pulls them to the boss, gold swaps them with it, cyan sends them off. So sidestepping
+;;; still answers a rift, but every miss mines the floor. Only the player sets one off, and only its
+;;; boss's: a minion's rifts don't linger.
+
+(defparameter *rift-linger* 6.0 "Seconds a missed rift stays open on the floor.")
+(defparameter *rift-linger-arm* 0.5 "Seconds after it opens before stepping in sets it off.")
+(defparameter *rift-linger-reach* 0.55 "Metres across from its middle to the edge of a lingering rift.")
+(defparameter *rift-linger-height* 0.8 "Metres over the floor the rift hangs.")
+(defparameter *rift-linger-close* 0.5 "Seconds it takes to close at the end, shrinking.")
+(defparameter *max-lingering-rifts* 8 "Most open at once; the oldest closes for a new one.")
+
+(define-shader-entity lingering-rift (fx-sprite)
+  ((kind :initarg :kind :initform 'rift-pull :accessor rift-kind :documentation "The rift spell's name.")
+   (caster :initarg :caster :initform NIL :accessor caster)
+   (floor-point :initarg :floor-point :initform (vec 0 0 0) :accessor floor-point)
+   (curtain :initform NIL :accessor rift-curtain)))
+
+(defmethod saved-slots append ((rift lingering-rift))
+  '(kind caster floor-point))
+
+(defun lingering-rifts ()
+  (let ((rifts ()))
+    (when (and +main+ (scene +main+))
+      (for:for ((entity over (scene +main+)))
+        (when (and (typep entity 'lingering-rift) (container entity))
+          (push entity rifts))))
+    rifts))
+
+(defun rift-color (kind)
+  (light-color (find-spell kind)))
+
+(defun open-lingering-rift (kind at caster container)
+  "Open a lingering rift of KIND (a rift spell's name) on the floor nearest AT, where the player's
+body fits, on CASTER's side of the arena's walls. NIL if there is no such floor near."
+  (let ((spot (free-spot at *player-radius* *player-height* :search 3 :from (location caster))))
+    (when spot
+      (let ((open (sort (lingering-rifts) #'> :key #'age)))
+        (when (<= *max-lingering-rifts* (length open))
+          (close-lingering-rift (first open))))
+      (let ((rift (make-instance 'lingering-rift :kind kind :caster caster :floor-point (vcopy spot)
+                                                 :location (vec (vx spot) (+ (vy spot) *rift-linger-height*) (vz spot))
+                                                 :animation (find-fx-animation (projectile-animation (find-spell kind))))))
+        (enter rift container)
+        (attach-glow rift (v* (rift-color kind) 0.6) 3.0)
+        (play-sound :rift-blink (vcopy spot))
+        rift))))
+
+(defun close-lingering-rift (rift)
+  (when (container rift)
+    (spawn-fx 'rift-burst (vcopy (location rift)) (container rift))
+    (despawn rift)))
+
+(defmethod leave :after ((rift lingering-rift) container)
+  (when (rift-curtain rift)
+    (despawn (rift-curtain rift))
+    (setf (rift-curtain rift) NIL)))
+
+(defun rift-linger-strength (rift)
+  "How open RIFT is, 0 to 1: growing over its arming time, shrinking over its last moments."
+  (let ((age (age rift)))
+    (max 0.0 (min 1.0 (/ age *rift-linger-arm*) (/ (- *rift-linger* age) *rift-linger-close*)))))
+
+(defun player-in-rift-p (rift)
+  (let* ((feet (feet *player*))
+         (p (floor-point rift)))
+    (and (< (+ (expt (- (vx feet) (vx p)) 2) (expt (- (vz feet) (vz p)) 2))
+            (expt (+ *rift-linger-reach* *player-radius*) 2))
+         (< -0.5 (- (vy feet) (vy p)) 1.0))))
+
+(defun step-into-rift (rift)
+  "The player has stepped into RIFT: it does to them what its rift would have, and closes."
+  (let ((caster (caster rift)))
+    (when (and caster (not (dead caster)) (container caster))
+      (case (rift-kind rift)
+        (rift-pull (rift-pull-move caster *player*))
+        (rift-swap (rift-swap-move caster *player*))
+        (rift-push (rift-push-move *player*))))
+    (close-lingering-rift rift)))
+
+(define-handler (lingering-rift tick :after) ()
+  (let ((caster (caster lingering-rift))
+        (k (rift-linger-strength lingering-rift)))
+    ;; Its sprite grows in and shrinks away; its curtain marks the floor it covers.
+    (let* ((s (scaling lingering-rift))
+           (animation (sprite-animation lingering-rift))
+           (atlas (animation-atlas animation))
+           (h (* (max 0.01 k) (float (animation-size animation) 0f0))))
+      (setf (vx s) (* h (/ (getf atlas :cell-width) (getf atlas :cell-height))) (vy s) h))
+    (when (and (null (rift-curtain lingering-rift)) (container lingering-rift))
+      (let ((color (rift-color (rift-kind lingering-rift))))
+        (setf (rift-curtain lingering-rift)
+              (make-instance 'aurora :centre (vcopy (floor-point lingering-rift)) :radius *rift-linger-reach*
+                                     :colors (mark-colors (v/ color (max (vx color) (vy color) (vz color))))
+                                     :spin 0.6 :twist 0.15))
+        (enter (rift-curtain lingering-rift) (container lingering-rift))))
+    (let ((curtain (rift-curtain lingering-rift)))
+      (when curtain
+        (setf (aurora-height curtain) 0.7
+              (aurora-strength curtain) (* 0.8 k))))
+    (unless (frozen-p)
+      (cond ((or (null caster) (dead caster) (<= *rift-linger* (age lingering-rift)))
+             (close-lingering-rift lingering-rift))
+            ((and *player* (<= *rift-linger-arm* (age lingering-rift)) (player-in-rift-p lingering-rift)
+                  (not (whirl *player*)))
+             (step-into-rift lingering-rift))))))
+
+(defun rift-missed (name at caster container victim)
+  (when (and (null victim) (typep caster 'riftwalker-boss) (not (dead caster)) container)
+    (open-lingering-rift name at caster container)))
+
+(defmethod spell-impact ((name (eql 'rift-pull)) spell at caster container victim)
+  (rift-missed name at caster container victim))
+(defmethod spell-impact ((name (eql 'rift-swap)) spell at caster container victim)
+  (rift-missed name at caster container victim))
+(defmethod spell-impact ((name (eql 'rift-push)) spell at caster container victim)
+  (rift-missed name at caster container victim))
 
 ;;; Its phase two adds the Rift flurry, a move of its kind's own (a Strike: a good blow in the
 ;;; wind-up breaks it): the rift held up, a sign where it will come out behind the player; then it
@@ -828,4 +963,7 @@ shield; or throw a pull or a swap at one in range. True if it started one."
   "Load what a riftwalker spawns mid-game: the flash of a rift and the call's sign."
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'rift-flash)) scene)
   (preload (make-instance 'rift-sign :centre (vec 0 0 0) :animation (find-fx-animation 'rift-sign)) scene)
-  (preload (make-instance 'flurry-sign :centre (vec 0 0 0) :animation (find-fx-animation 'rift-sign)) scene))
+  (preload (make-instance 'flurry-sign :centre (vec 0 0 0) :animation (find-fx-animation 'rift-sign)) scene)
+  (dolist (kind *rift-volley-spells*)
+    (preload (make-instance 'lingering-rift :animation (find-fx-animation (projectile-animation (find-spell kind))))
+             scene)))
