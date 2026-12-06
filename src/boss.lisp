@@ -58,6 +58,9 @@ the last its phase two, (\"ogre\" :fire-volley :summon :blink). NIL for the run'
 (defparameter *boss-quake-camera-shake* 1.0 "Strength of the camera shake its Shockwave gives up close (KICK-CAMERA-FROM).")
 (defparameter *boss-quake-shake-reach* 20.0 "Metres off its Shockwave shakes the view no more.")
 (defparameter *boss-quake-damage* '(12 20))
+(defparameter *boss-quake-full* 0.75
+  "Share of its Shockwave's reach within which it strikes whole, fading to nothing over the rest. It
+faded from the boss's body out, so a player 3 or 4 m off, where its band starts it, took a third of it.")
 (defparameter *victory-delay* 2.0 "Seconds from the end of its death animation to the victory screen.")
 (defparameter *arena-trigger-depth* 2.0 "Metres inside the arena's doorway at which the gate drops.")
 (defparameter *gate-drop-time* 0.3 "Seconds the gate takes to fall.")
@@ -706,7 +709,7 @@ volleys).")
              (let ((at (location boss)))
                (play-sound :ogre-land at)
                (quake boss at *boss-quake-radius* *boss-quake-damage* *quake-shove* *quake-player-shove*
-                      *quake-player-lift* :inner (body-radius boss))
+                      *quake-player-lift* :inner (max (body-radius boss) (* *boss-quake-full* *boss-quake-radius*)))
                (kick-dust at (* 0.6 *boss-quake-radius*) *ogre-dust-puffs* (container boss))
                (kick-camera-from at *boss-quake-camera-shake* *boss-quake-shake-reach*)
                (hit-stop *leap-hit-stop* boss))))
