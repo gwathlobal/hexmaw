@@ -1327,7 +1327,9 @@ real time instead.
   spell and the bar's label): the necromancer's `grave-spikes` ("Grave circle") by default, the Black
   Knight's `rune-circle` ("Rune circle": its shield's cyan runes in a ring, `tools/draw_boss_circles.py`, a
   cold blue curtain and a low hum (`rune-circle-hum`), then black iron blades bursting up, the blow knocking a raised guard down for
-  `*rune-circle-guard-break*`, 1 s), the Storm Wraith's `thunder-ring` ("Thunder ring": no sign, lightning
+  `*rune-circle-guard-break*`, 1 s; with its target within `*rune-plant-reach*`, 4 m, it lays it round itself
+  instead, `rune-plant`, 4 m across its radius and 1.8 s, and stands `planted` in it till the blades strike, so a
+  melee player must get out of reach as from the Shockwave: `lay-boss-circle`, a generic), the Storm Wraith's `thunder-ring` ("Thunder ring": no sign, lightning
   crawling round the rim and over the floor under a yellow curtain, thicker as it winds up, then a bolt
   down onto the middle, bolts racing to the rim, shock, and the player thrown up, `*thunder-lift*`, as
   well as out) and the Mother Root's `upheaval` ("Upheaval": its roots churning under the floor, no curtain or

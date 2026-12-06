@@ -684,9 +684,14 @@ volleys).")
   :label "Grave circle" :cooldown 12.0 :frame-times '(0.4 0.45 0.25 0.35) :deny '("necromancer")
   :omen :move :area 2.5
   :usable (lambda (boss) (and (boss-sees-target-p boss 12.0) (not (target-swimming-p (hunt-target boss)))))
-  :release (lambda (boss)
-             (cast-spell (find-spell (boss-circle boss)) (floor-under (body-feet (hunt-target boss))) (vec 0 0 -1)
-                         (container boss) :caster boss)))
+  :release (lambda (boss) (lay-boss-circle boss)))
+
+(defgeneric lay-boss-circle (boss)
+  (:documentation "Lay BOSS's ground circle (:GRAVE-CIRCLE) as its release comes: under its target's
+feet, or as its kind lays its own (the Black Knight's round itself when the target is close, knight.lisp).")
+  (:method ((boss boss))
+    (cast-spell (find-spell (boss-circle boss)) (floor-under (body-feet (hunt-target boss))) (vec 0 0 -1)
+                (container boss) :caster boss)))
 
 ;; A ground circle in its kind's look (BOSS-CIRCLE): the necromancer's grave circle unless its kind has
 ;; its own, the Black Knight's Rune Circle, the Storm Wraith's Thunder Ring, the Mother Root's Upheaval.

@@ -126,6 +126,8 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
                  :documentation "True once its charge has missed and run again: one more run at most.")
    (rear-crowd :initform 0.0 :accessor rear-crowd
                :documentation "Seconds its target has kept at its back (the Black Knight's turning blow).")
+   (planted :initform 0.0 :accessor planted
+            :documentation "Seconds it still stands planted in its own Rune Circle, until the blades strike.")
    (scrape-sound :initform NIL :accessor scrape-sound
                  :documentation "Its shield's grating along the floor while its charge runs, or NIL.")
    (scrape-volume :initform 1.0 :accessor scrape-volume
@@ -254,14 +256,52 @@ come toward the eye whatever the view (thrown back, they went behind the shield 
 
 (defmethod boss-circle ((boss knight-boss)) (values 'rune-circle "Rune circle"))
 
-(defmethod circle-struck ((name (eql 'rune-circle)) circle)
+;; With its target close at the release, it lays the circle round itself instead, wider and sooner, and
+;; stands planted in it until the blades strike: as the Shockwave does, it makes a melee player get out
+;; of reach (a step aside from one under their feet kept them in it). It spares its caster.
+(defparameter *rune-plant-reach* 4.0
+  "Its target's feet within this of its middle at the release: the circle goes round itself.")
+(defparameter *rune-plant-radius* 4.0 "The planted circle's radius: past a sword's or maul's reach of it.")
+
+(define-spell rune-plant (:delivery :circle :windup 1.8 :title "Rune Circle"
+                          :circle-animation 'rune-circle :strike-animation 'iron-blades
+                          :aurora-colors *rune-circle-aurora-colors* :circle-light *rune-circle-light-color*)
+  (:damage :magnitude '(14 22) :area 4.0)
+  (:knockback :magnitude '(4 4) :area 4.0))
+
+(defmethod lay-boss-circle ((boss knight-boss))
+  (let ((target (hunt-target boss)))
+    (if (and target (<= (target-distance boss) *rune-plant-reach*))
+        (let ((spell (find-spell 'rune-plant)))
+          (cast-spell spell (floor-under (location boss)) (vec 0 0 -1) (container boss) :caster boss)
+          (setf (planted boss) (spell-windup spell)))
+        (call-next-method))))
+
+(defmethod special-attack ((boss knight-boss))
+  (if (< 0 (planted boss))
+      (progn (setf (boss-power boss) NIL)
+             (stop-walking boss (planted boss))
+             T)
+      (call-next-method)))
+
+(defun rune-struck (circle)
   (let ((c (centre circle)))
     (spray-sparks (vec (vx c) (+ (vy c) 0.1) (vz c)) NIL 24 :ramp :steel :speed '(1.5 4.5))))
 
-(defmethod circle-victim ((name (eql 'rune-circle)) circle target)
-  (call-next-method)
+(defun rune-victim (target)
   (unless (typep target 'creature)
     (break-guard target *rune-circle-guard-break*)))
+
+(defmethod circle-struck ((name (eql 'rune-circle)) circle) (rune-struck circle))
+(defmethod circle-struck ((name (eql 'rune-plant)) circle) (rune-struck circle))
+
+(defmethod circle-victim ((name (eql 'rune-circle)) circle target)
+  (call-next-method)
+  (rune-victim target))
+
+(defmethod circle-victim ((name (eql 'rune-plant)) circle target)
+  (call-next-method)
+  (rune-victim target))
 
 ;;; Its look without the shield (art/knight-bare/, CLAUDE.md "Monster sprites"): the same knight with
 ;;; the mace in both hands, every strip drawn again, and the shield lying flat on the floor beside it.
@@ -802,7 +842,8 @@ trail, though they keep *CHARGE-SCRAPE-CARRY* of its speed): as many as the floo
     (run-cooldowns knight dt)
     (when (typep knight 'boss)
       (count-rear-crowd knight dt))
-    (setf (crash-pose knight) (max 0.0 (- (crash-pose knight) dt)))
+    (setf (crash-pose knight) (max 0.0 (- (crash-pose knight) dt))
+          (planted knight) (max 0.0 (- (planted knight) dt)))
     ;; Its shield's foot grates along the floor while it runs.
     (setf (scrape-sound knight)
           (hold-loop (scrape-sound knight)
