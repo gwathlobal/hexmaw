@@ -22,7 +22,7 @@
 (defparameter *bare-knight-stride* 0.35
   "Metres a walk frame of the Black Knight's walk without its shield: that strip's step, 0.69 m between
 the feet in its side view, is longer than the shielded walk's.")
-(defparameter *knight-boss-stride-haste* 0.5
+(defparameter *knight-boss-stride-haste* 1.0
   "How much of its walk's speed-up (Haste, enrage: MOVE-SPEED) the Black Knight takes as longer steps
 rather than quicker ones, as a power of it: at 0 its legs cycled 1.55 times as fast in phase two, a
 sprint's cadence on a walking pose that seemed to get nowhere; at 1 its cadence would never change.")
