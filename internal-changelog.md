@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Mother Root's bare ring is 1 m out from its body, not 2.5, and is only lent: after 4 s in it the player sees it marked (Root surge, a Move, 1 s), then its roots flood it for 6 s with the snare's tell under them (`flood-core`, `*surge-stand*`, `*surge-time*`, `*surge-cooldown*` 8 s). With the ring always bare, a player who dodged the Shockwave could stand at the bulb and strike with nothing else to answer.
+
 - The Mother Root can be fought up close. Its roots leave a bare ring 2.5 m out from its body (`root-bare`, `*mother-root-bare*`: the carpet grows through it but holds no roots there), and its burrowing root comes only at a target 6 m off or more (`burrow-min`; at 2 m from its middle it erupted under a player at sword reach). Melee was under the drain, the snare and the burrow at once: two fights lost in 18 and 24 s with 207 and 252 dealt of its 575. Held at 3 m for 25 s it now deals 70, all Shockwave and Bloom.
 
 - The Mother Root's lair (`arena-hearth`) is a rock cave: rock walls and roof cut off at 45 degrees in the corners, a spur off each side wall, two diamonds of rock hanging from the roof and a cave floor, round the same five fire pits. Its walls were the pale `dressed-stone` tile, made for benches and slabs, which over 9 m walls read as flat wallpaper.
