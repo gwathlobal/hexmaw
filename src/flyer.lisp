@@ -27,6 +27,10 @@ lintel before it reaches it.")
 (defparameter *push-time* 0.4 "Seconds before it gets up that a downed flyer pushes itself up on its wings.")
 (defparameter *launch-time* 0.35 "Seconds a flyer shows its launch as it leaves the floor.")
 (defparameter *dive-floor-margin* 0.15 "Least height above the floor a dive takes a flyer's feet.")
+(defparameter *flyer-free-step* 3.0
+  "Metres a hunting flyer with no way on the nav grid to its target flies straight at it, if
+the air that way is clear: one on a cover block's top is on an island, since no cell beside the
+block fits its body.")
 
 (define-shader-entity flyer (creature)
   ((hover-height :initarg :hover-height :initform 2.0 :accessor hover-height
@@ -113,6 +117,33 @@ as it lands, then sprawled, its head down, for the corpse."
          T)))
 
 (defmethod ranged-p ((flyer flyer)) T)
+
+(defun fly-straight (flyer)
+  "Set FLYER flying up to *FLYER-FREE-STEP* straight toward its target, stopping KEEP-AWAY short,
+at the height it is at, if its body fits all the way and there is floor under the end. True if it set off."
+  (let* ((loc (location flyer))
+         (feet (body-feet (hunt-target flyer)))
+         (dx (- (vx feet) (vx loc)))
+         (dz (- (vz feet) (vz loc)))
+         (distance (sqrt (+ (* dx dx) (* dz dz))))
+         (reach (min *flyer-free-step* (- distance (keep-away flyer))))
+         (r (body-radius flyer))
+         (h (sprite-height flyer)))
+    (when (and (< 0.5 reach) *nav-grid*)
+      (let ((fx (/ dx distance)) (fz (/ dz distance)))
+        (when (and (loop for k from 0.25 to reach by 0.25
+                         always (fits-at-p (+ (vx loc) (* fx k)) (vy loc) (+ (vz loc) (* fz k)) r h))
+                   (nav-floor-at (+ (vx loc) (* fx reach)) (vy loc) (+ (vz loc) (* fz reach))))
+          (setf (path flyer) (list (vec (+ (vx loc) (* fx reach)) (vy loc) (+ (vz loc) (* fz reach))))
+                (brain flyer) :walking
+                (replan-timer flyer) *chase-replan*)
+          T)))))
+
+;; A chase that found no way leaves it standing: a flyer flies over what stops a walker.
+(defmethod hunt-from-range :after ((flyer flyer))
+  (when (and (eq (brain flyer) :idle) (null (path flyer)) (hunting-p flyer)
+             (<= (attack-range flyer) (target-distance flyer)))
+    (fly-straight flyer)))
 
 (defmethod charging-p ((flyer flyer))
   (and (dive-left flyer) (not (dead flyer)) (hunting-p flyer)))

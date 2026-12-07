@@ -7,6 +7,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A hunting flyer with no way on the nav grid to its target flies straight at it, up to 3 m at a time where the air is clear (`fly-straight`, flyer.lisp): the Harpy Queen landed on a cover block's top, an island since no cell beside the block fits her body, and stood there doing nothing while the player stood out of her dive's reach.
 - A flyer knocked down or killed over a ledge's edge no longer falls into it and stays there (the Harpy Queen, downed by a Fire Bolt over the aerie's cover blocks, was stuck in one for good): its fall stops on whatever its body comes down on, as a walker's settling does, and one caught in a solid climbs straight out (`fall`, `lift-flyer`, `keep-height` in flyer.lisp).
 - The Black Knight's Rune circle no longer leaves a melee player an easy spot: a step aside from the circle under their feet kept them in sword reach. With its target within 4 m as it lands, it lays the circle round itself instead, 4 m out, striking 1.8 s later, and stands planted in it until then, so they must get out of reach as from its Shockwave (`rune-plant`, `lay-boss-circle` in boss.lisp, a ground circle a kind may lay its own way).
 - The Black Knight's charge reads "Relentless charge" on the boss bar once its shield is cast aside, not "Shield charge" (`tell-label`, omens.lisp: a kind may rename its own move by phase).
