@@ -750,9 +750,16 @@ feet, or as its kind lays its own (the Black Knight's round itself when the targ
   :start #'begin-summon
   :release #'summon-minions)
 
+(defgeneric blink-band (boss)
+  (:documentation "Where BOSS's target must stand for its Blink: a band (WORD LOW HIGH), or NIL for anywhere
+(the Imp Overlord's: its pounce covers 3 to 7 m, so a Blink kept to 9 m and over never came, and up close
+it appears behind its target).")
+  (:method ((boss boss)) (if (ranged-p boss) '(:near 0.0 4.0) '(:far 9.0 1000.0)))
+  (:method ((boss imp-boss)) NIL))
+
 (define-boss-power :blink
   :label "Blink" :cooldown 10.0 :frame-times '(0.8 0.1 0.15 0.25) :hit-frame 1 :pause 0.4 :deny '("riftwalker" :rooted)
-  :band (lambda (boss) (if (ranged-p boss) '(:near 0.0 4.0) '(:far 9.0 1000.0)))
+  :band #'blink-band
   ;; Where it will arrive is chosen as it starts, so the mark can stand there (omens.lisp).
   :start (lambda (boss)
            (let ((to (blink-destination boss)))
