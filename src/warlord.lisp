@@ -23,8 +23,8 @@
 (define-spell boulder (:delivery :projectile :projectile-speed *boulder-speed* :title "Boulder"
                        :projectile-animation 'boulder-flight :impact-animation 'boulder-burst
                        :light-color (vec 0.02 0.02 0.02) :light-radius 0.5 :lifetime 4.0)
-  (:damage :magnitude '(12 18) :area 1.45)
-  (:knockback :magnitude '(7 7) :area 1.45))
+  (:damage :magnitude '(12 18) :area 1.3)
+  (:knockback :magnitude '(7 7) :area 1.3))
 
 (define-shader-entity boulder-projectile (spell-projectile) ()
   (:documentation "A boulder the Warlord lobs: a projectile that falls, tumbling (its strip), and
