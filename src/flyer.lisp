@@ -123,10 +123,15 @@ as it lands, then sprawled, its head down, for the corpse."
 (defmethod floats-p ((flyer flyer)) NIL)
 
 (defun lift-flyer (flyer dy)
-  "Move FLYER up by DY metres (down if negative) if its body fits there. Returns T if it moved."
+  "Move FLYER up by DY metres (down if negative) if its body fits there, or up whatever is
+there while its body is already in a solid, so one caught in a ledge rises out of it. Returns T
+if it moved."
   (let* ((loc (location flyer))
-         (y (+ (vy loc) dy)))
-    (when (fits-at-p (vx loc) y (vz loc) (body-radius flyer) (sprite-height flyer))
+         (y (+ (vy loc) dy))
+         (r (body-radius flyer))
+         (h (sprite-height flyer)))
+    (when (or (fits-at-p (vx loc) y (vz loc) r h)
+              (and (< 0 dy) (not (fits-at-p (vx loc) (vy loc) (vz loc) r h))))
       (setf (vy loc) (float y 0f0))
       T)))
 
@@ -140,12 +145,30 @@ as it lands, then sprawled, its head down, for the corpse."
                         (- ceiling (sprite-height flyer) *hover-headroom*)))))))
 
 (defun fall (flyer dt)
-  "Drop FLYER under gravity onto the floor under it. Returns T once it lies there."
+  "Drop FLYER under gravity onto the floor under it, or onto a ledge its body comes down on
+though its centre is past the edge (the floor under a point is the nav grid's, which a ledge
+overhung by the body isn't, so it fell into the ledge and stayed there). Returns T once it lies there."
   (let* ((loc (location flyer))
          (floor (and *nav-grid* (nav-floor-at (vx loc) (vy loc) (vz loc)))))
     (cond ((and floor (< floor (vy loc)))
-           (setf (vy loc) (max floor (- (vy loc) (* (incf (fall-speed flyer) (* *flyer-gravity* dt)) dt))))
-           NIL)
+           (let* ((r (body-radius flyer))
+                  (h (sprite-height flyer))
+                  (y (max floor (- (vy loc) (* (incf (fall-speed flyer) (* *flyer-gravity* dt)) dt))))
+                  ;; One already in a solid (a wall it was thrown into) falls as before.
+                  (s (and (fits-at-p (vx loc) (vy loc) (vz loc) r h)
+                          (solid-overlapping (vx loc) y (vz loc) r h))))
+             ;; Something under the body: stand on its top if that is free, else stay.
+             (when s
+               (setf y (if (and (<= (aref s 4) (vy loc))
+                                (fits-at-p (vx loc) (aref s 4) (vz loc) r h))
+                           (aref s 4)
+                           (vy loc))))
+             (cond ((and s (= y (vy loc)))
+                    (setf (fall-speed flyer) 0.0)
+                    T)
+                   (T
+                    (setf (vy loc) (float y 0f0))
+                    (and s (progn (setf (fall-speed flyer) 0.0) T))))))
           (T
            (setf (fall-speed flyer) 0.0)
            T))))
@@ -204,10 +227,15 @@ while it climbs back to its hover, so it never dives from the floor."
            (when (and (< old #.(float (* 7/4 pi) 0f0)) (or (<= #.(float (* 7/4 pi) 0f0) (bob-phase flyer))
                                                              (< (bob-phase flyer) old)))
              (creature-noise flyer :flap)))
-         (let ((y (hover-y flyer)))
-           (when y
-             (lift-flyer flyer (max (- (* *flyer-sink-speed* dt))
-                                    (min (* (climb-speed flyer) dt) (- y (vy (location flyer)))))))))))
+         (let ((y (hover-y flyer))
+               (loc (location flyer)))
+           (cond ((not (fits-at-p (vx loc) (vy loc) (vz loc) (body-radius flyer) (sprite-height flyer)))
+                  ;; Caught in a solid (thrown into a ledge, or a save from before FALL landed on
+                  ;; ledges): climb straight out, since no walk leaves one.
+                  (lift-flyer flyer (* (climb-speed flyer) dt)))
+                 (y
+                  (lift-flyer flyer (max (- (* *flyer-sink-speed* dt))
+                                         (min (* (climb-speed flyer) dt) (- y (vy loc)))))))))))
 
 (defun aim-dive (flyer)
   "Point FLYER's dive at the head of what it hunts as it is now (STRIKE-HEIGHT up, or the chest
