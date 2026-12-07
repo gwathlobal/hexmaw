@@ -210,6 +210,10 @@ abreast in its phase two.")
 (defgeneric root-reach (bloodroot)
   (:method ((bloodroot bloodroot)) *root-reach*))
 
+(defgeneric root-bare (bloodroot)
+  (:documentation "Metres round BLOODROOT its main carpet leaves bare: none but the Mother Root's.")
+  (:method ((bloodroot bloodroot)) 0.0))
+
 (defgeneric root-speed (bloodroot)
   (:documentation "How many times as fast BLOODROOT's roots grow.")
   (:method ((bloodroot bloodroot)) (if (< 0 (glut bloodroot)) 2.0 1.0)))
@@ -239,6 +243,9 @@ shader spreads it and climbs its wall from then.")
    (kind :initarg :kind :initform :main :reader carpet-kind :documentation ":MAIN or :SEED.")
    (centre :initarg :centre :reader carpet-centre :documentation "Where it grew from, on its floor.")
    (reach :initarg :reach :reader carpet-reach)
+   (bare :initarg :bare :initform 0.0 :reader carpet-bare
+         :documentation "Metres round its centre left bare: its cells there are its core (state 3),
+which it grows through but which aren't drawn and hold no roots (the Mother Root's ring).")
    (life :initarg :life :initform NIL :accessor carpet-life :documentation "Seconds left, or NIL for good.")
    (wither :initform NIL :accessor carpet-wither :documentation "NIL, or 0 to 1 as it withers away.")
    (ring-time :initarg :ring-time :initform *root-ring-time* :reader ring-time)
@@ -343,13 +350,24 @@ the cell's centre and its top over the floor, both -1 for none; found when it ro
                      (setf (aref walls (+ (* 8 w) (* 2 side))) (float face 0f0)
                            (aref walls (+ (* 8 w) (* 2 side) 1)) (float (max 0.25 top) 0f0)))))))))
 
+(defun core-cell-p (carpet a b)
+  "True if window column A B lies in CARPET's bare core."
+  (and (< 0 (carpet-bare carpet))
+       (multiple-value-bind (x z) (cell-point carpet a b)
+         (let ((at (carpet-centre carpet)))
+           (<= (+ (expt (- x (vx at)) 2) (expt (- z (vz at)) 2)) (expt (carpet-bare carpet) 2))))))
+
 (defun root-cell (carpet a b k)
+  "Root window cell A B K, or in the bare core make it core: grown through, holding nothing."
   (let ((w (cell-index carpet a b k)))
-    (setf (aref (carpet-state carpet) w) 1
-          (aref (carpet-born carpet) w) *root-clock*
-          *roots-dirty* T)
-    (incf (rooted-count carpet))
-    (find-walls carpet a b k)
+    (cond ((core-cell-p carpet a b)
+           (setf (aref (carpet-state carpet) w) 3))
+          (T
+           (setf (aref (carpet-state carpet) w) 1
+                 (aref (carpet-born carpet) w) *root-clock*
+                 *roots-dirty* T)
+           (incf (rooted-count carpet))
+           (find-walls carpet a b k)))
     (queue-cell carpet w)))
 
 (defun cell-allowed-p (carpet a b k)
@@ -362,15 +380,18 @@ arena's gate (a solid the nav grid doesn't know of)."
              (and (<= (+ (expt (- x (vx at)) 2) (expt (- z (vz at)) 2)) (expt (carpet-reach carpet) 2))
                   (not (solid-at x (+ floor 0.5) z))))))))
 
-(defun start-carpet (owner kind at reach &key life (ring-time *root-ring-time*))
-  "A carpet for OWNER, rooted on the floor cell at AT, or NIL if there is none there."
+(defun start-carpet (owner kind at reach &key life (ring-time *root-ring-time*) (bare 0.0))
+  "A carpet for OWNER, rooted on the floor cell at AT, or NIL if there is none there; BARE, metres
+round AT it leaves bare."
   (when *nav-grid*
     (let* ((carpet (make-instance 'root-carpet :owner owner :kind kind :centre (vcopy at) :reach reach
-                                               :life life :ring-time ring-time))
+                                               :life life :ring-time ring-time :bare (float bare 0f0)))
            (w (carpet-cell-at carpet (vx at) (vy at) (vz at))))
       (when w
         (multiple-value-bind (a b k) (cell-coords carpet w)
           (root-cell carpet a b k)
+          ;; Its circle starts at the core's edge, so roots show as soon as growth gets there.
+          (setf (carpet-spread carpet) (float bare 0f0))
           (swap-frontier carpet)
           carpet)))))
 
@@ -438,7 +459,8 @@ may root that lie inside it."
     (destructuring-bind (radius height step) *root-body*
       (loop for w across (frontier carpet)
             do (setf (sbit (carpet-queued carpet) w) 0)
-               (when (= 1 (aref state w))
+               ;; Rooted (1) or core (3) cells grow on.
+               (when (oddp (aref state w))
                  (multiple-value-bind (a b k) (cell-coords carpet w)
                    (let ((i (+ (carpet-i0 carpet) a)) (j (+ (carpet-j0 carpet) b))
                          (more NIL))
@@ -482,7 +504,7 @@ and the rooted cells round it grow into it."
                                 (when (and (< -1 na n) (< -1 nb n))
                                   (dotimes (nk (carpet-layers carpet))
                                     (let ((nw (cell-index carpet na nb nk)))
-                                      (when (and (= 1 (aref state nw)) (= 0 (sbit (carpet-queued carpet) nw)))
+                                      (when (and (oddp (aref state nw)) (= 0 (sbit (carpet-queued carpet) nw)))
                                         ;; Into the frontier now: it grows into the gap next ring.
                                         (setf (sbit (carpet-queued carpet) nw) 1)
                                         (vector-push-extend nw (frontier carpet)))))))))))))))
@@ -596,12 +618,14 @@ them, :TEAR tears them up."
     (let ((at (carpet-centre carpet)))
       (list :kind (carpet-kind carpet) :centre (list (vx at) (vy at) (vz at)) :reach (carpet-reach carpet)
             :life (carpet-life carpet) :wither (carpet-wither carpet) :ring-time (ring-time carpet)
-            :ring (carpet-ring carpet) :spread (carpet-spread carpet) :cells (nreverse cells)))))
+            :ring (carpet-ring carpet) :spread (carpet-spread carpet) :bare (carpet-bare carpet)
+            :cells (nreverse cells)))))
 
 (defun restore-carpet (owner record)
-  (destructuring-bind (&key kind centre reach life wither ring-time ring spread cells) record
+  (destructuring-bind (&key kind centre reach life wither ring-time ring spread bare cells) record
     (let ((carpet (make-instance 'root-carpet :owner owner :kind kind :centre (apply #'vec centre)
-                                              :reach reach :life life :ring-time ring-time)))
+                                              :reach reach :life life :ring-time ring-time
+                                              :bare (float (or bare 0.0) 0f0))))
       (setf (carpet-wither carpet) wither
             (carpet-ring carpet) ring
             ;; An older save's: as far as its rings would have spread at the least.
@@ -614,7 +638,8 @@ them, :TEAR tears them up."
                (when (= state 1)
                  (incf (rooted-count carpet))
                  (multiple-value-bind (a b k) (cell-coords carpet w)
-                   (find-walls carpet a b k))
+                   (find-walls carpet a b k)))
+               (when (oddp state)
                  (queue-cell carpet w)))
       (swap-frontier carpet)
       carpet)))
@@ -989,10 +1014,14 @@ patch, or NIL."
 ;;; erupts there as a patch of roots, striking and starting to snare them if they are still within
 ;;; *BURROW-REACH*. A sidestep dodges it; a wall, a gap or a liquid in its way ends it.
 
+(defgeneric burrow-min (bloodroot)
+  (:documentation "Metres from BLOODROOT's middle its target must be for it to send a root burrowing.")
+  (:method ((bloodroot bloodroot)) *burrow-min*))
+
 (defun burrow-ready-p (bloodroot target distance)
   (and (null (burrow bloodroot))
        (<= (or (getf (cooldowns bloodroot) :burrow) 0) 0)
-       (< *burrow-min* distance *burrow-range*)
+       (< (burrow-min bloodroot) distance *burrow-range*)
        (not (target-swimming-p target))))
 
 (defgeneric abreast-p (bloodroot)
@@ -1156,7 +1185,8 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
       (incf (last-bloom bloodroot) dt)
       (setf (glut bloodroot) (max 0.0 (- (glut bloodroot) dt)))
       (when (and (null (carpet bloodroot)) *nav-grid* (not (dead bloodroot)))
-        (let ((carpet (start-carpet bloodroot :main (location bloodroot) (root-reach bloodroot))))
+        (let ((carpet (start-carpet bloodroot :main (location bloodroot) (root-reach bloodroot)
+                                    :bare (root-bare bloodroot))))
           (when carpet
             (setf (carpet bloodroot) carpet)
             (dotimes (i *root-start-rings*) (grow-ring carpet NIL T)))))
@@ -1901,6 +1931,18 @@ void main(){
 (defparameter *mother-root-reach* 20.0 "Metres the Mother Root's roots reach: the whole arena.")
 
 (defmethod root-reach ((boss bloodroot-boss)) *mother-root-reach*)
+
+(defparameter *mother-root-bare* 2.5
+  "Metres out from the Mother Root's body its roots leave bare: a sword's reach and a little, so a
+player who closes in stands off its roots, out of their drain and snare, and fights its close moves.")
+
+(defmethod root-bare ((boss bloodroot-boss)) (+ (body-radius boss) *mother-root-bare*))
+
+(defparameter *mother-root-burrow-min* 6.0
+  "Metres from the Mother Root's middle a target must be for its root to burrow at them: the answer
+to standing off, never to a player in its bare ring, who fights its Bloom and Shockwave instead.")
+
+(defmethod burrow-min ((boss bloodroot-boss)) *mother-root-burrow-min*)
 
 ;;; Its ground circle, the Upheaval (BOSS-CIRCLE): its roots churn under the floor. No glow, no curtain,
 ;;; no lamp: the earth cracks in a whirlpool at the rim (tools/draw_boss_circles.py), and clouds of dust

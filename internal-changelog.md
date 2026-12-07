@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Mother Root can be fought up close. Its roots leave a bare ring 2.5 m out from its body (`root-bare`, `*mother-root-bare*`: the carpet grows through it but holds no roots there), and its burrowing root comes only at a target 6 m off or more (`burrow-min`; at 2 m from its middle it erupted under a player at sword reach). Melee was under the drain, the snare and the burrow at once: two fights lost in 18 and 24 s with 207 and 252 dealt of its 575. Held at 3 m for 25 s it now deals 70, all Shockwave and Bloom.
+
 - The Mother Root's lair (`arena-hearth`) is a rock cave: rock walls and roof cut off at 45 degrees in the corners, a spur off each side wall, two diamonds of rock hanging from the roof and a cave floor, round the same five fire pits. Its walls were the pale `dressed-stone` tile, made for benches and slabs, which over 9 m walls read as flat wallpaper.
 
 - The Imp Overlord blinks behind the player at any range (`blink-band`, a generic in boss.lisp). A melee boss's Blink waits for its target 9 m off or more, and its pounce covers 3 to 7 m in a 16 m arena, so it never came: 0 blinks in the grammar's trials, now 3 or 4.
