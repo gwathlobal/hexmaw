@@ -112,13 +112,6 @@ lower third of the view looking straight ahead.")
 (defparameter *burrow-sink-time* 0.45 "Seconds it takes to sink back at the end.")
 (defparameter *bloom-light-radius* 9.0)
 
-;;; The root surge, the Mother Root's answer to a player who stays in its bare ring (ROOT-BARE).
-(defparameter *surge-stand* 4.0
-  "Seconds its target stands in the Mother Root's bare ring before it floods it; out of the ring they
-count down as fast.")
-(defparameter *surge-time* 6.0 "Seconds its roots hold the ring once they flood it.")
-(defparameter *surge-cooldown* 8.0 "Seconds from a root surge before the next may start.")
-
 ;;; The strips of what its roots spawn, as its own (DEFINE-MONSTER below): sliced so the bulb at
 ;;; rest is 90 px (1.4 m at 64 px a metre); a strip's :SIZE is its cell height over 64.
 
@@ -160,10 +153,6 @@ many tufts it has sent up; or NIL.")
    (side-burrows :initform () :accessor side-burrows
                  :documentation "Burrowing roots beside the first, each as BURROW is: the Mother Root's, three
 abreast in its phase two.")
-   (ring-stand :initform 0.0 :accessor ring-stand
-               :documentation "Seconds its target has stood in its bare ring, falling as fast out of it.")
-   (surge-left :initform 0.0 :accessor surge-left
-               :documentation "Seconds its roots hold its bare ring after a root surge.")
    (lamp :initform NIL :accessor bloodroot-lamp)
    (snare-sprites :initform () :accessor snare-sprites)))
 
@@ -198,11 +187,7 @@ abreast in its phase two.")
               ;; The clench is held as the tell: 1.2 s from the start to the burst.
               (:bloom :spell 'bloom :animation 'bloodroot-bloom
                       :frame-times '(0.3 0.9 0.25 0.5) :hit-frame 2 :pause 1.2
-                      :cooldown *bloom-cooldown* :first *bloom-first*)
-              ;; The Mother Root's only: the clench again, as its roots gather to flood its bare ring.
-              (:surge :animation 'bloodroot-bloom :sound :snare-tell
-                      :frame-times '(0.3 0.7 0.25 0.4) :hit-frame 2 :pause 0.5
-                      :cooldown *surge-cooldown* :first 0.0))
+                      :cooldown *bloom-cooldown* :first *bloom-first*))
   :sounds (:alert :bloodroot-alert :pain :bloodroot-pain :death :bloodroot-death)
   ;; Its drain is resisted too, as a pseudo-element.
   :resists (:drain 0.5 :frost 0.25 :fire -0.5)
@@ -212,7 +197,7 @@ abreast in its phase two.")
   ;; It always faces the player.
   :elite-denies (:warded)
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:bloom "Bloom" :strike :area 0) (:burrow "Burrowing root" :move) (:surge "Root surge" :move))
+  :tells ((:bloom "Bloom" :strike :area 0) (:burrow "Burrowing root" :move))
   ;; Rooted: no power that moves it; it hunts from range as a caster does.
   :boss (bloodroot-boss :title "Mother Root" :scale 1.7 :traits (:caster :rooted)
                         :kit (:arena "arena-hearth" :roar (bloodroot-roar :front) :second (:shockwave :grave-circle) :phase-two :overgrowth :turn 1.5)
@@ -978,9 +963,7 @@ heals as it arrives."
   (let* ((target (hunt-target bloodroot))
          (distance (target-distance bloodroot))
          (seen (clear-path-p (location bloodroot) (body-feet target) (cast-height bloodroot))))
-    (cond ((surge-ready-p bloodroot)
-           (begin-surge bloodroot))
-          ((and (ready-p bloodroot :bloom)
+    (cond ((and (ready-p bloodroot :bloom)
                 (or (and seen (< distance *bloom-radius*))
                     (and (< *bloom-crowd-gap* (last-bloom bloodroot))
                          (<= *bloom-crowd* (bloom-crowd bloodroot)))))
@@ -1012,9 +995,6 @@ patch, or NIL."
        (start-burrow bloodroot)
        (setf (getf (cooldowns bloodroot) :burrow)
              (* (if (< 0 (glut bloodroot)) *glut-burrow-cooldown* (ability-cooldown ability)) (depth-scale :cooldown))))
-      (:surge
-       (flood-core bloodroot)
-       (setf (getf (cooldowns bloodroot) :surge) (ability-cooldown ability)))
       (:bloom
        (cast-spell (find-spell (bloom-spell bloodroot)) (bloom-origin bloodroot) (vec 0 0 -1) (container bloodroot)
                    :caster bloodroot)
@@ -1224,7 +1204,6 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
                  (face-target bloodroot 0.0 target)))
              (grow-carpets bloodroot dt)
              (feed-on bloodroot dt)
-             (update-surge bloodroot dt)
              (drink-splats bloodroot dt)
              (update-burrow bloodroot dt)))))
   (ensure-snare-sprites bloodroot)
@@ -1953,7 +1932,7 @@ void main(){
 
 (defmethod root-reach ((boss bloodroot-boss)) *mother-root-reach*)
 
-(defparameter *mother-root-bare* 1.0
+(defparameter *mother-root-bare* 2.5
   "Metres out from the Mother Root's body its roots leave bare: a sword's reach and a little, so a
 player who closes in stands off its roots, out of their drain and snare, and fights its close moves.")
 
@@ -1964,83 +1943,6 @@ player who closes in stands off its roots, out of their drain and snare, and fig
 to standing off, never to a player in its bare ring, who fights its Bloom and Shockwave instead.")
 
 (defmethod burrow-min ((boss bloodroot-boss)) *mother-root-burrow-min*)
-
-;; The root surge: kept in its bare ring *SURGE-STAND*, the target sees the ring marked through a
-;; 1 s wind-up (1.5 the first time, a Move), then its roots flood the ring (FLOOD-CORE) for
-;; *SURGE-TIME*, the snare's tell starting under a target still in it: so close in, strike, and get
-;; out, and the burrow and the drain reach them out there.
-
-(defun ring-target-p (bloodroot target)
-  "True if TARGET stands in BLOODROOT's bare ring."
-  (let ((carpet (carpet bloodroot)))
-    (and carpet target (< 0 (carpet-bare carpet)) (target-live-p target)
-         (< (abs (- (vy (body-feet target)) (vy (location bloodroot)))) 1.0)
-         (< (target-distance bloodroot target) (carpet-bare carpet)))))
-
-(defun update-surge (bloodroot dt)
-  "Count how long BLOODROOT's target has stood in its bare ring, and its surge's hold down."
-  (let ((carpet (carpet bloodroot)))
-    (when (and carpet (< 0 (carpet-bare carpet)))
-      (setf (ring-stand bloodroot)
-            (if (and (<= (surge-left bloodroot) 0) (ring-target-p bloodroot (hunt-target bloodroot)))
-                (+ (ring-stand bloodroot) dt)
-                (max 0.0 (- (ring-stand bloodroot) dt))))
-      (when (< 0 (surge-left bloodroot))
-        (when (<= (decf (surge-left bloodroot) dt) 0)
-          (setf (surge-left bloodroot) 0.0)
-          (withdraw-core carpet))))))
-
-(defun surge-ready-p (bloodroot)
-  (and (<= *surge-stand* (ring-stand bloodroot))
-       (<= (surge-left bloodroot) 0)
-       (ready-p bloodroot :surge)))
-
-(defun begin-surge (bloodroot)
-  (v<- (power-point bloodroot) (location bloodroot))
-  (start-ability bloodroot :surge))
-
-(defmethod power-mark ((boss bloodroot-boss) (name (eql :surge)))
-  (list :point (root-bare boss)))
-
-(defun flood-core (bloodroot)
-  "BLOODROOT's roots flood its bare ring: its core cells root for *SURGE-TIME*."
-  (let ((carpet (carpet bloodroot))
-        (at (location bloodroot)))
-    (when carpet
-      (let ((state (carpet-state carpet)))
-        (dotimes (w (length state))
-          (when (= 3 (aref state w))
-            (multiple-value-bind (a b k) (cell-coords carpet w)
-              (setf (aref state w) 1
-                    (aref (carpet-born carpet) w) *root-clock*)
-              (incf (rooted-count carpet))
-              (find-walls carpet a b k)))))
-      (setf *roots-dirty* T
-            (surge-left bloodroot) *surge-time*
-            (ring-stand bloodroot) 0.0)
-      (let ((r (carpet-bare carpet)))
-        (loop repeat 10
-              for a = (random (float (* 2 pi) 0f0))
-              do (kick-grit (+ (vx at) (* r (cos a))) (vy at) (+ (vz at) (* r (sin a))) 6))
-        (kick-dust at (* 0.7 r) 6 (container bloodroot)))
-      (play-sound :burrow-erupt at)
-      (let ((player (bloodroot-target bloodroot)))
-        (when (and player (on-floor-p player) (ring-target-p bloodroot player)
-                   (null (snare player)) (<= (snare-guard player) 0))
-          (let ((feet (feet player)))
-            (setf (snare player) (list :root bloodroot :phase :tell :left *snare-tell* :at (vcopy feet)))
-            (play-sound :snare-tell)))))))
-
-(defun withdraw-core (carpet)
-  "CARPET's roots leave its bare ring again."
-  (let ((state (carpet-state carpet)))
-    (dotimes (w (length state))
-      (when (= 1 (aref state w))
-        (multiple-value-bind (a b) (cell-coords carpet w)
-          (when (core-cell-p carpet a b)
-            (setf (aref state w) 3)
-            (decf (rooted-count carpet))))))
-    (setf *roots-dirty* T)))
 
 ;;; Its ground circle, the Upheaval (BOSS-CIRCLE): its roots churn under the floor. No glow, no curtain,
 ;;; no lamp: the earth cracks in a whirlpool at the rim (tools/draw_boss_circles.py), and clouds of dust

@@ -1365,7 +1365,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Rift
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`); a rift never puts a body where it touches a solid, has no floor, or across the arena's walls (`free-spot`, `rift-spot-ok-p`); and its **Rift flurry** (Strike, within 12 m, so also its answer to a player who keeps off; cooldown 9 s): the rift held up 0.8 s with a rift sign behind the player, then two blinks round them (behind, a side), each stab 0.2 s after, the next sign showing ahead; enraged three (the other side too), 0.5 s apart rather than 0.6 (`begin-flurry`, `run-flurry`, `flurry-sign`) | summon, rift volley (`:fire-volley` as five rifts, each a pull, swap or push drawn as it leaves) | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
   | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp); and her **effigies** (below "The rime hag"): a whiteout, then she and three pale copies of her round the player. From the start she also raises a **squall** round a player who keeps off |
   | Arc Hierophant | its own beam, live floor and recoil, the recoil blinking it 6 to 9 m off within its arena every `*boss-recoil-cooldown*` (8 s) at most; it turns at 3 rad/s, 0.9 holding the beam | fire volley (arcs), shockwave | `:stone-conduit` (passive): a beam stopped by a pillar strikes everyone within `*stone-reach*` (2.5 m) of its sides, any side, wet or dry, and electrifies the floor at its foot (`stone-strike`, `beam-foot`, `floor-strike-at`) (votary.lisp) |
-  | Mother Root | its own roots, snare, burrow and Bloom; a bare ring 1 m out round its heart where no roots grow, and its burrow only at a target 6 m off or more, so closing in trades the roots for its Bloom and Shockwave; and its root surge (Move), which floods the ring for 6 s once the player has stood in it 4 s | shockwave, upheaval | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
+  | Mother Root | its own roots, snare, burrow and Bloom; a bare ring round its heart where no roots grow, and its burrow only at a target 6 m off or more, so closing in trades the roots for its Bloom and Shockwave | shockwave, upheaval | `:overgrowth` (passive): Glut for good, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
   A power's ground marks are `power-mark`'s too (omens.lisp): `(:point radius)`, a ring at its
   `power-point`; `(:line radius step)`, rings from its `power-from` to its `power-point`; `(:points radius)`, a ring at
@@ -1415,7 +1415,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Rift
   pounce, the ogre's leap, the knight's shield charge and the Black Knight's turning blow, the harpy's dive and the Harpy Queen's dive flurry, the acolyte's firestorm and the High Acolyte's backdraft, ash step and fire beam, the
   necromancer's raise, grave circle (`:nova`) and the Archnecromancer's exhume and grave-walk, the wraith's tempest and the Storm Wraith's gale front and catch and return, the riftwalker's pull, swap,
   push and call and the Rift Lord's flurry, the rime hag's frost nova and blizzard, the votary's beam and static
-  recoil, the bloodroot's Bloom and burrow and the Mother Root's root surge. Plain attacks (claw, slam, mace, stab, cinder, skull,
+  recoil, the bloodroot's Bloom and burrow. Plain attacks (claw, slam, mace, stab, cinder, skull,
   gust, shard) aren't. Its **omen** (`*omen-colors*`) says what to do as it winds up: **Move**
   (crimson: get off where it lands), **Guard** (blue: shield, sidestep or Absorb what comes through
   the air) or **Strike** (green: it can be interrupted while it works, by the ordinary pain rolls: a
@@ -3408,16 +3408,11 @@ rooted, burn and frost left) and back, finding their walls and frontier again on
 the player's `snare` and `snare-guard` are saved too. **Elite and boss**: `elite-bloodroot` (haste
 grows its roots faster; never `:warded`, since it always faces the player); the Mother Root,
 `bloodroot-boss` (traits `:caster :rooted`: no leap, blink, tornado or ward), its roots over the whole
-arena but a bare ring `*mother-root-bare*` (1 m) out from its body (`root-bare`: the carpet's core,
+arena but a bare ring `*mother-root-bare*` (2.5 m) out from its body (`root-bare`: the carpet's core,
 cell state 3, which it grows through but which holds no roots and isn't drawn, `core-cell-p`), and its
 burrowing root only at a target `*mother-root-burrow-min*` (6 m) from its middle or more (`burrow-min`;
-at 2 m, measured from its middle, it erupted under a player at sword reach). The ring is lent, not
-given: its **root surge** (`:surge`, Move, an ability only it starts, `surge-ready-p`) comes once its
-target has stood in the ring `*surge-stand*` (4 s; `ring-stand`, falling as fast out of it), every
-`*surge-cooldown*` (8 s) at most: the ring marked through a 1 s wind-up (`power-mark` `:point`), then
-its roots flood it for `*surge-time*` (6 s; `flood-core` turns the core's cells to roots, `withdraw-core`
-back), the snare's tell starting under a target still in it. Held in the ring for 20 s it surged twice,
-4 to 6 s after each time the ring came back. Saved: `ring-stand`, `surge-left`. Kill gold 18; it teaches drain (`taught-effect`).
+at 2 m, measured from its middle, it erupted under a player at sword reach). Held at 3 m for 25 s it
+dealt 70, all Shockwave and Bloom, none dodged; at 8 m for 15 s the burrow and the drain 65. Kill gold 18; it teaches drain (`taught-effect`).
 
 The debug level lays puddles of blood round each bloodroot as it is built and whenever one revives
 (`lay-debug-blood`, `*debug-blood-spots*`, 2.5 to 7 m off), which its roots reach and drink one after

@@ -121,8 +121,7 @@ settlement's), else their values."
 ;; Its roots are ROOT-STATE, an accessor that turns its carpets into plain data and back
 ;; (bloodroot.lisp).
 (defmethod saved-slots append ((bloodroot bloodroot))
-  '(root-state glut drain-carry drain-timer stand heal-carry last-bloom drinks gulp burrow side-burrows
-    ring-stand surge-left))
+  '(root-state glut drain-carry drain-timer stand heal-carry last-bloom drinks gulp burrow side-burrows))
 
 
 (defmethod saved-slots append ((knight knight))
