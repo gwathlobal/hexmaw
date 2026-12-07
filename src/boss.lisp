@@ -101,7 +101,15 @@ faded from the boss's body out, so a player 3 or 4 m off, where its band starts 
    (turn-embers :initform NIL :accessor turn-embers
                 :documentation "How many ember sources there were before the grooves filled.")
    (guttered :initform () :accessor guttered :documentation "Its torches' lamps, guttering.")
-   (gutter :initform 0.0 :accessor gutter :documentation "How far they have guttered, 0 to 1.")))
+   (gutter :initform 0.0 :accessor gutter :documentation "How far they have guttered, 0 to 1.")
+   ;; Its boss's entrance and end (entrance.lisp). Not saved: a load seals it at once, lit.
+   (wake :initform NIL :accessor arena-wake
+         :documentation "Seconds since the gate dropped while its boss wakes, or NIL.")
+   (kindling :initform () :accessor kindling
+             :documentation "Its torches as (TORCH SECONDS) for its boss's wake: when each kindles.")
+   (beat :initform NIL :accessor death-beat
+         :documentation "Seconds since its boss died, for the beat its death has (entrance.lisp), or NIL.")
+   (beat-ring :initform NIL :accessor beat-ring :documentation "The curtain its boss's death bursts out.")))
 
 (defvar *arena* NIL "The level's ARENA, or NIL. BUILD-LEVEL forgets it.")
 
@@ -164,7 +172,10 @@ it once the level is built."
                 (gate-solid *arena*) (make-solid x0 y0 z0 x1 y1 z1)
                 (gate-drop *arena*) (if (sealed *arena*) 1.0 0.0))
           (enter gate container)
-          (place-gate *arena*))))))
+          (place-gate *arena*)
+          ;; Its boss sleeps in the dark (entrance.lisp).
+          (unless (sealed *arena*)
+            (douse-arena *arena*)))))))
 
 (defun place-gate (arena)
   (let ((gate (arena-gate arena)))
@@ -187,8 +198,10 @@ it once the level is built."
       (index-solids)
       (let ((boss (arena-boss arena)))
         (when boss
-          (setf (dormant boss) NIL
-                (alert boss) *alert-time*))))))
+          ;; It wakes as its torches kindle (entrance.lisp), or at once on a load.
+          (if instant
+              (wake-boss arena boss)
+              (begin-wake arena boss)))))))
 
 (defun unseal-arena ()
   "Raise the gate and put the boss back to sleep, as the level was built."
@@ -205,6 +218,8 @@ it once the level is built."
             (gate-drop arena) 0.0
             (arena-fight arena) NIL)
       (place-gate arena)
+      (end-death-beat arena)
+      (douse-arena arena)
       (let ((boss (arena-boss arena)))
         (when boss (reset-boss boss))))))
 
@@ -1015,7 +1030,8 @@ template's BOSS-STRIP, or else its attack's).")
   "The rim, the lamp and Warded's arc: dim asleep, pulsing awake, flaring as it roars, going out as it dies."
   (let* ((d (dead boss))
          (k (cond (d (max 0.0 (- 1.0 (/ d (max 0.1 (death-duration boss))))))
-                  ((dormant boss) 0.4)
+                  ;; Dim asleep, coming up as it rises (entrance.lisp).
+                  ((dormant boss) (+ *sleep-glow* (* (- 1.0 *sleep-glow*) (sleep-lift boss))))
                   (T 1.0)))
          (pulse (+ 0.75 (* 0.25 (sin (* (if (enraged boss) 7.0 3.5) *light-clock*)))))
          (strength (* k (min 1.0 (+ pulse (* 1.5 (roar boss)))))))
@@ -1079,6 +1095,8 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
                (loop for c across *creatures*
                      do (when (and (summoned c) (eq (summoner c) boss) (not (dead c)))
                           (burn c (health c))))
+               (when (and arena (eq (arena-boss arena) boss) (or (death-beat arena) (sealed arena)))
+                 (update-death-beat arena boss dt))
                (when (and (eq *game-state* :playing) (< (+ (death-duration boss) *victory-delay*) (dead boss)))
                  (if (eq *level* :generated)
                      (win-run)
@@ -1087,6 +1105,8 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
                      (when (and arena (sealed arena))
                        (play-sound :gate-rise (connector-location (arena-door arena)))
                        (unseal-arena)))))
+              ((and arena (eq (arena-boss arena) boss) (arena-wake arena))
+               (update-wake arena boss dt))
               ((dormant boss)
                (when (and arena (eq (arena-boss arena) boss) *player* (< 0 (health *player*))
                           (player-in-arena-p arena *arena-trigger-depth*))
@@ -1117,7 +1137,7 @@ its reflection covers, turning with it; K dims it as the rim is dimmed."
 
 ;;; Its look: a warm cast over the whole body and a pulsing rim (RIM-GLOW).
 
-(defmethod rim-shade ((boss boss)) *boss-shade*)
+(defmethod rim-shade ((boss boss)) (sleep-shade boss *boss-shade*))
 
 ;;; What a kind's boss does otherwise is in its kind's file (its class is DEFINE-MONSTER's), but the
 ;;; knight's, whose numbers are the boss's.

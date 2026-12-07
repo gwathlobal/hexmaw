@@ -118,8 +118,25 @@ freezes the world.")
 creatures in development live; :GALLERY, every level block laid out (kit.lisp); or
 :GENERATED (generate.lisp). Only the test level revives its dead.")
 
+(defvar *slow-motion* 0.0
+  "Seconds of real time the world still runs slow (a boss's death, entrance.lisp). Not saved.")
+(defvar *slow-motion-rate* 0.3 "How fast the world runs while slowed, a share of real time.")
+(defvar *slow-phase* 0.0 "How much of the next tick slowed time has gathered.")
+(defvar *slow-frozen* NIL "True for a tick the slowed world skips (STEP-SLOW-MOTION).")
+
+(defun step-slow-motion (dt)
+  "Before each tick: while *SLOW-MOTION* lasts, the world runs only *SLOW-MOTION-RATE* of its
+ticks, freezing the rest as hit-stop does, so everything slows alike and nothing needs to know."
+  (setf *slow-frozen* NIL)
+  (when (and (< 0.0 *slow-motion*) (eq *game-state* :playing) (<= *hit-stop* 0.0))
+    (setf *slow-motion* (max 0.0 (- *slow-motion* dt)))
+    (if (< (incf *slow-phase* *slow-motion-rate*) 1.0)
+        (setf *slow-frozen* T)
+        (decf *slow-phase* 1.0))))
+
 (defun frozen-p ()
   (or (< 0.0 *hit-stop*)
+      *slow-frozen*
       (not (eq *game-state* :playing))))
 
 (defun hit-stop (&optional (time *hit-stop-time*) source)

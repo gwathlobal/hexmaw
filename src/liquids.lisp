@@ -344,8 +344,10 @@ in reach of the player's ear, and keep the room tone going (quiet under water)."
                                     (setf count (note-ambient-source n count x y z (* way way)))))))))
                      (declare (dynamic-extent #'consider))
                      (case source
+                       ;; Not one put out (an arena's, until its boss wakes: entrance.lisp).
                        (:torches (loop for p across *torch-points*
-                                       do (consider (vx p) (vy p) (vz p))))
+                                       do (unless (member p *unlit-torch-points* :test #'eq)
+                                            (consider (vx p) (vy p) (vz p)))))
                        (:falls (loop for p across *falls-points*
                                      do (consider (vx p) (vy p) (vz p))))
                        (T

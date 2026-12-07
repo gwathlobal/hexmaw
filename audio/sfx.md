@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-170 clips; tier 1: 102 clips, 364.1 s of takes, tier 2: 42 clips, 127.7 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 562.8 s, about 5,628 credits for everything.
+174 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 587.3 s, about 5,873 credits for everything.
 
 ## Player: weapons and shield
 
@@ -251,6 +251,10 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 | boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; magical whooshes from take 10, loud at once (7 to 9 are chimes) |
 | boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; magical whooshes from take 13, loud at once (7 to 12 are buzzes) |
 | boss-break | 2 | P | 1.5 | 3 | `break-boss` stagger.lisp, its stagger meter full: it breaks |
+| boss-sting | 1 | 1P | 5 | 1 | `begin-wake` entrance.lisp, the gate dropping behind the player as the boss wakes: composed, not generated (`tools/compose_boss.py sting audio/sfx/boss-sting-1.wav`), the boss theme's opening hit |
+| torch-kindle | 2 | P | 1 | 3 | `update-wake` entrance.lisp, each of the arena's torches catching as the boss wakes, door to far end |
+| boss-wake | 1 | P | 2.5 | 3 | `update-wake` entrance.lisp, the boss rising from its sleep, roaring as it rises |
+| boss-fall | 1 | P | 3 | 3 | `begin-death-beat` entrance.lisp, the boss's killing blow: its death's beat of slow motion, its glow bursting outward |
 | summon-sigil | 2 | P L | 1.5 | 2 | sigil tick boss.lisp:400-404 (stops when the cast breaks, 416) |
 | summon-burst | 2 | P | 1 | 3 | `summon-minions` boss.lisp:335 |
 | blink-out | 2 | P | 1.2 | 2 | `blink` boss.lisp:464 |

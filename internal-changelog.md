@@ -7,6 +7,18 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A boss's entrance and end (the boss plan's slice 4, src/entrance.lisp). It sleeps in the dark, its arena's
+  torches out (a torch can now be put out and lit again, with an unlit sprite of its own) and its glow dimmed;
+  as the gate drops a composed sting strikes, the torches kindle one by one from the door, each flaring as it
+  catches, it rises out of its sleep roaring and its name crosses the view, and nothing hurts either side until
+  it is awake (3.4 s). Its death has a beat: a moment of slow motion (the world runs 0.3 of its ticks for 1.1 s),
+  its glow bursting into sparks, embers and a curtain of its colour, a camera kick, and the torches flaring and
+  settling, lit again if its turn guttered them; then silence and the victory screen. Its theme is composed
+  (tools/compose_boss.py, F minor, two 76.8 s halves): the first half from the seal, the second, fuller, from its
+  turn at half health, crossfading. New sounds: boss-sting (composed), torch-kindle, boss-wake, boss-fall.
+- A boss's break (its stagger meter full, or the Winter Crone's effigy pool emptied) hit-stops only when the
+  player sees the boss, as every other hit-stop with a source now does.
+
 - A burrowing root passing under lava or water stirs the surface over it, sparks and embers or droplets with a sizzle or splash (`stir-surface`): it showed nothing there, and seemed to stop at a pit's edge.
 
 - The Mother Root takes fire as anything else, not half again as an ordinary bloodroot does, and its burrowing root aims half the player's velocity over its run ahead of them. Three fights were won with the free Fire Bolt alone from range in under a minute, the burrow landing 0 to 7 damage a fight on a player who kept moving.

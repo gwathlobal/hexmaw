@@ -15,6 +15,12 @@ head). Both are drawn at their own pixel size, so slice them at matching --pixel
 
 Writes <out>.png, a strip in slice_frames' format, and <out>.lisp, its index, with
 :overlay-bottom, the row (from the top of a cell) the overlay's bottom sits on.
+
+--base-only writes the base alone, one frame, in cells laid out as with the overlay: the unlit
+torch an arena's torches show until its boss wakes (src/entrance.lisp), drawn where the lit one is:
+
+  tools/overlay_strip.py art/torch/strips/unlit art/torch/strips/flame \\
+      data/sprites/torch/unlit --sink 0.11 --base-only
 """
 
 import argparse
@@ -66,6 +72,8 @@ def main():
     parser.add_argument("out")
     parser.add_argument("--sink", type=float, default=0.0,
                         help="how far the overlay's bottom goes into the base, as a fraction of the base's height")
+    parser.add_argument("--base-only", action="store_true",
+                        help="one frame of the base alone, in the cell the overlay would make")
     args = parser.parse_args()
 
     base = frames(args.base)[0]
@@ -82,11 +90,13 @@ def main():
     up = min(0, oy)
     width, height = right - left, base.height - up
 
-    strip = Image.new("RGBA", (len(overlays) * (width + GAP) - GAP, height), (0, 0, 0, 0))
-    for i, overlay in enumerate(overlays):
+    drawn = [None] if args.base_only else overlays
+    strip = Image.new("RGBA", (len(drawn) * (width + GAP) - GAP, height), (0, 0, 0, 0))
+    for i, overlay in enumerate(drawn):
         cell = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         cell.alpha_composite(base, (-left, -up))
-        cell.alpha_composite(overlay, (ox - left, oy - up))
+        if overlay:
+            cell.alpha_composite(overlay, (ox - left, oy - up))
         strip.paste(cell, (i * (width + GAP), 0))
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     strip.save(args.out + ".png")
@@ -95,8 +105,8 @@ def main():
         f.write(f";;; Written by tools/overlay_strip.py from {os.path.basename(args.base)} and "
                 f"{os.path.basename(args.overlay)}; do not edit.\n")
         f.write(f'(:image "{name}.png"\n :cell-width {width} :cell-height {height} :gap {GAP}\n'
-                f" :frames {len(overlays)} :overlay-bottom {top + sink - up})\n")
-    print(f"{args.out}.png: {len(overlays)} frames of {width}x{height} px, overlay bottom at row {top + sink - up}")
+                f" :frames {len(drawn)} :overlay-bottom {top + sink - up})\n")
+    print(f"{args.out}.png: {len(drawn)} frames of {width}x{height} px, overlay bottom at row {top + sink - up}")
 
 
 if __name__ == "__main__":

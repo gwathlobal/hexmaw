@@ -52,6 +52,7 @@
                (:file "omens")
                (:file "stagger")
                (:file "turn")
+               (:file "entrance")
                (:file "elite")
                (:file "riftwalker")
                (:file "hag")

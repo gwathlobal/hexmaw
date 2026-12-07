@@ -79,9 +79,43 @@ the sprite, which turns to face the camera, doesn't sink into the wall seen from
 ;;; wall, and a flickering lamp in the flame. Like the effects, it is fullbright.
 
 (define-fx-animation torch "sprites/torch/torch" :fps 10 :loop T :size *torch-size*)
+;; The torch with no flame, its cells as the burning one's (tools/overlay_strip.py --base-only): an
+;; arena's torches until its boss wakes (entrance.lisp).
+(define-fx-animation torch-unlit "sprites/torch/unlit" :fps 1 :loop T :size *torch-size*)
 
-(define-shader-entity torch (fx-sprite) ()
+(define-shader-entity torch (fx-sprite)
+  ((lamp :initform NIL :accessor torch-lamp :documentation "The lamp in its flame.")
+   (embers :initform NIL :accessor torch-embers :documentation "Its ember source (*EMBER-SOURCES*).")
+   (lit :initform T :accessor torch-lit :documentation "Burning; NIL put out (SET-TORCH-LIT)."))
   (:documentation "A wall torch. Unlike other effects, it stays through RESET-RUN."))
+
+(defvar *torches* (make-array 0 :adjustable T :fill-pointer T)
+  "Every torch in the level. CLEAR-LEVEL empties it.")
+
+(defvar *unlit-torch-points* ()
+  "The *TORCH-POINTS* of the torches put out, which crackle no more (UPDATE-AMBIENCE).")
+
+(defun set-torch-lit (torch lit &optional (light (if lit 1.0 0.0)))
+  "Light TORCH or put it out: its flame, embers and crackle; its lamp at LIGHT of a torch's colour."
+  (let ((point (location (torch-lamp torch)))
+        (embers (torch-embers torch)))
+    (unless (eq (not lit) (not (torch-lit torch)))
+      (setf (torch-lit torch) lit)
+      (swap-animation torch (find-fx-animation (if lit 'torch 'torch-unlit)))
+      (if lit
+          (setf *unlit-torch-points* (delete point *unlit-torch-points*))
+          (pushnew point *unlit-torch-points*))
+      ;; Its next ember is a moment off once lit, never while out.
+      (when embers
+        (setf (aref embers 6) (if lit (random (max 0.01 (aref embers 8))) most-positive-single-float))))
+    (light-torch torch light)))
+
+(defun light-torch (torch k)
+  "TORCH's lamp at K of a torch's light."
+  (let ((color (color (torch-lamp torch))))
+    (setf (vx color) (* k (vx *torch-color*))
+          (vy color) (* k (vy *torch-color*))
+          (vz color) (* k (vz *torch-color*)))))
 
 ;; Turned only about +Y, as a billboard is, so it stands upright when the view tilts.
 (define-handler (torch tick :after) ()
@@ -120,10 +154,11 @@ within *TORCH-WALL-REACH*, if there is one."
            (torch (make-instance 'torch :animation animation
                                         :location (vec x (+ y (* (- base 0.5) *torch-size*)) z))))
       (add-torch-embers x y z (* base *torch-size*))
-      (vector-push-extend
-       (location (add-lamp (vec x (+ y (* 0.5 base *torch-size*)) z) *torch-color* *torch-radius*
-                           :flicker *torch-flicker*))
-       *torch-points*)
+      (setf (torch-embers torch) (aref *ember-sources* (1- (fill-pointer *ember-sources*)))
+            (torch-lamp torch) (add-lamp (vec x (+ y (* 0.5 base *torch-size*)) z) *torch-color* *torch-radius*
+                                         :flicker *torch-flicker*))
+      (vector-push-extend (location (torch-lamp torch)) *torch-points*)
+      (vector-push-extend torch *torches*)
       (enter torch container)
       torch)))
 

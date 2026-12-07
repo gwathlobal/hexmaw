@@ -202,6 +202,8 @@ RGBA-ICON would put them. An icon that won't load only logs."
       ;; And its moves' marks on the floor (omens.lisp), and the lava its turn may pour (turn.lisp).
       (preload-boss-marks scene)
       (preload-turn scene)
+      ;; And its arena's torches put out while it sleeps (entrance.lisp).
+      (preload (make-instance 'fx-sprite :animation (find-fx-animation 'torch-unlit)) scene)
       ;; And the Black Knight's look without its shield.
       (when (typep boss 'knight-boss)
         (preload-bare-knight scene))
@@ -436,6 +438,8 @@ frame rate.")
   (when (< *frame-ticks* *max-ticks-per-frame*)
     (incf *frame-ticks*)
     (let ((start (get-internal-real-time)))
+      ;; A boss's death slows the world for a moment (entrance.lisp).
+      (step-slow-motion dt)
       (handler-bind ((error (lambda (e) (guard-runtime-error e :update))))
         (call-next-method))
       (incf (aref *frame-timing* 0) (- (get-internal-real-time) start))

@@ -851,6 +851,17 @@ void main(){
 
 (define-shader-entity level-banner (hud-text) ())
 
+;;; A boss's name and title across the view as it wakes (entrance.lisp), in the gold of its bar's
+;;; next power, where the level's banner stands.
+
+(defvar *boss-banner* "" "What the boss banner says: the boss's name and title.")
+(defvar *boss-banner-left* 0.0 "Seconds of play left of it.")
+
+(define-shader-entity boss-banner (hud-text) ())
+
+(defmethod hud-shown-p ((banner boss-banner))
+  (and (eq *game-state* :playing) (< 0.0 *boss-banner-left*)))
+
 ;;; A message across the middle of the view for a few seconds of play: what a glyph taught, kill
 ;;; gold the bag had no room for, what the watch warns of (SHOW-MESSAGE, or HUD-SAY to format it).
 
@@ -1054,6 +1065,8 @@ The move winding up is the cast line's, under the row (UPDATE-BOSS-ROW keeps the
 (defclass hud (entity listener)
   ((name :initform :hud)
    (level-banner :initform (make-hud-text (level-banner-text) 'level-banner) :reader level-banner)
+   (boss-banner :initform (make-hud-text "" 'boss-banner) :reader boss-banner)
+   (shown-boss-banner :initform NIL :accessor shown-boss-banner)
    (message-banner :initform (make-hud-text "" 'message-banner) :reader message-banner)
    (pickup-banner :initform (make-hud-text "" 'pickup-banner) :reader pickup-banner)
    (shown-pickup-note :initform NIL :accessor shown-pickup-note)
@@ -1104,7 +1117,7 @@ The move winding up is the cast line's, under the row (UPDATE-BOSS-ROW keeps the
         (mana-label hud) (mana-bar hud) (mana-text hud)
         (stamina-label hud) (stamina-bar hud) (stamina-text hud)
         (breath-label hud) (breath-bar hud)
-        (level-banner hud) (message-banner hud) (pickup-banner hud) (prompt-line hud)
+        (level-banner hud) (boss-banner hud) (message-banner hud) (pickup-banner hud) (prompt-line hud)
         (boss-bar hud) (boss-half hud) (boss-stagger hud) (boss-name hud) (boss-powers-line hud)
         (boss-cast hud) (boss-cast-bar hud)
         (fps-display hud))
@@ -1154,6 +1167,9 @@ numbers; breath has none."
   (place (level-banner hud)
          (round (- (/ (width *context*) 2) (/ (text-width (text (level-banner hud))) 2)))
          (round (* 0.75 (height *context*))))
+  (place (boss-banner hud)
+         (round (- (/ (width *context*) 2) (/ (text-width (text (boss-banner hud))) 2)))
+         (round (* 0.66 (height *context*))))
   (place (prompt-line hud)
          (round (- (/ (width *context*) 2) (/ (text-width (text (prompt-line hud))) 2)))
          (round (* 0.4 (height *context*))))
@@ -1273,11 +1289,16 @@ on: the cast line under it says what is coming."
 (define-handler (hud tick) (dt)
   (when (eq *game-state* :playing)
     (setf *level-banner-left* (max 0.0 (- *level-banner-left* dt))
+          *boss-banner-left* (max 0.0 (- *boss-banner-left* dt))
           *message-left* (max 0.0 (- *message-left* dt))
           *pickup-note-left* (max 0.0 (- *pickup-note-left* dt))))
   (unless (eq *pickup-note* (shown-pickup-note hud))
     (setf (shown-pickup-note hud) *pickup-note*
           (text (pickup-banner hud)) *pickup-note*))
+  (unless (eq *boss-banner* (shown-boss-banner hud))
+    (setf (shown-boss-banner hud) *boss-banner*
+          (text (boss-banner hud)) *boss-banner*
+          (foreground (boss-banner hud)) *boss-next-color*))
   (unless (eq *message* (shown-message hud))
     (setf (shown-message hud) *message*
           (text (message-banner hud)) *message*))

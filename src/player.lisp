@@ -1476,7 +1476,8 @@ Returns true if the shield took the blow."
   (let ((blocked NIL))
     (when (typep by 'boss)
       (setf amount (max 1 (round (* amount *boss-harm-scale*)))))
-    (when (and (< 0 (health player)) (not (run-won-p)))
+    ;; Nor while a boss wakes or its death has its beat (entrance.lisp).
+    (when (and (< 0 (health player)) (not (run-won-p)) (not (boss-scene-p)))
       (setf blocked (and (or shove blockable) (not unblockable) (shield-blocks-p player from)))
       (when blocked
         (let ((cost (or block-cost (* amount *block-stamina-scale*))))

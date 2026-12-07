@@ -1511,7 +1511,7 @@ her body fits on her side of the arena's walls."
     (play-sound :boss-break (location boss))
     (kick-dust (location boss) (* 0.4 *boss-quake-radius*) 6 (container boss))
     (kick-camera-from (location boss) *break-camera-shake* *break-shake-reach*)
-    (hit-stop *break-hit-stop*)
+    (hit-stop *break-hit-stop* boss)
     (note-fight-break boss)))
 
 (defun whiteout-wanted (boss)

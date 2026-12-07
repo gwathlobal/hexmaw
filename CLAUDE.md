@@ -435,7 +435,9 @@ real time instead.
   doesn't count, so keep torches off diagonal rock), with a flickering lamp in the
   flame. The torch is one sprite, torch and flame together, turned about +Y to face the
   camera like a billboard but fullbright like an effect. The stand-off is more than half
-  its width, so it never sinks into the wall. `attach-glow` gives an entity a
+  its width, so it never sinks into the wall. Every torch is in `*torches*`; `set-torch-lit` puts one out
+  (its unlit strip, `torch-unlit`, no lamp, embers or crackle: `*unlit-torch-points*`) or lights it, and
+  `light-torch` sets its lamp's share of its light (an arena's, entrance.lisp). `attach-glow` gives an entity a
   lamp that follows it and goes out when it leaves the scene (the bolt and its burst).
   Each frame `gather-lights` (from `main`'s render) drops the lamps that could only light
   fogged-out surfaces (further than `*lamp-fog-end*` plus their radius) and those whose
@@ -1520,6 +1522,25 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   lava added, the torches lit again). To try it on the debug level, `(setf *boss-override* (list "ogre"
   :summon))` (or `"necromancer"` for the gutter), Debug level, walk in, then `(game (hurt (arena-boss
   *arena*) 251))`.
+- `src/entrance.lisp` (after turn.lisp): a boss's entrance and end. **Asleep, in the dark**: its arena's
+  torches are out (`douse-arena`, from `add-arena-gate` and `unseal-arena`: `set-torch-lit`, lights.lisp,
+  shows the torch with no flame, `torch-unlit`, its lamp off, no embers or crackle), its cast and glow
+  dimmed (`sleep-shade`, `*sleep-shade*`; `*sleep-glow*`). **The wake** (`begin-wake`, from `seal-arena`,
+  `*wake-time*` 3.4 s; the arena's `wake`): the theme's sting (`boss-sting`), the torches kindling one
+  after another from the door, each flaring as it catches (`*kindle-span*`, `kindle-light`,
+  `torch-kindle`), the boss rising out of its sleep from `*rise-at*` with its roar strip as at its turn
+  (`rise-progress`, which turn.lisp's `roar-progress` asks), its cast and glow coming up (`sleep-lift`) and
+  the view rumbling, `boss-wake` as it rises, and its name and title across the view for
+  `*boss-banner-time*` (`*boss-banner*`, hud.lisp's `boss-banner`); then `wake-boss`. Through it the boss
+  is still `dormant` and nothing hurts the player (`boss-scene-p`, asked by `hurt-player`). A load seals
+  the arena at once, lit and the boss awake (`seal-arena :instant`, after the creatures are restored).
+  **The death beat** (`begin-death-beat`, from the boss's tick, while the arena is sealed): the world runs
+  at `*death-slow-rate*` for `*death-slow-time*` (`*slow-motion*`, creature.lisp's `step-slow-motion`:
+  only that share of the ticks run, the rest frozen as hit-stop freezes them), its glow bursts into
+  sparks, embers and a curtain of its colour out to `*beat-ring-reach*`, dust, a camera kick and
+  `boss-fall`, and its arena's torches flare to `*beat-flare*` and settle over `*beat-settle*`, lit again
+  if its turn guttered them; nothing hurts the player through `*beat-time*`. None of it is saved. Its
+  theme is music.lisp's (`boss-music`).
 - `src/fight-log.lisp` (after maul.lisp): a boss fight's log. From a real seal (`start-fight-log`;
   a load's `:instant` seal restores the tally, or starts one marked resumed) to the boss's death
   (`harmed :after` on the boss) or the player's (`player-dies`), a tally on the arena, then one record
@@ -2176,7 +2197,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `:music` mixer; exploration only in the settlement, combat only on a run's level with the
   boss's arena, both elsewhere, the debug level too), crossfading over `*music-fade-time*` to
   another (`pick-track`, from `*music-random*`, never the one playing) every `*music-track-time*`
-  (3 min) of play. `*screen-music*` gives the main menu `music-title` (composed, see "Sound and
+  (3 min) of play. From a boss's gate dropping its theme plays instead (`boss-music`, `*boss-music*`:
+  `music-boss-1`, then from its turn at half health `music-boss-2`, crossfading; silence once it is dead,
+  until the victory screen's), each starting from the top. `*screen-music*` gives the main menu `music-title` (composed, see "Sound and
   music"), the death screen `music-death` (the first explore-2, a drone) and the victory screen
   combat-4; a screen's track starts from the top whenever its screen comes up (`restart-track`,
   which seeks in the mixing thread). `music-wanted` says which track the game state wants and
@@ -4094,7 +4117,19 @@ tools/compose_explore_4.py audio/music/explore-4 data/music/explore-4.ogg --prev
 tools/compose_explore_5.py audio/music/explore-5 data/music/explore-5.ogg --preview /tmp/join.wav
 tools/compose_combat_6.py audio/music/combat-6 data/music/combat-6.ogg --preview /tmp/join.wav
 tools/compose_combat_7.py audio/music/combat-7 data/music/combat-7.ogg --preview /tmp/join.wav
+tools/compose_boss.py 1 audio/music/boss-1 data/music/boss-1.ogg --preview /tmp/join.wav
+tools/compose_boss.py 2 audio/music/boss-2 data/music/boss-2.ogg --preview /tmp/join.wav
+tools/compose_boss.py sting audio/sfx/boss-sting-1.wav && tools/make_sfx.py boss-sting
 ```
+
+The boss's theme, `compose_boss.py`, is F minor, a key no other track uses, at 125 BPM, 76.8 s a half:
+the first half (`1`) a funeral weight, the theme low on horns over a church organ's pedal, a string
+ostinato and a tolling bell, trombones under a choir, a counter-melody in D flat and G flat, the theme
+again with strings, and brass stabs and timpani back into the start; the second (`2`), from the boss's
+turn, the same theme and chords scored fuller and driven twice as hard (violins in sixteenths, the
+organ's chords, trumpets over the horns, a bass drum on every beat, a snare on the backbeat). The
+sting (`sting`) is a one-shot, the whole orchestra on F minor with G flat grinding in over a swelling
+timpani roll, played as a first-person clip as the gate drops.
 
 `compose_combat.py` is combat-5, a battle piece after combat-3: E minor at 160 BPM, 64 bars, a
 96 s loop, cellos grinding over contrabasses, drums, taiko and timpani on every beat, brass stabs,
@@ -4923,6 +4958,14 @@ coarser and the collar and rag wrapping turn to mush.
 python3 tools/slice_frames.py art/torch/unlit-2.png art/torch/strips --pixel 14 --filter box --colors 32 --anchor bottom unlit:1
 python3 tools/slice_frames.py art/torch/flame-2.png art/torch/strips --pixel 9 --filter box --colors 16 --anchor bottom flame:8
 tools/overlay_strip.py art/torch/strips/unlit art/torch/strips/flame data/sprites/torch/torch --sink 0.11
+```
+
+The torch put out (an arena's while its boss sleeps, entrance.lisp) is the unlit torch alone in the same
+cells, so it stands where the burning one does:
+
+```bash
+tools/overlay_strip.py art/torch/strips/unlit art/torch/strips/flame data/sprites/torch/unlit --sink 0.11 --base-only
+tools/restyle.py --house data/sprites/torch/unlit.png
 ```
 
 ## Level blocks

@@ -92,15 +92,25 @@ it has shown before, with no window between.")
   "Seconds since BOSS's room turned: below 0 before it."
   (- *turn-room-at* (turning boss)))
 
+(defun roar-progress (boss)
+  "How far through its roar BOSS is, 0 to 1, the share of it after which it settles, and the clock its
+roaring frames take turns by; NIL while it doesn't roar. It roars through its turn, and as it rises
+from its sleep (RISE-PROGRESS, entrance.lisp)."
+  (if (roaring-p boss)
+      (values (- 1.0 (/ (turning boss) *turn-time*)) (+ (- 1.0 (/ *turn-room-at* *turn-time*)) 0.1)
+              (turning boss))
+      (rise-progress boss)))
+
 (defun roar-k (boss)
-  "How far into its roar BOSS is, 0 to 1: rising over the turn's first *ROAR-RISE*, held until a
-little after the room turns, then settling as the turn ends."
-  (let* ((u (- 1.0 (/ (turning boss) *turn-time*)))
-         (settle (+ (- 1.0 (/ *turn-room-at* *turn-time*)) 0.1)))
-    (flet ((smooth (x) (let ((x (max 0.0 (min 1.0 x)))) (* x x (- 3.0 (* 2.0 x))))))
-      (if (< u settle)
-          (smooth (/ u *roar-rise*))
-          (- 1.0 (smooth (/ (- u settle) (- 0.95 settle))))))))
+  "How far into its roar BOSS is, 0 to 1: rising over its first *ROAR-RISE*, held until a little
+after the room turns (or as long as it rises), then settling as it ends."
+  (multiple-value-bind (u settle) (roar-progress boss)
+    (if u
+        (flet ((smooth (x) (let ((x (max 0.0 (min 1.0 x)))) (* x x (- 3.0 (* 2.0 x))))))
+          (if (< u settle)
+              (smooth (/ u *roar-rise*))
+              (- 1.0 (smooth (/ (- u settle) (- 0.95 settle))))))
+        0.0)))
 
 (defparameter *roar-gather* 0.22 "Share of its turn a roar strip shows its gathering frame before it roars.")
 (defparameter *roar-beat-rate* 7.0 "How often a second a roar strip's two roaring frames take turns.")
@@ -114,13 +124,14 @@ of one of its view strips, :ATTACK naming its attack strip now."
 
 (defun roar-frame (boss)
   "The frame of its roar strip BOSS shows now: gathering, then its two roaring frames in turn."
-  (let ((u (- 1.0 (/ (turning boss) *turn-time*))))
+  (multiple-value-bind (u settle clock) (roar-progress boss)
+    (declare (ignore settle))
     (if (< u *roar-gather*)
         0
-        (+ 1 (mod (floor (* (turning boss) *roar-beat-rate*)) 2)))))
+        (+ 1 (mod (floor (* clock *roar-beat-rate*)) 2)))))
 
 (defmethod show-own-pose :around ((boss boss) squash)
-  (if (roaring-p boss)
+  (if (roar-progress boss)
       (multiple-value-bind (strip frame) (roar-pose boss)
         (if strip
             (let ((k (+ 1.0 (* *roar-swell* (roar-k boss))))
@@ -136,12 +147,14 @@ of one of its view strips, :ATTACK naming its attack strip now."
 (defvar *roar-offset* (vec3) "Scratch: how far a roaring boss is drawn off its place.")
 
 (defmethod apply-transforms :around ((boss boss))
-  (when (roaring-p boss)
+  (when (roar-progress boss)
     (let* ((since (turn-since boss))
-           (burst (if (< 0 since *turn-ring-burst*) (* *roar-burst-shake* (- 1.0 (/ since *turn-ring-burst*))) 0.0))
+           (burst (if (and (roaring-p boss) (< 0 since *turn-ring-burst*))
+                      (* *roar-burst-shake* (- 1.0 (/ since *turn-ring-burst*)))
+                      0.0))
            (amount (* *roar-shake* (+ (roar-k boss) burst)))
            (pixel (/ (size-scale boss) *texels-per-metre*))
-           (phase (* 2.0 (float pi 0f0) *roar-shake-rate* (turning boss))))
+           (phase (* 2.0 (float pi 0f0) *roar-shake-rate* (nth-value 2 (roar-progress boss)))))
       ;; Whole art pixels, to and fro on two waves, so it jerks rather than slides.
       (setf (vx *roar-offset*) (* pixel (fround (* amount (sin phase))))
             (vy *roar-offset*) 0.0
