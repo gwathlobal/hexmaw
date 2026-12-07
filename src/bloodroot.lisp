@@ -1101,19 +1101,38 @@ erupted or stopped."
             (if (or (null floor) (< 0.5 (abs (- floor y)))
                     (solid-at nx (+ (max floor y) 0.5) nz))
                 (progn (end-burrow bloodroot x y z NIL) NIL)
-                ;; It runs on under lava or water, deep under its bed, showing nothing there.
-                (let ((dry (not (liquid-at nx (+ floor 0.05) nz))))
-                  (when (and dry (<= (decf grit dt) 0))
+                ;; It runs on under lava or water, deep under its bed: there the surface over it
+                ;; spits sparks or droplets and bubbles up, so it is seen coming across.
+                (let* ((liquid (liquid-at nx (+ floor 0.05) nz))
+                       (dry (not liquid)))
+                  (when (<= (decf grit dt) 0)
                     (setf grit *burrow-grit-time*)
-                    (kick-grit nx floor nz 3))
-                  (when (and dry (<= (decf dust dt) 0))
+                    (if dry
+                        (kick-grit nx floor nz 3)
+                        (stir-surface liquid nx nz NIL)))
+                  (when (<= (decf dust dt) 0)
                     (setf dust *burrow-dust-time*)
-                    (floor-sparks nx floor nz 2)
-                    (kick-dust (vec nx floor nz) 0.15 1 (container bloodroot)))
+                    (if dry
+                        (progn (floor-sparks nx floor nz 2)
+                               (kick-dust (vec nx floor nz) 0.15 1 (container bloodroot)))
+                        (stir-surface liquid nx nz T)))
                   (when (and dry (<= (decf trail step) 0))
                     (setf trail *burrow-trail-step*)
                     (sprout-trail bloodroot nx floor nz (/ dx d) (/ dz d) (incf tufts)))
                   (list nx floor nz gx gz grit dust trail tufts))))))))
+
+(defun stir-surface (liquid x z burst)
+  "A burrowing root passing under LIQUID at X Z: lava spits sparks (a BURST of embers too), water and
+shallows throw up droplets."
+  (let ((at (vec x (+ (aref (liquid-bounds liquid) 4) 0.05) z)))
+    (if (eq (liquid-kind liquid) :lava)
+        (if burst
+            (progn (spray-sparks at NIL 14 :kind :ember :ramp :lava :speed '(2.0 4.0))
+                   (spray-sparks at NIL 10 :kind :spark :ramp :fire :speed '(3.0 6.0))
+                   (play-sound :lava-step at))
+            (spray-sparks at NIL 8 :kind :spark :ramp :lava :speed '(2.5 5.0)))
+        (progn (spray-sparks at NIL (if burst 16 8) :kind :grit :ramp :water :speed '(1.5 3.5))
+               (when burst (play-sound :splash-out at))))))
 
 (defun update-burrow (bloodroot dt)
   (when (burrow bloodroot)

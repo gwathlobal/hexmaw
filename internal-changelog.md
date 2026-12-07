@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A burrowing root passing under lava or water stirs the surface over it, sparks and embers or droplets with a sizzle or splash (`stir-surface`): it showed nothing there, and seemed to stop at a pit's edge.
+
 - The Mother Root takes fire as anything else, not half again as an ordinary bloodroot does, and its burrowing root aims half the player's velocity over its run ahead of them. Three fights were won with the free Fire Bolt alone from range in under a minute, the burrow landing 0 to 7 damage a fight on a player who kept moving.
 
 - Fire Bolts thrown at the Mother Root no longer hold its root snake's head where it lies: each bolt bursting on the bulb beside the head stalled it 1.5 s, every half second. Only fire landing on the head stalls it now (within 0.2 m of its reach, not 0.6), and not again for 4 s after (`*head-stall-guard*`).

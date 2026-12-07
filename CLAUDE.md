@@ -3361,7 +3361,8 @@ a save leaves them out). It erupts there (`end-burrow`, `burrow-erupt`): a patch
 carpet does and lasts `*seed-patch-time*` (12 s), shrinking over its last second (a bulb keeps
 `*max-seed-patches*`, 4); its harm (5 to 8, no shield) to a player within `*burrow-reach*` (1.2 m) on
 the floor, and the snare's tell under them. A sidestep or a jump dodges it; a wall, a gap or a step stops
-it, a liquid doesn't: it runs on under it, showing nothing there. It is saved (`burrow`). So it fights at every range with one attack, and its patches
+it, a liquid doesn't: it runs on under it, the surface over it spitting sparks and embers (lava) or
+droplets (water) with a sizzle or splash every 0.2 s (`stir-surface`), so it is seen coming across. It is saved (`burrow`). So it fights at every range with one attack, and its patches
 are how its roots reach a player who stands off. **Bloom** (`:bloom`, cooldown 20 s, first after `*bloom-first*`): with the target within
 8 m in sight, or `*bloom-crowd*` (4) bodies in reach past `*bloom-crowd-gap*`, a 1.2 s tell (the
 clench held, its lamp swelling red, motes drawn in, `bloom-swell`; a flinch breaks it), then `bloom`,
@@ -3435,7 +3436,7 @@ round a player standing still they kept 1.6 m apart at the least. Its burrowing
 root comes only at a target `*mother-root-burrow-min*` (6 m) from its middle or more (`burrow-min`), aims
 `*mother-root-burrow-lead*` (half) of the player's velocity over its run ahead of them (`burrow-aim`), and
 erupts as a patch lasting `*mother-root-patch-time*` (6 s; `seed-patch-time`); like any bloodroot's, it
-runs on under lava and water (showing nothing there), so a pit is no cover from it; a Bloom no longer surges
+runs on under lava and water (stirring their surface), so a pit is no cover from it; a Bloom no longer surges
 its roots. Unlike its kind it takes fire as anything else (`element-resistance`, not half again): the free
 Fire Bolt from anywhere had won three fights alone in under a minute. Saved: `head-state`. Kill gold 18; it teaches drain (`taught-effect`).
 
