@@ -1365,7 +1365,7 @@ default, the Winter Crone's rime shards ("Shard volley", at the shins), the Rift
   | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`); a rift never puts a body where it touches a solid, has no floor, or across the arena's walls (`free-spot`, `rift-spot-ok-p`); and its **Rift flurry** (Strike, within 12 m, so also its answer to a player who keeps off; cooldown 9 s): the rift held up 0.8 s with a rift sign behind the player, then two blinks round them (behind, a side), each stab 0.2 s after, the next sign showing ahead; enraged three (the other side too), 0.5 s apart rather than 0.6 (`begin-flurry`, `run-flurry`, `flurry-sign`) | summon, rift volley (`:fire-volley` as five rifts, each a pull, swap or push drawn as it leaves) | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
   | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp); and her **effigies** (below "The rime hag"): a whiteout, then she and three pale copies of her round the player. From the start she also raises a **squall** round a player who keeps off |
   | Arc Hierophant | its own beam, live floor and recoil, the recoil blinking it 6 to 9 m off within its arena every `*boss-recoil-cooldown*` (8 s) at most; it turns at 3 rad/s, 0.9 holding the beam | fire volley (arcs), shockwave | `:stone-conduit` (passive): a beam stopped by a pillar strikes everyone within `*stone-reach*` (2.5 m) of its sides, any side, wet or dry, and electrifies the floor at its foot (`stone-strike`, `beam-foot`, `floor-strike-at`) (votary.lisp) |
-  | Mother Root | its root snake, which lays its roots (none spread on their own); its snare, burrow (only at a target 6 m off or more) and Bloom | shockwave, upheaval | `:overgrowth` (passive): Glut for good (its snake 1.5 times as fast), a second snake, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
+  | Mother Root | its root snake, which lays its roots (none spread on their own); its snare, burrow (only at a target 6 m off or more) and Bloom | shockwave, upheaval | `:overgrowth` (passive): Glut for good (its snake 1.5 times as fast), a second snake coming at the player from the side, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
 
   A power's ground marks are `power-mark`'s too (omens.lisp): `(:point radius)`, a ring at its
   `power-point`; `(:line radius step)`, rings from its `power-from` to its `power-point`; `(:points radius)`, a ring at
@@ -3410,10 +3410,10 @@ grows its roots faster; never `:warded`, since it always faces the player); the 
 `bloodroot-boss` (traits `:caster :rooted`: no leap, blink, tornado or ward), whose roots don't spread
 (`root-spreads-p`): its main carpet, the whole arena's window, holds only what its **root snake** lays.
 The snake's head (`root-head`, `update-heads`, `steer-head`) comes up at its body and runs over the
-floor after its target at `*head-speed*` (2.5 m/s, × `*head-glut-speed*` 1.5 in Glut), turning at most
+floor after its target at `*head-speed*` (2 m/s, × `*head-glut-speed*` 1.5 in Glut), turning at most
 `*head-turn*` (1.5 rad/s, three times that within `*head-close*` of its goal, so it strikes rather than
 circling a target that stands): it never backs up, so a player lures it off and has its way back to
-strike the bulb. Lured 8 to 12 m off, it came back to sword reach in 5 to 5.7 s. Behind it lies a trail
+strike the bulb. Lured 8 to 12 m off, it came back to sword reach in 5.8 to 8.5 s (5 to 5.7 at 2.5 m/s). Behind it lies a trail
 `*trail-width*` (1.5 m) across whose cells die `*trail-life*` (5.5 s) and up to `*trail-jitter*` after the
 head last passed (`lay-trail`, `age-trail`: a rooted cell's `hold`), draining, slowing and snaring as
 roots do; reaching its target (`*head-reach*`) the head starts the snare's tell at once (`head-catch`).
@@ -3422,7 +3422,10 @@ it dives and comes up at the bulb `*head-emerge*` later (`dive-head`, `raise-hea
 stalls it `*head-burn-stall*` (1.5 s), frost `*head-frost-stall*` (3 s), the earthshake tears it back
 under the bulb (`touch-heads`), and it veers to a splat on the floor within `*head-blood-reach*` ahead
 of it (`head-blood`). It shows as two tall writhing roots and the burrow's tufts and spikes, and rumbles
-(`show-heads`). In phase two (`heads-wanted`) a second head comes up on the other side. Its burrowing
+(`show-heads`). In phase two (`heads-wanted`) a second head comes up on the other side; it makes for a
+point `*head-flank*` (3 m) to the target's side away from the first while it is far off (`head-aim`), and
+steers off the first within `*head-spacing*` (3.5 m; `head-want`), so the two never run over each other:
+round a player standing still they kept 1.6 m apart at the least. Its burrowing
 root comes only at a target `*mother-root-burrow-min*` (6 m) from its middle or more (`burrow-min`), and
 erupts as a patch lasting `*mother-root-patch-time*` (6 s; `seed-patch-time`); a Bloom no longer surges
 its roots. Saved: `head-state`. Kill gold 18; it teaches drain (`taught-effect`).

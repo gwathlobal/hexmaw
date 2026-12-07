@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Mother Root's root snake runs at 2 m/s, not 2.5 (lured 8 to 12 m off, it is back in 6 to 8.5 s), and in phase two its second head keeps off the first (steering away within 3.5 m) and comes at the player from the side, 3 m off the first's line, until it is close (`head-aim`, `head-want`): the two had run one over the other.
+
 - The Mother Root's roots no longer spread over its arena. A root snake lays them: its head comes up at the bulb and runs after the player at 2.5 m/s (1.5 times that in Glut), turning at most 1.5 rad/s, so it never backs up, leaving a trail 1.5 m wide whose roots die 5.5 s after it passed; reaching the player it snares them at once. Lure it off and strike the bulb while it comes back (5 to 5.7 s from 8 to 12 m). Fire stalls it, frost holds it, the earthshake sends it back under the bulb, blood draws it; in phase two a second snake comes up. Its burrow's patches last 6 s, not 12, and Bloom no longer grows its roots. The bare ring round it is gone (`root-head`, bloodroot.lisp).
 
 - The Mother Root can be fought up close. Its roots leave a bare ring 2.5 m out from its body (`root-bare`, `*mother-root-bare*`: the carpet grows through it but holds no roots there), and its burrowing root comes only at a target 6 m off or more (`burrow-min`; at 2 m from its middle it erupted under a player at sword reach). Melee was under the drain, the snare and the burrow at once: two fights lost in 18 and 24 s with 207 and 252 dealt of its 575. Held at 3 m for 25 s it now deals 70, all Shockwave and Bloom.

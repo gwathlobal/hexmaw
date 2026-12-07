@@ -1947,7 +1947,7 @@ to standing off, never to a player at sword reach, who fights its Bloom, Shockwa
 ;;; it veers to blood near it. Boxed in, it dives and comes up at the bulb again. In its phase two
 ;;; (Overgrowth) a second head comes out on the other side.
 
-(defparameter *head-speed* 2.5 "M/s a root snake's head runs: slower than a walk.")
+(defparameter *head-speed* 2.0 "M/s a root snake's head runs: half a walk.")
 (defparameter *head-glut-speed* 1.5 "What Glut (after a Bloom, and for good in its phase two) multiplies that by.")
 (defparameter *head-turn* 1.5 "Radians a second a head turns at most: it can't back up.")
 (defparameter *head-close* 2.5
@@ -1960,6 +1960,11 @@ than circling a target that stands, its turning circle being wider than its reac
 (defparameter *head-emerge* 1.0 "Seconds a head lies under the bulb before it comes up again.")
 (defparameter *head-burn-stall* 1.5 "Seconds fire reaching a head stalls it.")
 (defparameter *head-frost-stall* 3.0 "Seconds frost reaching a head holds it.")
+(defparameter *head-spacing* 3.5
+  "Metres within which a head steers away from another, so two never run over each other.")
+(defparameter *head-flank* 3.0
+  "Metres to the side of the target a second head makes for while it is further than *HEAD-CLOSE*
+off, so the two come at it from two ways rather than one behind the other.")
 (defparameter *head-blood-reach* 4.0 "Metres from its head a splat on the floor draws it off its target.")
 (defparameter *head-sprite-spread* 0.25 "Metres either side of its line the head's two tall roots stand.")
 (defparameter *trail-width* 1.5 "Metres across a head's trail of roots.")
@@ -2110,6 +2115,44 @@ X Y Z and the angle, or NIL."
           (kick-grit (vx feet) (vy feet) (vz feet))
           (play-sound :snare-tell))))))
 
+(defun head-aim (boss head target)
+  "Values X Z HEAD makes for: blood near it, else its target, or for any head but the first, while
+it is far off, a point *HEAD-FLANK* to the side of the target away from the first head."
+  (let ((goal (head-goal head))
+        (feet (body-feet target))
+        (first (first (heads boss)))
+        (at (head-location head)))
+    (cond (goal (values (first goal) (second goal)))
+          ((and (not (eq head first)) (not (head-under first))
+                (< (expt *head-close* 2) (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2))))
+           ;; Square to the way from the first head to the target, on this head's side of that line.
+           (let* ((f (head-location first))
+                  (dx (- (vx feet) (vx f))) (dz (- (vz feet) (vz f)))
+                  (l (max 0.01 (sqrt (+ (* dx dx) (* dz dz)))))
+                  (px (/ (- dz) l)) (pz (/ dx l))
+                  (side (if (<= 0 (+ (* px (- (vx at) (vx f))) (* pz (- (vz at) (vz f))))) 1.0 -1.0)))
+             (values (+ (vx feet) (* side *head-flank* px)) (+ (vz feet) (* side *head-flank* pz)))))
+          (T (values (vx feet) (vz feet))))))
+
+(defun head-want (boss head gx gz)
+  "The heading HEAD wants: toward GX GZ, pushed away from any head before it within *HEAD-SPACING*
+(the first goes its own way; the others keep off it)."
+  (let* ((at (head-location head))
+         (dx (- gx (vx at))) (dz (- gz (vz at)))
+         (l (max 0.01 (sqrt (+ (* dx dx) (* dz dz)))))
+         (wx (/ dx l)) (wz (/ dz l)))
+    (loop for other in (heads boss)
+          until (eq other head)
+          do (unless (head-under other)
+               (let* ((o (head-location other))
+                      (ox (- (vx at) (vx o))) (oz (- (vz at) (vz o)))
+                      (d (sqrt (+ (* ox ox) (* oz oz)))))
+                 (when (< 0.01 d *head-spacing*)
+                   (let ((push (* 2.0 (- 1.0 (/ d *head-spacing*)))))
+                     (incf wx (* push (/ ox d)))
+                     (incf wz (* push (/ oz d))))))))
+    (float (atan wz wx) 0f0)))
+
 (defun steer-head (boss head dt)
   (let* ((target (hunt-target boss))
          (at (head-location head)))
@@ -2125,10 +2168,8 @@ X Y Z and the angle, or NIL."
            (when (<= (decf (head-goal-timer head) dt) 0)
              (setf (head-goal-timer head) 0.25
                    (head-goal head) (head-blood head)))
-           (let* ((goal (head-goal head))
-                  (gx (if goal (first goal) (vx (body-feet target))))
-                  (gz (if goal (second goal) (vz (body-feet target))))
-                  (want (float (atan (- gz (vz at)) (- gx (vx at))) 0f0))
+           (multiple-value-bind (gx gz) (head-aim boss head target)
+            (let* ((want (head-want boss head gx gz))
                   (diff (wrap-angle (- want (head-angle head))))
                   (close (< (+ (expt (- gx (vx at)) 2) (expt (- gz (vz at)) 2)) (expt *head-close* 2)))
                   (turn (* *head-turn* (if close *head-close-turn* 1.0) dt))
@@ -2164,7 +2205,7 @@ X Y Z and the angle, or NIL."
                       (kick-grit (vx at) (vy at) (vz at) 2))
                     (head-catch boss head))
                    ((< *head-stuck* (incf (head-blocked head) dt))
-                    (dive-head boss head))))))))
+                    (dive-head boss head)))))))))
 
 (defun update-heads (boss dt)
   "Run BOSS's root snakes DT seconds: as many heads as it wants, each steered, and its trail aged."
