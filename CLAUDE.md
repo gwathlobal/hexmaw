@@ -3419,7 +3419,9 @@ lava pits and walls, and goes straight for its aim within `*head-close*` of it. 
 `*trail-width*` (1.5 m) across whose cells die `*trail-life*` (5.5 s) and up to `*trail-jitter*` after the
 head last passed (`lay-trail`, `age-trail`: a rooted cell's `hold`), draining, slowing and snaring as
 roots do; reaching its target (`*head-reach*`) the head starts the snare's tell at once (`head-catch`).
-It slides along walls and round pits, never into a liquid (`head-floor`), and boxed in for `*head-stuck*`
+It slides along walls and round pits, never into a liquid (`head-floor`, which judges footing by the nav
+grid's cells, hazards and water as its plan does; judged by the exact point, it refused the corner of a
+pit its plan cut across, was boxed in, and dived again and again), and boxed in for `*head-stuck*`
 it dives and comes up at the bulb `*head-emerge*` later (`dive-head`, `raise-head`). Fire reaching it
 stalls it `*head-burn-stall*` (1.5 s), frost `*head-frost-stall*` (3 s), the earthshake tears it back
 under the bulb (`touch-heads`), and it veers to a splat on the floor within `*head-blood-reach*` ahead

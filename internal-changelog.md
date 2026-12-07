@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Mother Root's root snake and burrowing root reach a player behind a lava pit. The head judged its footing by the exact point and refused the corner of a pit its planned way cut across, so it was boxed in and dived back to the bulb again and again; it now judges it by the nav grid's cells, as its plan does. The burrowing root took a pit's sloped stone edge for a wall (it looked for rock 0.3 m above the pit's floor); both now look from the higher of the two floors.
+
 - The Mother Root's root snake runs at 1.5 m/s (lured 10 m off, it is back in 6.9 s) and follows a way planned on the nav grid round lava pits and walls; it had stopped at a pit between it and the player. A bloodroot's burrowing root runs on under lava and water rather than stopping at their edge, so a pit is no cover from it.
 
 - The Mother Root's root snake runs at 2 m/s, not 2.5 (lured 8 to 12 m off, it is back in 6 to 8.5 s), and in phase two its second head keeps off the first (steering away within 3.5 m) and comes at the player from the side, 3 m off the first's line, until it is close (`head-aim`, `head-want`): the two had run one over the other.

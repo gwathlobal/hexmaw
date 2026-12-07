@@ -1075,8 +1075,9 @@ erupted or stopped."
           (progn (end-burrow bloodroot gx y gz T) NIL)
           (let* ((nx (+ x (* step (/ dx d)))) (nz (+ z (* step (/ dz d))))
                  (floor (nav-floor-at nx (+ y 0.5) nz)))
+            ;; A wall stops it; a pit's sloped edge doesn't (tested from the higher floor).
             (if (or (null floor) (< 0.5 (abs (- floor y)))
-                    (solid-at nx (+ floor 0.3) nz))
+                    (solid-at nx (+ (max floor y) 0.3) nz))
                 (progn (end-burrow bloodroot x y z NIL) NIL)
                 ;; It runs on under lava or water, deep under its bed, showing nothing there.
                 (let ((dry (not (liquid-at nx (+ floor 0.05) nz))))
@@ -1967,6 +1968,9 @@ than circling a target that stands, its turning circle being wider than its reac
 off, so the two come at it from two ways rather than one behind the other.")
 (defparameter *head-path-time* 0.5 "Seconds between a head's plans of its way on the nav grid.")
 (defparameter *head-path-walk* 40.0 "Metres of way a head plans at most.")
+(defparameter *head-path-radius* 0.7
+  "Metres wide the body a head plans its way as: wide enough to keep it off the corners of pits its
+own footing (HEAD-FLOOR) won't take; a thinner one where that finds none.")
 (defparameter *head-blood-reach* 4.0 "Metres from its head a splat on the floor draws it off its target.")
 (defparameter *head-sprite-spread* 0.25 "Metres either side of its line the head's two tall roots stand.")
 (defparameter *trail-width* 1.5 "Metres across a head's trail of roots.")
@@ -1999,14 +2003,20 @@ off, so the two come at it from two ways rather than one behind the other.")
   (let ((a (mod (+ a pi) (* 2 pi)))) (float (- a pi) 0f0)))
 
 (defun head-floor (x y z)
-  "The floor a head may run on at X Z from Y, or NIL: a step from Y, dry and clear."
-  (let* ((x (float x 0f0)) (y (float y 0f0)) (z (float z 0f0))
-         (floor (nav-floor-at x (+ y 0.5) z)))
-    (and floor
-         (< (abs (- floor y)) 0.46)
-         (not (liquid-at x (+ floor 0.05) z))
-         (not (solid-at x (+ floor 0.3) z))
-         floor)))
+  "The floor a head may run on at X Z from Y, or NIL: the nav grid's floor there, a step from Y, with
+no lava or water over it (as the way it plans, PLAN-HEAD-WAY, judges it), and no wall."
+  (let ((x (float x 0f0)) (y (float y 0f0)) (z (float z 0f0)) (grid *nav-grid*))
+    (multiple-value-bind (i j) (nav-cell x z)
+      (let ((k (and i (nav-layer i j (+ y 0.5)))))
+        (when k
+          (let ((floor (nav-floor i j k)))
+            (and floor
+                 (< (abs (- floor y)) 0.46)
+                 (= 0 (aref (nav-hazard grid) i j k))
+                 (= 0 (aref (nav-water grid) i j k))
+                 ;; From the higher floor, so a pit's sloped edge isn't taken for a wall.
+                 (not (solid-at x (+ (max floor y) 0.3) z))
+                 floor)))))))
 
 (defun head-out-spot (boss angle)
   "Where a head comes up at BOSS's body, toward ANGLE or the nearest way round it with floor: values
@@ -2164,8 +2174,10 @@ point of it more than a metre off; with no plan, straight at it."
     (setf (head-path head)
           (let ((*nav-hazards* :avoid) (*nav-bodies* NIL) (*nav-body-mask* NIL))
             (destructuring-bind (radius height step) *root-body*
-              (declare (ignore height))
-              (nav-path-to (vcopy at) (vec ax (vy at) az) (max radius 0.25) 0.3 step :max-walk *head-path-walk*))))))
+              (declare (ignore height radius))
+              (let ((to (vec ax (vy at) az)))
+                (or (nav-path-to (vcopy at) to *head-path-radius* 0.3 step :max-walk *head-path-walk*)
+                    (nav-path-to (vcopy at) to 0.25 0.3 step :max-walk *head-path-walk*))))))))
 
 (defun head-want (boss head gx gz)
   "The heading HEAD wants: toward GX GZ, pushed away from any head before it within *HEAD-SPACING*
