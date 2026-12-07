@@ -186,7 +186,9 @@ RGBA-ICON would put them. An icon that won't load only logs."
         (announce-settlement))
       (when *boss-fight-start*
         (setf *boss-fight-start* NIL)
-        (stand-outside-arena new))
+        (stand-outside-arena new)
+        ;; A spear besides the starting kit, on the next free key, to try the boss against it.
+        (give-stack new (make-weapon-stack :spear)))
       (capture-mouse new)))
   ;; The arena's gate, outside the block batches so it can move (boss.lisp).
   (add-arena-gate scene)
