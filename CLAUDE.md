@@ -5187,7 +5187,7 @@ its kit's `:arena`, a lair of its own where its fight needs one (the Arc Hieroph
 pools a hand deep, a pillar standing in each, so the cover is where its beam does half again and runs on
 through the water; the Winter Crone's `arena-ice`: an ice cave, ice-rock walls cut off in the corners,
 snow, three frozen ponds and four diamond columns of ice, no liquid for her rime to miss; the Mother
-Root's `arena-hearth`: bare dressed stone and five fire pits of lava, which its roots never grow into
+Root's `arena-hearth`: a rock cave (cut corners, a spur off each side wall, rock hanging from the roof, a cave floor the red roots stand out on) and five fire pits of lava, which its roots never grow into
 and its burrowing root stops at; the High Acolyte's `arena-pyre`: open floor to walk out of its
 firestorm, four pillars pushed out to the corners, each in a moat of grooves, and its sun wheel cut in
 the middle, a ring of grooves in four arcs, all of them lava from its turn, about 45 m²; the Archnecromancer's `arena-crypt`, 5 × 5 cells, the only lair bigger than 4 × 4, where it grave-walks between five biers; `kit-problems`
