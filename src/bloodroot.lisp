@@ -1027,10 +1027,31 @@ metre between them to stand in.")
 (defun burrow-lane (from-x y from-z to-x to-z)
   (list (float from-x 0f0) (float y 0f0) (float from-z 0f0) (float to-x 0f0) (float to-z 0f0) 0.0 0.0 0.0 0))
 
+(defgeneric burrow-lead (bloodroot)
+  (:documentation "The share of the player's velocity over its run BLOODROOT's burrowing root aims
+ahead of them by: none but the Mother Root's.")
+  (:method ((bloodroot bloodroot)) 0.0))
+
+(defun burrow-aim (bloodroot target)
+  "Where BLOODROOT's burrowing root runs to: TARGET's feet, or for the player ahead of them by
+BURROW-LEAD of their velocity over the root's run there, where that point has floor."
+  (let ((feet (body-feet target))
+        (lead (burrow-lead bloodroot)))
+    (if (and (< 0 lead) (typep target 'player))
+        (let* ((loc (location bloodroot))
+               (run (/ (sqrt (+ (expt (- (vx feet) (vx loc)) 2) (expt (- (vz feet) (vz loc)) 2))) *burrow-speed*))
+               (vel (velocity target))
+               (k (* lead run))
+               (x (+ (vx feet) (* k (vx vel)))) (z (+ (vz feet) (* k (vz vel)))))
+          (if (head-floor x (vy feet) z)
+              (vec x (vy feet) z)
+              feet))
+        feet)))
+
 (defun start-burrow (bloodroot)
   (let* ((target (hunt-target bloodroot))
          (loc (location bloodroot))
-         (to (and target (body-feet target))))
+         (to (and target (burrow-aim bloodroot target))))
     (when to
       (setf (burrow bloodroot) (burrow-lane (vx loc) (vy loc) (vz loc) (vx to) (vz to)))
       (when (abreast-p bloodroot)
@@ -1938,6 +1959,16 @@ void main(){
 to standing off, never to a player at sword reach, who fights its Bloom, Shockwave and root snake.")
 
 (defmethod burrow-min ((boss bloodroot-boss)) *mother-root-burrow-min*)
+
+(defparameter *mother-root-burrow-lead* 0.5
+  "Share of the player's velocity over its run the Mother Root's burrowing root leads them by: aimed
+where they stood, it landed 0 to 7 a fight on a player who kept moving.")
+(defmethod burrow-lead ((boss bloodroot-boss)) *mother-root-burrow-lead*)
+
+;; Fire: an ordinary bloodroot burns (half again), the Mother Root doesn't, or the free Fire Bolt was
+;; the best answer to it from anywhere: three fights won with it alone in under a minute.
+(defmethod element-resistance ((boss bloodroot-boss) element)
+  (if (eq element :fire) 0.0 (call-next-method)))
 
 ;;; Root snakes: the Mother Root's roots don't spread on their own (ROOT-SPREADS-P). Its roots go out
 ;;; as a snake's head (a ROOT-HEAD) that comes up at its body and runs over the floor after its target

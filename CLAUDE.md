@@ -3432,10 +3432,12 @@ of it (`head-blood`). It shows as two tall writhing roots and the burrow's tufts
 point `*head-flank*` (3 m) to the target's side away from the first while it is far off (`head-aim`), and
 steers off the first within `*head-spacing*` (3.5 m; `head-want`), so the two never run over each other:
 round a player standing still they kept 1.6 m apart at the least. Its burrowing
-root comes only at a target `*mother-root-burrow-min*` (6 m) from its middle or more (`burrow-min`), and
+root comes only at a target `*mother-root-burrow-min*` (6 m) from its middle or more (`burrow-min`), aims
+`*mother-root-burrow-lead*` (half) of the player's velocity over its run ahead of them (`burrow-aim`), and
 erupts as a patch lasting `*mother-root-patch-time*` (6 s; `seed-patch-time`); like any bloodroot's, it
 runs on under lava and water (showing nothing there), so a pit is no cover from it; a Bloom no longer surges
-its roots. Saved: `head-state`. Kill gold 18; it teaches drain (`taught-effect`).
+its roots. Unlike its kind it takes fire as anything else (`element-resistance`, not half again): the free
+Fire Bolt from anywhere had won three fights alone in under a minute. Saved: `head-state`. Kill gold 18; it teaches drain (`taught-effect`).
 
 The debug level lays puddles of blood round each bloodroot as it is built and whenever one revives
 (`lay-debug-blood`, `*debug-blood-spots*`, 2.5 to 7 m off), which its roots reach and drink one after

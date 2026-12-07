@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Mother Root takes fire as anything else, not half again as an ordinary bloodroot does, and its burrowing root aims half the player's velocity over its run ahead of them. Three fights were won with the free Fire Bolt alone from range in under a minute, the burrow landing 0 to 7 damage a fight on a player who kept moving.
+
 - Fire Bolts thrown at the Mother Root no longer hold its root snake's head where it lies: each bolt bursting on the bulb beside the head stalled it 1.5 s, every half second. Only fire landing on the head stalls it now (within 0.2 m of its reach, not 0.6), and not again for 4 s after (`*head-stall-guard*`).
 
 - The Mother Root's root snake and burrowing root reach a player behind a lava pit. The head judged its footing by the exact point and refused the corner of a pit its planned way cut across, so it was boxed in and dived back to the bulb again and again; it now judges it by the nav grid's cells, as its plan does. The burrowing root took a pit's 45-degree edge, a stone wedge up to the floor round it, for a wall; both now look for a wall over a step (0.5 m) above the higher of the two floors.
