@@ -172,7 +172,7 @@ if it moved."
     (multiple-value-bind (floor ceiling)
         (and *nav-grid* (nav-room-around (vx loc) (vy loc) (vz loc) *hover-look-ahead* (step-height flyer)))
       (when floor
-        (max floor (min (+ floor (hover-height flyer) (* *hover-bob* (sin (bob-phase flyer))))
+        (max floor (min (+ (hover-floor flyer floor) (hover-height flyer) (* *hover-bob* (sin (bob-phase flyer))))
                         (- ceiling (sprite-height flyer) *hover-headroom*)))))))
 
 (defun fall (flyer dt)
@@ -230,13 +230,23 @@ while it climbs back to its hover, so it never dives from the floor."
         (landed flyer) NIL)
   (stop-walking flyer *downed-time*))
 
+(defgeneric dive-broken (flyer)
+  (:documentation "A hit broke off FLYER's dive: it is downed (the Harpy Queen pulls up instead).")
+  (:method ((flyer flyer))
+    (setf (downed flyer) *downed-time*
+          (landed flyer) NIL)))
+
+(defgeneric hover-floor (flyer floor)
+  (:documentation "The floor FLYER hovers over, FLOOR being the one under it (the Harpy Queen rises
+level with a target on a ledge).")
+  (:method ((flyer flyer) floor) floor))
+
 (defmethod keep-height ((flyer flyer) dt)
   ;; A dive broken off by a hit (HURT stops it) downs the flyer.
   (when (and (dive-left flyer) (not (eq (brain flyer) :attacking)))
     (setf (dive-left flyer) NIL)
     (unless (dead flyer)
-      (setf (downed flyer) *downed-time*
-            (landed flyer) NIL)))
+      (dive-broken flyer)))
   (setf (launching flyer) (max 0.0 (- (launching flyer) dt)))
   (unless (dead flyer)
     (setf (landed-dead flyer) NIL))
@@ -400,6 +410,30 @@ length, against a wall or a body, or on the strike."
 (defmethod note-move-release :after ((boss harpy-boss))
   (when (eq (move boss) :dive)
     (incf (chain-count boss))))
+
+(defparameter *queen-ledge-reach* 12.0
+  "Metres across within which the Harpy Queen hovers level with a target standing above her floor.")
+
+;; A hit in her dive no longer downs her: it breaks the dive off and she pulls up, missing (the
+;; spear's counter still costs her its damage and stagger). Only a break (stagger.lisp) floors her.
+(defmethod always-pained-p ((boss harpy-boss)) NIL)
+(defmethod dive-broken ((boss harpy-boss))
+  (setf (fall-speed boss) 0.0))
+
+;; Broken, she falls and lies there for the break.
+(defmethod keep-height :before ((boss harpy-boss) dt)
+  (declare (ignore dt))
+  (when (and (< 0 (broken boss)) (<= (downed boss) 0) (<= (launching boss) 0) (not (dead boss)))
+    (setf (downed boss) (broken boss)
+          (landed boss) NIL)))
+
+;; A target on a ledge above her floor: she hovers level with it, so her dive comes in over the edge.
+(defmethod hover-floor ((boss harpy-boss) floor)
+  (let ((target (and (hunting-p boss) (hunt-target boss))))
+    (if (and target (target-live-p target)
+             (< (target-distance boss target) *queen-ledge-reach*))
+        (max floor (vy (body-feet target)))
+        floor)))
 
 (define-boss-power :downdraft
   :label "Downdraft" :cooldown 12.0 :frame-times '(0.4 0.75 0.2 0.4) :pause 1.0 :omen :move :area 0.6

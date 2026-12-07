@@ -7,6 +7,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A boss's announced Move or Guard holds through pain in its wind-up: only a Strike can be interrupted by a hit (`holds-through-pain-p`), so a killing blow or a break ends the rest. The Harpy Queen no longer falls to every hit in her dive: a hit, the spear's counter included, breaks the dive off (its damage and stagger still count) and she pulls up; a break floors her for its length. She hovers level with a target standing on a ledge within 12 m. Before, the spear won every fight with her in under a minute: each dive met by a thrust downed her, and thrusts at her rise kept her under a ledge for good.
 - A hunting flyer with no way on the nav grid to its target flies straight at it, up to 3 m at a time where the air is clear (`fly-straight`, flyer.lisp): the Harpy Queen landed on a cover block's top, an island since no cell beside the block fits her body, and stood there doing nothing while the player stood out of her dive's reach.
 - A flyer knocked down or killed over a ledge's edge no longer falls into it and stays there (the Harpy Queen, downed by a Fire Bolt over the aerie's cover blocks, was stuck in one for good): its fall stops on whatever its body comes down on, as a walker's settling does, and one caught in a solid climbs straight out (`fall`, `lift-flyer`, `keep-height` in flyer.lisp).
 - Boss fight (the debug menu's) puts a spear in the bag on key 4 besides the starting kit (`setup-scene`, main.lisp).

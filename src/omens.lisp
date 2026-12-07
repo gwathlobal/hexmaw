@@ -117,6 +117,13 @@ its ATTACK-SPEED (Haste, enrage)."
 
 (defmethod cast-pace ((boss boss)) (boss-step-rate boss))
 
+;; Only a Strike may be broken by pain: Move says get off where it lands, Guard what comes through
+;; the air, and a flinch in their wind-up let the spear's thrust stunlock a boss (a Harpy Queen rising
+;; to a ledge sank back at every thrust).
+(defmethod holds-through-pain-p ((boss boss))
+  (and (winding-p boss)
+       (not (eq (move-omen boss (move boss)) :strike))))
+
 ;;; The move's course.
 
 ;; A power running is the move; else its kind's (a leap, a dive, an ability).

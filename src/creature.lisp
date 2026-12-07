@@ -519,6 +519,12 @@ whether the X move and whether the Z move were blocked."
 pain roll says (a flyer's dive, flyer.lisp).")
   (:method ((creature creature)) NIL))
 
+(defgeneric holds-through-pain-p (creature)
+  (:documentation "True while no hit's pain breaks off what CREATURE is doing, whatever ALWAYS-PAINED-P
+or the roll says (a boss winding up a move announced Move or Guard, omens.lisp). A killing blow and
+FORCE-PAIN still do.")
+  (:method ((creature creature)) NIL))
+
 (defun pain-roll-p (creature bonus)
   "Roll whether a hit with pain bonus BONUS (percent) makes CREATURE flinch."
   (< (random 100 *roll-random*)
@@ -645,8 +651,9 @@ STAGGER, if given, is what the blow was worth toward breaking a boss (ADD-STAGGE
           (alert creature) (alert-time))
     (when (or (<= (health creature) 0)
               force-pain
-              (always-pained-p creature)
-              (pain-roll-p creature pain-bonus))
+              (and (not (holds-through-pain-p creature))
+                   (or (always-pained-p creature)
+                       (pain-roll-p creature pain-bonus))))
       ;; Stop (a hit breaks off an attack too), and plan afresh once the flinch is over:
       ;; knockback moves it off its path.
       (setf (stagger creature) *stagger-time*)
