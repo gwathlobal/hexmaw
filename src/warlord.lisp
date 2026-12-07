@@ -7,12 +7,12 @@
 ;;; which load after ogre.lisp.
 
 (defparameter *boulder-count* 3 "Boulders a volley lobs.")
-(defparameter *boulder-spread* 3.4 "Metres apart across the throw the boulders come down: a gap of a
-metre between their bursts, to step into.")
-(defparameter *boulder-speed* 9.5 "Metres a second across a boulder flies, which sets its flight's time.")
-(defparameter *boulder-flight* '(1.0 1.8) "Least and most seconds a boulder flies.")
+(defparameter *boulder-spread* 3.0 "Metres apart across the throw the boulders come down: a narrow
+gap between their bursts.")
+(defparameter *boulder-speed* 10.25 "Metres a second across a boulder flies, which sets its flight's time.")
+(defparameter *boulder-flight* '(0.85 1.75) "Least and most seconds a boulder flies.")
 (defparameter *boulder-gravity* 14.0 "Metres a second squared a boulder falls at.")
-(defparameter *boulder-lead* 0.25 "Share of the player's velocity over its flight a volley leads them by.")
+(defparameter *boulder-lead* 0.4 "Share of the player's velocity over its flight a volley leads them by.")
 (defparameter *boulder-aim-height* 0.3 "Metres over the target's feet a boulder is aimed at.")
 (defparameter *boulder-band* '(:far 4.0 22.0) "Where the player must stand for the volley.")
 (defparameter *boulder-camera-shake* 0.35 "The camera kick a boulder's landing gives within 2 m.")
@@ -24,8 +24,8 @@ metre between their bursts, to step into.")
 (define-spell boulder (:delivery :projectile :projectile-speed *boulder-speed* :title "Boulder"
                        :projectile-animation 'boulder-flight :impact-animation 'boulder-burst
                        :light-color (vec 0.02 0.02 0.02) :light-radius 0.5 :lifetime 4.0)
-  (:damage :magnitude '(12 18) :area 1.2)
-  (:knockback :magnitude '(7 7) :area 1.2))
+  (:damage :magnitude '(12 18) :area 1.35)
+  (:knockback :magnitude '(7 7) :area 1.35))
 
 (define-shader-entity boulder-projectile (spell-projectile) ()
   (:documentation "A boulder the Warlord lobs: a projectile that falls, tumbling (its strip), and
