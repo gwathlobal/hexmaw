@@ -412,7 +412,7 @@ power's POWER-MARK, or NIL."
          (mark (ecase kind
                  (:self (make-instance 'aurora :centre (vcopy (location boss)) :radius *boss-quake-radius*
                                                :colors colors :spin 0.3 :twist 0.1))
-                 (:landing (make-instance 'aurora :centre (vcopy (leap-to boss)) :radius *quake-radius*
+                 (:landing (make-instance 'aurora :centre (vcopy (leap-to boss)) :radius (leap-quake-radius boss)
                                                   :colors colors :spin 0.3 :twist 0.1))
                  (:volley (make-instance 'aurora :centre (vcopy (location boss)) :radius *volley-mark-radius*
                                                  :colors colors :spin 0.0 :twist 0.05 :arc *volley-mark-arc*))

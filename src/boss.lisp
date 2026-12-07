@@ -659,7 +659,12 @@ answer to a player who comes in to poke it).")
   :label "Fire volley" :cooldown 6.0 :frame-times '(0.5 0.3 0.25 0.35) :omen :guard
   :band #'volley-band
   :usable (lambda (boss) (boss-sees-target-p boss (or (third (volley-band boss)) 1000.0)))
-  :release (lambda (boss) (cast-fan boss (boss-volley boss) 5 0.6)))
+  :release (lambda (boss) (release-volley boss)))
+
+(defgeneric release-volley (boss)
+  (:documentation "Throw BOSS's volley: five of its BOSS-VOLLEY fanned at its target, or its kind's own
+throw (the Ogre Warlord's lobbed boulders, warlord.lisp).")
+  (:method ((boss boss)) (cast-fan boss (boss-volley boss) 5 0.6)))
 
 ;; A volley in its kind's element (BOSS-VOLLEY): the acolyte's cinders unless its kind has its own.
 (defmethod boss-volley ((boss boss)) (values 'cinder "Fire volley"))

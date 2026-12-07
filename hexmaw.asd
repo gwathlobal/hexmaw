@@ -57,6 +57,7 @@
                (:file "hag")
                (:file "votary")
                (:file "bloodroot")
+               (:file "warlord")
                (:file "augury")
                (:file "settlement")
                (:file "townsfolk")

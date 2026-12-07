@@ -1,0 +1,29 @@
+{
+  "prompt": "A sprite sheet of a thrown boulder for a 1990s first-person dark fantasy dungeon game, in the same chunky hand-pixelled style, outlines and shading as the attached references. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no shadows on the ground, no glow painted into the background, no haze over the magenta.\n\nREFERENCE IMAGES, in the order attached:\n1. The house style anchor: the pixel size, lighting from the upper left, the palette, how the stone wall is drawn.\n2. The ogre's dust burst: its dust and grit, the colours of the rock the boulder is torn from.\n\nThe item: a rough slab of dungeon rock an ogre has torn out of the floor and hurls, about as big as a man's torso, jagged and blocky, warm grey-brown stone with darker cracks and a few flat broken faces, dust and pebbles clinging to it. Plain stone: no glow, no magic, no fire.\n\nTwo rows, four columns.\nRow 1: the boulder tumbling through the air, four frames, turned a quarter turn more in each, a few pebbles and a short trail of dust falling off it. The same boulder, the same size, in every frame.\nRow 2: the boulder smashing on the ground, four frames read left to right: it cracks apart in a burst of dust; chunks of rock and pebbles flying out of a cloud of grey-brown dust; the dust cloud at its biggest, rough and lumpy, rubble falling; the dust thinning and settling, a few last pebbles.\n\nEach frame centred in its cell with clear magenta all round it. Nothing crosses a cyan line.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/ogre/dust.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1796612375,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "A sprite sheet of a thrown boulder for a 1990s first-person dark fantasy dungeon game, in the same chunky hand-pixelled style, outlines and shading as the attached references. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no shadows on the ground, no glow painted into the background, no haze over the magenta.\n\nREFERENCE IMAGES, in the order attached:\n1. The house style anchor: the pixel size, lighting from the upper left, the palette, how the stone wall is drawn.\n2. The ogre's dust burst: its dust and grit, the colours of the rock the boulder is torn from.\n\nThe item: a rough slab of dungeon rock an ogre has torn out of the floor and hurls, about as big as a man's torso, jagged and blocky, warm grey-brown stone with darker cracks and a few flat broken faces, dust and pebbles clinging to it. Plain stone: no glow, no magic, no fire.\n\nTwo rows, four columns.\nRow 1: the boulder tumbling through the air, four frames, turned a quarter turn more in each, a few pebbles and a short trail of dust falling off it. The same boulder, the same size, in every frame.\nRow 2: the boulder smashing on the ground, four frames read left to right: it cracks apart in a burst of dust; chunks of rock and pebbles flying out of a cloud of grey-brown dust; the dust cloud at its biggest, rough and lumpy, rubble falling; the dust thinning and settling, a few last pebbles.\n\nEach frame centred in its cell with clear magenta all round it. Nothing crosses a cyan line.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a24e6f-34a0-7e33-8eda-824f99dec867",
+    "01a24e70-4fcf-7e10-b387-3f9561437cf4"
+  ],
+  "sizes": [
+    [
+      1536,
+      1024
+    ],
+    [
+      1536,
+      1024
+    ]
+  ]
+}

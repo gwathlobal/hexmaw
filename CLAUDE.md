@@ -1268,6 +1268,8 @@ real time instead.
 - `src/bloodroot.lisp` (after votary.lisp): the `bloodroot`, the last level's new monster, a
   rooted heart-bulb whose roots spread over the floor and walls; see "The bloodroot" under "Creature
   movement" below. Also the `root-floor` that draws every carpet, and its elite and boss.
+- `src/warlord.lisp` (after bloodroot.lisp): the Ogre Warlord's boulder volley, which needs the spells
+  and the boss that load after ogre.lisp; the rest of the Warlord is in ogre.lisp.
 - `src/boss.lisp`: the boss at the end of a run, in the arena block the run's last level ends in (its lair,
   below). It is an
   empowered form of one of the monsters in `*boss-kinds*` (the kinds only, in the order a seed
@@ -1347,13 +1349,14 @@ real time instead.
   label, and `volley-aim-height` where it is aimed, the chest by default): cinders ("Fire volley") by
 default, the Winter Crone's rime shards ("Shard volley", at the shins), the Rift Lord's rifts ("Rift volley", a spell
   drawn for each, `cast-fan` taking a function), the Arc
-  Hierophant's and the Storm Wraith's `arc-spark`s (votary.lisp). The kits, and each phase two, written in
+  Hierophant's and the Storm Wraith's `arc-spark`s (votary.lisp), and the Ogre Warlord's boulders
+  ("Boulder volley", `release-volley`, a generic over `cast-fan`: three lobbed, warlord.lisp). The kits, and each phase two, written in
   the kind's file:
 
   | Boss | Signature | Second, one of | Phase two |
   | --- | --- | --- | --- |
   | Imp Overlord | `:summon` (its pack) | fire volley, blink | `:haste` |
-  | Ogre Warlord | its own leap, its landing ringed | fire volley, summon | `:quake-line`: rings 1.8 m across every 2.2 m from it through where the player stood, 3 m on (Move), then quakes one by one 0.12 s apart (ogre.lisp) |
+  | Ogre Warlord | its own leap, its landing ringed: its quake the boss's (`leap-quake-damage` 15 to 27, whole within 2 m, out to 4.5 m), aimed again at take-off half the player's velocity over the flight ahead (`leap-lead`), and a leap that lands with them 4 to 12 m off bounds once at once, no window between (`bounding`); it turns at 2.4 rad/s, starts no slam it can't turn onto (`attack-step :around`), and a target kept 5 s at its back within 2.5 m makes it wheel round at 6 rad/s for 1.5 s (`warlord-mixin`, `rear-time`, `wheel`) | boulder volley (`:fire-volley` as three slabs lobbed 2.6 m apart at where the player is going, 12 to 18 over 1.5 m and a throw, far 4 to 22 m; a shield takes them, Absorb can't: warlord.lisp), summon | `:quake-line`: rings 1.8 m across every 2.2 m from it through where the player stood, 3 m on (Move), then quakes one by one 0.12 s apart (ogre.lisp) |
   | Black Knight | its own shield and charge (no Leap: `knight-boss` is `(boss knight)`), and its turning blow (Move): a target kept at its back within 2.5 m for 1.2 s makes it wheel round (6 rad/s) and strike all round it, 14 to 20 and thrown 9 m/s, cooldown 7 s (`rear-crowd`, `turning-strike`); in its own lair, `arena-lists`, the chargers' pit with no grooves | shockwave, rune circle | `:cast-shield` (passive): its shield covers nothing, and it is hasted (`hasted-p`); thrown down as it enrages (`boss-enraged`). Its charge is relentless from then on (`relentless-p`; its bar reads "Relentless charge", `tell-label`, omens.lisp): always taken at a target 3.5 to 10 m off, every 4 s, a run that misses (runs out, held up, an edge, a wall) wheels round and runs once more (`charge-missed`, `charge-again`), and a wall doesn't stun it |
   | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; its fire beam (Move), kindled by damage it takes (a spell's point 2, a blow's 0.5), held up to 3 s; it turns at 2.6 | fire volley (at any range in sight), blink | `:ring-of-fire`: a 5 m ring round the player (Move), then a wall of tall flames there 7 s, burning whoever crosses or stands in it (acolyte.lisp) |
   | Harpy Queen | three dives before each power (`holds-powers-p`, `chain-count`), each announced; a hit in a dive (the spear's counter too) breaks it off and she pulls up, never downed but by a break, when she falls and lies there through it (`dive-broken`); she hovers level with a target standing above her floor within `*queen-ledge-reach*` (12 m, `hover-floor`), so a ledge is no refuge; her **dive flurry** (Move, her own move, `queen-mixin`): with its target 2.5 to 6 m off in sight, every `*flurry-cooldown*` (15 s, from 6 s in), one announced hang (`*flurry-windup*`, 1 s) then three dives back to back (four enraged), `*flurry-hang*` (0.3 s) between, each that strikes veering off up to `*flurry-veer*` (4 m) to whichever side is clear, so the next comes from another angle (`dive-struck`, `chain-dive`); a hit that breaks off one of its dives ends it | tornado, skull barrage | `:downdraft`: a 3 m ring under the player (Move), then 8 to 12 and held low 7 s, slowed 45%, no run and no jump (the player's `pinned`) (flyer.lisp) |
@@ -4573,6 +4576,17 @@ python3 tools/slice_frames.py art/ogre/dust.png data/sprites/ogre --pixel 4.3 --
 ```
 
 Its template's `:cell`s are the strips' cell heights, over the turnaround's `:px`, 173.
+
+The Ogre Warlord's boulders (warlord.lisp) are one generated sheet, `art/boulder/sheet-2.png`
+(`art/prompts/boulder.txt` and `style-common.txt`; the anchor and the ogre's dust as references): a
+slab tumbling, then smashing in a cloud of dust, sliced twice since only the burst stands on the floor:
+
+```bash
+P=art/prompts; tools/gen_image.py art/boulder/sheet.png --prompt "$(cat $P/boulder.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/ogre/dust.png --size 1536x1024 -n 2
+D=data/sprites/boulder; python3 tools/slice_frames.py art/boulder/sheet-2.png $D --pixel 5 --filter box flight:4 skip:4 && rm $D/skip.*
+python3 tools/slice_frames.py art/boulder/sheet-2.png $D --pixel 5 --filter box --anchor bottom skip:4 burst:4 && rm $D/skip.*
+tools/restyle.py --house $D/flight.png $D/burst.png
+```
 
 The gale wraith (a hood with no face, two pale violet eyes, long wind-swept strips of storm grey,
 slate and dusty violet rag with nothing behind them, bandaged arms, no legs) is

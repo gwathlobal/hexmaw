@@ -204,7 +204,10 @@ RGBA-ICON would put them. An icon that won't load only logs."
       (preload-turn scene)
       ;; And the Black Knight's look without its shield.
       (when (typep boss 'knight-boss)
-        (preload-bare-knight scene))))
+        (preload-bare-knight scene))
+      ;; And the Ogre Warlord's boulders.
+      (when (typep boss 'ogre-boss)
+        (preload-warlord scene))))
   (add-blood-pool scene)
   ;; Blood for the debug level's bloodroot to drink (bloodroot.lisp).
   (when (and (eq *level* :test) (not *pending-load*))

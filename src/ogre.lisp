@@ -97,6 +97,17 @@ List it before CREATURE or a subclass in the superclasses."))
 
 (define-shader-entity ogre (leaper creature) ())
 
+;;; The Ogre Warlord's state of its own (its boss's :SUPERS): a target kept at its back in melee
+;;; makes it wheel round. Its methods are with its phase two, below.
+
+(define-shader-entity warlord-mixin ()
+  ((rear-time :initform 0.0 :accessor rear-time
+              :documentation "Seconds its target has kept at its back within *WARLORD-REAR-REACH*, falling as fast while it doesn't.")
+   (wheel :initform 0.0 :accessor wheel
+          :documentation "Seconds left of its wheel round, turning at *WARLORD-WHEEL-TURN*.")
+   (bounding :initform NIL :accessor bounding
+             :documentation "True while its leap is a bound, the second of two: it bounds no further.")))
+
 (define-monster ogre
   ;; Sliced at 173 px tall, so its art pixels are the imp's size (64 per metre). The strips' cells
   ;; are measured against that standing height.
@@ -149,8 +160,8 @@ List it before CREATURE or a subclass in the superclasses."))
   :elite elite-ogre
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:leap "Leap" :move :area 0))
-  :boss (ogre-boss :title "Ogre Warlord" :scale 1.3 :traits (:charger)
-                   :kit (:roar (ogre-roar :front) :second (:fire-volley :summon) :phase-two :quake-line :room :channels :turn 1.6 :rear 1.25)
+  :boss (ogre-boss :title "Ogre Warlord" :scale 1.3 :traits (:charger) :supers (warlord-mixin)
+                   :kit (:roar (ogre-roar :front) :second (:fire-volley :summon) :phase-two :quake-line :room :channels :turn 2.4 :rear 1.25)
                    :names (("Gor" "Mag" "Hruk" "Brog" "Ur" "Dun") ("rak" "gul" "dosh" "nar" "gash" "mok"))))
 
 ;;; The Ogre Warlord's phase two (boss.lisp): a line of quakes from its maul toward where the player
@@ -174,6 +185,91 @@ List it before CREATURE or a subclass in the superclasses."))
 
 (defmethod power-mark ((boss ogre-boss) (name (eql :quake-line)))
   (list :line *quake-line-radius* *quake-line-step*))
+
+;;; The Warlord doesn't swing blind. Its slam turns after what it hunts only through the wind-up's
+;;; first frame, so begun with the player at its back it struck air, and a player who kept behind it
+;;; was never hit. A slam starts only where that turn and the blow's arc can reach; from further
+;;; round it stands *WARLORD-TURN-PAUSE* turning (standing, it faces its target at its TURN-SPEED).
+
+(defparameter *warlord-turn-pause* 0.1 "Seconds the Warlord stands turning before it tries its slam again.")
+
+(defmethod attack-step :around ((boss ogre-boss) dt)
+  (let ((target (hunt-target boss)))
+    (if (and target (eq (attack-kind boss) :slam) (null (boss-power boss))
+             (eql (attack-time boss) 0.0)
+             (< (+ (attack-arc boss) (* (or (turn-speed boss) 100.0) (first (attack-frame-times boss))))
+                (target-angle boss target)))
+        (stop-walking boss *warlord-turn-pause*)
+        (call-next-method))))
+
+;;; Its wheel round. It turns at its kit's :TURN, which a run round it outpaces; but kept at its back
+;;; in melee for *WARLORD-WARY-TIME* it roars and wheels round at *WARLORD-WHEEL-TURN* for
+;;; *WARLORD-WHEEL-TIME*. Not while it stands spent after a move: that opening is earned.
+
+(defparameter *warlord-rear-reach* 2.5 "Metres between the bodies within which a target at its back counts.")
+(defparameter *warlord-behind* 1.2 "Radians off the way it faces past which a target is at its back.")
+(defparameter *warlord-wary-time* 5.0 "Seconds kept at its back before it wheels round.")
+(defparameter *warlord-wheel-time* 1.5 "Seconds its wheel round lasts.")
+(defparameter *warlord-wheel-turn* 6.0 "Radians a second it turns while it wheels round.")
+
+(defmethod turn-speed :around ((boss warlord-mixin))
+  (let ((speed (call-next-method)))
+    (if (and (< 0 (wheel boss)) (<= (spent boss) 0))
+        (max *warlord-wheel-turn* (or speed 0.0))
+        speed)))
+
+(defun count-warlord-rear (boss dt)
+  "Count the seconds BOSS's target keeps at its back; at *WARLORD-WARY-TIME*, wheel round."
+  (let ((target (and (not (dead boss)) (not (dormant-p boss)) (hunting-p boss) (hunt-target boss))))
+    (setf (rear-time boss)
+          (if (and target (target-live-p target) (<= (spent boss) 0) (<= (wheel boss) 0)
+                   (target-within-p boss *warlord-rear-reach* target)
+                   (< *warlord-behind* (target-angle boss target)))
+              (+ (rear-time boss) dt)
+              (max 0.0 (- (rear-time boss) dt))))
+    (when (<= *warlord-wary-time* (rear-time boss))
+      (setf (rear-time boss) 0.0
+            (wheel boss) *warlord-wheel-time*)
+      (creature-noise boss :alert)
+      (kick-dust (location boss) (+ (body-radius boss) 0.4) 5 (container boss)))))
+
+(define-handler (warlord-mixin tick :after) (dt)
+  (unless (frozen-p)
+    (setf (wheel warlord-mixin) (max 0.0 (- (wheel warlord-mixin) dt)))
+    (count-warlord-rear warlord-mixin dt)))
+
+(defmethod saved-slots append ((boss warlord-mixin))
+  '(rear-time wheel bounding))
+
+;;; Its leap: as hard as its slam, wider, led, and bounding. The quake does the boss's melee scale of
+;;; the ogre's, all of it within *WARLORD-QUAKE-INNER*; it aims again as it takes off, *WARLORD-LEAP-LEAD*
+;;; of the player's velocity over the flight ahead (LEAP-LEAD, LAUNCH-LEAP), so a sidestep in the air
+;;; still dodges it but a straight run away doesn't; and landing with its target still in a leap's
+;;; reach it leaps again at once, once, with no window between (a bound).
+
+(defparameter *warlord-quake-radius* 4.5 "Metres the Warlord's landing quake reaches.")
+(defparameter *warlord-quake-inner* 2.0 "Metres from its centre the Warlord's landing quake does all its damage.")
+(defparameter *warlord-quake-damage* '(15 27) "The Warlord's landing quake's damage at its middle.")
+(defparameter *warlord-leap-lead* 0.5 "Share of the player's velocity over the flight the Warlord leads its leap by.")
+
+(defmethod leap-quake-radius ((boss warlord-mixin)) *warlord-quake-radius*)
+(defmethod leap-quake-inner ((boss warlord-mixin)) *warlord-quake-inner*)
+(defmethod leap-quake-damage ((boss warlord-mixin)) *warlord-quake-damage*)
+(defmethod leap-lead ((boss warlord-mixin)) *warlord-leap-lead*)
+
+(defmethod leap-landed :after ((boss warlord-mixin))
+  (let ((target (hunt-target boss)))
+    (cond ((bounding boss)
+           (setf (bounding boss) NIL))
+          ((and target (target-live-p target) (not (impaled boss)) (not (dead boss))
+                (<= (reel boss) 0) (<= (stagger boss) 0))
+           ;; TRY-LEAP asks the cooldown its first leap set, which a bound skips.
+           (setf (leap-cooldown boss) 0.0
+                 (recover boss) 0.0)
+           (if (try-leap boss)
+               (setf (bounding boss) T)
+               (setf (recover boss) (leap-recover-time boss)
+                     (leap-cooldown boss) (* (leap-cooldown-time boss) (depth-scale :cooldown))))))))
 
 (defun begin-quake-line (boss)
   "Aim BOSS's quake line: from in front of it, through where what it hunts stands, *QUAKE-LINE-PAST*
@@ -230,6 +326,19 @@ on, at most *QUAKE-LINE-REACH* from it."
 (defgeneric leap-windup (leaper) (:method ((leaper leaper)) *leap-windup*))
 (defgeneric leap-recover-time (leaper) (:method ((leaper leaper)) *leap-recover*))
 (defgeneric leap-cooldown-time (leaper) (:method ((leaper leaper)) *leap-cooldown*))
+(defgeneric leap-quake-radius (leaper)
+  (:documentation "Metres from its centre its landing's quake reaches.")
+  (:method ((leaper leaper)) *quake-radius*))
+(defgeneric leap-quake-damage (leaper)
+  (:documentation "Its landing's quake's damage at its middle, falling off to nothing at the rim.")
+  (:method ((leaper leaper)) *quake-damage*))
+(defgeneric leap-quake-inner (leaper)
+  (:documentation "Metres from its centre its landing's quake does all of its damage.")
+  (:method ((leaper leaper)) (body-radius leaper)))
+(defgeneric leap-lead (leaper)
+  (:documentation "Share of its target's velocity, over the flight, that it leads its leap by: it aims
+again as it takes off. 0, by default, for none: it lands where the target stood as it crouched.")
+  (:method ((leaper leaper)) 0.0))
 (defgeneric leap-move-name (leaper)
   (:documentation "What its leap is called as a move (omens.lisp): the ogre's leap, the imp's pounce.")
   (:method ((leaper leaper)) :leap))
@@ -340,15 +449,29 @@ lowered under the lowest ceiling along it; and the higher end's height."
                 (+ top rise))
             top)))
 
-(defun plan-leap (ogre)
+(defun leap-lead-point (ogre target lead)
+  "Where TARGET will be, LEAD of its velocity over a leap's flight from now: its feet if it isn't the
+player, who alone keeps a velocity."
+  (let ((feet (body-feet target)))
+    (if (and (< 0 lead) (typep target 'player))
+        (let* ((vel (velocity target))
+               (flight (* 2 (sqrt (/ (* 2 (leap-rise ogre)) (leap-gravity ogre)))))
+               (k (* lead flight)))
+          (vec (+ (vx feet) (* k (vx vel))) (vy feet) (+ (vz feet) (* k (vz vel)))))
+        feet)))
+
+(defun plan-leap (ogre &key (lead 0.0))
   "Lay out a leap at what OGRE hunts, into LEAP-FROM, LEAP-TO, LEAP-APEX and LEAP-DURATION:
-true if there is a landing cell and an arc OGRE's body fits."
+true if there is a landing cell and an arc OGRE's body fits. LEAD aims ahead of the target by that
+share of its velocity over the flight (LEAP-LEAD-POINT)."
   (let* ((*leaper* ogre)
          (loc (ground-point ogre))
          (r (body-radius ogre))
          (h (sprite-height ogre))
-         (feet (body-feet (hunt-target ogre))))
-    (multiple-value-bind (i j k) (and *nav-grid* (nav-nearest-fitting feet r h :search 4))
+         (target (hunt-target ogre))
+         (feet (body-feet target))
+         (aim (leap-lead-point ogre target lead)))
+    (multiple-value-bind (i j k) (and *nav-grid* (nav-nearest-fitting aim r h :search 4))
       (unless i
         (return-from plan-leap (leap-refused "no cell under the target fits")))
       (let* ((to (nav-point i j k))
@@ -395,6 +518,10 @@ event sounds as it crouches."
 ;;; The attack.
 
 (defun launch-leap (ogre)
+  ;; A leaper that leads aims again as it takes off, ahead of where its target is going; if no arc
+  ;; fits there, it keeps the leap it crouched for.
+  (when (and (< 0 (leap-lead ogre)) (hunt-target ogre) (not (falling ogre)))
+    (plan-leap ogre :lead (leap-lead ogre)))
   (let ((from (leap-from ogre))
         (to (leap-to ogre)))
     ;; It may have been shoved in the crouch: the arc leaves from where it is.
@@ -510,11 +637,11 @@ short: the ogre's quake, by default.")
         (floor-sparks (+ (vx at) (* *slam-impact* (sin yaw))) (vy at) (- (vz at) (* *slam-impact* (cos yaw)))))
       ;; Brought down by the spear's counter, it lands in a heap: no quake.
       (unless (impaled ogre)
-        (quake ogre at *quake-radius* *quake-damage* *quake-shove* *quake-player-shove* *quake-player-lift*
-               :inner (body-radius ogre))
+        (quake ogre at (leap-quake-radius ogre) (leap-quake-damage ogre) *quake-shove* *quake-player-shove*
+               *quake-player-lift* :inner (leap-quake-inner ogre))
         (kick-camera-from at *quake-camera-shake* *quake-shake-reach*)
         (hit-stop *leap-hit-stop* ogre))
-      (kick-dust at (* 0.6 *quake-radius*) *ogre-dust-puffs* (container ogre)))))
+      (kick-dust at (* 0.6 (leap-quake-radius ogre)) *ogre-dust-puffs* (container ogre)))))
 
 ;; Off the ground, its leap; else whatever charge its kind has (the knight boss's shield charge).
 (defmethod charging-p ((leaper leaper))
