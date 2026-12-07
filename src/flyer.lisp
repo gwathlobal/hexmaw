@@ -301,7 +301,8 @@ of something shorter)."
 
 (defun end-dive (flyer)
   (setf (dive-left flyer) NIL)
-  (stop-walking flyer (attack-pause flyer)))
+  (unless (chain-dive flyer)
+    (stop-walking flyer (attack-pause flyer))))
 
 (defun fly-dive (flyer dt)
   "Fly DT seconds of the dive, striking what it hunts if that is in reach. It ends at its
@@ -318,9 +319,9 @@ length, against a wall or a body, or on the strike."
                             (max (* step (vy dir)) (- (+ floor *dive-floor-margin*) (vy loc)))
                             (* step (vy dir))))
       (cond ((let ((target (hunt-target flyer)))
-               (and target (target-within-p flyer (attack-reach flyer) target)))
+               (and target (not (dive-veering-p flyer)) (target-within-p flyer (attack-reach flyer) target)))
              (strike-target (hunt-target flyer) (roll (attack-damage flyer)) loc :by flyer)
-             (end-dive flyer))
+             (dive-struck flyer))
             ((or x-blocked z-blocked (<= (dive-left flyer) 0))
              (end-dive flyer))))))
 
@@ -328,13 +329,30 @@ length, against a wall or a body, or on the strike."
 (defmethod starting-move ((flyer flyer)) :dive)
 
 (defmethod move-windup ((flyer flyer) name)
-  (if (eq name :dive) (dive-windup flyer) (call-next-method)))
+  (if (member name '(:dive :flurry)) (hang-time flyer) (call-next-method)))
+
+(defgeneric hang-time (flyer)
+  (:documentation "Seconds FLYER hangs before this dive (the Harpy Queen's flurry has its own).")
+  (:method ((flyer flyer)) (dive-windup flyer)))
+
+(defgeneric dive-struck (flyer)
+  (:documentation "FLYER's dive has struck its target: it ends (the Harpy Queen's flurry veers off).")
+  (:method ((flyer flyer)) (end-dive flyer)))
+
+(defgeneric dive-veering-p (flyer)
+  (:documentation "True while FLYER's dive, having struck, carries on off to the side, striking no more.")
+  (:method ((flyer flyer)) NIL))
+
+(defgeneric chain-dive (flyer)
+  (:documentation "FLYER's dive has ended: true if it goes straight into another (a flurry's), else
+it stands its ATTACK-PAUSE.")
+  (:method ((flyer flyer)) NIL))
 
 (defmethod attack-step ((flyer flyer) dt)
-  (cond ((< (incf (attack-time flyer) dt) (dive-windup flyer))
+  (cond ((< (incf (attack-time flyer) dt) (hang-time flyer))
          ;; The warning: it hangs, rising, turned to follow the player.
          (face-target flyer dt)
-         (lift-flyer flyer (* dt (/ (dive-rise flyer) (dive-windup flyer)))))
+         (lift-flyer flyer (* dt (/ (dive-rise flyer) (hang-time flyer)))))
         (T
          (unless (dive-left flyer)
            (aim-dive flyer))
@@ -344,6 +362,16 @@ length, against a wall or a body, or on the strike."
 ;;; and dives at the player's head with its talons.
 
 (defparameter *harpy-height* 1.8 "Harpy height in metres, raised wingtips to talons.")
+
+(define-shader-entity queen-mixin ()
+  ((flurry :initform NIL :accessor flurry
+           :documentation "True while the Harpy Queen's dive flurry runs.")
+   (flurry-left :initform 0 :accessor flurry-left :documentation "Dives of it still to come after this one.")
+   (flurry-veer :initform NIL :accessor flurry-veer
+                :documentation "True while a dive of it that struck veers off to the side.")
+   (flurry-timer :initform 6.0 :accessor flurry-timer
+                 :documentation "Seconds of the fight until she may flurry (again); the first 6 s in."))
+  (:documentation "The Harpy Queen's own state (flyer.lisp)."))
 
 (define-shader-entity harpy (flyer) ())
 
@@ -387,8 +415,8 @@ length, against a wall or a body, or on the strike."
   :gold 7
   :elite elite-harpy
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:dive "Dive" :move))
-  :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap
+  :tells ((:dive "Dive" :move) (:flurry "Dive flurry" :move))
+  :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap :supers (queen-mixin)
                     :kit (:roar (harpy-roar :front) :second (:tornado :skull-barrage) :phase-two :downdraft :room :gutter :turn 2.5)
                     :names (("Kree" "Shri" "Ves" "Tal" "Aer" "Cael") ("ka" "ssa" "ona" "rix" "wen" "ith"))))
 
@@ -407,9 +435,101 @@ length, against a wall or a body, or on the strike."
 (defmethod holds-powers-p ((boss harpy-boss))
   (< (chain-count boss) *queen-dive-chain*))
 
-(defmethod note-move-release :after ((boss harpy-boss))
-  (when (eq (move boss) :dive)
+(defmethod note-move-release :before ((boss harpy-boss))
+  (when (and (winding-p boss) (member (move boss) '(:dive :flurry)))
     (incf (chain-count boss))))
+
+;;; Her dive flurry, her own move: announced once (Move) with a long hang, then dive after dive back
+;;; to back, *FLURRY-HANG* between, each overshooting far past the target so the next comes from
+;;; another side. A hit that breaks off one of its dives (the spear's counter) ends it.
+
+(defparameter *flurry-dives* 3 "Dives in her flurry; one more enraged.")
+(defparameter *flurry-windup* 1.0 "Nominal seconds of the flurry's announced hang.")
+(defparameter *flurry-hang* 0.3 "Seconds she hangs between the flurry's dives.")
+(defparameter *flurry-overshoot* 4.0 "Metres past the target each of its dives carries her.")
+(defparameter *flurry-veer* 4.0 "Metres a flurry's dive that struck carries her off to the side.")
+(defparameter *flurry-min-range* 2.5 "Metres off at least her target must be for her to start one.")
+(defparameter *flurry-cooldown* 15.0 "Seconds from the end of one flurry to the next (× the enrage scale).")
+
+(defmethod saved-slots append ((boss queen-mixin))
+  '(flurry flurry-left flurry-veer flurry-timer))
+
+(defun end-flurry (boss)
+  (when (flurry boss)
+    (setf (flurry boss) NIL
+          (flurry-left boss) 0
+          (flurry-veer boss) NIL
+          (flurry-timer boss) (* *flurry-cooldown* (if (enraged boss) *boss-enrage-cooldown* 1.0)))))
+
+(defmethod starting-move :around ((boss harpy-boss))
+  (if (and (flurry boss) (null (boss-power boss))) :flurry (call-next-method)))
+
+(defmethod hang-time ((boss harpy-boss))
+  (cond ((not (flurry boss)) (call-next-method))
+        ((winding-p boss) *flurry-windup*)
+        (T *flurry-hang*)))
+
+(defmethod dive-overshoot :around ((boss harpy-boss))
+  (if (flurry boss) *flurry-overshoot* (call-next-method)))
+
+;; With its target in dive reach and sight, a ready flurry takes the place of a plain dive.
+(defmethod special-attack ((boss queen-mixin))
+  (or (when (and (<= (flurry-timer boss) 0) (not (flurry boss))
+                 (special-ready-p boss :flurry)
+                 (<= *flurry-min-range* (target-distance boss))
+                 (boss-sees-target-p boss (attack-range boss)))
+        (setf (flurry boss) T
+              (flurry-left boss) (1- (if (enraged boss) (1+ *flurry-dives*) *flurry-dives*)))
+        (start-attack boss)
+        T)
+      (call-next-method)))
+
+;; A dive of the flurry that strikes swerves off to one side, the next to the other, rising a little:
+;; so the next comes in from another angle.
+(defmethod dive-struck ((boss harpy-boss))
+  (if (and (flurry boss) (< 0 (flurry-left boss)) (not (flurry-veer boss)))
+      (let* ((dir (dive-direction boss))
+             (loc (location boss))
+             (l (max 1f-3 (sqrt (+ (* (vx dir) (vx dir)) (* (vz dir) (vz dir))))))
+             (fx (/ (vx dir) l))
+             (fz (/ (vz dir) l))
+             (r (body-radius boss))
+             (h (sprite-height boss)))
+        (flet ((clear (x z)
+                 ;; How far its body flies clear that way, up to *FLURRY-VEER*.
+                 (loop for k from 0.5 to *flurry-veer* by 0.5
+                       while (fits-at-p (+ (vx loc) (* x k)) (+ (vy loc) (* 0.3 k)) (+ (vz loc) (* z k)) r h)
+                       maximize k into far
+                       finally (return (or far 0.0)))))
+          ;; Its preferred side by turns, the other if that is the clearer; straight on past if neither.
+          (let* ((side (if (evenp (flurry-left boss)) 1.0 -1.0))
+                 (ways (list (list (* side (- fz)) (* side fx))
+                             (list (* side fz) (* side (- fx)))
+                             (list fx fz)))
+                 (best (first ways))
+                 (best-far (apply #'clear best)))
+            (dolist (way (rest ways))
+              (let ((far (apply #'clear way)))
+                (when (< (+ best-far 0.5) far)
+                  (setf best way best-far far))))
+            (setf (flurry-veer boss) T
+                  (vx dir) (* 0.95 (first best)) (vy dir) 0.3 (vz dir) (* 0.95 (second best))
+                  (dive-left boss) (max 1.0 best-far)))))
+      (call-next-method)))
+
+(defmethod dive-veering-p ((boss harpy-boss)) (flurry-veer boss))
+
+(defmethod chain-dive ((boss harpy-boss))
+  (let ((target (hunt-target boss)))
+    (cond ((and (flurry boss) (< 0 (flurry-left boss)) target (target-live-p target) (not (dead boss)))
+           (decf (flurry-left boss))
+           (setf (flurry-veer boss) NIL
+                 (attack-time boss) 0.0
+                 (attack-pending boss) T)
+           (face-target boss)
+           (creature-noise boss :windup)
+           T)
+          (T (end-flurry boss) NIL))))
 
 (defparameter *queen-ledge-reach* 12.0
   "Metres across within which the Harpy Queen hovers level with a target standing above her floor.")
@@ -418,11 +538,16 @@ length, against a wall or a body, or on the strike."
 ;; spear's counter still costs her its damage and stagger). Only a break (stagger.lisp) floors her.
 (defmethod always-pained-p ((boss harpy-boss)) NIL)
 (defmethod dive-broken ((boss harpy-boss))
-  (setf (fall-speed boss) 0.0))
+  (setf (fall-speed boss) 0.0)
+  (end-flurry boss))
 
 ;; Broken, she falls and lies there for the break.
 (defmethod keep-height :before ((boss harpy-boss) dt)
-  (declare (ignore dt))
+  (unless (dormant-p boss)
+    (setf (flurry-timer boss) (max 0.0 (- (flurry-timer boss) dt))))
+  ;; A flurry broken off between its dives (a flinch, a break) is over.
+  (when (and (flurry boss) (not (eq (brain boss) :attacking)))
+    (end-flurry boss))
   (when (and (< 0 (broken boss)) (<= (downed boss) 0) (<= (launching boss) 0) (not (dead boss)))
     (setf (downed boss) (broken boss)
           (landed boss) NIL)))

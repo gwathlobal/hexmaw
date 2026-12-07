@@ -7,6 +7,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Harpy Queen has a dive flurry, a Move of her own every 15 s: one announced hang, then three dives back to back (four enraged), 0.3 s apart, each that strikes veering off to a clear side so the next comes from another angle. Breaking off one of its dives (the spear's counter) ends it.
 - The Harpy Queen's downdraft holds the player low for 7 s, not 3.5, and stops their running as well as their jumping: run slowed by its 45%, they still went as fast as a walk.
 - A boss's announced Move or Guard holds through pain in its wind-up: only a Strike can be interrupted by a hit (`holds-through-pain-p`), so a killing blow or a break ends the rest. The Harpy Queen no longer falls to every hit in her dive: a hit, the spear's counter included, breaks the dive off (its damage and stagger still count) and she pulls up; a break floors her for its length. She hovers level with a target standing on a ledge within 12 m. Before, the spear won every fight with her in under a minute: each dive met by a thrust downed her, and thrusts at her rise kept her under a ledge for good.
 - A hunting flyer with no way on the nav grid to its target flies straight at it, up to 3 m at a time where the air is clear (`fly-straight`, flyer.lisp): the Harpy Queen landed on a cover block's top, an island since no cell beside the block fits her body, and stood there doing nothing while the player stood out of her dive's reach.
