@@ -3360,8 +3360,8 @@ a save leaves them out). It erupts there (`end-burrow`, `burrow-erupt`): a patch
 (`plant-seed`, `*burrow-rings*`, `*seed-patch-radius*` 1.25 m) that drains and snares as the main
 carpet does and lasts `*seed-patch-time*` (12 s), shrinking over its last second (a bulb keeps
 `*max-seed-patches*`, 4); its harm (5 to 8, no shield) to a player within `*burrow-reach*` (1.2 m) on
-the floor, and the snare's tell under them. A sidestep or a jump dodges it; a wall, a gap, a step or a
-liquid stops it. It is saved (`burrow`). So it fights at every range with one attack, and its patches
+the floor, and the snare's tell under them. A sidestep or a jump dodges it; a wall, a gap or a step stops
+it, a liquid doesn't: it runs on under it, showing nothing there. It is saved (`burrow`). So it fights at every range with one attack, and its patches
 are how its roots reach a player who stands off. **Bloom** (`:bloom`, cooldown 20 s, first after `*bloom-first*`): with the target within
 8 m in sight, or `*bloom-crowd*` (4) bodies in reach past `*bloom-crowd-gap*`, a 1.2 s tell (the
 clench held, its lamp swelling red, motes drawn in, `bloom-swell`; a flinch breaks it), then `bloom`,
@@ -3410,10 +3410,12 @@ grows its roots faster; never `:warded`, since it always faces the player); the 
 `bloodroot-boss` (traits `:caster :rooted`: no leap, blink, tornado or ward), whose roots don't spread
 (`root-spreads-p`): its main carpet, the whole arena's window, holds only what its **root snake** lays.
 The snake's head (`root-head`, `update-heads`, `steer-head`) comes up at its body and runs over the
-floor after its target at `*head-speed*` (2 m/s, × `*head-glut-speed*` 1.5 in Glut), turning at most
+floor after its target at `*head-speed*` (1.5 m/s, × `*head-glut-speed*` 1.5 in Glut), turning at most
 `*head-turn*` (1.5 rad/s, three times that within `*head-close*` of its goal, so it strikes rather than
 circling a target that stands): it never backs up, so a player lures it off and has its way back to
-strike the bulb. Lured 8 to 12 m off, it came back to sword reach in 5.8 to 8.5 s (5 to 5.7 at 2.5 m/s). Behind it lies a trail
+strike the bulb. Lured 10 m off, it came back to sword reach in 6.9 s (5 to 5.7 s at 2.5 m/s). It
+follows a plan of its way on the nav grid (`head-way`, `plan-head-way`, every `*head-path-time*`), round
+lava pits and walls, and goes straight for its aim within `*head-close*` of it. Behind it lies a trail
 `*trail-width*` (1.5 m) across whose cells die `*trail-life*` (5.5 s) and up to `*trail-jitter*` after the
 head last passed (`lay-trail`, `age-trail`: a rooted cell's `hold`), draining, slowing and snaring as
 roots do; reaching its target (`*head-reach*`) the head starts the snare's tell at once (`head-catch`).
@@ -3427,7 +3429,8 @@ point `*head-flank*` (3 m) to the target's side away from the first while it is 
 steers off the first within `*head-spacing*` (3.5 m; `head-want`), so the two never run over each other:
 round a player standing still they kept 1.6 m apart at the least. Its burrowing
 root comes only at a target `*mother-root-burrow-min*` (6 m) from its middle or more (`burrow-min`), and
-erupts as a patch lasting `*mother-root-patch-time*` (6 s; `seed-patch-time`); a Bloom no longer surges
+erupts as a patch lasting `*mother-root-patch-time*` (6 s; `seed-patch-time`); like any bloodroot's, it
+runs on under lava and water (showing nothing there), so a pit is no cover from it; a Bloom no longer surges
 its roots. Saved: `head-state`. Kill gold 18; it teaches drain (`taught-effect`).
 
 The debug level lays puddles of blood round each bloodroot as it is built and whenever one revives

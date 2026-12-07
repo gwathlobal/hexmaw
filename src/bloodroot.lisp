@@ -1076,18 +1076,18 @@ erupted or stopped."
           (let* ((nx (+ x (* step (/ dx d)))) (nz (+ z (* step (/ dz d))))
                  (floor (nav-floor-at nx (+ y 0.5) nz)))
             (if (or (null floor) (< 0.5 (abs (- floor y)))
-                    (solid-at nx (+ floor 0.3) nz)
-                    (liquid-at nx (+ floor 0.05) nz))
+                    (solid-at nx (+ floor 0.3) nz))
                 (progn (end-burrow bloodroot x y z NIL) NIL)
-                (progn
-                  (when (<= (decf grit dt) 0)
+                ;; It runs on under lava or water, deep under its bed, showing nothing there.
+                (let ((dry (not (liquid-at nx (+ floor 0.05) nz))))
+                  (when (and dry (<= (decf grit dt) 0))
                     (setf grit *burrow-grit-time*)
                     (kick-grit nx floor nz 3))
-                  (when (<= (decf dust dt) 0)
+                  (when (and dry (<= (decf dust dt) 0))
                     (setf dust *burrow-dust-time*)
                     (floor-sparks nx floor nz 2)
                     (kick-dust (vec nx floor nz) 0.15 1 (container bloodroot)))
-                  (when (<= (decf trail step) 0)
+                  (when (and dry (<= (decf trail step) 0))
                     (setf trail *burrow-trail-step*)
                     (sprout-trail bloodroot nx floor nz (/ dx d) (/ dz d) (incf tufts)))
                   (list nx floor nz gx gz grit dust trail tufts))))))))
@@ -1947,7 +1947,7 @@ to standing off, never to a player at sword reach, who fights its Bloom, Shockwa
 ;;; it veers to blood near it. Boxed in, it dives and comes up at the bulb again. In its phase two
 ;;; (Overgrowth) a second head comes out on the other side.
 
-(defparameter *head-speed* 2.0 "M/s a root snake's head runs: half a walk.")
+(defparameter *head-speed* 1.5 "M/s a root snake's head runs: well under a walk.")
 (defparameter *head-glut-speed* 1.5 "What Glut (after a Bloom, and for good in its phase two) multiplies that by.")
 (defparameter *head-turn* 1.5 "Radians a second a head turns at most: it can't back up.")
 (defparameter *head-close* 2.5
@@ -1965,6 +1965,8 @@ than circling a target that stands, its turning circle being wider than its reac
 (defparameter *head-flank* 3.0
   "Metres to the side of the target a second head makes for while it is further than *HEAD-CLOSE*
 off, so the two come at it from two ways rather than one behind the other.")
+(defparameter *head-path-time* 0.5 "Seconds between a head's plans of its way on the nav grid.")
+(defparameter *head-path-walk* 40.0 "Metres of way a head plans at most.")
 (defparameter *head-blood-reach* 4.0 "Metres from its head a splat on the floor draws it off its target.")
 (defparameter *head-sprite-spread* 0.25 "Metres either side of its line the head's two tall roots stand.")
 (defparameter *trail-width* 1.5 "Metres across a head's trail of roots.")
@@ -1981,6 +1983,8 @@ off, so the two come at it from two ways rather than one behind the other.")
    (blocked :initform 0.0 :accessor head-blocked)
    (goal :initform NIL :accessor head-goal :documentation "A splat's X and Z it makes for, or NIL.")
    (goal-timer :initform 0.0 :accessor head-goal-timer)
+   (path :initform () :accessor head-path :documentation "Points of its way on the nav grid to its aim.")
+   (path-timer :initform 0.0 :accessor head-path-timer)
    (trail :initform 0.0 :accessor head-trail :documentation "Metres to its next tuft.")
    (tufts :initform 0 :accessor head-tufts)
    (grit :initform 0.0 :accessor head-grit)
@@ -2134,6 +2138,35 @@ it is far off, a point *HEAD-FLANK* to the side of the target away from the firs
              (values (+ (vx feet) (* side *head-flank* px)) (+ (vz feet) (* side *head-flank* pz)))))
           (T (values (vx feet) (vz feet))))))
 
+(defun head-way (head dt ax az)
+  "Values X Z HEAD steers for on its way to AX AZ: within *HEAD-CLOSE* of it, straight at it; else
+along its plan on the nav grid (made again every *HEAD-PATH-TIME*), round pits and walls, the next
+point of it more than a metre off; with no plan, straight at it."
+  (let ((at (head-location head)))
+    (when (< (+ (expt (- ax (vx at)) 2) (expt (- az (vz at)) 2)) (expt *head-close* 2))
+      (setf (head-path head) ())
+      (return-from head-way (values ax az)))
+    (when (<= (decf (head-path-timer head) dt) 0)
+      (setf (head-path-timer head) *head-path-time*)
+      (plan-head-way head ax az))
+    (let ((path (head-path head)))
+      ;; Drop the points it has reached.
+      (loop while (and path (< (+ (expt (- (vx (first path)) (vx at)) 2) (expt (- (vz (first path)) (vz at)) 2)) 1.0))
+            do (pop path))
+      (setf (head-path head) path)
+      (if path
+          (values (vx (first path)) (vz (first path)))
+          (values ax az)))))
+
+(defun plan-head-way (head ax az)
+  "Plan HEAD's way on the nav grid to AX AZ, a thin body's that keeps out of liquids."
+  (let ((at (head-location head)))
+    (setf (head-path head)
+          (let ((*nav-hazards* :avoid) (*nav-bodies* NIL) (*nav-body-mask* NIL))
+            (destructuring-bind (radius height step) *root-body*
+              (declare (ignore height))
+              (nav-path-to (vcopy at) (vec ax (vy at) az) (max radius 0.25) 0.3 step :max-walk *head-path-walk*))))))
+
 (defun head-want (boss head gx gz)
   "The heading HEAD wants: toward GX GZ, pushed away from any head before it within *HEAD-SPACING*
 (the first goes its own way; the others keep off it)."
@@ -2168,7 +2201,7 @@ it is far off, a point *HEAD-FLANK* to the side of the target away from the firs
            (when (<= (decf (head-goal-timer head) dt) 0)
              (setf (head-goal-timer head) 0.25
                    (head-goal head) (head-blood head)))
-           (multiple-value-bind (gx gz) (head-aim boss head target)
+           (multiple-value-bind (gx gz) (multiple-value-call #'head-way head dt (head-aim boss head target))
             (let* ((want (head-want boss head gx gz))
                   (diff (wrap-angle (- want (head-angle head))))
                   (close (< (+ (expt (- gx (vx at)) 2) (expt (- gz (vz at)) 2)) (expt *head-close* 2)))

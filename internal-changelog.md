@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Mother Root's root snake runs at 1.5 m/s (lured 10 m off, it is back in 6.9 s) and follows a way planned on the nav grid round lava pits and walls; it had stopped at a pit between it and the player. A bloodroot's burrowing root runs on under lava and water rather than stopping at their edge, so a pit is no cover from it.
+
 - The Mother Root's root snake runs at 2 m/s, not 2.5 (lured 8 to 12 m off, it is back in 6 to 8.5 s), and in phase two its second head keeps off the first (steering away within 3.5 m) and comes at the player from the side, 3 m off the first's line, until it is close (`head-aim`, `head-want`): the two had run one over the other.
 
 - The Mother Root's roots no longer spread over its arena. A root snake lays them: its head comes up at the bulb and runs after the player at 2.5 m/s (1.5 times that in Glut), turning at most 1.5 rad/s, so it never backs up, leaving a trail 1.5 m wide whose roots die 5.5 s after it passed; reaching the player it snares them at once. Lure it off and strike the bulb while it comes back (5 to 5.7 s from 8 to 12 m). Fire stalls it, frost holds it, the earthshake sends it back under the bulb, blood draws it; in phase two a second snake comes up. Its burrow's patches last 6 s, not 12, and Bloom no longer grows its roots. The bare ring round it is gone (`root-head`, bloodroot.lisp).
