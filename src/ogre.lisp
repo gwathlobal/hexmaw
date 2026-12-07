@@ -106,7 +106,14 @@ List it before CREATURE or a subclass in the superclasses."))
    (wheel :initform 0.0 :accessor wheel
           :documentation "Seconds left of its wheel round, turning at *WARLORD-WHEEL-TURN*.")
    (bounding :initform NIL :accessor bounding
-             :documentation "True while its leap is a bound, the second of two: it bounds no further.")))
+             :documentation "True while its leap is a bound, the second of two: it bounds no further.")
+   (pound-time :initform 0.0 :accessor pound-time
+               :documentation "Seconds its target has kept near it but out of its slam's reach (*POUND-NEAR*),
+falling as fast while it doesn't.")
+   (pound-cooldown :initform 0.0 :accessor pound-cooldown
+                   :documentation "Seconds before it may pound the ground again.")
+   (stalled :initform 0.0 :accessor stalled
+            :documentation "Seconds it has stood hunting with no way to its target (APPROACH-POCKET).")))
 
 (define-monster ogre
   ;; Sliced at 173 px tall, so its art pixels are the imp's size (64 per metre). The strips' cells
@@ -159,7 +166,7 @@ List it before CREATURE or a subclass in the superclasses."))
   :gold 16
   :elite elite-ogre
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
-  :tells ((:leap "Leap" :move :area 0))
+  :tells ((:leap "Leap" :move :area 0) (:pound "Ground pound" :move :area 0))
   :boss (ogre-boss :title "Ogre Warlord" :scale 1.3 :traits (:charger) :supers (warlord-mixin)
                    :kit (:roar (ogre-roar :front) :second (:fire-volley :summon) :phase-two :quake-line :room :channels :turn 2.4 :rear 1.25)
                    :names (("Gor" "Mag" "Hruk" "Brog" "Ur" "Dun") ("rak" "gul" "dosh" "nar" "gash" "mok"))))
@@ -235,11 +242,113 @@ List it before CREATURE or a subclass in the superclasses."))
 
 (define-handler (warlord-mixin tick :after) (dt)
   (unless (frozen-p)
-    (setf (wheel warlord-mixin) (max 0.0 (- (wheel warlord-mixin) dt)))
-    (count-warlord-rear warlord-mixin dt)))
+    (setf (wheel warlord-mixin) (max 0.0 (- (wheel warlord-mixin) dt))
+          (pound-cooldown warlord-mixin) (max 0.0 (- (pound-cooldown warlord-mixin) dt)))
+    (count-warlord-rear warlord-mixin dt)
+    (count-pound warlord-mixin dt)
+    (approach-pocket warlord-mixin dt)))
 
 (defmethod saved-slots append ((boss warlord-mixin))
-  '(rear-time wheel bounding))
+  '(rear-time wheel bounding pound-time pound-cooldown stalled))
+
+;;; A target where its body doesn't fit (a corner pocket behind a pillar) has no path to it, and a
+;;; hunter with no path stands where it is: the Warlord stood at its spawn while the player threw Fire
+;;; Bolts from a corner. Stood so for *STALL-TIME*, it walks to the cell its body fits nearest its
+;;; target, within *STALL-SEARCH* cells, so its ground pound reaches in.
+
+(defparameter *stall-time* 1.0 "Seconds it stands with no way to its target before it closes in.")
+(defparameter *stall-search* 12 "Cells round its target it looks for one its body fits.")
+(defparameter *stall-walk* 3.0 "Seconds it walks that way before it hunts afresh.")
+
+(defun approach-pocket (boss dt)
+  (let ((target (and (not (dead boss)) (not (dormant-p boss)) (hunting-p boss) (hunt-target boss))))
+    (setf (stalled boss)
+          (if (and target (target-live-p target) (eq (brain boss) :idle) (<= (spent boss) 0)
+                   (not (target-within-p boss (attack-reach boss) target)))
+              (+ (stalled boss) dt)
+              0.0))
+    (when (and *nav-grid* (<= *stall-time* (stalled boss)))
+      (setf (stalled boss) 0.0)
+      (let ((r (body-radius boss)) (h (sprite-height boss)))
+        (multiple-value-bind (i j k) (nav-nearest-fitting (body-feet target) r h :search *stall-search*)
+          (when i
+            (let* ((goal (nav-point i j k))
+                   (from (ground-point boss))
+                   ;; Already there: it stands, and pounds.
+                   (route (and (< 1.0 (sqrt (+ (expt (- (vx goal) (vx from)) 2) (expt (- (vz goal) (vz from)) 2))))
+                               (nav-path-to from goal r h (step-height boss) :max-walk *chase-max-walk*))))
+              (when route
+                (setf (path boss) route
+                      (brain boss) :walking
+                      (replan-timer boss) *stall-walk*)))))))))
+
+;;; Its ground pound, its own move (a Move): a player near it whom its slam can't reach while it
+;;; stands, kept from it by a pillar (the lair's corner pockets, 1.5 m wide, where its body doesn't
+;;; fit), for *POUND-WAIT* (falling as fast while it walks or attacks), and it heaves its maul up (its slam's strip, slower) and drives it
+;;; into the floor: a quake round itself out to *POUND-RADIUS*, through pillars and walls, whole within
+;;; *POUND-FULL* (it can't come nearer a pocket it doesn't fit: at 5.5 m and falling off from its body,
+;;; it pounded a player in one and missed). No shield takes it; a jump clears it, as every quake.
+
+(defparameter *pound-near* 7.5 "Metres from its middle within which a target its slam can't reach counts.")
+(defparameter *pound-full* 6.5 "Metres round it the ground pound does all its damage.")
+(defparameter *pound-damage* '(12 20) "The ground pound's damage, whole within *POUND-FULL*.")
+(defparameter *pound-wait* 2.5 "Seconds a target keeps near it, out of reach, before it pounds the ground.")
+(defparameter *pound-cooldown* 8.0 "Seconds from one ground pound to the next.")
+(defparameter *pound-radius* 8.0 "Metres round it the ground pound's quake reaches.")
+(defparameter *pound-frame-times* '(0.7 0.35 0.2 0.5)
+  "Its slam's strip, slower: the maul heaved up, held, in the floor (the quake), recover.")
+
+(defun count-pound (boss dt)
+  "Count the seconds BOSS's target keeps near it out of its slam's reach; at *POUND-WAIT*, pound."
+  (let ((target (and (not (dead boss)) (not (dormant-p boss)) (hunting-p boss) (hunt-target boss))))
+    (setf (pound-time boss)
+          ;; Only while it stands (with no way in, or turning): walking up to its target, it will slam.
+          (if (and target (target-live-p target) (eq (brain boss) :idle)
+                   (< (target-distance boss target) *pound-near*)
+                   (not (target-within-p boss (attack-reach boss) target)))
+              (+ (pound-time boss) dt)
+              (max 0.0 (- (pound-time boss) dt))))
+    (when (and target (<= *pound-wait* (pound-time boss)) (<= (pound-cooldown boss) 0)
+               (not (eq (brain boss) :attacking)) (not (airborne boss)) (not (falling boss))
+               (<= (reel boss) 0) (<= (stagger boss) 0)
+               (special-ready-p boss :pound))
+      (setf (pound-time boss) 0.0
+            (pound-cooldown boss) *pound-cooldown*
+            (attack-kind boss) :pound)
+      (v<- (power-point boss) (location boss))
+      (start-attack boss))))
+
+(defmethod starting-move :around ((boss ogre-boss))
+  (if (eq (attack-kind boss) :pound) :pound (call-next-method)))
+
+(defmethod attack-frame-times :around ((boss ogre-boss))
+  (if (and (eq (attack-kind boss) :pound) (null (boss-power boss))) *pound-frame-times* (call-next-method)))
+
+(defmethod lunge-speed :around ((boss ogre-boss))
+  (unless (eq (attack-kind boss) :pound) (call-next-method)))
+
+(defmethod power-mark ((boss ogre-boss) (name (eql :pound)))
+  (list :point *pound-radius*))
+
+(defmethod release-attack :around ((boss ogre-boss))
+  (if (and (eq (attack-kind boss) :pound) (null (boss-power boss)))
+      (let ((at (location boss)))
+        (note-move-release boss)
+        (play-sound :ogre-land at)
+        (let ((yaw (facing boss)))
+          (floor-sparks (+ (vx at) (* *slam-impact* (sin yaw))) (vy at) (- (vz at) (* *slam-impact* (cos yaw))) 10))
+        (quake boss at *pound-radius* *pound-damage* *quake-shove* *quake-player-shove* *quake-player-lift*
+               :inner *pound-full*)
+        (kick-dust at (* 0.6 *pound-radius*) *ogre-dust-puffs* (container boss))
+        (kick-camera-from at *quake-camera-shake* *quake-shake-reach*)
+        (hit-stop *leap-hit-stop* boss))
+      (call-next-method)))
+
+;; Its attack over, its next is a slam again unless a leap or a pound says otherwise.
+(define-handler (ogre-boss tick :after) (dt)
+  (declare (ignore dt))
+  (when (and (eq (attack-kind ogre-boss) :pound) (not (eq (brain ogre-boss) :attacking)))
+    (setf (attack-kind ogre-boss) :slam)))
 
 ;;; Its leap: as hard as its slam, wider, led, and bounding. The quake does the boss's melee scale of
 ;;; the ogre's, all of it within *WARLORD-QUAKE-INNER*; it aims again as it takes off, *WARLORD-LEAP-LEAD*
@@ -256,6 +365,9 @@ List it before CREATURE or a subclass in the superclasses."))
 (defmethod leap-quake-inner ((boss warlord-mixin)) *warlord-quake-inner*)
 (defmethod leap-quake-damage ((boss warlord-mixin)) *warlord-quake-damage*)
 (defmethod leap-lead ((boss warlord-mixin)) *warlord-leap-lead*)
+;; A player in a pocket its body doesn't fit (the lair's corners) is more than 2 m from any cell it
+;; does: it lands at the pocket's mouth, its quake reaching in.
+(defmethod leap-search ((boss warlord-mixin)) 8)
 
 (defmethod leap-landed :after ((boss warlord-mixin))
   (let ((target (hunt-target boss)))
@@ -335,6 +447,9 @@ on, at most *QUAKE-LINE-REACH* from it."
 (defgeneric leap-quake-inner (leaper)
   (:documentation "Metres from its centre its landing's quake does all of its damage.")
   (:method ((leaper leaper)) (body-radius leaper)))
+(defgeneric leap-search (leaper)
+  (:documentation "Cells round its target it looks for a landing cell its body fits.")
+  (:method ((leaper leaper)) 4))
 (defgeneric leap-lead (leaper)
   (:documentation "Share of its target's velocity, over the flight, that it leads its leap by: it aims
 again as it takes off. 0, by default, for none: it lands where the target stood as it crouched.")
@@ -471,7 +586,7 @@ share of its velocity over the flight (LEAP-LEAD-POINT)."
          (target (hunt-target ogre))
          (feet (body-feet target))
          (aim (leap-lead-point ogre target lead)))
-    (multiple-value-bind (i j k) (and *nav-grid* (nav-nearest-fitting aim r h :search 4))
+    (multiple-value-bind (i j k) (and *nav-grid* (nav-nearest-fitting aim r h :search (leap-search ogre)))
       (unless i
         (return-from plan-leap (leap-refused "no cell under the target fits")))
       (let* ((to (nav-point i j k))

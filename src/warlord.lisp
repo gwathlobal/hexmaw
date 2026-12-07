@@ -7,12 +7,11 @@
 ;;; which load after ogre.lisp.
 
 (defparameter *boulder-count* 3 "Boulders a volley lobs.")
-(defparameter *boulder-spread* 3.0 "Metres apart across the throw the boulders come down: a narrow
-gap between their bursts.")
-(defparameter *boulder-speed* 10.25 "Metres a second across a boulder flies, which sets its flight's time.")
-(defparameter *boulder-flight* '(0.85 1.75) "Least and most seconds a boulder flies.")
+(defparameter *boulder-spread* 2.8 "Metres apart across the throw the boulders come down.")
+(defparameter *boulder-speed* 10.75 "Metres a second across a boulder flies, which sets its flight's time.")
+(defparameter *boulder-flight* '(0.75 1.7) "Least and most seconds a boulder flies.")
 (defparameter *boulder-gravity* 14.0 "Metres a second squared a boulder falls at.")
-(defparameter *boulder-lead* 0.4 "Share of the player's velocity over its flight a volley leads them by.")
+(defparameter *boulder-lead* 0.5 "Share of the player's velocity over its flight a volley leads them by.")
 (defparameter *boulder-aim-height* 0.3 "Metres over the target's feet a boulder is aimed at.")
 (defparameter *boulder-band* '(:far 4.0 22.0) "Where the player must stand for the volley.")
 (defparameter *boulder-camera-shake* 0.35 "The camera kick a boulder's landing gives within 2 m.")
@@ -24,8 +23,8 @@ gap between their bursts.")
 (define-spell boulder (:delivery :projectile :projectile-speed *boulder-speed* :title "Boulder"
                        :projectile-animation 'boulder-flight :impact-animation 'boulder-burst
                        :light-color (vec 0.02 0.02 0.02) :light-radius 0.5 :lifetime 4.0)
-  (:damage :magnitude '(12 18) :area 1.35)
-  (:knockback :magnitude '(7 7) :area 1.35))
+  (:damage :magnitude '(12 18) :area 1.45)
+  (:knockback :magnitude '(7 7) :area 1.45))
 
 (define-shader-entity boulder-projectile (spell-projectile) ()
   (:documentation "A boulder the Warlord lobs: a projectile that falls, tumbling (its strip), and
