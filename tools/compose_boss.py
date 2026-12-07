@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Compose the boss's theme as MIDI and render it through a General MIDI soundfont.
 
-  tools/compose_boss.py 1 audio/music/boss-1 data/music/boss-1.ogg
-  tools/compose_boss.py 2 audio/music/boss-2 data/music/boss-2.ogg
   tools/compose_boss.py sting audio/sfx/boss-sting-1.wav
+  tools/compose_boss.py 1 audio/music/boss-1 /tmp/boss-1.ogg
+
+Only the sting ships: the game's boss themes are generated now (*boss-themes*, music.lisp), this
+one's halves having sounded pseudo-epic. They still render, to listen to.
 
 One theme in three parts: the loop of the fight's first half (1), the loop of its second (2),
 from the boss's turn at half health on, the same theme and chords scored fuller and driven twice

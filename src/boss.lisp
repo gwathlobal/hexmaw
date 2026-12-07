@@ -92,6 +92,8 @@ faded from the boss's body out, so a player 3 or 4 m off, where its band starts 
    (gate-solid :initform NIL :accessor gate-solid)
    (sealed :initform NIL :accessor sealed :documentation "True once the gate has dropped.")
    (gate-drop :initform 0.0 :accessor gate-drop :documentation "How far it has fallen, 0 up to 1 down.")
+   (theme :initform NIL :accessor arena-theme
+          :documentation "Which of *BOSS-THEMES* its fight plays (music.lisp, BOSS-THEME), once asked.")
    (fight :initform NIL :accessor arena-fight
           :documentation "The fight's tally for its log (fight-log.lisp), from the seal, or NIL.")
    ;; What its boss's turn made of it (turn.lisp).

@@ -2197,9 +2197,12 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `:music` mixer; exploration only in the settlement, combat only on a run's level with the
   boss's arena, both elsewhere, the debug level too), crossfading over `*music-fade-time*` to
   another (`pick-track`, from `*music-random*`, never the one playing) every `*music-track-time*`
-  (3 min) of play. From a boss's gate dropping its theme plays instead (`boss-music`, `*boss-music*`:
-  `music-boss-1`, then from its turn at half health `music-boss-2`, crossfading; silence once it is dead,
-  until the victory screen's), each starting from the top. `*screen-music*` gives the main menu `music-title` (composed, see "Sound and
+  (3 min) of play. From a boss's gate dropping its theme plays instead (`boss-music`): one of
+  `*boss-themes*`, three generated (see "Sound and music"), picked once a fight and held through it
+  (`boss-theme`, the arena's `arena-theme`: from the run's seed on a run's level, so a load plays the same,
+  at random on the debug level), its first half (`music-boss-1`) and from its turn at half health its
+  enraged half (`music-boss-1-rage`), crossfading; silence once it is dead, until the victory screen's;
+  each starting from the top. `*screen-music*` gives the main menu `music-title` (composed, see "Sound and
   music"), the death screen `music-death` (the first explore-2, a drone) and the victory screen
   combat-4; a screen's track starts from the top whenever its screen comes up (`restart-track`,
   which seeks in the mixing thread). `music-wanted` says which track the game state wants and
@@ -4091,6 +4094,33 @@ figure, a dark theme). Their replacements, `music-explore-tense-plan.json` and
 were never sent: the account's credits ran out (2026-11-16). Each line of a plan's text must be at
 most 200 characters. Composed, they became explore-5 and combat-7 (below).
 
+**The boss's themes** (`*boss-themes*`, music.lisp) are three takes of one plan,
+`audio/prompts/music-boss-plan-4.json`: 24 sections of 4 and 6 s (3.4 and 5.1 in the second half), each a
+moment of a fight ("It lunges", "The leap", "The roar") with a rhythm, lead and register of its own and no
+theme asked for, so it never repeats itself; a four-note horn motif comes back now and then to hold it
+together. The first 60 s is the fight's first half, the rest its enraged half (asked at 140 BPM in E flat
+minor; it came out at 120). A few non-western instruments in some sections only (koto, shanai, taiko,
+darbuka, shamisen). What went before and why: the composed theme (`compose_boss.py`) and one long text
+prompt (`music-boss-1.txt`, `-2.txt`) read as "pseudo-epic"; the shorts' music (2 sections of 4 to 6 s,
+`../hexmaw-marketing/trailer/music/*-short-plan.json`) worked, so plan 3 copied that; asking for
+"screaming" or "shrieking" gave vocals, and its sections all did the same thing, which plan 4 varies.
+The generator fades a section to silence now and then mid-piece (a drums-only one, twice) and goes on
+after it: `tools/splice_gaps.py` cuts each fade out, on a beat before it to the beat of the first attack
+after it. Then the loops, the first half's at least 44 s so it keeps most of its sections:
+
+```bash
+tools/gen_music.py audio/music/boss-plan4.wav --plan audio/prompts/music-boss-plan-4.json -n 3
+tools/splice_gaps.py audio/music/boss-plan4-1.wav /tmp/1a.wav --from 0 --to 60.3
+tools/splice_gaps.py audio/music/boss-plan4-2.wav /tmp/2a.wav --from 0 --to 60.3 --gap 34 42
+tools/splice_gaps.py audio/music/boss-plan4-3.wav /tmp/3a.wav --from 0 --to 60.3
+tools/splice_gaps.py audio/music/boss-plan4-1.wav /tmp/1b.wav --from 60 --to 109.6 --gap 91 96
+tools/splice_gaps.py audio/music/boss-plan4-2.wav /tmp/2b.wav --from 60 --to 105.6 --gap 88 95.5
+tools/splice_gaps.py audio/music/boss-plan4-3.wav /tmp/3b.wav --from 60 --to 105.8 --gap 86 95.5
+for t in 1 2 3; do tools/make_loop.py /tmp/${t}a.wav data/music/boss-$t.ogg --start 0.5 --min-loop 44 --loudness -11; done
+for t in 1 2; do tools/make_loop.py /tmp/${t}b.wav data/music/boss-$t-rage.ogg --start 0.3 --min-loop 30 --loudness -11; done
+tools/make_loop.py /tmp/3b.wav data/music/boss-3-rage.ogg --start 0.3 --end 38.7 --min-loop 28 --loudness -11
+```
+
 **Composed music.** Music can also be written out as notes: `tools/compose_*.py` are pieces,
 each a function returning its notes plus its General MIDI instruments, and `tools/midi_music.py` (the shared part) writes them as MIDI, renders that through
 GStreamer's FluidSynth element and the FluidR3_GM soundfont, `/usr/share/sounds/sf2/FluidR3_GM.sf2`
@@ -4117,12 +4147,11 @@ tools/compose_explore_4.py audio/music/explore-4 data/music/explore-4.ogg --prev
 tools/compose_explore_5.py audio/music/explore-5 data/music/explore-5.ogg --preview /tmp/join.wav
 tools/compose_combat_6.py audio/music/combat-6 data/music/combat-6.ogg --preview /tmp/join.wav
 tools/compose_combat_7.py audio/music/combat-7 data/music/combat-7.ogg --preview /tmp/join.wav
-tools/compose_boss.py 1 audio/music/boss-1 data/music/boss-1.ogg --preview /tmp/join.wav
-tools/compose_boss.py 2 audio/music/boss-2 data/music/boss-2.ogg --preview /tmp/join.wav
 tools/compose_boss.py sting audio/sfx/boss-sting-1.wav && tools/make_sfx.py boss-sting
 ```
 
-The boss's theme, `compose_boss.py`, is F minor, a key no other track uses, at 125 BPM, 76.8 s a half:
+The boss's first theme, `compose_boss.py`, of which only the sting ships now (its halves gave way to the
+generated themes above; `tools/compose_boss.py 1 audio/music/boss-1 /tmp/boss-1.ogg` still renders one), is F minor, a key no other track uses, at 125 BPM, 76.8 s a half:
 the first half (`1`) a funeral weight, the theme low on horns over a church organ's pedal, a string
 ostinato and a tolling bell, trombones under a choir, a counter-melody in D flat and G flat, the theme
 again with strings, and brass stabs and timpani back into the start; the second (`2`), from the boss's

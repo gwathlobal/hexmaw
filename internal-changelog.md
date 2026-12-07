@@ -13,9 +13,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   catches, it rises out of its sleep roaring and its name crosses the view, and nothing hurts either side until
   it is awake (3.4 s). Its death has a beat: a moment of slow motion (the world runs 0.3 of its ticks for 1.1 s),
   its glow bursting into sparks, embers and a curtain of its colour, a camera kick, and the torches flaring and
-  settling, lit again if its turn guttered them; then silence and the victory screen. Its theme is composed
-  (tools/compose_boss.py, F minor, two 76.8 s halves): the first half from the seal, the second, fuller, from its
-  turn at half health, crossfading. New sounds: boss-sting (composed), torch-kindle, boss-wake, boss-fall.
+  settling, lit again if its turn guttered them; then silence and the victory screen. Its theme is one of three,
+  picked once a fight (from the run's seed) and held through it: the first half from the seal, the enraged half
+  from its turn at half health, crossfading. They are generated, each a run of short sections that each do
+  something else (audio/prompts/music-boss-plan-4.json), the generator's mid-piece fades spliced out
+  (tools/splice_gaps.py, new). A composed theme (tools/compose_boss.py) came first and sounded pseudo-epic; only
+  its sting ships. New sounds: boss-sting (composed), torch-kindle, boss-wake, boss-fall.
 - A boss's break (its stagger meter full, or the Winter Crone's effigy pool emptied) hit-stops only when the
   player sees the boss, as every other hit-stop with a source now does.
 

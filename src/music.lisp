@@ -50,7 +50,11 @@
 (define-asset (hexmaw music-title) org.shirakumo.fraf.trial.harmony:sound #p"music/title.ogg" :repeat T :mixer :music)
 (define-asset (hexmaw music-death) org.shirakumo.fraf.trial.harmony:sound #p"music/death.ogg" :repeat T :mixer :music)
 (define-asset (hexmaw music-boss-1) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-1.ogg" :repeat T :mixer :music)
+(define-asset (hexmaw music-boss-1-rage) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-1-rage.ogg" :repeat T :mixer :music)
 (define-asset (hexmaw music-boss-2) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-2.ogg" :repeat T :mixer :music)
+(define-asset (hexmaw music-boss-2-rage) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-2-rage.ogg" :repeat T :mixer :music)
+(define-asset (hexmaw music-boss-3) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-3.ogg" :repeat T :mixer :music)
+(define-asset (hexmaw music-boss-3-rage) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-3-rage.ogg" :repeat T :mixer :music)
 
 (defparameter *music-moods*
   '(:explore (music-explore-1 music-explore-2 music-explore-3 music-explore-4 music-explore-5)
@@ -71,28 +75,44 @@ everything)."
   "The track each screen plays, by *GAME-STATE*: the main menu's, the death screen's (the
 first explore-2, too much drone to explore to) and the victory screen's.")
 
-(defparameter *boss-music* '(music-boss-1 music-boss-2)
-  "The boss's theme (tools/compose_boss.py): the fight's first half, and from its turn at half health
-on the second, fuller. The gate's sting is a sound (boss-sting, entrance.lisp).")
+(defparameter *boss-themes*
+  '((music-boss-1 music-boss-1-rage) (music-boss-2 music-boss-2-rage) (music-boss-3 music-boss-3-rage))
+  "The boss's themes, one a fight (BOSS-THEME): each the fight's first half, and from its turn at half
+health the enraged half. Generated (audio/prompts/music-boss-plan-4.json, three takes), the generator's
+mid-piece fades spliced out (tools/splice_gaps.py). The gate's sting is a sound (boss-sting,
+entrance.lisp).")
+
+(defvar *music-random* (make-random-state T)
+  "The music's own random state, so picking tracks leaves the game's rolls alone.")
+
+(defun boss-theme (arena)
+  "The theme ARENA's fight plays, one of *BOSS-THEMES*, held for the whole fight: drawn from the run's
+seed on a run's level, so a load or a rebuild plays the same; elsewhere (the debug level) at random,
+once a build."
+  (nth (or (arena-theme arena)
+           (setf (arena-theme arena)
+                 (random (length *boss-themes*)
+                         (if (and (eq *level* :generated) *run-seed*)
+                             (sb-ext:seed-random-state (logxor *run-seed* #x7EE3))
+                             *music-random*))))
+       *boss-themes*))
 
 (defun boss-music ()
-  "The boss's track the fight wants, from its gate dropping until it dies: the first half's, then from
-its turn the second's; :SILENT once it is dead, until the victory screen's; NIL with no fight on."
+  "The boss's track the fight wants, from its gate dropping until it dies: its theme's first half, then
+from its turn the enraged half; :SILENT once it is dead, until the victory screen's; NIL with no fight
+on."
   (let* ((arena *arena*)
          (boss (and arena (sealed arena) (arena-boss arena))))
     (cond ((null boss) NIL)
           ((dead boss) :silent)
-          ((enraged boss) (second *boss-music*))
-          (T (first *boss-music*)))))
-
-(defvar *music-random* (make-random-state T)
-  "The music's own random state, so picking tracks leaves the game's rolls alone.")
+          ((enraged boss) (second (boss-theme arena)))
+          (T (first (boss-theme arena))))))
 
 (defun music-tracks ()
   "Every track, every mood's and the screens'."
   (remove-duplicates (append (loop for (nil tracks) on *music-moods* by #'cddr append tracks)
                              (loop for (nil track) on *screen-music* by #'cddr collect track)
-                             *boss-music*)))
+                             (reduce #'append *boss-themes*))))
 
 (defun music-voice (track)
   (// 'hexmaw track))
@@ -200,7 +220,7 @@ starts one twice; a voice Trial reallocates (an asset reload) is a new object, s
               ;; A screen's track coming up from silence starts from the top, even one the
               ;; playlist has too (the victory screen's), and so does the boss's theme.
               (when (and (eq track wanted) (not (eq wanted (wanted music-director))) (= old 0.0)
-                         (or (getf *screen-music* *game-state*) (member track *boss-music*)))
+                         (or (getf *screen-music* *game-state*) (member track *boss-themes* :test #'member)))
                 (restart-track resource))
               (setf (getf (levels music-director) track) new)
               (when (/= new old)
