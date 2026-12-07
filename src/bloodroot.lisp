@@ -1075,9 +1075,10 @@ erupted or stopped."
           (progn (end-burrow bloodroot gx y gz T) NIL)
           (let* ((nx (+ x (* step (/ dx d)))) (nz (+ z (* step (/ dz d))))
                  (floor (nav-floor-at nx (+ y 0.5) nz)))
-            ;; A wall stops it; a pit's sloped edge doesn't (tested from the higher floor).
+            ;; A wall stops it; a pit's 45-degree edge, a wedge up to the floor round it, doesn't: looked
+            ;; for over a step above the higher of the two floors.
             (if (or (null floor) (< 0.5 (abs (- floor y)))
-                    (solid-at nx (+ (max floor y) 0.3) nz))
+                    (solid-at nx (+ (max floor y) 0.5) nz))
                 (progn (end-burrow bloodroot x y z NIL) NIL)
                 ;; It runs on under lava or water, deep under its bed, showing nothing there.
                 (let ((dry (not (liquid-at nx (+ floor 0.05) nz))))
@@ -2014,8 +2015,8 @@ no lava or water over it (as the way it plans, PLAN-HEAD-WAY, judges it), and no
                  (< (abs (- floor y)) 0.46)
                  (= 0 (aref (nav-hazard grid) i j k))
                  (= 0 (aref (nav-water grid) i j k))
-                 ;; From the higher floor, so a pit's sloped edge isn't taken for a wall.
-                 (not (solid-at x (+ (max floor y) 0.3) z))
+                 ;; Over a step above the higher floor, so a pit's 45-degree edge isn't taken for a wall.
+                 (not (solid-at x (+ (max floor y) 0.5) z))
                  floor)))))))
 
 (defun head-out-spot (boss angle)
