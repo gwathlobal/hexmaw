@@ -400,7 +400,7 @@ length, against a wall or a body, or on the strike."
 (defparameter *queen-dive-chain* 3 "Dives the Harpy Queen makes before each of her powers.")
 (defparameter *downdraft-radius* 3.0 "Metres across from its middle a downdraft reaches.")
 (defparameter *downdraft-damage* '(8 12))
-(defparameter *downdraft-pin* 3.5 "Seconds a downdraft holds the player low: no jump, slowed.")
+(defparameter *downdraft-pin* 7.0 "Seconds a downdraft holds the player low: no jump or run, slowed.")
 (defparameter *downdraft-slow* 45 "Percent a downdraft slows the player.")
 (defparameter *downdraft-push* 9.0 "M/s a downdraft drives the player down out of a jump.")
 

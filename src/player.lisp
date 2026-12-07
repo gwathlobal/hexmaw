@@ -155,7 +155,7 @@ plist :ROOT (the bloodroot), :PHASE (:TELL, then :HELD), :LEFT (seconds of it) a
    (snare-guard :initform 0.0 :accessor snare-guard
                 :documentation "Seconds until roots may close on the player again, after a snare.")
    (pinned :initform 0.0 :accessor pinned
-           :documentation "Seconds left of a Harpy Queen's downdraft holding the player low: no jump (flyer.lisp).")
+           :documentation "Seconds left of a Harpy Queen's downdraft holding the player low: no jump or run (flyer.lisp).")
    (chill :initform 0.0 :accessor chill
           :documentation "0 to 100: the Winter Crone's freeze meter (ADD-CHILL; hag.lisp): it slows the walk,
 and full it freezes the player solid.")
@@ -1129,7 +1129,7 @@ and not the last step of the stair.")
          (raise (block-raise player))
          (heaving (or (heaving-p player) (overcharging-p player)))
          (running (and (held-p :run) (< 0.0 wlen) (not crouching) (= 0.0 raise) (not heaving) (not (channel player))
-                       (not (winded player)) (not (whirl player))))
+                       (not (winded player)) (not (whirl player)) (<= (pinned player) 0)))
          ;; The raised shield slows the player to a walk and below, and so does a blow they heave,
          ;; the maul's charge and its earthshake (HEAVE-SPEED, weapons.lisp).
          (speed (* (cond (crouching *crouch-speed*)
