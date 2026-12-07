@@ -1962,6 +1962,12 @@ than circling a target that stands, its turning circle being wider than its reac
 (defparameter *head-emerge* 1.0 "Seconds a head lies under the bulb before it comes up again.")
 (defparameter *head-burn-stall* 1.5 "Seconds fire reaching a head stalls it.")
 (defparameter *head-frost-stall* 3.0 "Seconds frost reaching a head holds it.")
+(defparameter *head-stall-guard* 4.0
+  "Seconds after a stall by fire or frost before another may stall the head: Fire Bolts thrown at the
+bulb past it, every half second, held it where it lay for good.")
+(defparameter *head-hit-margin* 0.2
+  "Metres past a hit's reach a head still counts as hit: little, so bolts bursting on the bulb beside
+it don't stall it.")
 (defparameter *head-spacing* 3.5
   "Metres within which a head steers away from another, so two never run over each other.")
 (defparameter *head-flank* 3.0
@@ -1986,6 +1992,7 @@ own footing (HEAD-FLOOR) won't take; a thinner one where that finds none.")
    (stall :initarg :stall :initform 0.0 :accessor head-stall :documentation "Seconds it stays where it is.")
    (under :initarg :under :initform NIL :accessor head-under :documentation "True while it lies under the bulb.")
    (blocked :initform 0.0 :accessor head-blocked)
+   (guard :initform 0.0 :accessor head-guard :documentation "Seconds before fire or frost may stall it again.")
    (goal :initform NIL :accessor head-goal :documentation "A splat's X and Z it makes for, or NIL.")
    (goal-timer :initform 0.0 :accessor head-goal-timer)
    (path :initform () :accessor head-path :documentation "Points of its way on the nav grid to its aim.")
@@ -2202,6 +2209,7 @@ point of it more than a metre off; with no plan, straight at it."
 (defun steer-head (boss head dt)
   (let* ((target (hunt-target boss))
          (at (head-location head)))
+    (setf (head-guard head) (max 0.0 (- (head-guard head) dt)))
     (cond ((< 0 (head-stall head))
            (when (<= (decf (head-stall head) dt) 0)
              (setf (head-stall head) 0.0)
@@ -2280,13 +2288,17 @@ torn back under the bulb."
   (dolist (head (heads root))
     (let ((h (head-location head)))
       (when (and (not (head-under head))
-                 (< (+ (expt (- (vx h) (vx at)) 2) (expt (- (vz h) (vz at)) 2)) (expt (+ radius 0.6) 2))
+                 (< (+ (expt (- (vx h) (vx at)) 2) (expt (- (vz h) (vz at)) 2)) (expt (+ radius *head-hit-margin*) 2))
                  (< (abs (- (vy h) (vy at))) 1.5))
         (ecase how
-          (:fire (setf (head-stall head) (max (head-stall head) *head-burn-stall*))
-           (spray-sparks h NIL 12 :kind :ember :ramp :fire))
-          (:frost (setf (head-stall head) (max (head-stall head) *head-frost-stall*))
-           (spray-sparks h NIL 10 :kind :grit :ramp :frost))
+          (:fire (when (<= (head-guard head) 0)
+                   (setf (head-stall head) (max (head-stall head) *head-burn-stall*)
+                         (head-guard head) (+ *head-burn-stall* *head-stall-guard*))
+                   (spray-sparks h NIL 12 :kind :ember :ramp :fire)))
+          (:frost (when (<= (head-guard head) 0)
+                    (setf (head-stall head) (max (head-stall head) *head-frost-stall*)
+                          (head-guard head) (+ *head-frost-stall* *head-stall-guard*))
+                    (spray-sparks h NIL 10 :kind :grit :ramp :frost)))
           (:tear (dive-head root head)))))))
 
 (defun clear-heads (boss)

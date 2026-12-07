@@ -3423,7 +3423,9 @@ It slides along walls and round pits, never into a liquid (`head-floor`, which j
 grid's cells, hazards and water as its plan does; judged by the exact point, it refused the corner of a
 pit its plan cut across, was boxed in, and dived again and again), and boxed in for `*head-stuck*`
 it dives and comes up at the bulb `*head-emerge*` later (`dive-head`, `raise-head`). Fire reaching it
-stalls it `*head-burn-stall*` (1.5 s), frost `*head-frost-stall*` (3 s), the earthshake tears it back
+stalls it `*head-burn-stall*` (1.5 s), frost `*head-frost-stall*` (3 s), only fire landing within
+`*head-hit-margin*` of it and then not again for `*head-stall-guard*` (4 s; Fire Bolts thrown at the bulb
+past it had held it where it lay), the earthshake tears it back
 under the bulb (`touch-heads`), and it veers to a splat on the floor within `*head-blood-reach*` ahead
 of it (`head-blood`). It shows as two tall writhing roots and the burrow's tufts and spikes, and rumbles
 (`show-heads`). In phase two (`heads-wanted`) a second head comes up on the other side; it makes for a
