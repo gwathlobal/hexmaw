@@ -4910,6 +4910,24 @@ rm data/sprites/*/scale.*; tools/yellow_sparks.py data/sprites/votary/roar.png
 for k in imp ogre knight-bare harpy acolyte necromancer wraith riftwalker hag votary bloodroot; do tools/restyle.py --house data/sprites/$k/roar.png; done
 ```
 
+The imp's two roaring frames drew its tail standing straight up behind its head, which read as an antenna
+over the Imp Overlord; after slicing, this clears it and gives the head's top its outline back:
+
+```bash
+python3 -c "
+from PIL import Image
+p='data/sprites/imp/roar.png'; im=Image.open(p).convert('RGBA'); a=im.load(); lum=lambda c: c[0]*0.3+c[1]*0.59+c[2]*0.11
+for c,boxes,band in ((1,((0,10,29,38),(10,27,29,35)),(29,35)),(2,((0,10,26,36),(10,26,26,35)),(26,35))):
+  for y0,y1,x0,x1 in boxes:
+    for y in range(y0,y1):
+      for x in range(x0,x1): a[c*63+x,y]=(0,0,0,0)
+  tops=[(x,next(y for y in range(115) if a[c*63+x,y][3]>127)) for x in range(*band)]
+  edge=min((a[c*63+x,y] for x,y in tops),key=lum)
+  for x,y in tops:
+    if lum(a[c*63+x,y])>lum(edge)+20: a[c*63+x,y]=edge
+im.save(p)"
+```
+
 A monster's death is one 8-frame strip, front view only, cut from a 2 × 4 generated sheet
 whose last frame is the corpse. `--pixel` is chosen so the standing imp in frame 1 is as
 tall as a turnaround cell (96 px), so the strip shares the walking sprite's scale. The

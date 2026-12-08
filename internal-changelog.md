@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The Imp Overlord's roar no longer shows its tail standing straight up behind its head like an antenna: cleared from the roar strip's two roaring frames, the head's top given its outline back (`data/sprites/imp/roar.png`; the command is under "Monster sprites").
+
 - A boss's entrance and end (the boss plan's slice 4, src/entrance.lisp). It sleeps in the dark, its arena's
   torches out (a torch can now be put out and lit again, with an unlit sprite of its own) and its glow dimmed;
   as the gate drops a composed sting strikes, the torches kindle one by one from the door, each flaring as it
