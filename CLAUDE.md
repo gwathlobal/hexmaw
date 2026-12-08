@@ -2198,7 +2198,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   boss's arena, both elsewhere, the debug level too), crossfading over `*music-fade-time*` to
   another (`pick-track`, from `*music-random*`, never the one playing) every `*music-track-time*`
   (3 min) of play. From a boss's gate dropping its theme plays instead (`boss-music`): one of
-  `*boss-themes*`, three generated (see "Sound and music"), picked once a fight and held through it
+  `*boss-themes*`, generated (see "Sound and music"; one for now), picked once a fight and held through it
   (`boss-theme`, the arena's `arena-theme`: from the run's seed on a run's level, so a load plays the same,
   at random on the debug level), its first half (`music-boss-1`) and from its turn at half health its
   enraged half (`music-boss-1-rage`), crossfading, at `*boss-music-gain*` (1.4, `track-gain`: levelled alike, they
@@ -4096,23 +4096,27 @@ were never sent: the account's credits ran out (2026-11-16). Each line of a plan
 most 200 characters. Composed, they became explore-5 and combat-7 (below).
 
 **The boss's themes** (`*boss-themes*`, music.lisp) are whole pieces, not loops cut out of one: each
-half of each theme is a generated piece of about two minutes with a beginning, a middle and an end,
-its last chord dying away into silence, and the game loops it whole, so its only join is that
-silence running into its first note. The first halves are three takes of
-`audio/prompts/music-boss-plan-8.json` (132 s: 8 s of war drums and taiko alone, twelve sections of
-4 and 6 s, each a moment of a fight with a rhythm, lead and register of its own, a four-note horn
-motif coming back now and then; a development of eight in G minor and back; a climax of three; a last
-D minor chord), the enraged halves of `music-boss-plan-8-rage.json` (124 s, opening on the roar, its
-development in A flat minor, a last E flat minor chord). Both came out at 120 BPM. A few non-western
-instruments come in some sections only (koto, shanai, taiko, darbuka, shamisen). Each third take
-pauses once mid-piece (the first half for 3 s after a minute, the enraged half for a second at 54 s).
-`tools/whole_loop.py` makes each one a loop: from its first sound to the file's end, the last 0.2 s
-faded, levelled to -11 LUFS:
+half of a theme is a generated piece of about two minutes with a beginning, a middle and an end, its
+last chord dying away into silence, and the game loops it whole, so its only join is that silence
+running into its first note. There is one theme, take 1 of each of `audio/prompts/music-boss-plan-9.json`
+(126 s: twelve sections of 4 and 6 s, each a moment of a fight with a rhythm, lead and register of its
+own, a four-note horn motif coming back now and then; a development of eight in G minor and back; a
+climax of three; a last D minor chord) and `music-boss-plan-9-rage.json` (124 s, opening on the roar,
+its development in A flat minor, a last E flat minor chord). Both came out at 120 BPM. A few non-western
+instruments come in some sections only (koto, shanai, taiko, darbuka, shamisen). Every section keeps the
+whole orchestra under its featured instruments, sustained strings, brass, horns and organ, with brass
+and strings in front of the drums: plan 8, the same pieces with thinner sections (koto and pizzicato
+alone, drums alone to open), was nice to listen to but in a fight only its drums came through the
+effects. Plan 9 has 45 to 69% of its sound between 250 Hz and 4 kHz, its thinnest tenth 35 to 61%; plan
+8 had 10% there. It plays at `*boss-music-gain*` (1.4) of the other tracks' volume, since levelled
+alike it sounded quieter. `tools/whole_loop.py` makes each one a loop: from its first sound to the
+file's end, the last 0.2 s faded, levelled to -11 LUFS:
 
 ```bash
-tools/gen_music.py audio/music/boss-plan8.wav --plan audio/prompts/music-boss-plan-8.json -n 3
-tools/gen_music.py audio/music/boss-plan8-rage.wav --plan audio/prompts/music-boss-plan-8-rage.json -n 3
-for t in 1 2 3; do tools/whole_loop.py audio/music/boss-plan8-$t.wav data/music/boss-$t.ogg --loudness -11; tools/whole_loop.py audio/music/boss-plan8-rage-$t.wav data/music/boss-$t-rage.ogg --loudness -11; done
+tools/gen_music.py audio/music/boss-plan9.wav --plan audio/prompts/music-boss-plan-9.json -n 3
+tools/gen_music.py audio/music/boss-plan9-rage.wav --plan audio/prompts/music-boss-plan-9-rage.json -n 3
+tools/whole_loop.py audio/music/boss-plan9-1.wav data/music/boss-1.ogg --loudness -11
+tools/whole_loop.py audio/music/boss-plan9-rage-1.wav data/music/boss-1-rage.ogg --loudness -11
 ```
 
 What went before, all of it heard and turned down: the composed theme (`compose_boss.py`) and one long

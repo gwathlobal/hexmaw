@@ -51,10 +51,6 @@
 (define-asset (hexmaw music-death) org.shirakumo.fraf.trial.harmony:sound #p"music/death.ogg" :repeat T :mixer :music)
 (define-asset (hexmaw music-boss-1) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-1.ogg" :repeat T :mixer :music)
 (define-asset (hexmaw music-boss-1-rage) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-1-rage.ogg" :repeat T :mixer :music)
-(define-asset (hexmaw music-boss-2) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-2.ogg" :repeat T :mixer :music)
-(define-asset (hexmaw music-boss-2-rage) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-2-rage.ogg" :repeat T :mixer :music)
-(define-asset (hexmaw music-boss-3) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-3.ogg" :repeat T :mixer :music)
-(define-asset (hexmaw music-boss-3-rage) org.shirakumo.fraf.trial.harmony:sound #p"music/boss-3-rage.ogg" :repeat T :mixer :music)
 
 (defparameter *music-moods*
   '(:explore (music-explore-1 music-explore-2 music-explore-3 music-explore-4 music-explore-5)
@@ -76,11 +72,12 @@ everything)."
 first explore-2, too much drone to explore to) and the victory screen's.")
 
 (defparameter *boss-themes*
-  '((music-boss-1 music-boss-1-rage) (music-boss-2 music-boss-2-rage) (music-boss-3 music-boss-3-rage))
-  "The boss's themes, one a fight (BOSS-THEME): each the fight's first half, and from its turn at half
-health the enraged half. Each half is a whole generated piece of about two minutes that ends dying
-away into silence, so its loop's only join is that silence running into its first note
-(audio/prompts/music-boss-plan-8.json and -8-rage.json, three takes each; tools/whole_loop.py). The
+  '((music-boss-1 music-boss-1-rage))
+  "The boss's themes, one a fight (BOSS-THEME; one for now, the list ready for more): each the
+fight's first half, and from its turn at half health the enraged half. Each half is a whole generated
+piece of about two minutes, its whole orchestra playing throughout, that ends dying away into
+silence, so its loop's only join is that silence running into its first note
+(audio/prompts/music-boss-plan-9.json and -9-rage.json, take 1 of each; tools/whole_loop.py). The
 gate's sting is a sound (boss-sting, entrance.lisp).")
 
 (defparameter *boss-music-gain* 1.4

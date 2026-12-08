@@ -13,11 +13,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   catches, it rises out of its sleep roaring and its name crosses the view, and nothing hurts either side until
   it is awake (3.4 s). Its death has a beat: a moment of slow motion (the world runs 0.3 of its ticks for 1.1 s),
   its glow bursting into sparks, embers and a curtain of its colour, a camera kick, and the torches flaring and
-  settling, lit again if its turn guttered them; then silence and the victory screen. Its theme is one of three,
-  picked once a fight (from the run's seed) and held through it: the first half from the seal, the enraged half
-  from its turn at half health, crossfading. Each half is a whole generated piece of about two minutes, a run
-  of short sections that each do something else, a development and a climax, ending on a chord that dies
-  into silence (audio/prompts/music-boss-plan-8.json, -8-rage.json); the game loops it whole
+  settling, lit again if its turn guttered them; then silence and the victory screen. Its theme (one for now; the
+  game picks one a fight from the run's seed and holds it): the first half from the seal, the enraged half from
+  its turn at half health, crossfading. Each half is a whole generated piece of about two minutes, a run
+  of short sections that each do something else over the whole orchestra, a development and a climax, ending
+  on a chord that dies into silence (audio/prompts/music-boss-plan-9.json, -9-rage.json); the game loops it whole
   (tools/whole_loop.py, new), since every loop cut out of a piece left a join that could be heard. It plays
   at 1.4 times the other tracks' volume (`*boss-music-gain*`): levelled alike, it sounded quieter. A composed theme (tools/compose_boss.py) came first and sounded pseudo-epic; only
   its sting ships. New sounds: boss-sting (composed), torch-kindle, boss-wake, boss-fall.
