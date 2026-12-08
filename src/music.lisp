@@ -78,9 +78,10 @@ first explore-2, too much drone to explore to) and the victory screen's.")
 (defparameter *boss-themes*
   '((music-boss-1 music-boss-1-rage) (music-boss-2 music-boss-2-rage) (music-boss-3 music-boss-3-rage))
   "The boss's themes, one a fight (BOSS-THEME): each the fight's first half, and from its turn at half
-health the enraged half. Generated (audio/prompts/music-boss-plan-4.json, three takes), the generator's
-mid-piece fades spliced out (tools/splice_gaps.py). The gate's sting is a sound (boss-sting,
-entrance.lisp).")
+health the enraged half. Each half is a whole generated piece of about two minutes that ends dying
+away into silence, so its loop's only join is that silence running into its first note
+(audio/prompts/music-boss-plan-8.json and -8-rage.json, three takes each; tools/whole_loop.py). The
+gate's sting is a sound (boss-sting, entrance.lisp).")
 
 (defvar *music-random* (make-random-state T)
   "The music's own random state, so picking tracks leaves the game's rolls alone.")

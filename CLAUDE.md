@@ -4094,32 +4094,37 @@ figure, a dark theme). Their replacements, `music-explore-tense-plan.json` and
 were never sent: the account's credits ran out (2026-11-16). Each line of a plan's text must be at
 most 200 characters. Composed, they became explore-5 and combat-7 (below).
 
-**The boss's themes** (`*boss-themes*`, music.lisp) are three takes of one plan,
-`audio/prompts/music-boss-plan-4.json`: 24 sections of 4 and 6 s (3.4 and 5.1 in the second half), each a
-moment of a fight ("It lunges", "The leap", "The roar") with a rhythm, lead and register of its own and no
-theme asked for, so it never repeats itself; a four-note horn motif comes back now and then to hold it
-together. The first 60 s is the fight's first half, the rest its enraged half (asked at 140 BPM in E flat
-minor; it came out at 120). A few non-western instruments in some sections only (koto, shanai, taiko,
-darbuka, shamisen). What went before and why: the composed theme (`compose_boss.py`) and one long text
-prompt (`music-boss-1.txt`, `-2.txt`) read as "pseudo-epic"; the shorts' music (2 sections of 4 to 6 s,
-`../hexmaw-marketing/trailer/music/*-short-plan.json`) worked, so plan 3 copied that; asking for
-"screaming" or "shrieking" gave vocals, and its sections all did the same thing, which plan 4 varies.
-The generator fades a section to silence now and then mid-piece (a drums-only one, twice) and goes on
-after it: `tools/splice_gaps.py` cuts each fade out, on a beat before it to the beat of the first attack
-after it. Then the loops, the first half's at least 44 s so it keeps most of its sections:
+**The boss's themes** (`*boss-themes*`, music.lisp) are whole pieces, not loops cut out of one: each
+half of each theme is a generated piece of about two minutes with a beginning, a middle and an end,
+its last chord dying away into silence, and the game loops it whole, so its only join is that
+silence running into its first note. The first halves are three takes of
+`audio/prompts/music-boss-plan-8.json` (132 s: 8 s of war drums and taiko alone, twelve sections of
+4 and 6 s, each a moment of a fight with a rhythm, lead and register of its own, a four-note horn
+motif coming back now and then; a development of eight in G minor and back; a climax of three; a last
+D minor chord), the enraged halves of `music-boss-plan-8-rage.json` (124 s, opening on the roar, its
+development in A flat minor, a last E flat minor chord). Both came out at 120 BPM. A few non-western
+instruments come in some sections only (koto, shanai, taiko, darbuka, shamisen). Each third take
+pauses once mid-piece (the first half for 3 s after a minute, the enraged half for a second at 54 s).
+`tools/whole_loop.py` makes each one a loop: from its first sound to the file's end, the last 0.2 s
+faded, levelled to -11 LUFS:
 
 ```bash
-tools/gen_music.py audio/music/boss-plan4.wav --plan audio/prompts/music-boss-plan-4.json -n 3
-tools/splice_gaps.py audio/music/boss-plan4-1.wav /tmp/1a.wav --from 0 --to 60.3
-tools/splice_gaps.py audio/music/boss-plan4-2.wav /tmp/2a.wav --from 0 --to 60.3 --gap 34 42
-tools/splice_gaps.py audio/music/boss-plan4-3.wav /tmp/3a.wav --from 0 --to 60.3
-tools/splice_gaps.py audio/music/boss-plan4-1.wav /tmp/1b.wav --from 60 --to 109.6 --gap 91 96
-tools/splice_gaps.py audio/music/boss-plan4-2.wav /tmp/2b.wav --from 60 --to 105.6 --gap 88 95.5
-tools/splice_gaps.py audio/music/boss-plan4-3.wav /tmp/3b.wav --from 60 --to 105.8 --gap 86 95.5
-for t in 1 2 3; do tools/make_loop.py /tmp/${t}a.wav data/music/boss-$t.ogg --start 0.5 --min-loop 44 --loudness -11; done
-for t in 1 2; do tools/make_loop.py /tmp/${t}b.wav data/music/boss-$t-rage.ogg --start 0.3 --min-loop 30 --loudness -11; done
-tools/make_loop.py /tmp/3b.wav data/music/boss-3-rage.ogg --start 0.3 --end 38.7 --min-loop 28 --loudness -11
+tools/gen_music.py audio/music/boss-plan8.wav --plan audio/prompts/music-boss-plan-8.json -n 3
+tools/gen_music.py audio/music/boss-plan8-rage.wav --plan audio/prompts/music-boss-plan-8-rage.json -n 3
+for t in 1 2 3; do tools/whole_loop.py audio/music/boss-plan8-$t.wav data/music/boss-$t.ogg --loudness -11; tools/whole_loop.py audio/music/boss-plan8-rage-$t.wav data/music/boss-$t-rage.ogg --loudness -11; done
 ```
+
+What went before, all of it heard and turned down: the composed theme (`compose_boss.py`) and one long
+text prompt (`music-boss-1.txt`, `-2.txt`) read as "pseudo-epic"; the shorts' music (two sections of 4
+to 6 s, `../hexmaw-marketing/trailer/music/*-short-plan.json`) worked, so plans 3 and 4 strung many
+short sections together; asking for "screaming" or "shrieking" gave vocals. Then looping. The
+generator doesn't keep a plan's section lengths (a 4 s taiko section came out 20 s long), and it
+sometimes fades a section to silence mid-piece and goes on after it, most often after a drums-only
+section. Every loop cut out of a piece left a join that could be heard: matching two moments
+(`make_loop.py`), on whole bars, splicing out the silences, cutting a bar before a fade into a fresh
+start, keeping its fades with a breath of silence after each (too obvious every 30 s), bookending the
+piece with a steady bed (plans 6a, 6c) or drums alone (plan 7a) and joining inside it, and asking the
+generator to close a half on its own opening (plan 5, whose repeats it moved). So a piece that ends.
 
 **Composed music.** Music can also be written out as notes: `tools/compose_*.py` are pieces,
 each a function returning its notes plus its General MIDI instruments, and `tools/midi_music.py` (the shared part) writes them as MIDI, renders that through
