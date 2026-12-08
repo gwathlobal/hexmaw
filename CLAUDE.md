@@ -4100,10 +4100,10 @@ most 200 characters. Composed, they became explore-5 and combat-7 (below).
 **The boss's themes** (`*boss-themes*`, music.lisp) are whole pieces, not loops cut out of one: each
 half of a theme is a generated piece of about two minutes with a beginning, a middle and an end, its
 last chord dying away into silence, and the game loops it whole, so its only join is that silence
-running into its first note. There is one theme, take 2 of each of `audio/prompts/music-boss-plan-9.json`
+running into its first note. There is one theme: take 3 of `audio/prompts/music-boss-plan-9.json`
 (126 s: twelve sections of 4 and 6 s, each a moment of a fight with a rhythm, lead and register of its
 own, a four-note horn motif coming back now and then; a development of eight in G minor and back; a
-climax of three; a last D minor chord) and `music-boss-plan-9-rage.json` (124 s, opening on the roar,
+climax of three; a last D minor chord) and the second of two extra takes of `music-boss-plan-9-rage.json` (124 s, opening on the roar,
 its development in A flat minor, a last E flat minor chord). Both came out at 120 BPM. A few non-western
 instruments come in some sections only (koto, shanai, taiko, darbuka, shamisen). Every section keeps the
 whole orchestra under its featured instruments, sustained strings, brass, horns and organ, with brass
@@ -4116,9 +4116,9 @@ file's end, the last 0.2 s faded, levelled to -11 LUFS:
 
 ```bash
 tools/gen_music.py audio/music/boss-plan9.wav --plan audio/prompts/music-boss-plan-9.json -n 3
-tools/gen_music.py audio/music/boss-plan9-rage.wav --plan audio/prompts/music-boss-plan-9-rage.json -n 3
-tools/whole_loop.py audio/music/boss-plan9-2.wav data/music/boss-1.ogg --loudness -11
-tools/whole_loop.py audio/music/boss-plan9-rage-2.wav data/music/boss-1-rage.ogg --loudness -11
+tools/gen_music.py audio/music/boss-plan9-rage-more.wav --plan audio/prompts/music-boss-plan-9-rage.json -n 2
+tools/whole_loop.py audio/music/boss-plan9-3.wav data/music/boss-1.ogg --loudness -11
+tools/whole_loop.py audio/music/boss-plan9-rage-more-2.wav data/music/boss-1-rage.ogg --loudness -11
 ```
 
 What went before, all of it heard and turned down: the composed theme (`compose_boss.py`) and one long

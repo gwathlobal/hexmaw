@@ -77,7 +77,7 @@ first explore-2, too much drone to explore to) and the victory screen's.")
 fight's first half, and from its turn at half health the enraged half. Each half is a whole generated
 piece of about two minutes, its whole orchestra playing throughout, that ends dying away into
 silence, so its loop's only join is that silence running into its first note
-(audio/prompts/music-boss-plan-9.json and -9-rage.json, take 2 of each; tools/whole_loop.py). The
+(audio/prompts/music-boss-plan-9.json, take 3, and -9-rage.json, the second of two extra takes; tools/whole_loop.py). The
 gate's sting is a sound (boss-sting, entrance.lisp).")
 
 (defparameter *boss-music-gain* 1.4
