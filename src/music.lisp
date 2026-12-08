@@ -83,6 +83,15 @@ away into silence, so its loop's only join is that silence running into its firs
 (audio/prompts/music-boss-plan-8.json and -8-rage.json, three takes each; tools/whole_loop.py). The
 gate's sting is a sound (boss-sting, entrance.lisp).")
 
+(defparameter *boss-music-gain* 1.4
+  "What the boss's themes play at against the other tracks, all levelled alike (-11 LUFS for combat):
+they sounded quieter in the game, their openings and passages softer than the combat loops' steady
+drive, and a gain here squashes nothing, as a louder file's limiter would.")
+
+(defun track-gain (track)
+  "TRACK's volume at its full level: *BOSS-MUSIC-GAIN* for a boss's theme, 1 for the rest."
+  (if (member track *boss-themes* :test #'member) *boss-music-gain* 1.0))
+
 (defvar *music-random* (make-random-state T)
   "The music's own random state, so picking tracks leaves the game's rolls alone.")
 
@@ -214,7 +223,9 @@ starts one twice; a voice Trial reallocates (an asset reload) is a new object, s
           (when (allocated-p resource)
             (let* ((voice (connected-voice resource))
                    (old (or (getf (levels music-director) track)
-                            (if (harmony:paused-p voice) 0.0 (min 1.0 (mixed:volume resource)))))
+                            (if (harmony:paused-p voice)
+                                0.0
+                                (min 1.0 (/ (mixed:volume resource) (track-gain track))))))
                    (goal (if (eq track wanted) target 0.0))
                    (new (if (< old goal) (min goal (+ old step)) (max goal (- old step))))
                    (pause (= new 0.0)))
@@ -224,8 +235,9 @@ starts one twice; a voice Trial reallocates (an asset reload) is a new object, s
                          (or (getf *screen-music* *game-state*) (member track *boss-themes* :test #'member)))
                 (restart-track resource))
               (setf (getf (levels music-director) track) new)
-              (when (/= new old)
-                (setf (mixed:volume resource) new))
+              (let ((volume (float (* new (track-gain track)) 0f0)))
+                (when (/= volume (mixed:volume resource))
+                  (setf (mixed:volume resource) volume)))
               (unless (eq pause (not (not (harmony:paused-p voice))))
                 (setf (harmony:paused-p voice) pause))))))
       (setf (wanted music-director) wanted))))

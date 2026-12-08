@@ -2201,7 +2201,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `*boss-themes*`, three generated (see "Sound and music"), picked once a fight and held through it
   (`boss-theme`, the arena's `arena-theme`: from the run's seed on a run's level, so a load plays the same,
   at random on the debug level), its first half (`music-boss-1`) and from its turn at half health its
-  enraged half (`music-boss-1-rage`), crossfading; silence once it is dead, until the victory screen's;
+  enraged half (`music-boss-1-rage`), crossfading, at `*boss-music-gain*` (1.4, `track-gain`: levelled alike, they
+  sounded quieter in the game than the combat loops); silence once it is dead, until the victory screen's;
   each starting from the top. `*screen-music*` gives the main menu `music-title` (composed, see "Sound and
   music"), the death screen `music-death` (the first explore-2, a drone) and the victory screen
   combat-4; a screen's track starts from the top whenever its screen comes up (`restart-track`,

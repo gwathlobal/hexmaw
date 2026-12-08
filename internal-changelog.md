@@ -18,7 +18,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   from its turn at half health, crossfading. Each half is a whole generated piece of about two minutes, a run
   of short sections that each do something else, a development and a climax, ending on a chord that dies
   into silence (audio/prompts/music-boss-plan-8.json, -8-rage.json); the game loops it whole
-  (tools/whole_loop.py, new), since every loop cut out of a piece left a join that could be heard. A composed theme (tools/compose_boss.py) came first and sounded pseudo-epic; only
+  (tools/whole_loop.py, new), since every loop cut out of a piece left a join that could be heard. It plays
+  at 1.4 times the other tracks' volume (`*boss-music-gain*`): levelled alike, it sounded quieter. A composed theme (tools/compose_boss.py) came first and sounded pseudo-epic; only
   its sting ships. New sounds: boss-sting (composed), torch-kindle, boss-wake, boss-fall.
 - A boss's break (its stagger meter full, or the Winter Crone's effigy pool emptied) hit-stops only when the
   player sees the boss, as every other hit-stop with a source now does.
