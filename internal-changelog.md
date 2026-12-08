@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A rift pull landing while the Rift Lord turned at half health (no target then) raised an error each time;
+  it now only turns to face its target when it has one.
 - The Imp Overlord's roar no longer shows its tail standing straight up behind its head like an antenna: cleared from the roar strip's two roaring frames, the head's top given its outline back (`data/sprites/imp/roar.png`; the command is under "Monster sprites").
 
 - A boss's entrance and end (the boss plan's slice 4, src/entrance.lisp). It sleeps in the dark, its arena's

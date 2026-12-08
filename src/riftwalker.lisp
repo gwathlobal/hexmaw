@@ -265,7 +265,8 @@ is a creature that nothing moves (a sleeping boss)."
                           (+ (body-radius caster) (body-radius target) *rift-pull-gap*) target
                           :sight-of at :from (body-feet target))))
     (when (and to (rift-move target to :yaw (bearing to at)))
-      (when (typep caster 'riftwalker)
+      ;; It has no target while it sleeps or turns (a pull landing as it enrages).
+      (when (and (typep caster 'riftwalker) (hunt-target caster))
         (face-target caster))
       T)))
 
