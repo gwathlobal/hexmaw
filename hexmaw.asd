@@ -46,6 +46,7 @@
                (:file "skins")
                (:file "vortex")
                (:file "wraith")
+               (:file "firestorm-look")
                (:file "acolyte")
                (:file "knight")
                (:file "boss")

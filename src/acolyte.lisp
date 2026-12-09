@@ -31,6 +31,14 @@ throw a cinder.")
   "Damage a second, and seconds, of the burn each of the storm's burns leaves on what it strikes.")
 (defparameter *firestorm-drift* 2.5
   "M/s the storm drifts after its target: less than a walk, more than a walk holding Absorb.")
+(defparameter *firestorm-drift-turns* '(0.5 1.0 1.5 2.0)
+  "Radians off the way to its target the storm tries, on its side, when that way is shut: so it slides
+round a pillar rather than sticking on it.")
+(defparameter *firestorm-avoid-lava* NIL
+  "True keeps the storm out of lava, as out of deep water. Off for now (the author's call), to see it
+drift through lava again.")
+(defparameter *firestorm-drift-climb* 1.5
+  "M/s its centre eases up or down to a new floor: snapped there, a step looked like a jump.")
 (defparameter *firestorm-pain-bonus* 20 "Percent added to the acolyte's pain chance while it holds a storm.")
 (defparameter *firestorm-light-color* (vec 1.8 0.7 0.25) "Its lamp's colour at full strength.")
 (defparameter *firestorm-light-radius* 7.0)
@@ -46,21 +54,16 @@ throw a cinder.")
 (defparameter *firestorm-cinder-speed* 9.0 "M/s they fall at.")
 (defparameter *firestorm-cinder-sparks* 6 "Sparks each throws as it strikes the floor.")
 (defparameter *firestorm-embers* 8.0 "Embers a second rising round its rim.")
-(defparameter *firestorm-swirls* '((0.45 0.5 0.25) (0.75 -0.3 -0.15))
-  "The curtains of fire turning inside the storm, each (FRACTION SPIN TWIST): its radius as a
-fraction of the storm's, the turns a second its streaks run round (negative the other way), and how
-far they lean. Read when a storm is lit.")
-(defparameter *firestorm-swirl-strength* 0.8 "How bright the inner curtains burn against the rim's.")
-(defparameter *firestorm-flames* 14.0 "Flame wisps a second flaring up inside the storm.")
+(defparameter *firestorm-rim-height* 1.5
+  "Metres its rim's aurora sinks to once it burns, so the column shows over it.")
+(defparameter *firestorm-flames* 14.0 "Flame wisps a second flaring up round the column's foot.")
+(defparameter *firestorm-flame-reach* 1.3 "Metres out past the column's foot the flame wisps stand, at most.")
 (defparameter *firestorm-flame-life* '(0.5 1.0) "Least and most seconds a flame wisp lasts.")
-(defparameter *firestorm-whirl* 1.4 "Radians a second the flames and the falling cinders go round its centre.")
+(defparameter *firestorm-whirl* 5.3
+  "Radians a second the flames and the falling cinders go round its centre, the way the column turns:
+about 0.6 of its spin (at 1.4 they lagged far behind it).")
 (defparameter *firestorm-whirl-sparks* 36.0 "Embers and sparks a second whirling round inside it.")
 (defparameter *firestorm-whirl-speed* '(1.5 3.0) "Least and most m/s they leave at, round the centre.")
-(defparameter *fire-column-height* 4.5 "Metres the column of fire in its middle rises, or to under the ceiling.")
-(defparameter *fire-column-foot* 0.35 "Radius in metres of the column's foot.")
-(defparameter *fire-column-mouth* 1.1 "Radius in metres of the column's top.")
-(defparameter *fire-column-grow* 0.5 "Seconds the column takes to rise from the floor as the storm comes down.")
-(defparameter *fire-column-inside-fade* 0.5 "Share of its light a camera inside the column doesn't see, so it can see out.")
 
 ;;; The backdraft, the High Acolyte's answer to a player who keeps close, poking at it: crowded for
 ;;; *BACKDRAFT-CROWD* seconds, its robe flares (a Move, 0.8 s) and fire bursts out round it.
@@ -730,16 +733,20 @@ at its back, who stands 40 degrees off its facing more than at its back.)"
    (ember-timer :initform 0.0 :accessor ember-timer)
    (flame-timer :initform 0.0 :accessor flame-timer)
    (whirl-timer :initform 0.0 :accessor whirl-timer)
-   (swirls :initform () :accessor storm-swirls :documentation "The auroras turning inside it.")
+   (debris-timer :initform 0.0 :accessor debris-timer)
    (column :initform NIL :accessor storm-column :documentation "The column of fire whirling in its middle.")
+   (scorch :initform NIL :accessor storm-scorch :documentation "Its burnt floor (firestorm-look.lisp).")
+   (drift-side :initform 1.0 :accessor drift-side
+               :documentation "Which way it turns off its way to get round something: 1 or -1.")
    (room-timer :initform 0.0 :accessor room-timer :documentation "Seconds to the next look at the ceiling.")
    (ceiling :initform NIL :accessor storm-ceiling :documentation "The lowest ceiling over it, or NIL.")
    (scratch :initform (vec 0 0 0) :reader storm-scratch :documentation "A point for the sparks, reused.")
    (direction :initform (vec 0 0 0) :reader storm-direction :documentation "A way for the sparks, reused.")))
 
 (defmethod leave :after ((storm firestorm) container)
-  (mapc #'despawn (storm-swirls storm))
-  (setf (storm-swirls storm) ())
+  (when (storm-scorch storm)
+    (despawn (storm-scorch storm))
+    (setf (storm-scorch storm) NIL))
   (when (storm-column storm)
     (despawn (storm-column storm))
     (setf (storm-column storm) NIL))
@@ -757,16 +764,14 @@ at its back, who stands 40 degrees off its facing more than at its back.)"
                                                        :spin *firestorm-aurora-spin* :twist *firestorm-aurora-twist*)
           (circle-lamp storm) (add-lamp (vec (vx c) (+ (vy c) 0.8) (vz c)) *firestorm-light-color*
                                         *firestorm-light-radius* :flicker 0.35)
-          (storm-swirls storm) (loop for (fraction spin twist) in *firestorm-swirls*
-                                     collect (make-instance 'aurora :centre c
-                                                                    :radius (* fraction (circle-radius (spell storm)))
-                                                                    :colors *firestorm-aurora-colors*
-                                                                    :spin spin :twist twist))
-          (storm-column storm) (make-instance 'fire-column :centre c))
+          (storm-column storm) (make-instance 'fire-column :centre c)
+          (storm-scorch storm) (make-instance 'storm-scorch :centre c :radius (circle-radius (spell storm))))
+    ;; The ceiling over it now, so the smoke rising through the telegraph stops under it.
+    (update-storm-room storm)
     (enter (circle-aurora storm) (container storm))
     (enter (storm-column storm) (container storm))
-    (dolist (swirl (storm-swirls storm))
-      (enter swirl (container storm)))))
+    (setf (column-room (storm-column storm)) (scorch-room-uniforms (storm-scorch storm)))
+    (enter (storm-scorch storm) (container storm))))
 
 (defun ignite-firestorm (storm)
   "The storm comes down: it burns from now on."
@@ -810,26 +815,51 @@ at its back, who stands 40 degrees off its facing more than at its back.)"
           (when (< 0 (health player))
             (afflict player :damage rate time :element :fire :caster caster))))))))
 
+(defun storm-floor-ahead (base x z)
+  "The floor a storm's centre, over the floor at BASE, could drift onto at X Z, or NIL: no ledge up
+or down, no deep water or lava (in a lava pit its scorch and column shrank to the pit and sprang out
+again as it left it) and no solid."
+  (let ((floor (nav-floor-at x (+ base 0.5) z)))
+    (when (and floor
+               (< (abs (- floor base)) 0.5)
+               (not (swim-liquid-at x (- floor 0.1) z))
+               (not (and *firestorm-avoid-lava*
+                         (let ((liquid (liquid-at x (+ floor 0.05) z)))
+                           (and liquid (eq :lava (liquid-kind liquid))))))
+               ;; Over the floor it is on by more than a step: a riser isn't in the way, a wall is.
+               ;; (Over the floor ahead, the nav grid's 0.5 m cells put the stair's next tread
+               ;; inside the test, and it stuck halfway up the annex's flight.)
+               (not (solid-at x (+ (max base floor) 0.5) z)))
+      floor)))
+
 (defun drift-storm (storm dt)
-  "Move STORM's centre toward its target's feet, along the floor: not up or down a ledge, onto
-deep water or into a solid."
-  (let ((target (storm-target storm))
-        (c (centre storm)))
+  "Move STORM's centre toward its target's feet, along the floor. With the way shut (a pillar, a wall,
+lava) it turns off it, further and further on its side (DRIFT-SIDE), and slides round; with every
+way shut it tries the other side next time. Its height eases to the floor under it, every tick, and
+steps are judged from that floor, so a flight of stairs never leaves it behind."
+  (let* ((target (storm-target storm))
+         (c (centre storm))
+         (base (or (and *nav-grid* (nav-floor-at (vx c) (+ (vy c) 0.5) (vz c))) (vy c))))
     (when (and target *nav-grid* (target-live-p target))
       (let* ((feet (body-feet target))
              (dx (- (vx feet) (vx c)))
              (dz (- (vz feet) (vz c)))
              (d (sqrt (+ (* dx dx) (* dz dz)))))
         (when (< 0.05 d)
-          (let* ((step (min d (* *firestorm-drift* dt)))
-                 (x (+ (vx c) (* step (/ dx d))))
-                 (z (+ (vz c) (* step (/ dz d))))
-                 (floor (nav-floor-at x (+ (vy c) 0.5) z)))
-            (when (and floor
-                       (< (abs (- floor (vy c))) 0.5)
-                       (not (swim-liquid-at x (- floor 0.1) z))
-                       (not (solid-at x (+ floor 0.3) z)))
-              (setf (vx c) (float x 0f0) (vy c) (float floor 0f0) (vz c) (float z 0f0)))))))))
+          (let ((step (min d (* *firestorm-drift* dt)))
+                (heading (atan dz dx))
+                (side (drift-side storm)))
+            (loop for turn in (cons 0.0 *firestorm-drift-turns*)
+                  for a = (+ heading (* side turn))
+                  for x = (+ (vx c) (* step (cos a)))
+                  for z = (+ (vz c) (* step (sin a)))
+                  for floor = (storm-floor-ahead base x z)
+                  when floor
+                    do (setf (vx c) (float x 0f0) (vz c) (float z 0f0) base floor)
+                       (return)
+                  finally (setf (drift-side storm) (- side)))))))
+    (let ((climb (* *firestorm-drift-climb* dt)))
+      (setf (vy c) (float (+ (vy c) (max (- climb) (min climb (- base (vy c))))) 0f0)))))
 
 (defun update-storm-room (storm)
   (let ((c (centre storm)))
@@ -840,20 +870,24 @@ deep water or into a solid."
   (when (<= (decf (cinder-timer storm) dt) 0)
     (incf (cinder-timer storm) (/ (+ 0.5 (random 1.0)) *firestorm-cinders*))
     (let* ((c (centre storm))
+           (column (storm-column storm))
            (r (* (circle-radius (spell storm)) (sqrt (random 1.0))))
            (a (random (float (* 2 pi) 0f0)))
            (x (+ (vx c) (* r (cos a))))
            (z (+ (vz c) (* r (sin a))))
            (floor (vy c))
-           (top (+ floor *firestorm-cinder-height*)))
+           (top (+ floor (if column (* 0.9 (column-height column)) *firestorm-cinder-height*))))
       (when (storm-ceiling storm)
         (setf top (min top (- (storm-ceiling storm) 0.3))))
-      (unless (or (< top (+ floor 1.0)) (solid-at x (+ floor 0.5) z) (solid-at x top z))
-        ;; Slanting round the centre with the flames, as the storm carries it.
-        (let ((speed (* *firestorm-whirl* r)))
+      ;; Thrown out of the column's flared top, to land on a random point of the storm.
+      (let* ((from (min r (if column (column-radius column (- top floor)) 1.0)))
+             (sx (+ (vx c) (* from (cos a))))
+             (sz (+ (vz c) (* from (sin a))))
+             (time (/ (- top floor) *firestorm-cinder-speed*)))
+        (unless (or (< top (+ floor 1.0)) (solid-at x (+ floor 0.5) z) (solid-at sx top sz))
           (enter (make-instance 'falling-cinder :animation (find-fx-animation 'cinder-flight)
-                                                :location (vec x top z) :floor-y floor
-                                                :drift-x (* speed (- (sin a))) :drift-z (* speed (cos a)))
+                                                :location (vec sx top sz) :floor-y floor
+                                                :drift-x (/ (- x sx) time) :drift-z (/ (- z sz) time))
                  (container storm)))))))
 
 (defun storm-flames (storm dt)
@@ -861,7 +895,8 @@ deep water or into a solid."
   (when (<= (decf (flame-timer storm) dt) 0)
     (incf (flame-timer storm) (/ (+ 0.5 (random 1.0)) *firestorm-flames*))
     (let* ((c (centre storm))
-           (r (* 0.9 (circle-radius (spell storm)) (sqrt (random 1.0))))
+           ;; Gathered round the column's foot, a burning ring, thinning out.
+           (r (+ *fire-column-foot* (* *firestorm-flame-reach* (expt (random 1.0) 1.5))))
            (a (random (float (* 2 pi) 0f0)))
            (x (+ (vx c) (* r (cos a))))
            (z (+ (vz c) (* r (sin a)))))
@@ -898,6 +933,12 @@ deep water or into a solid."
       (setf (vx at) (+ (vx c) (* r (cos a))) (vy at) (+ (vy c) 0.1) (vz at) (+ (vz c) (* r (sin a))))
       (spray-sparks at NIL 1 :kind :ember :ramp :fire))))
 
+(defun storm-debris (storm dt)
+  "Now and then a piece of debris is caught up into the wind round STORM's column."
+  (when (and (storm-column storm) (<= (decf (debris-timer storm) dt) 0))
+    (incf (debris-timer storm) (/ (+ 0.5 (random 1.0)) *storm-debris*))
+    (throw-up-debris (storm-column storm) (container storm))))
+
 (defun burn-storm (storm dt)
   "Run DT seconds of STORM burning."
   (incf (burning storm) dt)
@@ -911,7 +952,8 @@ deep water or into a solid."
   (rain-cinders storm dt)
   (storm-flames storm dt)
   (storm-whirl storm dt)
-  (storm-embers storm dt))
+  (storm-embers storm dt)
+  (storm-debris storm dt))
 
 (defun show-firestorm (storm)
   "STORM's sign, aurora, lamp and loop where its centre is now, as bright as it is."
@@ -929,27 +971,40 @@ deep water or into a solid."
       (let ((ceiling (storm-ceiling storm)))
         (when ceiling
           (setf (aurora-height aurora) (max 0.3 (min (aurora-height aurora) (- ceiling (vy c) 0.2))))))
+      ;; Once it burns the rim's curtain sinks, so the column shows over it.
+      (when (burning storm)
+        (let ((low (min 1.0 (/ (burning storm) *fire-column-grow*))))
+          (setf (aurora-height aurora) (+ (* (- 1.0 low) (aurora-height aurora))
+                                          (* low (min (aurora-height aurora) *firestorm-rim-height*))))))
       (when (fading storm)
-        (setf (aurora-height aurora) (* (aurora-height aurora) k)))
-      ;; The curtains inside burn only while the storm does, rising in its flash and sinking with it.
-      (let ((inner (cond ((fading storm) k)
-                         ((burning storm) (min 1.0 (/ (burning storm) *firestorm-flash-time*)))
-                         (T 0.0))))
-        (dolist (swirl (storm-swirls storm))
-          (setf (aurora-height swirl) (* inner (aurora-height aurora))
-                (aurora-strength swirl) (* inner *firestorm-swirl-strength*)))))
-    ;; The column grows up out of the floor as the storm comes down, and sinks as it dies.
+        (setf (aurora-height aurora) (* (aurora-height aurora) k))))
+    ;; The column: through the telegraph a funnel of smoke rises out of the floor; as the storm
+    ;; comes down fire catches at its foot and climbs it; as it dies it lifts off the floor and
+    ;; turns back to smoke, thinning away (firestorm-look.lisp).
     (let ((column (storm-column storm)))
       (when column
-        (let* ((grow (cond ((fading storm) k)
-                           ((burning storm) (min 1.0 (/ (burning storm) *fire-column-grow*)))
-                           (T 0.0)))
+        (let* ((burning (burning storm))
+               (fade (if (fading storm) (min 1.0 (/ (fading storm) *firestorm-fade*)) 0.0))
+               (rise (if burning 1.0 (expt (min 1.0 (/ (age storm) *firestorm-telegraph*)) 0.8)))
                (ceiling (storm-ceiling storm))
                (full (if ceiling
-                         (max 1.0 (min *fire-column-height* (- ceiling (vy c) 0.2)))
+                         (max 1.0 (min *fire-column-height* (- ceiling (vy c) 0.05)))
                          *fire-column-height*)))
-          (setf (column-height column) (* (sqrt grow) full)
-                (column-strength column) grow))))
+          (setf (column-height column) (* (max 0.15 rise) full)
+                ;; Stopped short by a ceiling, its top rolls out along it.
+                (column-spread column) (if (< full *fire-column-height*) (* rise *fire-column-spread*) 0.0)
+                (column-strength column) (cond ((fading storm) (- 1.0 (* 0.7 fade)))
+                                               (burning 1.0)
+                                               ;; The telegraph's smoke is thin: the sign shows through it.
+                                               (T (min 0.75 (* 1.5 rise))))
+                (column-fire column) (if burning (min 1.0 (/ burning *fire-column-ignite*)) 0.0)
+                (column-lift column) (* 0.9 fade)
+                (column-smoke column) (* fade fade))
+          (when (storm-scorch storm)
+            (setf (scorch-strength (storm-scorch storm))
+                  (cond ((fading storm) (- 1.0 fade))
+                        (burning (min 1.0 (/ burning *fire-column-grow*)))
+                        (T 0.0)))))))
     (when lamp
       (let ((at (location lamp))
             (color (color lamp)))
@@ -983,6 +1038,11 @@ deep water or into a solid."
     (when (container firestorm)
       (show-firestorm firestorm))))
 
+;; The sign gives way to the scorch once it burns.
+(defmethod render :around ((storm firestorm) (program shader-program))
+  (unless (burning storm)
+    (call-next-method)))
+
 ;;; The cinders falling on it: the cinder's own sprite, straight down, bursting on the floor.
 ;;; Only a look: the storm's burns do the harm.
 
@@ -1006,138 +1066,6 @@ deep water or into a solid."
         (when (setf *cinder-sound-turn* (not *cinder-sound-turn*))
           (play-sound :cinder-impact loc 0.7))
         (despawn falling-cinder)))))
-
-;;; The column of fire whirling in its middle: a fire tornado on the tornado's funnel mesh
-;;; (FUNNEL-VAO, vortex.lisp), its own shaders: bands of flame spiralling up it and round it,
-;;; ragged at the top, in the fire nova's colours, hot at the foot and in the bright bands, its light
-;;; stepped like the aurora's and added over what is behind it (no depth written), so it glows
-;;; through itself and needs no sorting against other glows. It is drawn after everything opaque
-;;; (LATE-RANK), or a wall behind it drawn later would cover its light.
-
-(define-shader-entity fire-column (renderable listener)
-  ((centre :initarg :centre :reader centre :documentation "The storm's centre, shared.")
-   (height :initform 0.0 :accessor column-height)
-   (strength :initform 0.0 :accessor column-strength :documentation "0 (none) to 1 (full).")
-   (clock :initform (random 100.0) :accessor column-clock)))
-
-(defmethod late-rank ((column fire-column)) 0.5)
-
-(defmethod stage :after ((column fire-column) (area staging-area))
-  (stage (funnel-vao) area))
-
-(define-handler (fire-column tick) (dt)
-  (unless (frozen-p)
-    (incf (column-clock fire-column) dt)))
-
-(defun camera-inside-column-p (column)
-  (and *player*
-       (let ((c (centre column))
-             (eye (location *player*)))
-         (< (+ (expt (- (vx eye) (vx c)) 2) (expt (- (vz eye) (vz c)) 2)) (expt *fire-column-mouth* 2)))))
-
-(defmethod render ((column fire-column) (program shader-program))
-  (when (and (< 0 (column-strength column)) (< 0.1 (column-height column)))
-    (setf (uniform program "view_matrix") (view-matrix)
-          (uniform program "projection_matrix") (projection-matrix)
-          (uniform program "centre") (centre column)
-          (uniform program "height") (float (column-height column) 0f0)
-          (uniform program "foot") (float *fire-column-foot* 0f0)
-          (uniform program "mouth") (float *fire-column-mouth* 0f0)
-          (uniform program "strength") (float (* (column-strength column)
-                                                 (if (camera-inside-column-p column) (- 1.0 *fire-column-inside-fade*) 1.0))
-                                              0f0)
-          (uniform program "texels_per_metre") *texels-per-metre*
-          (uniform program "light_steps") *aurora-light-steps*
-          (uniform program "time") (float (column-clock column) 0f0))
-    (destructuring-bind (orange yellow amber red pale) *firestorm-aurora-colors*
-      (setf (uniform program "red") red
-            (uniform program "orange") orange
-            (uniform program "amber") amber
-            (uniform program "yellow") yellow
-            (uniform program "pale") pale))
-    (gl:disable :cull-face)
-    (gl:depth-mask NIL)
-    (gl:blend-func :one :one)
-    (render-array (funnel-vao))
-    (gl:blend-func :src-alpha :one-minus-src-alpha)
-    (gl:depth-mask T)
-    (gl:enable :cull-face)))
-
-(define-class-shader (fire-column :vertex-shader)
-  "layout (location = 0) in vec2 in_ah;
-uniform mat4 view_matrix;
-uniform mat4 projection_matrix;
-uniform vec3 centre;
-uniform float height;
-uniform float foot;
-uniform float mouth;
-uniform float time;
-out vec2 v_ah;
-
-void main(){
-  float a = in_ah.x * 6.2831853;
-  float y = in_ah.y;
-  float r = mix(foot, mouth, pow(y, 1.3));
-  // Bulges that climb it fast, and a sway that grows toward the top: the foot stays put.
-  r *= 1.0 + 0.14 * sin(3.0 * a + 9.0 * y - time * 7.0) + 0.06 * sin(5.0 * a - 13.0 * y + time * 5.0);
-  vec3 sway = vec3(sin(time * 1.9 + y * 3.0), 0.0, cos(time * 1.6 + y * 2.5)) * 0.25 * y * y;
-  vec3 p = centre + sway + vec3(cos(a) * r, y * height, sin(a) * r);
-  gl_Position = projection_matrix * (view_matrix * vec4(p, 1.0));
-  v_ah = in_ah;
-}")
-
-(define-class-shader (fire-column :fragment-shader)
-  "in vec2 v_ah;
-uniform float strength;
-uniform float height;
-uniform float mouth;
-uniform float time;
-uniform float texels_per_metre;
-uniform float light_steps;
-uniform vec3 red;
-uniform vec3 orange;
-uniform vec3 amber;
-uniform vec3 yellow;
-uniform vec3 pale;
-out vec4 color;
-
-float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
-
-// Smooth noise along the ring, repeating every PERIOD cells, so it meets itself.
-float ring_noise(float x, float period){
-  float i = floor(x);
-  float f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(hash(mod(i, period)), hash(mod(i + 1.0, period)), f);
-}
-
-void main(){
-  // Whole texels of the world's grid round it (at its widest) and up it.
-  float cols = max(32.0, floor(6.2831853 * mouth * texels_per_metre * 0.5));
-  float rows = max(8.0, floor(height * texels_per_metre * 0.5));
-  float u = (floor(v_ah.x * cols) + 0.5) / cols;
-  float y = (floor(v_ah.y * rows) + 0.5) / rows;
-  // Bands of flame spiralling up it and round it, a broad set and a fine one, racing upward.
-  float broad = ring_noise(u * 6.0 - y * 5.0 + time * 2.4, 6.0);
-  float fine = ring_noise(u * 16.0 - y * 12.0 + time * 4.8, 16.0);
-  float lick = ring_noise(u * 40.0 - y * 4.0 + time * 7.0, 40.0);
-  float heat = 0.6 * broad + 0.4 * fine + 0.2 * lick;
-  // Ragged tops: each streak burns out at its own height, and they rise and fall.
-  float top = 0.75 + 0.25 * ring_noise(u * 20.0 + time * 1.7, 20.0);
-  float body = smoothstep(0.0, 0.04, y) * (1.0 - smoothstep(top * 0.7, top, y));
-  // A glowing body all round, and the spiral bands bright over it, so it reads as one column.
-  float bands = smoothstep(0.4, 0.75, heat);
-  float light = (0.3 + 0.9 * bands) * body * strength;
-  light = floor(light * light_steps + 0.35) / light_steps;
-  // Hot at the foot and in the brightest bands, redder as it climbs.
-  float t = clamp(bands * 0.9 + 0.35 - y * 0.5, 0.0, 1.0);
-  t = floor(t * 4.0 + 0.5) / 4.0;
-  vec3 c = t < 0.25 ? mix(red, orange, t * 4.0)
-         : t < 0.5 ? mix(orange, amber, (t - 0.25) * 4.0)
-         : t < 0.75 ? mix(amber, yellow, (t - 0.5) * 4.0)
-         : mix(yellow, pale, (t - 0.75) * 4.0);
-  color = vec4(c * light * 1.4, 1.0);
-}")
 
 ;;; The flames flaring up inside it: a wisp of fire standing upright on the floor, going round the
 ;;; storm's centre for its short life. Only a look, as the cinders are.
