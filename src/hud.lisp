@@ -878,6 +878,31 @@ void main(){
   (setf *message* text
         *message-left* *message-time*))
 
+(defvar *message-queue* () "Lines waiting for the message line, each shown in turn (QUEUE-MESSAGES).")
+(defparameter *queued-message-time* 4.0 "Seconds of play each queued line stays up.")
+
+(defun queue-messages (lines)
+  "Show LINES on the message line one after another, *QUEUED-MESSAGE-TIME* each: what one line
+can't hold (arriving below the town)."
+  (when lines
+    (setf *message-queue* (rest lines))
+    (show-message (first lines))
+    (setf *message-left* *queued-message-time*)))
+
+(defun current-message ()
+  "The message line's text, which a new message replaces (a new string): to tell whether one came."
+  *message*)
+
+(defun note-standing (before said)
+  "Say how the player's standing moved from BEFORE, a copy of their REPUTATION: after the message
+put up since SAID was the message, as \"(the Deepwardens -8, the Ashen Temple -8)\", or on its own
+line if none was."
+  (let ((changes (standing-changes *player* before)))
+    (when changes
+      (if (eq said *message*)
+          (show-message (standing-changes-text *player* changes))
+          (show-message (format NIL "~a ~a" *message* (standing-changes-brief changes)))))))
+
 ;;; What a pickup of a counted item gave (dust's pile, coins), just above the crosshair for a
 ;;; moment: "+25 arcane dust". Pickups of one kind in quick succession add up.
 
@@ -931,7 +956,9 @@ if that was KIND and is still up. The name is the item's :NOTE, else its :NAME."
   "On arriving at a level, put the watch's rule, or that there is no watch, on the message line
 for *ARRIVAL-MESSAGE-TIME*; on any other level, clear what the level before left there."
   (let ((s *settlement*))
-    (cond ((null s) (setf *message-left* 0.0))
+    (cond ((and (null s) (or *arrival-note* (presence-note)))
+           (queue-messages (append (shiftf *arrival-note* NIL) (presence-note))))
+          ((null s) (setf *message-left* 0.0))
           (T (if (eq (settlement-condition s) :sacked)
                  (hud-say "The watch of ~a is dead. The undercroft holds the streets." (faction-property :name s))
                  (hud-say "The watch of ~a: ~a" (faction-property :name s) (faction-property :rule-text s)))
@@ -1291,6 +1318,11 @@ on: the cast line under it says what is coming."
     (setf *level-banner-left* (max 0.0 (- *level-banner-left* dt))
           *boss-banner-left* (max 0.0 (- *boss-banner-left* dt))
           *message-left* (max 0.0 (- *message-left* dt))
+          *message-queue* (if (and (<= *message-left* 0.0) *message-queue*)
+                              (progn (show-message (first *message-queue*))
+                                     (setf *message-left* *queued-message-time*)
+                                     (rest *message-queue*))
+                              *message-queue*)
           *pickup-note-left* (max 0.0 (- *pickup-note-left* dt))))
   (unless (eq *pickup-note* (shown-pickup-note hud))
     (setf (shown-pickup-note hud) *pickup-note*

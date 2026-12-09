@@ -137,6 +137,8 @@ grudge. Returns them."
         *settlement* NIL
         *level-entry* NIL
         *level-generator-settings* NIL
+        ;; The last level's encounter (encounters.lisp).
+        *encounter-group* (make-hash-table :test 'eq)
         ;; A nova in flight when the scene was dropped never left it: its sweep would stay painted.
         *newest-nova* NIL
         *nova-sweep-radius* 0.0
@@ -166,8 +168,25 @@ keeps ENTRY and SETTINGS (*LEVEL-ENTRY*, *LEVEL-GENERATOR-SETTINGS*) for its rul
         ;; builds it again whatever the chances become (augury.lisp).
         (when (and (not (getf entry :augury)) (member *run-depth* (run-augury-depths)))
           (setf entry (list* :augury T entry)))
+        ;; Below the town, the factions' people as the player's standing was on arriving
+        ;; (FACTION-PRESENCE): carried in the entry, which a save keeps.
+        (when *carried-state*
+          (let ((presence (carried-presence entry)))
+            (when presence
+              (setf entry (append entry (list :presence presence))))))
         (generate-run-level container *run-depth* (level-seed (current-run-seed) *run-depth* attempt)
                             (level-settings entry) :entry entry))))
+
+(defun carried-presence (entry)
+  "The factions' people for the level of ENTRY at *RUN-DEPTH*, from what the player carries down
+\(*CARRIED-STATE*): below the town, FACTION-PRESENCE from their standing; anywhere, the caches a
+read letter told of (LETTER-CACHES, encounters.lisp)."
+  (let ((deeds (cdr (assoc 'deeds *carried-state*))))
+    (append (when (< (settlement-depth (current-run-seed)) *run-depth*)
+              (faction-presence (cdr (assoc 'reputation *carried-state*)) deeds
+                                (member "arena" (let ((exit (getf entry :exit))) (if (listp exit) exit (list exit)))
+                                        :test #'equal)))
+            (letter-caches deeds *run-depth*))))
 
 (defun level-needs-rebuilding-p ()
   "Why the level just built won't do, or NIL: it must have a way off it, or the boss's arena,
@@ -228,7 +247,11 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
                                       :unreachable lost :stranded stranded :blocked-by-rooted blocked
                                       :ice-joins (when (eq *level* :generated) (check-ice-joins))))
       (place-pickups container :guards (remove-if-not #'hoard-guard-p stranded)
-                               :budget-health (getf *pending-load* :monster-health)))
+                               :budget-health (getf *pending-load* :monster-health))
+      ;; Last of all, so the level's own creatures and pickups keep their places (townsfolk.lisp).
+      (when (eq *level* :generated)
+        (place-faction-presence container)
+        (place-faction-encounters container)))
     (setf *built-pickups* (length *pickups*))
     ;; What a boss's kind wants lying in its arena (boss.lisp): last, so neither the checks nor the
     ;; pickups' budget count it.

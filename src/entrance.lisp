@@ -146,7 +146,9 @@ toward it."
   (setf (arena-wake arena) NIL
         (kindling arena) ()
         (dormant boss) NIL
-        (alert boss) *alert-time*))
+        (alert boss) *alert-time*)
+  ;; The factions' people waiting in it (townsfolk.lisp).
+  (wake-arena-guests))
 
 ;;; Its end.
 

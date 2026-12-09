@@ -533,17 +533,29 @@ new one only by then.")
           (format NIL "~d:~2,'0d:~2,'0d" hours m s)
           (format NIL "~d:~2,'0d" m s)))))
 
+(defun standing-stat-lines ()
+  "A row for each faction the player stood with this run, and what they did for or against it,
+wrapped as the dialogue's text is: the deeds' account (DEED-SUMMARY, settlement.lisp)."
+  (loop for (faction n) on (reputation *player*) by #'cddr
+        append (cons (list (faction-title faction) (standing-word n))
+                     (let ((summary (deed-summary *player* faction)))
+                       (unless (string= summary "")
+                         ;; The death screen's column, 440 wide, holds about 36 of the menu font's.
+                         (loop for row in (wrap-text (format NIL "You ~a." summary) 34)
+                               collect (list row "")))))))
+
 (defun run-stat-lines (time-label)
   "How the run went, as PANEL-LINES rows, the time under TIME-LABEL: what the death and
 victory screens share."
   (let ((totals (run-totals *player*)))
-    (list (list time-label (play-time-text (run-time *player*)))
+    (list* (list time-label (play-time-text (run-time *player*)))
           (list "Monsters slain" (format NIL "~d of ~d" (getf totals :slain) (getf totals :monsters)))
           (list "Areas explored" (format NIL "~d of ~d" (getf totals :explored) (getf totals :blocks)))
           (list "Damage taken" (format NIL "~d" (round (damage-taken *player*))))
-          (list "Run seed" (format NIL "~d" (current-run-seed)))
-          ;; A seed builds the same levels only on the same version.
-          (list "Version" (game-version)))))
+          (append (standing-stat-lines)
+                  ;; A seed builds the same levels only on the same version.
+                  (list (list "Run seed" (format NIL "~d" (current-run-seed)))
+                        (list "Version" (game-version)))))))
 
 (defun death-stats ()
   "The run as the death screen tells it, as PANEL-LINES rows."
@@ -683,7 +695,8 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
     (:dead (when (<= *death-panel-delay* (death-time *player*)) 'death-screen))
     (:victory 'victory-screen)
     ;; Talking to one of the townsfolk (dialogue.lisp).
-    (:talk (when *talk-target* 'dialogue-panel))
+    ;; Off the settlement, only an encounter's people talk (encounters.lisp).
+    (:talk (when *talk-target* (if *settlement* 'dialogue-panel 'encounter-panel)))
     (:paused (cond (*controls-open* 'controls-menu)
                    (*settings-open* 'settings-menu)
                    (T 'pause-menu)))))
@@ -726,6 +739,8 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
         (killed-by player) NIL
         (death-time player) 0.0
         (reputation player) ()
+        (deeds player) ()
+        (letter player) NIL
         (max-health player) *player-max-health*
         (max-mana player) *max-mana*
         (max-stamina player) *max-stamina*
@@ -781,6 +796,8 @@ its own: other runs keep theirs."
 (defun descend ()
   "Leave for the next level of the run, for good: only what the player carries goes on."
   (when (and (eq *game-state* :playing) (< *run-depth* (run-length)))
+    (settle-departure *player*)
+    (settle-encounters *player*)
     (setf (level-records *player*) (cons (level-record) (level-records *player*))
           *carried-state* (carried-state *player*)
           *hit-stop* 0.0)

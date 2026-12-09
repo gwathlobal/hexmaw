@@ -26,7 +26,7 @@ checkout's; in a release version saves/ in the user directory."
 
 (defparameter *save-directory* (default-save-directory)
   "Where saves live. A standalone build finds it again as it starts (dist.lisp).")
-(defparameter *save-version* 5 "Bumped when old saves can no longer be read.")
+(defparameter *save-version* 6 "Bumped when old saves can no longer be read.")
 (defparameter *autosave* T "Whether a new run gets a save. The self-test (dist.lisp) turns it off.")
 (defparameter *saved-generator-settings*
   '(*generator-rooms* *generator-attempts* *corridor-run* *generator-storeys* *generator-blocks* *spawn-pool*
@@ -86,7 +86,7 @@ settlement's), else their values."
     pending-spell weapon wanted-weapon weapon-lower swing-time swing-pending
     charge-time blow-charge
     block-raise bash-time bash-pending weapon-jolt guard-broken run-time damage-taken level-records
-    reputation max-health max-mana max-stamina blessed
+    reputation deeds letter max-health max-mana max-stamina blessed
     known-effects hotbar-cells offhand-cells wanted-slot held-rune enchantments cast-hand cast-held overcharge
     snare snare-guard pinned chill chill-hold frozen freeze-guard))
 
@@ -110,7 +110,7 @@ settlement's), else their values."
     idle-timer path stuck walk-distance momentum flight stagger flash brace burn-timer dead bleeding
     drip-timer gibbed rising stirring thaw reel bash-poise flanking flank-timer
     sidestep sidestep-side sidestep-flipped slot-yaw slot-bans slot-ban-timer quarry sent summoner
-    grudge grudge-from grudge-count grudge-time retreat-count hold-ground))
+    grudge grudge-from grudge-count grudge-time retreat-count hold-ground slain-by-player))
 
 (defmethod saved-slots append ((flyer flyer))
   '(dive-direction dive-left downed landed launching landed-dead fall-speed bob-phase))
@@ -194,10 +194,14 @@ settlement's), else their values."
   '(caster centre))
 
 (defmethod saved-slots append ((settlement settlement))
-  '(condition strikes fine fine-left hostile sacked-by stock trained quest raid-timer raids-held raid-on siege-broken rule-grace))
+  '(condition strikes fine fine-left hostile sacked-by stock trained quest raid-timer raids-held raid-on siege-broken rule-grace
+    crimes raid-party raid-quarter raids-started quarters-fought jobs))
 
 (defmethod saved-slots append ((townsfolk townsfolk))
-  '(provoked last-assault))
+  '(provoked last-assault waiting))
+
+(defmethod saved-slots append ((captive captive))
+  '(bound freed met))
 
 (defun settlement-record (settlement)
   "What a save keeps of SETTLEMENT: what it was built as, and what has changed since."

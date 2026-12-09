@@ -75,6 +75,7 @@
                (:file "status-icons")
                (:file "menu")
                (:file "dialogue")
+               (:file "encounters")
                (:file "forge")
                (:file "settings")
                (:file "loot")

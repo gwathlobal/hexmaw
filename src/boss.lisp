@@ -200,7 +200,8 @@ it once the level is built."
       (index-solids)
       (let ((boss (arena-boss arena)))
         (when boss
-          ;; It wakes as its torches kindle (entrance.lisp), or at once on a load.
+          ;; It wakes as its torches kindle (entrance.lisp), or at once on a load; the factions'
+          ;; people waiting in it wake with it (WAKE-BOSS).
           (if instant
               (wake-boss arena boss)
               (begin-wake arena boss)))))))
@@ -223,7 +224,8 @@ it once the level is built."
       (end-death-beat arena)
       (douse-arena arena)
       (let ((boss (arena-boss arena)))
-        (when boss (reset-boss boss))))))
+        (when boss (reset-boss boss)))
+      (wake-arena-guests NIL))))
 
 (defun player-in-arena-p (arena depth)
   "True if the player stands in ARENA's block, at least DEPTH metres in from its doorway."
