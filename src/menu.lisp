@@ -692,7 +692,8 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
     (:dead (when (<= *death-panel-delay* (death-time *player*)) 'death-screen))
     (:victory 'victory-screen)
     ;; Talking to one of the townsfolk (dialogue.lisp).
-    (:talk (when *talk-target* 'dialogue-panel))
+    ;; Off the settlement, only an encounter's people talk (encounters.lisp).
+    (:talk (when *talk-target* (if *settlement* 'dialogue-panel 'encounter-panel)))
     (:paused (cond (*controls-open* 'controls-menu)
                    (*settings-open* 'settings-menu)
                    (T 'pause-menu)))))
@@ -736,6 +737,7 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
         (death-time player) 0.0
         (reputation player) ()
         (deeds player) ()
+        (letter player) NIL
         (max-health player) *player-max-health*
         (max-mana player) *max-mana*
         (max-stamina player) *max-stamina*
@@ -788,6 +790,7 @@ its own: other runs keep theirs."
   "Leave for the next level of the run, for good: only what the player carries goes on."
   (when (and (eq *game-state* :playing) (< *run-depth* (run-length)))
     (settle-departure *player*)
+    (settle-encounters *player*)
     (setf (level-records *player*) (cons (level-record) (level-records *player*))
           *carried-state* (carried-state *player*)
           *hit-stop* 0.0)

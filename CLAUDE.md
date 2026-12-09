@@ -1274,6 +1274,8 @@ real time instead.
   crimes (`report-crime`), sacking (`sack-town`) and the `settlement-director`. See "The settlement".
 - `src/dialogue.lisp`: talking to the townsfolk (`dialogue-panel`, `*game-state*` `:talk`) and
   what they offer: the shop, the priest, the trainer, fines and bribes, and the quest. See "The settlement".
+- `src/encounters.lisp`: meetings with the factions' people on the levels before the town (a captive,
+  a camp, a courier's letter, a cache, a skirmish). See "Encounters before the town" under "The settlement".
 - `src/magic.lisp`: what the forge's effects do, and statuses. An effect with a duration leaves a
   `status` on an actor (the `afflicted` mixin, creature.lisp, on creatures and the player; `afflict`):
   damage or health a second (`:damage`, `:heal`, dealt every `*status-tick*` through `burn` or
@@ -5249,6 +5251,66 @@ python3 tools/slice_frames.py art/trainer/death.png data/sprites/trainer --pixel
 G=data/sprites/guard; for f in ashen-temple:30:0.25:0.55 deepwardens:212:0.7:0.55 free-company:355:0.75:0.6; do IFS=: read n h s v <<< "$f"; mkdir -p $G/$n; for strip in turnaround walk attack hurt death; do tools/recolor_hue.py $G/$strip $G/$n/$strip --from 120 --reach 30 --hue $h --saturation $s --value $v; done; done
 python3 tools/slice_frames.py art/relic/relic.png data/sprites/pickups --pixel 14 --filter box --colors 32 --anchor bottom relic:4
 ```
+
+The captive (encounters.lisp) is one generated picture, `art/captive/captive-1.png`
+(`art/prompts/captive.txt` with `style-common.txt`; the guard's design and the style anchor as
+references): the guard kneeling, bare-headed, his wrists chained to a stake, in the green tabard, sliced
+at the townsfolk's 64 px a metre (81 px kneeling) and recoloured per faction as the guard's tabard is,
+with a wider reach for its ragged hem:
+
+```bash
+S=/tmp/captive; python3 tools/slice_frames.py art/captive/captive-1.png $S --pixel 13 --filter box --anchor bottom captive:1
+T=data/sprites/townsfolk; for f in ashen-temple:30:0.25:0.55 deepwardens:212:0.7:0.55 free-company:355:0.75:0.6; do IFS=: read n h s v <<< "$f"; tools/recolor_hue.py $S/captive $T/captive-$n --from 115 --reach 55 --hue $h --saturation $s --value $v; tools/restyle.py --house $T/captive-$n.png; done
+```
+
+### Encounters before the town
+
+On a generated level before the town, at most one meeting with a faction's people
+(`place-faction-encounters`, encounters.lisp, from `build-level` after the presence): drawn from the
+level's seed with `*encounter-chance*` (0.7) and `*encounter-weights*`, the faction any of the three,
+placed at `block-points` between 30% and 70% of the way from the spawn, from a random state of its
+own with `*block-random*` bound to it (names and sprites too), so a load builds the same and the
+level's own creatures and pickups keep their places; level sweeps build them too. Who is in it is
+`*encounter-group*` (creature to `(kind group)`, rebuilt with the level, emptied by `clear-level`).
+Every encounter stays open while the player is on the level, whatever they said, and the stairs
+settle what is left (`settle-encounters`, from `descend`).
+- **A captive held by monsters** (`captive`, a townsperson with one picture per faction, kneeling in
+  chains, in a block with monsters of its own): while `bound-p` no one fights it (`hostile-p`), and a
+  blow kills it (1 health). E frees it (`free-captive`, `:captive-freed` +15, keyed by depth: it heads
+  for the town and is gone from the level, `freed`); killed in chains, its purse and kit drop and it is
+  `:slain-member` at `*slain-bound-standing*` (-15).
+- **A captive held by a rival's camp**: the same captive and `*patrol-size*` guards of a rival of its
+  faction, asleep (`waiting`; what sleeps no monster hunts, `target-live-p`) until the player meets the
+  camp (`meet-camp`: in a clear line within `*meet-reach*`, or talking to a guard). Talking to a guard
+  (`encounter-panel`, off the settlement the talk's panel) offers the ransom (`*ransom*`, `pay-ransom`,
+  `:captive-ransomed` +10); E on the captive while its guards live says no; once they are dead E frees
+  it. Left in chains after meeting the camp, the stairs settle it: `:left-to-camp` (+5 the captors)
+  and `:abandoned-captive` (-5 the captive's faction).
+- **A courier's letter**: a commoner's body, long dead, and a sealed letter (`:letter`, a pickup that
+  remembers its addressee; the player's `letter` slot, carried and saved). Read (`:use :read`, on Q:
+  `:no-auto-quick`), it becomes `:opened-letter` and is `:letter-cache` for the next generated level
+  that isn't the town's (`later-depth`): that level's presence gets a `:hidden-cache` of the addressee
+  (`letter-caches`, `carried-presence`), its block marked on the map, theft to open below trusted. In
+  town the addressee's keeper takes it on its work page (`letter-buttons`): sealed, `*letter-reward*`
+  gold and `:letter-delivered` +10; opened, nothing and `:letter-opened` -10. A keeper of a rival of
+  the addressee buys it (`*letter-sale*`): `:letter-sold` +10 with the buyer, `:letter-betrayed` -10 with
+  the addressee.
+- **A faction's cache**: a `faction-cache` (pickups.lisp), free to one it trusts, `:robbed-cache` below.
+- **A skirmish**: two patrols of rival factions (`rival-sides-p`: rivals fight where no town keeps the
+  peace), asleep until the player is within `*skirmish-wake*`. A kill on one side is
+  `:skirmish-aid` (+3) with the other; once a side's rivals are all dead, one of them at least by the
+  player, its survivors thank them (`thanks-due-p`, `take-thanks`: a potion and `:fought-beside`).
+- **Factions know their dead**: outside the town a blow at a faction's people is `:struck-member`
+  (-2, and its group takes it up, `struck-off-settlement`), a kill `:slain-member` (-6), keyed by
+  depth and index (`slain-off-settlement`), the hunters and allies of the levels below included. And a
+  faction that hates the player fights them there (`hostile-to-player-p`).
+- **The gift**: in town, the keeper of a faction whose captive the player freed or ransomed gives
+  `*captive-gifts*` when talked to (`give-captive-gift`, `:captive-gift`).
+
+To find seeds: each placement logs "Encounter on level N: <kind> of <faction> at ...". With the
+town at depth 3 (`(setf *settlement-override* (list :depth 3))`), run seeds 35 (captive), 45 (camp),
+38 (letter), 41 (cache) and 32 (skirmish) have one on level 1; `(setf *spectating* T)` keeps the
+level's monsters off while trying them.
 
 Not yet: townsfolk have no voices, there are no faction banners, the town is one lighting room, and nothing is
 stolen but from a dead shopkeeper.

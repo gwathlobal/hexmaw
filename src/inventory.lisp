@@ -27,6 +27,11 @@
     (:offering :name "Temple offering" :icon 7 :stack 1 :about "The Ashen Temple's offering, lifted from its dais")
     (:ledger :name "Company ledger" :icon 8 :stack 1 :about "The Free Company's ledger of deals")
     (:contraband :name "Contraband" :icon 9 :stack 1 :about "Goods the Free Company smuggles through the undercroft")
+    ;; A courier's letter (encounters.lisp).
+    (:letter :name "Sealed letter" :icon 10 :stack 1 :use :read :no-auto-quick T
+     :about "Taken from a dead courier. Deliver it in town, or sell it to whoever would pay more")
+    (:opened-letter :name "Opened letter" :icon 11 :stack 1
+     :about "You read it. Whoever it's for will know")
     (:tornado-scroll :name "Scroll of Tornado" :icon 5 :stack 5 :use :tornado :note "Scrolls of Tornado"
      :about "Read, it raises a tornado where you aim, costing no mana: it catches what comes near and throws it")
     (:wildfire-flask :name "Wildfire flask" :icon 6 :stack 5 :use :flask :note "wildfire flask"

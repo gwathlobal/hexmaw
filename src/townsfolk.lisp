@@ -68,7 +68,8 @@ asset), :ATLAS (its index) and the animations, :WALK, :HURT, :DEATH and :ATTACK.
     (quest-giver "Lisbet Vane" "Corwin the Lamp" "Ressa Mapwright" "One-Eyed Tam")
     ("townsman" "a townsman" "a labourer" "a porter")
     ("townswoman" "a townswoman" "a washerwoman" "a beggar")
-    (guard "a guard"))
+    (guard "a guard")
+    (captive "Brann Holt" "Edda Marsh" "Tolly Wren" "Garet Vane" "Ines Cole"))
   "The names a townsperson of each role may have, or of each sprite, where the sprite decides
 (a commoner's).")
 
@@ -79,7 +80,8 @@ asset), :ATLAS (its index) and the animations, :WALK, :HURT, :DEATH and :ATTACK.
     (quest-giver "There's work, if you've the stomach for the undercroft." "The undercroft's been noisy. I pay for quiet.")
     (commoner "Mind the gates." "They say the stairs go down forever." "Spare a coin?")
     (guard "The watch of ~a. Keep the peace and we'll keep you." "Move along. This town answers to ~a.")
-    (:retainer "This quarter belongs to ~a. Behave yourself." "The watch has the streets. This quarter belongs to ~a."))
+    (:retainer "This quarter belongs to ~a. Behave yourself." "The watch has the streets. This quarter belongs to ~a.")
+    (captive "Get me out of these chains."))
   "What a townsperson of each role may say first. A guard's names its faction, as ~A; a quarter's
 own guard's, :RETAINER, the quarter's.")
 
@@ -178,7 +180,11 @@ else the watch's, or NIL with no settlement (the gallery's)."
   (loop for c across *creatures*
         when (and (typep c 'townsfolk) (eq (townsfolk-quarter c) quarter) (or (not live) (not (dead c))))
           collect c))
-(defmethod hostile-to-player-p ((townsfolk townsfolk)) (provoked townsfolk))
+(defmethod hostile-to-player-p ((townsfolk townsfolk))
+  ;; Set against the player, or, where no town keeps the peace, of a faction that hates them.
+  (or (provoked townsfolk)
+      (and (null *settlement*) *player* (not (bound-p townsfolk))
+           (<= (faction-reputation *player* (townsfolk-faction townsfolk)) *hostile-reputation*))))
 (defparameter *town-leash* 20.0 "Metres from its post a townsperson goes after what it fights.")
 
 (defmethod keeps-target-p ((townsfolk townsfolk) target)
@@ -190,7 +196,7 @@ else the watch's, or NIL with no settlement (the gallery's)."
   '(("shopkeeper" shopkeeper "shopkeeper") ("priest" priest "priest") ("trainer" trainer "trainer")
     ("quest-giver" quest-giver "quest-giver") ("commoner" commoner ("townsman" "townswoman"))
     ("guard" guard :faction) ("temple-guard" guard :faction) ("yard-guard" guard :faction)
-    ("market-guard" guard :faction))
+    ("market-guard" guard :faction) ("captive" captive :captive))
   "Each role a blueprint's npc may name: its class, and its sprite, or a list of them to pick
 from, or :FACTION for its own faction's (the guard's tabard): a quarter's guard (*QUARTERS*) wears
 its quarter's, the watch's its own.")
@@ -198,6 +204,8 @@ its quarter's, the watch's its own.")
 (defun role-sprite (spec &optional faction)
   (cond ((eq spec :faction)
          (format NIL "guard-~(~a~)" (or faction :free-company)))
+        ((eq spec :captive)
+         (format NIL "captive-~(~a~)" (or faction :free-company)))
         ((listp spec) (nth (random (length spec) *block-random*) spec))
         (T spec)))
 
@@ -263,10 +271,11 @@ if given, is its faction (a faction's guard off the settlement), else its role's
 (defmethod interactable-p ((townsfolk townsfolk))
   ;; Only in a settlement: the gallery's have nothing to offer. A dead shopkeeper's stock is
   ;; there for the taking (LOOT-ITEM, dialogue.lisp).
-  (and *settlement*
-       (if (dead townsfolk)
-           (typep townsfolk 'shopkeeper)
-           (or (calm-p townsfolk) (bribable-p townsfolk)))))
+  (if *settlement*
+      (if (dead townsfolk)
+          (typep townsfolk 'shopkeeper)
+          (or (calm-p townsfolk) (bribable-p townsfolk)))
+      (encounter-interactable-p townsfolk)))
 
 (defmethod interact ((townsfolk townsfolk) player)
   (declare (ignore player))
@@ -443,7 +452,9 @@ champion; PLACE-FACTION-PRESENCE): the deed of fighting beside them, once a fact
   ;; The player's blow is a crime first, which may provoke it; then it fights back as anyone does.
   ;; It has two sides: the watch's, if its rule counts assault, and the victim's own faction's,
   ;; whoever holds the watch (WRONG-QUARTER).
-  (when (and (not (dead townsfolk)) by (eq by *player*))
+  (when (and (not (dead townsfolk)) by (eq by *player*) (null *settlement*))
+    (struck-off-settlement townsfolk))
+  (when (and (not (dead townsfolk)) by (eq by *player*) *settlement*)
     (let ((now (run-time *player*)) (last (last-assault townsfolk)))
       (setf (last-assault townsfolk) now)
       (when (or (null last) (< *assault-window* (- now last)))
@@ -454,6 +465,8 @@ champion; PLACE-FACTION-PRESENCE): the deed of fighting beside them, once a fact
     (call-next-method)))
 
 (defmethod creature-died :after ((townsfolk townsfolk) by)
+  (when (and (eq by *player*) (null *settlement*))
+    (slain-off-settlement townsfolk))
   (when (and (eq by *player*) *settlement*)
     ;; A murder costs with the victim's faction whether the watch is there to count it or not.
     (noting-standing (lambda ()
@@ -695,6 +708,7 @@ raid (RAID-POOL's kinds, outside the town), summoned ones never counted."
       (let ((dt *director-step*))
         (setf (director-clock settlement-director) dt)
         (update-prompt settlement-director)
+        (unless (frozen-p) (update-encounters))
         (when (and *settlement* (not (frozen-p)))
           (send-for-fine settlement-director dt)
           (when (eq (faction-property :rule) :no-drawn-weapon)
@@ -793,6 +807,8 @@ people stand. By distance from the spawn point."
   (let ((presence (getf (current-level-entry) :presence)))
     (when (and presence *nav-grid*)
       (let* ((random (sb-ext:seed-random-state (logxor (or *last-level-seed* 0) #xFAC7)))
+             ;; Names and sprites (MAKE-NPC) from it too, so a load makes the same people.
+             (*block-random* random)
              (*nav-hazards* :avoid)
              (spots (sort (free-pickup-spots) #'<
                           :key (lambda (spot) (vdistance (getf spot :position) *spawn-point*))))
@@ -813,15 +829,16 @@ people stand. By distance from the spawn point."
                         (dolist (at (points-around spot *allies* r h))
                           (faction-guard faction at (random (* 2 pi) random) container))
                         (setf floors (remove spot floors)))))
-                   (:cache
-                    (let ((spot (presence-spot rewards random 0.2 0.9)))
-                      (if spot
-                          (progn (add-faction-cache container faction (getf spot :position))
-                                 (setf rewards (remove spot rewards)))
-                          (let ((point (presence-spot floors random 0.2 0.9)))
-                            (when point
-                              (add-faction-cache container faction point)
-                              (setf floors (remove point floors)))))))
+                   ((:cache :hidden-cache)
+                    ;; A hidden cache (a read letter told of it, encounters.lisp) is marked on the map.
+                    (let* ((spot (presence-spot rewards random 0.2 0.9))
+                           (point (if spot (getf spot :position) (presence-spot floors random 0.2 0.9))))
+                      (when point
+                        (add-faction-cache container faction point)
+                        (when (eq what :hidden-cache) (reveal-map-at point))
+                        (if spot
+                            (setf rewards (remove spot rewards))
+                            (setf floors (remove point floors))))))
                    ((:champion :boss-guards)
                     (when *arena*
                       (let* ((door (arena-door *arena*))
@@ -857,6 +874,7 @@ list of lines, shown one after another."
                                   (:hunters (format NIL "Guards of ~a are hunting you." (faction-name faction)))
                                   (:allies (format NIL "Guards of ~a are holding a room on this level." (faction-name faction)))
                                   (:cache (format NIL "~a left you a cache on this level." (faction-title faction)))
+                                  (:hidden-cache (format NIL "The letter's cache of ~a is marked on your map." (faction-name faction)))
                                   (:champion (format NIL "The champion of ~a is waiting inside the boss's arena." (faction-name faction)))
                                   (:boss-guards (format NIL "Guards of ~a stand with the boss." (faction-name faction))))
                      when line collect line)))

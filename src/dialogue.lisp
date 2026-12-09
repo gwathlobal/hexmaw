@@ -27,6 +27,8 @@
           *game-state* :talk
           ;; Another townsperson's panel may still be up.
           *menu-refresh* T)
+    (give-captive-gift townsfolk)
+    (note-encounter-talk townsfolk)
     (release-mouse *player*)))
 
 (defun end-talk ()
@@ -593,7 +595,7 @@ promised PLAYER this level's (SETTLE-DEPARTURE)."
 (defun work-row (who)
   "The keeper's main page's row to its work page, if there is work or a reliquary to talk of."
   (let ((faction (townsfolk-faction who)))
-    (when (and (keeper-p who) (or (job-offered-p faction) (relic-giftable-p who)))
+    (when (and (keeper-p who) (or (job-offered-p faction) (relic-giftable-p who) (letter-business-p who)))
       (list (row "Ask about work" (lambda () (show-talk-page :work)))))))
 
 (defun work-greeting (who)
@@ -608,7 +610,8 @@ promised PLAYER this level's (SETTLE-DEPARTURE)."
                            "Come back when it's done."))
               (:claimed "Good work. I won't forget it."))
             (and (relic-giftable-p who)
-                 "Is that the council's reliquary? We'd pay for it. The council doesn't have to know."))))))
+                 "Is that the council's reliquary? We'd pay for it. The council doesn't have to know.")
+            (letter-greeting who))))))
 
 (defun work-buttons (who)
   (let* ((faction (townsfolk-faction who)) (job (job faction)))
@@ -620,6 +623,7 @@ promised PLAYER this level's (SETTLE-DEPARTURE)."
                                     (item-property (getf job :item) :name) (job-reward))))))
             (when (relic-giftable-p who)
               (list (row "Sell them the reliquary (~d gold)" (lambda () (give-relic who)) (relic-gift-price))))
+            (letter-buttons who)
             (list (row "Back" (lambda () (show-talk-page :main)))))))
 
 (defun accept-job (faction)

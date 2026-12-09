@@ -51,6 +51,7 @@
     (:offering :animation pickup-offering :item :offering :sound :pickup-shard)
     (:ledger :animation pickup-ledger :item :ledger :sound :pickup-shard)
     (:contraband :animation pickup-contraband :item :contraband :sound :pickup-shard)
+    (:letter :animation pickup-letter :item :letter :sound :pickup-shard)
     ;; A faction's waystone cache (FACTION-CACHE): its sprite is its faction's.
     (:cache :sound :pickup-potion)
     ;; Consumables for the quickslot (flask.lisp): a found scroll pickup holds two.
@@ -792,6 +793,15 @@ SCATTER-PICKUPS, so its pickups keep their places in *PICKUPS*."
 (define-shader-entity faction-cache (pickup)
   ((faction :initarg :faction :reader cache-faction)))
 
+(defun goods-text (goods)
+  "GOODS, a list of (KIND COUNT), as a phrase: \"a health potion and 2 wildfire flasks\", \"60 gold\"."
+  (format NIL "~{~a~^ and ~}"
+          (loop for (kind n) in goods
+                for name = (string-downcase (item-property kind :name))
+                collect (cond ((eq kind :gold) (format NIL "~d gold" n))
+                              ((= n 1) (format NIL "a ~a" name))
+                              (T (format NIL "~d ~as" n name))))))
+
 (defun cache-goods (faction)
   (loop for (kind n) in (rest (assoc faction *cache-goods*))
         collect (list kind (if (eq kind :gold) (gold-coins n) n))))
@@ -815,9 +825,7 @@ SCATTER-PICKUPS, so its pickups keep their places in *PICKUPS*."
       (flash-resource player :gold)
       (noting-standing
        (lambda ()
-         (hud-say "The cache of ~a holds ~{~a~^ and ~}." (faction-name faction)
-                  (loop for (kind n) in goods
-                        collect (format NIL "~d ~(~a~)" n (item-property kind :name))))
+         (hud-say "The cache of ~a holds ~a." (faction-name faction) (goods-text goods))
          (unless (at-least-trusted-p faction player)
            (do-deed player :robbed-cache :faction faction :key faction :quiet T))))
       T)))

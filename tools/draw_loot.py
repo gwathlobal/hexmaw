@@ -314,10 +314,11 @@ def main():
     for look in LOOKS:
         write(out, f"loot-rune-{look}", [rune(look, s) for s in range(FRAMES)])
     write(out, "loot-scroll", [scroll(s) for s in range(FRAMES)])
-    from draw_item_icons import offering, ledger, contraband
+    from draw_item_icons import offering, ledger, contraband, letter
     write(out, "job-offering", [job_item(offering, s, 21) for s in range(FRAMES)])
     write(out, "job-ledger", [job_item(ledger, s, 22) for s in range(FRAMES)])
     write(out, "job-contraband", [job_item(contraband, s, 23) for s in range(FRAMES)])
+    write(out, "job-letter", [job_item(letter, s, 24) for s in range(FRAMES)])
     for faction in CACHE_CLOTHS:
         write(out, f"cache-{faction}", [cache(faction, s) for s in range(FRAMES)])
 

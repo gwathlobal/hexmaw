@@ -10,7 +10,8 @@ pile of coins), the quest-giver's reliquary, the Scroll of Tornado (a rolled scr
 storm-grey seal), the wildfire flask (a squat clay flask, its wick burning green), and the
 quarters' jobs' items (dialogue.lisp): the Ashen Temple's offering (a brass bowl of ash and
 coins), the Free Company's ledger (a red book with brass corners) and its contraband (a crate
-in iron bands, sealed). tools/draw_loot.py draws their pickups from the same pictures. Each is SIZE art pixels square, the weapon icons'
+in iron bands, sealed). tools/draw_loot.py draws their pickups from the same pictures. Then a
+courier's letter (encounters.lisp), sealed with red wax, and opened. Each is SIZE art pixels square, the weapon icons'
 size, drawn pixel by pixel in the palette of the potion's pickup sprite, then outlined in
 near-black so it reads on any background. The game draws a stack's count over the bottom-right
 corner and the quickslot's key over the top-left, so the bottle keeps to the middle.
@@ -299,6 +300,48 @@ def contraband():
     return px
 
 
+WAX = ((214, 52, 44, 255), (150, 24, 22, 255))
+INK = (70, 52, 40, 255)
+
+
+def letter():
+    """A courier's sealed letter: a folded sheet of parchment seen from its back, the flap's
+    folds showing, a blob of red wax on them."""
+    px = {}
+    for y in range(5, 16):
+        for x in range(2, 18):
+            px[(x, y)] = PARCH_LIGHT if x + y < 14 else PARCH_MID if x + y < 26 else PARCH_DARK
+    # The flap's folds, a V from the top corners to the middle.
+    for i in range(8):
+        px[(2 + i, 5 + i // 1 if i < 6 else 10)] = PARCH_DARK
+        px[(17 - i, 5 + i // 1 if i < 6 else 10)] = PARCH_DARK
+    # The wax seal.
+    for y in range(9, 14):
+        for x in range(8, 13):
+            if (x - 10) ** 2 + (y - 11) ** 2 <= 5:
+                px[(x, y)] = WAX[0] if x + y < 21 else WAX[1]
+    return px
+
+
+def opened_letter():
+    """The same letter opened out flat, lines of writing on it, the broken seal at its foot."""
+    px = {}
+    for y in range(2, 19):
+        for x in range(4, 16):
+            px[(x, y)] = PARCH_LIGHT if x < 10 else PARCH_MID
+    for x in range(4, 16):
+        px[(x, 7)] = PARCH_DARK if x % 3 else PARCH_MID
+        px[(x, 13)] = PARCH_DARK if x % 3 else PARCH_MID
+    for y in (4, 6, 9, 11, 15):
+        for x in range(6, 14 if y != 15 else 11):
+            if (x * 7 + y) % 5:
+                px[(x, y)] = INK
+    for x, y in ((12, 16), (13, 16), (12, 17)):
+        px[(x, y)] = WAX[1]
+    px[(14, 17)] = WAX[0]
+    return px
+
+
 def outlined(px):
     out = dict(px)
     for (x, y) in px:
@@ -322,6 +365,8 @@ def main():
         offering(),
         ledger(),
         contraband(),
+        letter(),
+        opened_letter(),
     ]
     strip = Image.new("RGBA", (len(icons) * SIZE + (len(icons) - 1) * GAP, SIZE), (0, 0, 0, 0))
     for i, icon in enumerate(icons):

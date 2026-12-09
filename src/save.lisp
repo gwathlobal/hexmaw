@@ -86,7 +86,7 @@ settlement's), else their values."
     pending-spell weapon wanted-weapon weapon-lower swing-time swing-pending
     charge-time blow-charge
     block-raise bash-time bash-pending weapon-jolt guard-broken run-time damage-taken level-records
-    reputation deeds max-health max-mana max-stamina blessed
+    reputation deeds letter max-health max-mana max-stamina blessed
     known-effects hotbar-cells offhand-cells wanted-slot held-rune enchantments cast-hand cast-held overcharge
     snare snare-guard))
 
@@ -189,6 +189,9 @@ settlement's), else their values."
 
 (defmethod saved-slots append ((townsfolk townsfolk))
   '(provoked last-assault waiting))
+
+(defmethod saved-slots append ((captive captive))
+  '(bound freed met))
 
 (defun settlement-record (settlement)
   "What a save keeps of SETTLEMENT: what it was built as, and what has changed since."

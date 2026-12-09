@@ -7,6 +7,15 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Encounters before the town: on a level before the settlement, at most one meeting with a faction's
+  people. A captive held by monsters (free them for their faction's thanks and a gift in town, or
+  kill them for their purse); a captive held by a rival faction's camp (pay the ransom, fight the
+  camp, or walk away, which the camp's faction likes and the captive's doesn't); a dead courier's
+  letter (deliver it sealed, read it to find a cache of the addressee's on a later level, or sell it
+  to a rival); a faction's cache; and two rival patrols fighting, whose survivors thank whoever helped
+  them win. Factions know their dead: killing their people anywhere costs standing. New art: the
+  captive (generated, recoloured per faction), the letter's icons and pickup.
+
 - The factions follow the player down. On each level below the town, a faction that hates the
   player (or whose people they murdered, or whose quarter they plundered) sends three guards to
   hunt them; one that trusts them leaves a waystone cache of supplies; one that honours them leaves

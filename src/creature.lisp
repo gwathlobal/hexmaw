@@ -1146,15 +1146,24 @@ watch (which goes by PROVOKED), fight them.")
 (defvar *spectating* NIL
   "Debug: true while nothing is hostile to the player, to watch fights (STAGE-FIGHT, level.lisp).")
 
+(defgeneric bound-p (creature)
+  (:documentation "True while CREATURE is held captive (encounters.lisp): no one fights it, though a blow kills it.")
+  (:method (creature) (declare (ignore creature)) NIL))
+
+(defgeneric rival-sides-p (x y)
+  (:documentation "True if sides X and Y, two factions, fight each other where no town keeps the peace (encounters.lisp).")
+  (:method (x y) (declare (ignore x y)) NIL))
+
 (defun hostile-p (a b)
   "True if A and B, actors both alive, fight each other."
   (and a b (not (eq a b)) (target-live-p a) (target-live-p b)
        (not (and *spectating* (or (typep a 'player) (typep b 'player))))
+       (not (bound-p a)) (not (bound-p b))
        (cond ((typep b 'creature)
               (if (typep a 'creature)
                   (or (eq (grudge a) b) (eq (grudge b) a)
                       (let ((x (allegiance a)) (y (allegiance b)))
-                        (and (not (eq x y)) (or (eq x :monsters) (eq y :monsters)))))
+                        (and (not (eq x y)) (or (eq x :monsters) (eq y :monsters) (rival-sides-p x y)))))
                   (hostile-to-player-p b)))
              ((typep a 'creature) (hostile-to-player-p a)))))
 
