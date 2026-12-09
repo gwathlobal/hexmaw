@@ -84,6 +84,8 @@ asset), :ATLAS (its index) and the animations, :WALK, :HURT, :DEATH and :ATTACK.
 (define-shader-entity townsfolk (creature)
   ((role :initarg :role :reader role :documentation "Its role, as a blueprint names it: \"priest\".")
    (npc-name :initarg :npc-name :initform "" :reader npc-name)
+   (faction :initarg :faction :initform NIL :reader townsfolk-faction
+            :documentation "The faction it belongs to: its quarter's (*QUARTERS*), else the watch's.")
    (greeting :initarg :greeting :initform "" :reader greeting)
    (provoked :initform NIL :accessor provoked
              :documentation "True while it is set against the player: it hunts like a monster if it can fight.")
@@ -139,7 +141,13 @@ asset), :ATLAS (its index) and the animations, :WALK, :HURT, :DEATH and :ATTACK.
 (defmethod townsfolk-p ((townsfolk townsfolk)) T)
 (defmethod calm-p ((townsfolk townsfolk)) (not (provoked townsfolk)))
 (defmethod allegiance ((townsfolk townsfolk))
-  (if *settlement* (settlement-faction *settlement*) :free-company))
+  (or (townsfolk-faction townsfolk) (and *settlement* (settlement-faction *settlement*)) :free-company))
+
+(defun npc-faction (class)
+  "The faction a townsperson of CLASS belongs to: its quarter's, else the watch's, or NIL with no
+settlement (the gallery's)."
+  (or (second (assoc class *quarters*))
+      (and *settlement* (settlement-faction *settlement*))))
 (defmethod hostile-to-player-p ((townsfolk townsfolk)) (provoked townsfolk))
 (defparameter *town-leash* 20.0 "Metres from its post a townsperson goes after what it fights.")
 
@@ -185,6 +193,7 @@ from, or :FACTION for the settlement's own (the guard's tabard).")
                                    :atlas atlas
                                    ;; Sliced at the monsters' 64 px per metre.
                                    :sprite-height (/ (getf atlas :cell-height) 64.0)
+                                   :faction (npc-faction class)
                                    :npc-name (nth (random (length names) *block-random*) names)
                                    :greeting (nth (random (length greetings) *block-random*) greetings)
                                    (when set
@@ -229,6 +238,9 @@ from, or :FACTION for the settlement's own (the guard's tabard).")
 (defmethod interact-label ((townsfolk townsfolk))
   (cond ((dead townsfolk) "Search the stall")
         ((provoked townsfolk) (format NIL "Buy off ~a" (npc-name townsfolk)))
+        ;; A quarter's keeper names whose quarter it is.
+        ((assoc (type-of townsfolk) *quarters*)
+         (format NIL "Talk to ~a (~a)" (townsfolk-title townsfolk) (faction-name (townsfolk-faction townsfolk))))
         (T (format NIL "Talk to ~a" (townsfolk-title townsfolk)))))
 
 (defun interact-target (player)
@@ -266,16 +278,24 @@ forge.lisp; anywhere with *FORGE-ANYWHERE* in a debug version), else NIL."
 
 (defvar *noting-standing* NIL "True inside NOTING-STANDING, so one inside another says it once.")
 
-(defun noting-standing (faction function)
-  "Call FUNCTION, then say how it moved the player's standing with FACTION: after what it put on
-the message line, if it put something there (\"The watch: ... (the Deepwardens -8)\"), else alone."
+(defun noting-standing (function)
+  "Call FUNCTION, then say how it moved the player's standing: after what it put on the message
+line, if it put something there (\"The watch: ... (the Deepwardens -8)\"), else alone."
   (if *noting-standing*
       (funcall function)
-      (let ((before (faction-reputation *player* faction))
+      (let ((before (copy-list (reputation *player*)))
             (said (current-message))
             (*noting-standing* T))
         (multiple-value-prog1 (funcall function)
-          (note-standing faction before said)))))
+          (note-standing before said)))))
+
+(defun wrong-quarter (victim kind)
+  "The player has struck (KIND :ASSAULT) or killed (:MURDER) VICTIM: if it keeps a quarter for a
+faction other than the watch's, that faction counts it too, as the watch would (*CRIME-WEIGHTS*)."
+  (let ((faction (townsfolk-faction victim)))
+    (when (and *settlement* (not (eq faction (settlement-faction *settlement*))))
+      (do-deed *player* :crime :faction faction :amount (- (* *crime-standing* (getf *crime-weights* kind)))
+                               :quiet T))))
 
 (defun report-crime (kind &optional victim)
   "The player has committed a crime of KIND (:RULE, :ASSAULT or :MURDER) in the settlement,
@@ -284,9 +304,7 @@ patience: a trusted player gets one more warning, a distrusted one none (*STANDI
   (let ((s *settlement*))
     (when (and s (not (eq (settlement-condition s) :sacked)) (settlement-guards)
                (member kind (faction-property :crimes s)))
-      (noting-standing
-       (settlement-faction s)
-       (lambda ()
+      (noting-standing (lambda ()
          (let* ((weight (getf *crime-weights* kind))
                 (standing (faction-reputation *player* (settlement-faction s)))
                 (patience (if (<= *patient-reputation* standing) 1 0))
@@ -353,21 +371,26 @@ or a burn's every tick (magic.lisp), are the same assault.")
 
 (defmethod harmed ((townsfolk townsfolk) amount by)
   ;; The player's blow is a crime first, which may provoke it; then it fights back as anyone does.
+  ;; It has two sides: the watch's, if its rule counts assault, and the victim's own faction's,
+  ;; whoever holds the watch (WRONG-QUARTER).
   (when (and (not (dead townsfolk)) by (eq by *player*))
     (let ((now (run-time *player*)) (last (last-assault townsfolk)))
       (setf (last-assault townsfolk) now)
       (when (or (null last) (< *assault-window* (- now last)))
-        (report-crime :assault townsfolk))))
+        (noting-standing (lambda ()
+                           (report-crime :assault townsfolk)
+                           (wrong-quarter townsfolk :assault))))))
   (unless (dead townsfolk)
     (call-next-method)))
 
 (defmethod creature-died :after ((townsfolk townsfolk) by)
   (when (and (eq by *player*) *settlement*)
-    ;; A murder costs with the faction whether the watch is there to count it or not.
-    (noting-standing (settlement-faction *settlement*)
-                     (lambda ()
-                       (do-deed *player* :murder :key (position townsfolk *creatures*) :quiet T)
-                       (report-crime :murder townsfolk))))
+    ;; A murder costs with the victim's faction whether the watch is there to count it or not.
+    (noting-standing (lambda ()
+                       (do-deed *player* :murder :faction (townsfolk-faction townsfolk)
+                                                 :key (position townsfolk *creatures*) :quiet T)
+                       (report-crime :murder townsfolk)
+                       (wrong-quarter townsfolk :murder))))
   (when (and *settlement* (typep townsfolk 'guard) (null (settlement-guards)))
     (sack-town (if (eq by *player*) :player :monsters))))
 
@@ -389,8 +412,7 @@ or a burn's every tick (magic.lisp), are the same assault.")
              (loop for c across *creatures*
                    when (and (typep c 'trainer) (not (dead c)))
                      do (setf (provoked c) T (alert c) *watch-alert*))
-             (noting-standing (settlement-faction s)
-                              (lambda ()
+             (noting-standing (lambda ()
                                 (do-deed *player* :sacked :amount (- *sack-reputation*) :quiet T)
                                 (hud-say "The watch is dead. ~a is yours to plunder." (settlement-name s)))))
             (T (hud-say "The watch has fallen!"))))))
@@ -508,16 +530,14 @@ cleared it, or the raids used them up) the siege is broken for good, which holds
                (setf (raid-on-p s) NIL)
                (incf (raids-held s))
                ;; The player's deed only if they fought it: one of its raiders is theirs.
-               (noting-standing (settlement-faction s)
-                                (lambda ()
+               (noting-standing (lambda ()
                                   (hud-say "The watch: They're beaten back!")
                                   (when (some #'slain-by-player (raid-party s))
                                     (do-deed *player* :raid-held :key (raids-held s) :quiet T))))
                (setf (raid-party s) ())))
             ((null (raid-pool))
              (setf (siege-broken-p s) T)
-             (noting-standing (settlement-faction s)
-                              (lambda ()
+             (noting-standing (lambda ()
                                 (hud-say "The undercroft falls quiet. The siege is broken!")
                                 (when (broke-siege-p)
                                   (do-deed *player* :siege-broken :quiet T)))))

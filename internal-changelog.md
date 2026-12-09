@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The contested town: every town has all three factions. The priest keeps the Ashen Temple's
+  temple, the trainer the Deepwardens' yard, the shopkeeper the Free Company's market; the faction
+  drawn holds the watch (the quest-giver, the guards, the commoners) and its rule. A keeper's prices,
+  refusals and boons go by the player's standing with its own faction, shown in the talk panel and
+  the E prompt. A blow at a quarter's people costs with that faction as well as being the watch's
+  crime. Rivals: every standing gained costs half as much with each rival (the Free Company against
+  the Temple and the Deepwardens).
+
 - Reputation moves only through deeds (`*deeds*`, `do-deed`, settlement.lisp), a ledger carried down
   the stairs and saved (the player's `deeds`; an older save has none). New deeds: a raid beaten off
   with the player's help (+3 each), the siege broken by the player (+15), and on leaving the town,

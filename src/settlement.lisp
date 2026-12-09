@@ -16,18 +16,29 @@
   '((:ashen-temple :name "the Ashen Temple" :rule :no-casting
      :rule-text "No spell is cast within these walls."
      :crimes (:rule :assault :murder)
-     :prices (:heal 0.6 :mana 0.6 :bless 0.8 :goods 1.1 :training 1.2) :bribable NIL)
+     :prices (:heal 0.6 :mana 0.6 :bless 0.8 :goods 1.1 :training 1.2) :bribable NIL
+     :rivals (:free-company))
     (:deepwardens :name "the Deepwardens" :rule :no-drawn-weapon :zones (:market :temple)
      :rule-text "No weapon is drawn in the market or the temple."
      :crimes (:rule :assault :murder)
-     :prices (:heal 1.0 :mana 1.0 :bless 1.0 :goods 1.0 :training 0.7) :bribable NIL)
+     :prices (:heal 1.0 :mana 1.0 :bless 1.0 :goods 1.0 :training 0.7) :bribable NIL
+     :rivals (:free-company))
     (:free-company :name "the Free Company" :rule NIL
      :rule-text "Keep your blade out of honest folk, and we'll get along."
      :crimes (:murder)
-     :prices (:heal 1.1 :mana 1.1 :bless 1.2 :goods 0.8 :training 1.1) :bribable T :random-stock T))
-  "The factions a settlement may belong to: the name, the watch's rule (what RULE-BROKEN-P
-looks for), which crimes it punishes (REPORT-CRIME), price multipliers by service, and
-whether its watch takes bribes.")
+     :prices (:heal 1.1 :mana 1.1 :bless 1.2 :goods 0.8 :training 1.1) :bribable T :random-stock T
+     :rivals (:ashen-temple :deepwardens)))
+  "The factions of the settlement. Every town has all three (the contested town): each keeps a
+quarter, its keeper's (*QUARTERS*), and the one drawn holds the watch: its rule (what
+RULE-BROKEN-P looks for), which crimes it punishes (REPORT-CRIME), the town's price multipliers by
+service, and whether its watch takes bribes. :RIVALS lose *RIVAL-SHARE* of every standing the
+player gains with it (DO-DEED): the Free Company against the Temple and the Deepwardens.")
+
+(defparameter *quarters* '((priest :ashen-temple :temple) (trainer :deepwardens :yard) (shopkeeper :free-company :market))
+  "Whose each quarter is: its keeper's class, the faction, and the quarter. The rest of the town
+(the quest-giver, the guards, the commoners) is the watch's.")
+
+(defparameter *rival-share* 0.5 "Of the standing the player gains with a faction, the share each of its rivals loses.")
 
 (defparameter *conditions* '((:thriving 3) (:besieged 2) (:sacked 1))
   "The conditions a settlement may be in, each with its weight: thriving, everything open;
@@ -155,14 +166,15 @@ drawn from SEED, unless FACTION and CONDITION (a save's) or *SETTLEMENT-OVERRIDE
   (let ((step (standing-step reputation)))
     (if (eq step :stranger) "a stranger" (string-downcase step))))
 
-(defun town-standing (&optional (player *player*) (settlement *settlement*))
-  "PLAYER's standing step with SETTLEMENT's faction: :STRANGER with no player or settlement."
-  (if (and player settlement)
-      (standing-step (faction-reputation player (settlement-faction settlement)))
-      :stranger))
+(defun faction-standing (faction &optional (player *player*))
+  "PLAYER's standing step with FACTION: :STRANGER with no player or faction."
+  (if (and player faction) (standing-step (faction-reputation player faction)) :stranger))
 
-(defun at-least-trusted-p (&optional (player *player*) (settlement *settlement*))
-  (member (town-standing player settlement) '(:trusted :honoured)))
+(defun at-least-trusted-p (faction &optional (player *player*))
+  (member (faction-standing faction player) '(:trusted :honoured)))
+
+(defun faction-rivals (faction)
+  (getf (rest (assoc faction *factions*)) :rivals))
 
 (defun faction-name (faction)
   "FACTION's name as *FACTIONS* has it: \"the Deepwardens\"."
@@ -195,7 +207,7 @@ drawn from SEED, unless FACTION and CONDITION (a save's) or *SETTLEMENT-OVERRIDE
     ;; Boons used.
     (:temple-blessing :once T)
     (:company-back-room :once T)
-    (:honoured-gift :once T)
+    (:honoured-gift :keyed T)
     (:wardens-map :keyed T))
   "Every deed: :STANDING (NIL when the caller says how much), :ONCE, :KEYED or :REPEAT, and :TEXT,
 what the end screen says the player did.")
@@ -211,15 +223,32 @@ what the end screen says the player did.")
   (find-if (lambda (entry) (and (eq (first entry) id) (or (null key) (equal (third entry) key))))
            (deeds player)))
 
-(defun standing-change-text (faction delta before)
-  "\"The Deepwardens: +15. You are trusted.\", the step named only when DELTA crossed one."
-  (let ((now (standing-step (faction-reputation *player* faction))))
-    (format NIL "~a: ~@d.~:[~; They count you ~(~a~).~]" (faction-title faction) delta
-            (not (eq now (standing-step before))) now)))
+(defun standing-changes (player before)
+  "How PLAYER's standing moved since BEFORE, a copy of their REPUTATION: a list of (FACTION DELTA
+WAS), in *FACTIONS*' order."
+  (loop for (faction) in *factions*
+        for was = (getf before faction 0)
+        for delta = (- (faction-reputation player faction) was)
+        unless (zerop delta) collect (list faction delta was)))
+
+(defun standing-changes-text (player changes)
+  "CHANGES (STANDING-CHANGES) as a line: \"The Deepwardens: +15. They count you trusted. The Free
+Company: -8.\", a step named only when one was crossed."
+  (format NIL "~{~a~^ ~}"
+          (loop for (faction delta was) in changes
+                for now = (standing-step (faction-reputation player faction))
+                collect (format NIL "~a: ~@d.~:[~; They count you ~(~a~).~]" (faction-title faction) delta
+                                (not (eq now (standing-step was))) now))))
+
+(defun standing-changes-brief (changes)
+  "CHANGES as a bracket to follow a message: \"(the Deepwardens -8, the Ashen Temple -8)\"."
+  (format NIL "(~{~a~^, ~})" (loop for (faction delta) in changes
+                                   collect (format NIL "~a ~@d" (faction-name faction) delta))))
 
 (defun do-deed (player id &key (faction (and *settlement* (settlement-faction *settlement*))) key amount quiet)
-  "PLAYER does deed ID for FACTION (by default the settlement's): unless it was done already (once,
-or for KEY), note it in the ledger and move their standing by its :STANDING (or AMOUNT). Says what
+  "PLAYER does deed ID for FACTION (by default the one holding the settlement's watch): unless it
+was done already (once, or for KEY), note it in the ledger and move their standing by its
+:STANDING (or AMOUNT). A gain costs each of the faction's rivals *RIVAL-SHARE* of it. Says what
 changed on the message line unless QUIET. Returns the line, or NIL if nothing changed."
   (when (and player faction
              (not (and (deed-property id :once) (deed-done-p player id)))
@@ -227,10 +256,13 @@ changed on the message line unless QUIET. Returns the line, or NIL if nothing ch
     (unless (deed-property id :repeat)
       (push (list id faction key) (deeds player)))
     (let ((delta (or amount (deed-property id :standing)))
-          (before (faction-reputation player faction)))
+          (before (copy-list (reputation player))))
       (when (and delta (/= 0 delta))
         (adjust-reputation player faction delta)
-        (let ((line (standing-change-text faction delta before)))
+        (when (< 0 delta)
+          (dolist (rival (faction-rivals faction))
+            (adjust-reputation player rival (- (round (* *rival-share* delta))))))
+        (let ((line (standing-changes-text player (standing-changes player before))))
           (unless quiet (hud-say "~a" line))
           line)))))
 
@@ -241,11 +273,13 @@ changed on the message line unless QUIET. Returns the line, or NIL if nothing ch
                      when (and text (eq done-for faction)) collect text)))
     (format NIL "~{~a~^, ~}" (remove-duplicates texts :test #'string= :from-end T))))
 
-(defun price (key &key (base (getf *base-prices* key)) (settlement *settlement*))
+(defun price (key &key (base (getf *base-prices* key)) (settlement *settlement*)
+                       (seller (seller-faction settlement)))
   "What KEY (an item, or a service of *BASE-PRICES*) costs here: dearer with depth, by the
-faction's multiplier, and cheaper or dearer by the player's standing with it."
+multiplier of the faction holding the watch (it sets the town's tariffs), and cheaper or dearer
+by the player's standing with SELLER, the faction of the one selling (the keeper talked to)."
   (let ((faction (rest (assoc (settlement-faction settlement) *factions*)))
-        (standing (if *player* (faction-reputation *player* (settlement-faction settlement)) 0)))
+        (standing (if *player* (faction-reputation *player* seller) 0)))
     (max 1 (round (* base
                      (+ 1 (* *price-depth-step* (1- (settlement-depth-of settlement))))
                      (getf (getf faction :prices) (getf *price-groups* key) 1.0)

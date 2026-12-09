@@ -51,12 +51,19 @@
 
 ;;; Services.
 
+(defun seller-faction (&optional (settlement *settlement*))
+  "The faction of the townsperson talked to, whose standing sets prices (PRICE): its quarter's, or
+the watch's."
+  (if (typep *talk-target* 'townsfolk)
+      (townsfolk-faction *talk-target*)
+      (settlement-faction settlement)))
+
 (defun refusing-p (&optional (who *talk-target*))
   "True if WHO, one of the townsfolk, offers the player nothing: the watch hunts them, they sacked
-the town, or the faction hates them, when only the shop will still deal (at *HATED-MARKUP*)."
+the town, or WHO's faction hates them, when only the shop will still deal (at *HATED-MARKUP*)."
   (and *settlement*
        (or (settlement-hostile *settlement*) (eq (sacked-by *settlement*) :player)
-           (and (eq (town-standing) :hated) (not (typep who 'shopkeeper))))))
+           (and who (eq (faction-standing (townsfolk-faction who)) :hated) (not (typep who 'shopkeeper))))))
 
 ;;; Boons: what standing buys beyond prices, each used once a run (deeds of no standing, so the
 ;;; ledger keeps them). Trusted, each faction's own: the Temple blesses free once, the Company's
@@ -64,20 +71,21 @@ the town, or the faction hates them, when only the shop will still deal (at *HAT
 ;;; as the player leaves (SETTLE-DEPARTURE). Honoured, the faction's best service free once: the
 ;;; Temple's full restore, the Wardens' training step, the Company's goods.
 
-(defun boon-ready-p (id &optional (faction (and *settlement* (settlement-faction *settlement*))))
-  "True if the town's faction is FACTION (any, for NIL) and boon ID is the player's to use: trusted,
-or honoured for :HONOURED-GIFT, and not used yet."
+(defun boon-ready-p (id faction)
+  "True if boon ID of FACTION is the player's to use: trusted with it (honoured for :HONOURED-GIFT),
+and not used yet. Every town has all three factions' quarters, so any of them may give one."
   (and *settlement* *player*
-       (or (null faction) (eq faction (settlement-faction *settlement*)))
-       (if (eq id :honoured-gift) (eq (town-standing) :honoured) (at-least-trusted-p))
-       (not (deed-done-p *player* id))))
+       (if (eq id :honoured-gift)
+           (eq (faction-standing faction) :honoured)
+           (at-least-trusted-p faction))
+       (not (deed-done-p *player* id (and (eq id :honoured-gift) faction)))))
 
 (defun temple-blessing-p () (boon-ready-p :temple-blessing :ashen-temple))
 (defun back-room-p () (and (boon-ready-p :company-back-room :free-company) (back-room-item)))
 (defun honoured-gift-p (faction) (boon-ready-p :honoured-gift faction))
 
-(defun use-boon (id)
-  (do-deed *player* id :quiet T))
+(defun use-boon (id faction)
+  (do-deed *player* id :faction faction :key (and (eq id :honoured-gift) faction) :quiet T))
 
 (defparameter *back-room-price* 160 "Gold the Company's back-room item costs at the first depth.")
 
@@ -94,7 +102,7 @@ settlement's seed, so a load offers the same."
     (cond ((null (position NIL (inventory *player*))) (talk-note "You've no room for it."))
           ((spend (price :back-room :base *back-room-price*))
            (give-stack *player* stack)
-           (use-boon :company-back-room)
+           (use-boon :company-back-room :free-company)
            (talk-note "Bought ~a. Don't say where you got it." (loot-title stack))))))
 
 (defun goods-price (kind)
@@ -108,7 +116,7 @@ settlement's seed, so a load offers the same."
           ((zerop (give-item *player* kind)) (talk-note "You've no room for it."))
           ((not (spend (goods-price kind))) (take-item *player* kind 1))
           (T (decf (getf (settlement-stock *settlement*) kind))
-             (when gift (use-boon :honoured-gift))
+             (when gift (use-boon :honoured-gift :free-company))
              (talk-note "~:[Bought~;Given, with the Company's thanks:~] a ~(~a~)." gift (item-property kind :name))))))
 
 (defun sell-item (kind)
@@ -167,11 +175,11 @@ settlement's seed, so a load offers the same."
 
 (defun blessing-refused-p ()
   "True if the priest won't bless the player: distrusted or worse."
-  (member (town-standing) '(:distrusted :hated)))
+  (member (faction-standing :ashen-temple) '(:distrusted :hated)))
 
 (defun priest-restore-all ()
   "The Temple's honoured gift: body and mind restored, free."
-  (use-boon :honoured-gift)
+  (use-boon :honoured-gift :ashen-temple)
   (setf (health *player*) (max-health *player*)
         (mana *player*) (max-mana *player*))
   (flash-resource *player* :health)
@@ -179,7 +187,7 @@ settlement's seed, so a load offers the same."
 
 (defun priest-bless ()
   (when (and (not (blessing-refused-p)) (spend (bless-price)))
-    (when (temple-blessing-p) (use-boon :temple-blessing))
+    (when (temple-blessing-p) (use-boon :temple-blessing :ashen-temple))
     (setf (blessed *player*) *bless-time*)
     (talk-note "Blessed: every blow does ~d% less to you for ~d minutes of play, down the stairs too."
                (round (* 100 (- 1 *bless-scale*))) (round *bless-time* 60))))
@@ -200,7 +208,7 @@ settlement's seed, so a load offers the same."
         (amount (getf *training-steps* stat)))
     (cond ((<= *training-limit* steps) (talk-note "That's all I can teach you of that."))
           ((spend (training-price stat))
-           (when (honoured-gift-p :deepwardens) (use-boon :honoured-gift))
+           (when (honoured-gift-p :deepwardens) (use-boon :honoured-gift :deepwardens))
            (incf (getf (settlement-trained *settlement*) stat 0))
            (ecase stat
              (:health (incf (max-health *player*) amount) (incf (health *player*) amount))
@@ -259,7 +267,7 @@ settlement's seed, so a load offers the same."
         ((and (typep who 'guard) (settlement-hostile *settlement*)) "You've a nerve.")
         ((eq (sacked-by *settlement*) :player) "Murderer. Get away from me.")
         ((settlement-hostile *settlement*) "Not while the watch wants you.")
-        ((eq (town-standing) :hated)
+        ((eq (faction-standing (townsfolk-faction who)) :hated)
          (if (typep who 'shopkeeper) "Your coin's as good as anyone's. Dearer, mind." "Get away from me."))
         ((and (typep who 'priest) (blessing-refused-p) (eq *talk-page* :main))
          "I'll mend you, for coin. My blessing is for those who keep the peace.")
@@ -300,7 +308,9 @@ settlement's seed, so a load offers the same."
                 (prose-lines (quest-summary (settlement-quest *settlement*)) "Quest"))
               (when *talk-note* (prose-lines *talk-note*))
               (list (list "Your gold" (princ-to-string (gold *player*)))
-                    (list "Standing" (standing-word (faction-reputation *player* (settlement-faction *settlement*)))))))))
+                    (let ((faction (townsfolk-faction who)))
+                      (list (format NIL "Standing with ~a" (faction-name faction))
+                            (standing-word (faction-reputation *player* faction)))))))))
 
 
 (defun row (label action &rest args)
@@ -517,7 +527,7 @@ settlement's seed, so a load offers the same."
             (deed :kept-rule))
           (when (and quest (eq (getf quest :state) :active) (not (quest-done-p quest)))
             (deed (if (and (eq (getf quest :kind) :hold-gate) watch) :abandoned-siege :job-undone)))
-          (when (and (eq (settlement-faction s) :deepwardens) watch (at-least-trusted-p player s))
+          (when (at-least-trusted-p :deepwardens player)
             (do-deed player :wardens-map :key (1+ *run-depth*) :quiet T)
             (push "The Deepwardens have marked the way down on your map." lines)))))
     (setf *arrival-note* (and lines (format NIL "~{~a~^ ~}" (nreverse lines))))))

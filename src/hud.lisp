@@ -875,14 +875,15 @@ void main(){
   "The message line's text, which a new message replaces (a new string): to tell whether one came."
   *message*)
 
-(defun note-standing (faction before said)
-  "Say how the player's standing with FACTION moved from BEFORE: after the message put up since
-SAID was the message, as \"(the Deepwardens -8)\", or on its own line if none was."
-  (let ((delta (- (faction-reputation *player* faction) before)))
-    (unless (zerop delta)
+(defun note-standing (before said)
+  "Say how the player's standing moved from BEFORE, a copy of their REPUTATION: after the message
+put up since SAID was the message, as \"(the Deepwardens -8, the Ashen Temple -8)\", or on its own
+line if none was."
+  (let ((changes (standing-changes *player* before)))
+    (when changes
       (if (eq said *message*)
-          (show-message (standing-change-text faction delta before))
-          (show-message (format NIL "~a (~a ~@d)" *message* (faction-name faction) delta))))))
+          (show-message (standing-changes-text *player* changes))
+          (show-message (format NIL "~a ~a" *message* (standing-changes-brief changes)))))))
 
 ;;; What a pickup of a counted item gave (dust's pile, coins), just above the crosshair for a
 ;;; moment: "+25 arcane dust". Pickups of one kind in quick succession add up.

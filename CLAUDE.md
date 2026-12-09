@@ -5086,13 +5086,33 @@ per victim, whether the watch counts it or not) and sacking (−100). `noting-st
 change after the message it came with ("The watch: ... (the Deepwardens -4)"). **Steps**
 (`standing-step`, `*standing-steps*`): hated (−50 and under) gets only the shop, at
 `*hated-markup*` (`refusing-p`); distrusted (−49 to −15) no warning before a fine and no blessing
-(`blessing-refused-p`); trusted (15) the town's boon, once (`boon-ready-p`): the Ashen Temple
+(`blessing-refused-p`); trusted (15) the faction's boon, once (`boon-ready-p`): the Ashen Temple
 blesses free, the Free Company's back room sells one found item (`back-room-item`, from the seed,
 `*back-room-price*`), and the Deepwardens mark the next level's way down on the automap
 (`:wardens-map` keyed by its depth, `mark-way-down` on arrival); honoured (50) the faction's best
-service free once (`:honoured-gift`: the Temple's full restore, the Wardens' training step, a good
-from the Company).
-To try them: `(do-deed *player* :quest-claimed)`, `(deeds *player*)`, `(game (descend))` from the town.
+service free once (`:honoured-gift`, keyed by faction: the Temple's full restore, the Wardens'
+training step, a good from the Company).
+
+**The contested town.** Every town has all three factions: each keeps a quarter, its keeper's
+(`*quarters*`: the priest the Ashen Temple's temple, the trainer the Deepwardens' yard, the
+shopkeeper the Free Company's market), and the faction drawn holds the watch: the quest-giver, every
+guard and the commoners (`npc-faction`, set as `place-npc` makes them, the townsperson's
+`townsfolk-faction`, which `allegiance` answers). So mana restored is the Temple's, maxima the
+Wardens', goods and glyphs the Company's, and whom to stand well with is a build's choice. What the
+watch decides stays the watch's (the rule, the crimes, fines, bribes, the town's price multipliers);
+what a keeper does goes by the player's standing with its own faction: prices (`price`'s SELLER,
+`seller-faction`, the one talked to), refusals, the boons, and the panel's "Standing with ..." row.
+The E prompt names a keeper's faction. **Crimes have two sides**: a blow at or a killing of one of a
+quarter's people is the watch's crime if its rule counts it, and its own faction's loss whoever
+holds the watch (`wrong-quarter`, the same `*crime-standing*` a point of weight; a murder's deed goes
+to the victim's faction). **Rivals** (`:rivals` in `*factions*`): the Free Company against the
+Temple and the Deepwardens; every gain costs each rival `*rival-share*` (half) of it (`do-deed`), so
+the player can't stand well with all three. `noting-standing` notes every faction a change moved
+("(the Ashen Temple -8, the Deepwardens -8)", `standing-changes`). The quarters have no guards of
+their own yet: the town's npcs are restored by index, so adding any breaks saves made on a
+settlement level, which waits for the save bump the later work brings.
+To try them: `(do-deed *player* :quest-claimed)`, `(deeds *player*)`, `(game (descend))` from the town,
+and `(hurt <priest> 3 :by *player*)` for a crime with two sides.
 
 **The watch** (`report-crime`): `hurt` and `burn` take `:by` (who struck, through `harmed` and
 `creature-died`), so a blow by the player at one of the townsfolk is an assault and a killing a
