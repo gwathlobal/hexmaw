@@ -1635,7 +1635,8 @@ real time instead.
   unless it is free, why (`tier-line`), and whether it overcharges. Its parts are `tooltip-part`s with
   the highest `late-rank`s, at depths in front of the hotbar's and quickslot's labels (which sit at
   -0.08 for it). A new item is an `*item-kinds*` entry and a frame in `tools/draw_item_icons.py`
-  (potions, dust, gold, the reliquary). To try it: `(game (give-item *player* :health-potion 3))` and `(game
+  (potions, dust, gold, the reliquary, the scroll and flask, the jobs' items), then
+  `tools/restyle.py --house data/sprites/icons/items.png`, which leaves the existing frames as they were. To try it: `(game (give-item *player* :health-potion 3))` and `(game
   (open-inventory))`; `tools/hd status` shows the hotbar (the slot asked for starred), the quickslot
   and the bag.
 - `src/status-icons.lisp` (after inventory.lisp, whose cell size it shares): the player's statuses
@@ -5108,11 +5109,44 @@ holds the watch (`wrong-quarter`, the same `*crime-standing*` a point of weight;
 to the victim's faction). **Rivals** (`:rivals` in `*factions*`): the Free Company against the
 Temple and the Deepwardens; every gain costs each rival `*rival-share*` (half) of it (`do-deed`), so
 the player can't stand well with all three. `noting-standing` notes every faction a change moved
-("(the Ashen Temple -8, the Deepwardens -8)", `standing-changes`). The quarters have no guards of
-their own yet: the town's npcs are restored by index, so adding any breaks saves made on a
-settlement level, which waits for the save bump the later work brings.
+("(the Ashen Temple -8, the Deepwardens -8)", `standing-changes`).
+
+**Each quarter has a guard of its own** (the blueprint's `temple-guard`, `yard-guard` and
+`market-guard`, thriving and besieged only; `*quarters*` names each quarter's keeper and guard
+roles), in its faction's tabard. A quarter's guard of the watch's faction is the watch's; the
+others are not (`watch-p`): `settlement-guards` (fines, the watch turning hostile, raids with no
+quarter, sacking) is the watch's alone. A crime against a quarter not the watch's turns its guards
+on the player (`provoke-quarter`), and they go back to their posts once they lose the player and
+the faction doesn't hate them (`cool-quarters`, from the director). **Forks in town**, each a deed
+or two:
+- **The quarters' jobs** (`*jobs*`, settlement.lisp; the keeper's "Work" page, `work-buttons`):
+  each harms the faction's rival. The Company's keeper wants the Temple's offering lifted from its
+  dais, the Wardens' the Company's ledger from its counter, the Temple's the Company's contraband
+  found in the wing. Each item is a `job-pickup` on a town reward spot in its quarter (`zone-at`) or
+  the furthest free wing spot (`place-job-pickups`, after the relic, none in a town built sacked),
+  hidden until its job is taken (`job-active-p`). Lifting the offering or ledger costs its owner
+  (`:stole-offering`, `:stole-ledger`) and is theft (`:theft`, weight 2, a crime under the Temple's
+  and the Wardens' rule) if a watch guard sees it (`witnesses`, `sees-target-p`), and its quarter's
+  guards take it up if they do; the contraband exposes the Company as it is handed over
+  (`:exposed-smuggling`). Handing the item over pays `*job-reward*` and is `:job-done` (+15, keyed by
+  faction), with the rivals' losses. A job taken and not brought back is `:job-undone` at the stairs.
+- **The reliquary** (the council's relic quest): claimed with the quest-giver as before; given
+  to a quarter not the watch's (`give-relic`, on its work page: `*relic-gift-share*` of the reward,
+  `:relic-given` +15, and `:relic-taken` −10 with the watch if a guard sees); or kept: it is a
+  consumable now (`:use :restore`, full health and mana, never bound to Q by itself,
+  `:no-auto-quick`), and opening it or taking it down the stairs is `:kept-relic` (−10).
+- **The siege by quarter**: each raid goes at a quarter still standing in turn (`start-raid`,
+  `raid-quarter`, its people `quarter-people`), the watch calling where. A raid beaten off with the
+  player's help is that quarter's faction's `:raid-held`, and when the siege breaks every quarter
+  they fought for and still standing is `:quarter-held` (+10). A quarter whose keeper the monsters
+  kill has fallen: its services are gone for the run.
+- **Plundering a quarter**: its keeper and guards all dead, one at least by the player
+  (`check-plunder`): `:plundered` (−100 that faction) and `:plunder-favour` (+10 each rival); a keeper
+  the player kills drops its purse (`*keeper-purse*`).
+
 To try them: `(do-deed *player* :quest-claimed)`, `(deeds *player*)`, `(game (descend))` from the town,
-and `(hurt <priest> 3 :by *player*)` for a crime with two sides.
+`(hurt <priest> 3 :by *player*)` for a crime with two sides, `(accept-job :free-company)` and
+`(job-pickup-of :free-company)` for a job, `(start-raid)` for a raid on a quarter.
 
 **The watch** (`report-crime`): `hurt` and `burn` take `:by` (who struck, through `harmed` and
 `creature-died`), so a blow by the player at one of the townsfolk is an assault and a killing a
@@ -5144,8 +5178,10 @@ To try it: `(progn (setf *settlement-override* (list :depth 1)) (game (start-gam
 *settlement*) 0.05))` for a raid, `(game (hurt <commoner> 3 :by *player*))` for the watch.
 `tools/hd status` shows the settlement.
 
-The town's plans are drawn by `tools/town_plan.py` (its quarters, townsfolk, spawns and loot spots;
-it rewrites the blueprint from `plan 0` on, the legend staying hand-written), and a passage in it
+The town's plans were drawn by `tools/town_plan.py` (its quarters, townsfolk, spawns and loot spots;
+it rewrites the blueprint from `plan 0` on, the legend staying hand-written), but the blueprint has
+been edited by hand since (the buildings' walls and windows, the quarters' guards and job spots),
+so the tool no longer draws it: edit the blueprint. A passage in it
 must stay 1.5 m wide, as in caves: the barracks' beds once left 1 m gaps and stranded the guard
 between them. The temple's dais carries the Spellforge's altar (`a`, 0.7 m over the dais so E
 reaches it from the step in front, within `*altar-height*`), and E there opens the forge; using it

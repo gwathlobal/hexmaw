@@ -78,14 +78,18 @@ asset), :ATLAS (its index) and the animations, :WALK, :HURT, :DEATH and :ATTACK.
     (trainer "You hold that blade like a shovel." "Soft hands. Let's fix that.")
     (quest-giver "There's work, if you've the stomach for the undercroft." "The undercroft's been noisy. I pay for quiet.")
     (commoner "Mind the gates." "They say the stairs go down forever." "Spare a coin?")
-    (guard "The watch of ~a. Keep the peace and we'll keep you." "Move along. This town answers to ~a."))
-  "What a townsperson of each role may say first. A guard's names its faction, as ~A.")
+    (guard "The watch of ~a. Keep the peace and we'll keep you." "Move along. This town answers to ~a.")
+    (:retainer "This quarter is ~a's. Mind yourself in it." "~a keeps this quarter, whoever keeps the watch."))
+  "What a townsperson of each role may say first. A guard's names its faction, as ~A; a quarter's
+own guard's, :RETAINER, the quarter's.")
 
 (define-shader-entity townsfolk (creature)
   ((role :initarg :role :reader role :documentation "Its role, as a blueprint names it: \"priest\".")
    (npc-name :initarg :npc-name :initform "" :reader npc-name)
    (faction :initarg :faction :initform NIL :reader townsfolk-faction
             :documentation "The faction it belongs to: its quarter's (*QUARTERS*), else the watch's.")
+   (quarter :initarg :quarter :initform NIL :reader townsfolk-quarter
+            :documentation "The quarter it keeps or guards (*QUARTERS*), or NIL for the watch's people.")
    (greeting :initarg :greeting :initform "" :reader greeting)
    (provoked :initform NIL :accessor provoked
              :documentation "True while it is set against the player: it hunts like a monster if it can fight.")
@@ -143,11 +147,26 @@ asset), :ATLAS (its index) and the animations, :WALK, :HURT, :DEATH and :ATTACK.
 (defmethod allegiance ((townsfolk townsfolk))
   (or (townsfolk-faction townsfolk) (and *settlement* (settlement-faction *settlement*)) :free-company))
 
-(defun npc-faction (class)
-  "The faction a townsperson of CLASS belongs to: its quarter's, else the watch's, or NIL with no
-settlement (the gallery's)."
-  (or (second (assoc class *quarters*))
-      (and *settlement* (settlement-faction *settlement*))))
+(defun npc-faction (role)
+  "The faction a townsperson of ROLE belongs to: its quarter's (a keeper's or a quarter's guard's),
+else the watch's, or NIL with no settlement (the gallery's)."
+  (let ((quarter (role-quarter role)))
+    (or (and quarter *settlement* (quarter-faction quarter))
+        (and *settlement* (settlement-faction *settlement*)))))
+
+(defun watch-p (townsfolk)
+  "True if TOWNSFOLK is the watch's: its faction holds the town's watch."
+  (and *settlement* (eq (townsfolk-faction townsfolk) (settlement-faction *settlement*))))
+
+(defun keeper-p (townsfolk)
+  "True if TOWNSFOLK keeps its quarter: its priest, trainer or shopkeeper."
+  (and (townsfolk-quarter townsfolk) (not (typep townsfolk 'guard))))
+
+(defun quarter-people (quarter &key (live T))
+  "QUARTER's keeper and its own guards (the live ones, with LIVE)."
+  (loop for c across *creatures*
+        when (and (typep c 'townsfolk) (eq (townsfolk-quarter c) quarter) (or (not live) (not (dead c))))
+          collect c))
 (defmethod hostile-to-player-p ((townsfolk townsfolk)) (provoked townsfolk))
 (defparameter *town-leash* 20.0 "Metres from its post a townsperson goes after what it fights.")
 
@@ -157,13 +176,15 @@ settlement (the gallery's)."
 (defparameter *roles*
   '(("shopkeeper" shopkeeper "shopkeeper") ("priest" priest "priest") ("trainer" trainer "trainer")
     ("quest-giver" quest-giver "quest-giver") ("commoner" commoner ("townsman" "townswoman"))
-    ("guard" guard :faction))
+    ("guard" guard :faction) ("temple-guard" guard :faction) ("yard-guard" guard :faction)
+    ("market-guard" guard :faction))
   "Each role a blueprint's npc may name: its class, and its sprite, or a list of them to pick
-from, or :FACTION for the settlement's own (the guard's tabard).")
+from, or :FACTION for its own faction's (the guard's tabard): a quarter's guard (*QUARTERS*) wears
+its quarter's, the watch's its own.")
 
-(defun role-sprite (spec)
+(defun role-sprite (spec &optional faction)
   (cond ((eq spec :faction)
-         (format NIL "guard-~(~a~)" (if *settlement* (settlement-faction *settlement*) :free-company)))
+         (format NIL "guard-~(~a~)" (or faction :free-company)))
         ((listp spec) (nth (random (length spec) *block-random*) spec))
         (T spec)))
 
@@ -179,11 +200,13 @@ from, or :FACTION for the settlement's own (the guard's tabard).")
     (if (null entry)
         (v:warn :hexmaw "No townsfolk role ~s; npc ignored." role)
         (destructuring-bind (class sprite) (rest entry)
-          (let* ((sprite (role-sprite sprite))
+          (let* ((faction (npc-faction role))
+                 (quarter (role-quarter role))
+                 (sprite (role-sprite sprite faction))
                  (set (gethash sprite *townsfolk-sets*))
                  (atlas (if set (read-atlas (getf set :atlas)) (townsfolk-atlas sprite)))
                  (names (rest (or (assoc sprite *townsfolk-names* :test #'equal) (assoc class *townsfolk-names*))))
-                 (greetings (rest (assoc class *townsfolk-greetings*))))
+                 (greetings (rest (assoc (if (and quarter (eq class 'guard)) :retainer class) *townsfolk-greetings*))))
             (apply #'make-instance class
                                    :role (string-downcase role)
                                    :location at :facing yaw
@@ -193,7 +216,7 @@ from, or :FACTION for the settlement's own (the guard's tabard).")
                                    :atlas atlas
                                    ;; Sliced at the monsters' 64 px per metre.
                                    :sprite-height (/ (getf atlas :cell-height) 64.0)
-                                   :faction (npc-faction class)
+                                   :faction faction :quarter quarter
                                    :npc-name (nth (random (length names) *block-random*) names)
                                    :greeting (nth (random (length greetings) *block-random*) greetings)
                                    (when set
@@ -239,7 +262,7 @@ from, or :FACTION for the settlement's own (the guard's tabard).")
   (cond ((dead townsfolk) "Search the stall")
         ((provoked townsfolk) (format NIL "Buy off ~a" (npc-name townsfolk)))
         ;; A quarter's keeper names whose quarter it is.
-        ((assoc (type-of townsfolk) *quarters*)
+        ((keeper-p townsfolk)
          (format NIL "Talk to ~a (~a)" (townsfolk-title townsfolk) (faction-name (townsfolk-faction townsfolk))))
         (T (format NIL "Talk to ~a" (townsfolk-title townsfolk)))))
 
@@ -261,7 +284,7 @@ forge.lisp; anywhere with *FORGE-ANYWHERE* in a debug version), else NIL."
 ;;; faction says which crimes count (*FACTIONS*' :CRIMES): the Free Company punishes only
 ;;; killing, and its guards take a bribe.
 
-(defparameter *crime-weights* '(:rule 1 :assault 2 :murder 3))
+(defparameter *crime-weights* '(:rule 1 :theft 2 :assault 2 :murder 3))
 (defparameter *fine-base* 25 "Gold a fine costs per crime counted, at the first depth.")
 (defparameter *fine-time* 60.0 "Seconds of play the player has to pay a fine before the watch turns on them.")
 (defparameter *bribe-share* 0.6 "What a Free Company guard takes to look away, as a share of the fine.")
@@ -269,7 +292,9 @@ forge.lisp; anywhere with *FORGE-ANYWHERE* in a debug version), else NIL."
 (defparameter *fine-reach* 2.5 "Metres from the player at which the guard sent to collect the fine speaks.")
 
 (defun settlement-guards ()
-  (loop for c across *creatures* when (and (typep c 'guard) (not (dead c))) collect c))
+  "The watch's live guards: those of the faction holding the watch, a quarter's own among them if
+it is that faction's."
+  (loop for c across *creatures* when (and (typep c 'guard) (not (dead c)) (watch-p c)) collect c))
 
 (defun fine-amount (&optional (settlement *settlement*))
   (round (* *fine-base* (max 1 (settlement-strikes settlement)) (gold-scale (settlement-depth-of settlement)))))
@@ -295,7 +320,16 @@ faction other than the watch's, that faction counts it too, as the watch would (
   (let ((faction (townsfolk-faction victim)))
     (when (and *settlement* (not (eq faction (settlement-faction *settlement*))))
       (do-deed *player* :crime :faction faction :amount (- (* *crime-standing* (getf *crime-weights* kind)))
-                               :quiet T))))
+                               :quiet T)
+      ;; Its quarter's own guards take it up.
+      (provoke-quarter (townsfolk-quarter victim)))))
+
+(defun provoke-quarter (quarter)
+  "Turn QUARTER's own live guards on the player, unless they are the watch's (the watch goes by
+its strikes, REPORT-CRIME). They calm once they lose the player (COOL-QUARTERS)."
+  (dolist (c (quarter-people quarter))
+    (when (and (typep c 'guard) (not (watch-p c)))
+      (setf (provoked c) T (alert c) (max (alert c) *watch-alert*)))))
 
 (defun report-crime (kind &optional victim)
   "The player has committed a crime of KIND (:RULE, :ASSAULT or :MURDER) in the settlement,
@@ -317,11 +351,12 @@ patience: a trusted player gets one more warning, a distrusted one none (*STANDI
                    ((or (eq kind :murder) (<= 3 level))
                     (watch-turns-hostile (case kind (:murder "Murderer! Seize them!") (T "That's enough. Take them!"))))
                    ((or (<= 2 level) (not warns))
-                    (demand-fine (case kind (:assault "Hold! You'll answer for that.")
+                    (demand-fine (case kind (:assault "Hold! You'll answer for that.") (:theft "Thief!")
                                    (T (if warns "You were warned." "We know your kind.")))))
                    (T
                     (hud-say "The watch: ~a" (case kind
                                                (:rule (faction-property :rule-text s))
+                                               (:theft "Put that back where it was!")
                                                (T "Hands off the townsfolk!")))))))))
       (when victim
         (setf (provoked victim) (and (attacker-p victim) T))))))
@@ -350,13 +385,21 @@ patience: a trusted player gets one more warning, a distrusted one none (*STANDI
           (settlement-fine s) NIL
           (settlement-strikes s) 0)
     (loop for c across *creatures*
-          when (and (typep c 'townsfolk) (not (dead c)))
+          when (and (typep c 'townsfolk) (not (dead c)) (watch-p c))
             do (setf (provoked c) NIL (alert c) 0.0)
                (unless (eq (brain c) :idle) (stop-walking c 0.5)))))
 
+(defun cool-quarters ()
+  "A quarter's people set against the player by a crime of theirs (PROVOKE-QUARTER) go back to
+their posts once they have lost the player: alert run out, and the faction not hating them."
+  (loop for c across *creatures*
+        when (and (typep c 'townsfolk) (provoked c) (not (dead c)) (not (watch-p c))
+                  (<= (alert c) 0.0) (not (eq (faction-standing (townsfolk-faction c)) :hated)))
+          do (setf (provoked c) NIL)))
+
 (defun bribable-p (townsfolk)
-  "True if TOWNSFOLK, a guard set against the player, would take a bribe."
-  (and (typep townsfolk 'guard) (provoked townsfolk) *settlement*
+  "True if TOWNSFOLK, a guard of the watch set against the player, would take a bribe."
+  (and (typep townsfolk 'guard) (watch-p townsfolk) (provoked townsfolk) *settlement*
        (faction-property :bribable) (settlement-hostile *settlement*)))
 
 (defparameter *assault-window* 3.0
@@ -390,9 +433,37 @@ or a burn's every tick (magic.lisp), are the same assault.")
                        (do-deed *player* :murder :faction (townsfolk-faction townsfolk)
                                                  :key (position townsfolk *creatures*) :quiet T)
                        (report-crime :murder townsfolk)
-                       (wrong-quarter townsfolk :murder))))
-  (when (and *settlement* (typep townsfolk 'guard) (null (settlement-guards)))
+                       (wrong-quarter townsfolk :murder)
+                       (when (keeper-p townsfolk) (drop-purse townsfolk)))))
+  (when (and *settlement* (townsfolk-quarter townsfolk))
+    (check-plunder (townsfolk-quarter townsfolk)))
+  (when (and *settlement* (typep townsfolk 'guard) (watch-p townsfolk) (null (settlement-guards)))
     (sack-town (if (eq by *player*) :player :monsters))))
+
+;;; Plundering a quarter: its keeper and its own guards dead, one of them at least by the player.
+;;; Its faction hates them for it, and each of its rivals thanks them (*PLUNDER-FAVOUR*); a keeper
+;;; the player kills drops its purse, and its services are gone for the run. A quarter the
+;;; monsters took (a raid) has only fallen.
+
+(defparameter *keeper-purse* 60 "Gold a quarter's keeper drops when the player kills it, at the first depth.")
+
+(defun drop-purse (keeper)
+  (let* ((loc (location keeper))
+         (floor (or (and *nav-grid* (nav-floor-at (vx loc) (+ (vy loc) 0.1) (vz loc))) (vy loc))))
+    (drop-loot (container keeper) :gold (vx loc) floor (vz loc)
+               (round (* *keeper-purse* (gold-scale (settlement-depth-of *settlement*)))))))
+
+(defun check-plunder (quarter)
+  "QUARTER's people have lost one: if none live and the player killed one, it is plundered."
+  (let ((people (quarter-people quarter :live NIL))
+        (faction (quarter-faction quarter)))
+    (when (and people (notany (lambda (c) (not (dead c))) people) (some #'slain-by-player people))
+      (noting-standing
+       (lambda ()
+         (hud-say "The ~a is plundered." (quarter-name quarter))
+         (do-deed *player* :plundered :faction faction :key faction :quiet T)
+         (dolist (rival (faction-rivals faction))
+           (do-deed *player* :plunder-favour :faction rival :key faction :quiet T)))))))
 
 ;;; Sacking: once the last guard is dead the town is the taking. Killed by the player, its
 ;;; faction hates them, and the townsfolk refuse them (REFUSING-P, dialogue.lisp); the trainer
@@ -505,20 +576,39 @@ they would keep the siege from ever breaking."
                   (not (in-settlement-p (location c))))
           collect c))
 
+(defun standing-quarters ()
+  "The quarters whose keeper still lives, in *QUARTERS*' order."
+  (loop for (quarter) in *quarters*
+        when (some #'keeper-p (quarter-people quarter)) collect quarter))
+
+(defun nearest-of (people point)
+  (let ((best NIL) (best-d 0.0))
+    (dolist (c people best)
+      (let ((d (vdistance (location c) point)))
+        (when (or (null best) (< d best-d)) (setf best c best-d d))))))
+
 (defun start-raid ()
-  "Send the wing's nearest raiders at the guards."
+  "Send the wing's nearest raiders at a quarter, each quarter still standing in turn: at the
+nearest of its people. With none standing, at the watch's guards."
   (let* ((s *settlement*)
          (centre (let ((b (settlement-block s))) (v* (v+ (map-block-low b) (map-block-high b)) 0.5)))
          (pool (sort (raid-pool) #'< :key (lambda (c) (vdistance (location c) centre))))
-         (size (+ (first *raid-size*) (random (1+ (- (second *raid-size*) (first *raid-size*)))))))
-    (setf (raid-party s) ())
+         (size (+ (first *raid-size*) (random (1+ (- (second *raid-size*) (first *raid-size*))))))
+         (quarters (standing-quarters))
+         (quarter (and quarters (nth (mod (raids-started s) (length quarters)) quarters)))
+         (targets (if quarter (quarter-people quarter) (settlement-guards))))
+    (incf (raids-started s))
+    (setf (raid-party s) ()
+          (raid-quarter s) quarter)
     (loop for c in pool repeat size
-          do (let ((guard (nearest-guard (location c))))
-               (when guard
-                 (set-target c guard)
+          do (let ((target (nearest-of targets (location c))))
+               (when target
+                 (set-target c target)
                  (push c (raid-party s))
                  (setf (sent c) T (alert c) (max (alert c) (alert-time))))))
-    (hud-say "The watch: To the gates! The undercroft is coming!")))
+    (if quarter
+        (hud-say "The watch: To the ~a! The undercroft is coming!" (quarter-name quarter))
+        (hud-say "The watch: To the gates! The undercroft is coming!"))))
 
 (defun run-siege (dt)
   "Raid the town every *RAID-INTERVAL* while the wing has raiders. Once it has none (the player
@@ -529,18 +619,28 @@ cleared it, or the raids used them up) the siege is broken for good, which holds
              (unless (raiders)
                (setf (raid-on-p s) NIL)
                (incf (raids-held s))
-               ;; The player's deed only if they fought it: one of its raiders is theirs.
-               (noting-standing (lambda ()
-                                  (hud-say "The watch: They're beaten back!")
-                                  (when (some #'slain-by-player (raid-party s))
-                                    (do-deed *player* :raid-held :key (raids-held s) :quiet T))))
-               (setf (raid-party s) ())))
+               ;; The player's deed only if they fought it: one of its raiders is theirs. It is the
+               ;; raided quarter's faction's, which remembers it when the siege breaks.
+               (noting-standing
+                (lambda ()
+                  (hud-say "The watch: They're beaten back!")
+                  (when (some #'slain-by-player (raid-party s))
+                    (let ((quarter (raid-quarter s)))
+                      (when quarter (pushnew quarter (quarters-fought s)))
+                      (do-deed *player* :raid-held :key (raids-held s) :quiet T
+                                                   :faction (if quarter (quarter-faction quarter) (settlement-faction s)))))))
+               (setf (raid-party s) () (raid-quarter s) NIL)))
             ((null (raid-pool))
              (setf (siege-broken-p s) T)
              (noting-standing (lambda ()
                                 (hud-say "The undercroft falls quiet. The siege is broken!")
                                 (when (broke-siege-p)
-                                  (do-deed *player* :siege-broken :quiet T)))))
+                                  (do-deed *player* :siege-broken :quiet T))
+                                ;; Each quarter the player fought for and still standing.
+                                (dolist (quarter (quarters-fought s))
+                                  (when (member quarter (standing-quarters))
+                                    (let ((faction (quarter-faction quarter)))
+                                      (do-deed *player* :quarter-held :faction faction :key faction :quiet T)))))))
             ((<= (decf (raid-timer s) dt) 0)
              (start-raid)
              (setf (raid-on-p s) T
@@ -575,4 +675,5 @@ raid (RAID-POOL's kinds, outside the town), summoned ones never counted."
           (when (settlement-hostile *settlement*)
             (dolist (g (settlement-guards))
               (setf (provoked g) T (alert g) (max (alert g) *watch-alert*))))
+          (cool-quarters)
           (run-siege dt))))))

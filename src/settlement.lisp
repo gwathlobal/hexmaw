@@ -15,12 +15,12 @@
 (defparameter *factions*
   '((:ashen-temple :name "the Ashen Temple" :rule :no-casting
      :rule-text "No spell is cast within these walls."
-     :crimes (:rule :assault :murder)
+     :crimes (:rule :theft :assault :murder)
      :prices (:heal 0.6 :mana 0.6 :bless 0.8 :goods 1.1 :training 1.2) :bribable NIL
      :rivals (:free-company))
     (:deepwardens :name "the Deepwardens" :rule :no-drawn-weapon :zones (:market :temple)
      :rule-text "No weapon is drawn in the market or the temple."
-     :crimes (:rule :assault :murder)
+     :crimes (:rule :theft :assault :murder)
      :prices (:heal 1.0 :mana 1.0 :bless 1.0 :goods 1.0 :training 0.7) :bribable NIL
      :rivals (:free-company))
     (:free-company :name "the Free Company" :rule NIL
@@ -34,9 +34,38 @@ RULE-BROKEN-P looks for), which crimes it punishes (REPORT-CRIME), the town's pr
 service, and whether its watch takes bribes. :RIVALS lose *RIVAL-SHARE* of every standing the
 player gains with it (DO-DEED): the Free Company against the Temple and the Deepwardens.")
 
-(defparameter *quarters* '((priest :ashen-temple :temple) (trainer :deepwardens :yard) (shopkeeper :free-company :market))
-  "Whose each quarter is: its keeper's class, the faction, and the quarter. The rest of the town
-(the quest-giver, the guards, the commoners) is the watch's.")
+(defparameter *quarters*
+  '((:temple :ashen-temple "priest" "temple-guard" "temple")
+    (:yard :deepwardens "trainer" "yard-guard" "yard")
+    (:market :free-company "shopkeeper" "market-guard" "market"))
+  "Whose each quarter is: the quarter, its faction, its keeper's role and its own guard's (a
+blueprint's npc), and what the watch calls it. The rest of the town (the quest-giver, the watch's
+guards, the commoners) is the watch's.")
+
+(defun role-quarter (role)
+  "The quarter whose keeper or guard ROLE is, or NIL."
+  (first (find-if (lambda (q) (member role (subseq q 2 4) :test #'string-equal)) *quarters*)))
+
+(defun quarter-faction (quarter) (second (assoc quarter *quarters*)))
+(defun quarter-name (quarter) (fifth (assoc quarter *quarters*)))
+(defun faction-quarter (faction) (first (find faction *quarters* :key #'second)))
+
+;; The quarters' jobs (dialogue.lisp); here since the pickups (pickups.lisp) place their items.
+(defparameter *jobs*
+  '((:free-company :item :offering :spot :temple :target :ashen-temple :harm :stole-offering :when :take
+     :title "Lift the Temple's offering"
+     :ask "The Temple keeps an offering on its dais, coin and all. Lift it and bring it here. Mind the watch.")
+    (:ashen-temple :item :contraband :spot :wing :target :free-company :harm :exposed-smuggling :when :deliver
+     :title "Find the Company's contraband"
+     :ask "The Company smuggles through the undercroft. Find what they've hidden there and bring it to me.")
+    (:deepwardens :item :ledger :spot :market :target :free-company :harm :stole-ledger :when :take
+     :title "Take the Company's ledger"
+     :ask "The Company keeps a ledger on its counter: every deal it has made below. Bring it to me."))
+  "Each quarter's job, by its keeper's faction: the item it wants, where that waits (a quarter, or
+the wing), whose faction it harms (:TARGET, with deed :HARM, done as the item is taken or as it is
+delivered), what the work page calls it and what the keeper says.")
+
+(defun job (faction) (rest (assoc faction *jobs*)))
 
 (defparameter *rival-share* 0.5 "Of the standing the player gains with a faction, the share each of its rivals loses.")
 
@@ -101,6 +130,12 @@ shopkeeper teaches (dialogue.lisp).")
    (crimes :initform 0 :accessor settlement-crimes
            :documentation "Crimes the watch has counted this visit, never reset: the rule kept (SETTLE-DEPARTURE).")
    (raid-party :initform () :accessor raid-party :documentation "The raid's monsters, while one is on (START-RAID).")
+   (raid-quarter :initform NIL :accessor raid-quarter :documentation "The quarter the raid on goes at, or NIL.")
+   (raids-started :initform 0 :accessor raids-started :documentation "Raids sent, which picks each one's quarter in turn.")
+   (quarters-fought :initform () :accessor quarters-fought
+                    :documentation "The quarters whose raids the player fought: held when the siege breaks.")
+   (jobs :initform () :accessor settlement-jobs
+         :documentation "The quarters' jobs (dialogue.lisp): a plist of faction and state, :ACTIVE or :CLAIMED.")
    (back-room :initform NIL :accessor back-room-cache
               :documentation "The Company's back-room item, made once from the seed (BACK-ROOM-ITEM, dialogue.lisp)."))
   (:documentation "The settlement of the level in play: what it is, drawn when the level is built,
@@ -200,10 +235,20 @@ drawn from SEED, unless FACTION and CONDITION (a save's) or *SETTLEMENT-OVERRIDE
     (:siege-broken :standing 15 :once T :text "broke the siege")
     (:kept-rule :standing 5 :once T :text "kept the rule")
     (:abandoned-siege :standing -15 :once T :text "left the gates to the undercroft")
-    (:job-undone :standing -5 :once T :text "left a job undone")
+    (:job-undone :standing -5 :keyed T :text "left a job undone")
     (:crime :standing NIL :repeat T :text "broke the peace")
     (:murder :standing -10 :keyed T :text "murdered one of theirs")
     (:sacked :standing -100 :once T :text "sacked their town")
+    (:plundered :standing -100 :keyed T :text "plundered their quarter")
+    (:plunder-favour :standing 10 :keyed T :text "plundered a rival's quarter")
+    (:quarter-held :standing 10 :keyed T :text "held their quarter through the siege")
+    (:kept-relic :standing -10 :once T :text "kept the council's reliquary")
+    (:relic-given :standing 15 :once T :text "brought them the council's reliquary")
+    (:relic-taken :standing -10 :once T :text "gave the council's reliquary away")
+    (:job-done :standing 15 :keyed T :text "did their work")
+    (:stole-offering :standing -10 :once T :text "stole their offering")
+    (:stole-ledger :standing -10 :once T :text "stole their ledger")
+    (:exposed-smuggling :standing -10 :once T :text "exposed their smuggling")
     ;; Boons used.
     (:temple-blessing :once T)
     (:company-back-room :once T)

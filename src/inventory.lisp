@@ -20,7 +20,13 @@
     (:dust :name "Arcane dust" :icon 2 :stack 999
      :about "Spent at an altar to make spells and enchant weapons")
     (:gold :name "Gold" :icon 3 :stack 999 :note "coins" :about "Coin, for trade")
-    (:relic :name "Reliquary" :icon 4 :stack 1 :about "Lost in the undercroft: the quest-giver wants it back")
+    ;; Not bound to Q by itself: a press of Q in a fight would keep it by accident.
+    (:relic :name "Reliquary" :icon 4 :stack 1 :use :restore :no-auto-quick T
+     :about "Lost in the undercroft: the council's quest-giver wants it back, and a quarter would pay for it")
+    ;; The quarters' jobs' items (dialogue.lisp).
+    (:offering :name "Temple offering" :icon 7 :stack 1 :about "The Ashen Temple's offering, lifted from its dais")
+    (:ledger :name "Company ledger" :icon 8 :stack 1 :about "The Free Company's ledger, every deal it has made below")
+    (:contraband :name "Contraband" :icon 9 :stack 1 :about "What the Free Company smuggles through the undercroft")
     (:tornado-scroll :name "Scroll of Tornado" :icon 5 :stack 5 :use :tornado :note "Scrolls of Tornado"
      :about "Read, it raises a tornado where you aim, costing no mana: it catches what comes near and throws it")
     (:wildfire-flask :name "Wildfire flask" :icon 6 :stack 5 :use :flask :note "wildfire flask"
@@ -276,7 +282,7 @@ nothing is bound to it, so Q works straight away."
             do (let ((moved (min left (item-property kind :stack))))
                  (setf (car cell) (list kind moved))
                  (decf left moved)))
-    (when (and (< left count) (null (quickslot player)) (quick-kind-p kind))
+    (when (and (< left count) (null (quickslot player)) (quick-kind-p kind) (not (item-property kind :no-auto-quick)))
       (setf (quickslot player) kind))
     (- count left)))
 

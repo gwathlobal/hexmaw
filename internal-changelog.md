@@ -7,6 +7,18 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- **Saves from earlier builds won't load** (`*save-version*` 6): the town has new townsfolk and
+  pickups, and saves keep both by index. The release with this is a minor version.
+- Forks in the town. Each quarter has a guard in its faction's tabard, who takes up a crime against
+  the quarter. Each keeper has a job that harms its faction's rival (lift the Temple's offering,
+  take the Company's ledger, find the Company's contraband in the wing), and a theft the watch sees
+  is a crime. The council's reliquary can be claimed, given to a quarter not holding the watch, or
+  kept and opened for a full restore. Raids go at the quarters in turn, and holding a quarter
+  through the siege earns its faction's standing; a quarter whose keeper and guards the player kills
+  is plundered: its faction hates them, its rivals thank them, and the keeper's purse drops.
+  New item icons and pickup sprites for the offering, the ledger and the contraband
+  (`tools/draw_item_icons.py`, `tools/draw_loot.py`).
+
 - The contested town: every town has all three factions. The priest keeps the Ashen Temple's
   temple, the trainer the Deepwardens' yard, the shopkeeper the Free Company's market; the faction
   drawn holds the watch (the quest-giver, the guards, the commoners) and its rule. A keeper's prices,

@@ -9,7 +9,8 @@ writes loot-sword, loot-spear, loot-maul and loot-rune-<look> (.png and .lisp) f
 stands planted point down, 0.75 m; the spear upright, 1.25 m; the maul upright on its head, 0.9 m; a rune is a round stone the size of
 a palm, a sign cut into it glowing in its look's colours, apart from the glyphs' upright tablets.
 Also loot-scroll, the Scroll of Tornado (pickups.lisp): a parchment rolled at both ends, its
-storm-grey seal pulsing. 4 frames each: a glint runs down the weapons' steel, and a rune's sign pulses. Every frame goes
+storm-grey seal pulsing. And job-offering, job-ledger and job-contraband, the quarters' jobs' items
+(dialogue.lisp), from tools/draw_item_icons.py's pictures. 4 frames each: a glint runs down the weapons' steel, and a rune's sign pulses. Every frame goes
 through pixelart.house_finish (upper-left light, the sign a groove, grain, sel-out, the palette).
 """
 
@@ -246,6 +247,19 @@ def write(out, name, frames):
     print(out / f"{name}.png")
 
 
+def job_item(draw, step, seed):
+    """One of the quarters' jobs' items (tools/draw_item_icons.py's picture, 20 px, about 0.3 m)
+    lying as a pickup, a glint crossing it."""
+    px = dict(draw())
+    glint = (4 + 4 * step, 5 + step)
+    for dx, dy in ((0, 0), (1, 0), (0, 1)):
+        q = (glint[0] + dx, glint[1] + dy)
+        if q in px:
+            px[q] = GLINT
+    w = h = 20
+    return house_finish(from_pixels(outlined(px, w, h), w, h), seed=seed, speckle=0.2)
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "data/sprites/pickups")
     out.mkdir(parents=True, exist_ok=True)
@@ -255,6 +269,10 @@ def main():
     for look in LOOKS:
         write(out, f"loot-rune-{look}", [rune(look, s) for s in range(FRAMES)])
     write(out, "loot-scroll", [scroll(s) for s in range(FRAMES)])
+    from draw_item_icons import offering, ledger, contraband
+    write(out, "job-offering", [job_item(offering, s, 21) for s in range(FRAMES)])
+    write(out, "job-ledger", [job_item(ledger, s, 22) for s in range(FRAMES)])
+    write(out, "job-contraband", [job_item(contraband, s, 23) for s in range(FRAMES)])
 
 
 if __name__ == "__main__":

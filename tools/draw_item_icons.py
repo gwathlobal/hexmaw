@@ -7,7 +7,10 @@ tools/slice_frames.py writes, so the game reads it like any other animation stri
 writes items.png (frames left to right, 2 px transparent gaps) and items.lisp. Frames, in
 order: the health potion, the mana potion, arcane dust (a glittering violet heap), gold (a
 pile of coins), the quest-giver's reliquary, the Scroll of Tornado (a rolled scroll under a
-storm-grey seal) and the wildfire flask (a squat clay flask, its wick burning green). Each is SIZE art pixels square, the weapon icons'
+storm-grey seal), the wildfire flask (a squat clay flask, its wick burning green), and the
+quarters' jobs' items (dialogue.lisp): the Ashen Temple's offering (a brass bowl of ash and
+coins), the Free Company's ledger (a red book with brass corners) and its contraband (a crate
+in iron bands, sealed). tools/draw_loot.py draws their pickups from the same pictures. Each is SIZE art pixels square, the weapon icons'
 size, drawn pixel by pixel in the palette of the potion's pickup sprite, then outlined in
 near-black so it reads on any background. The game draws a stack's count over the bottom-right
 corner and the quickslot's key over the top-left, so the bottle keeps to the middle.
@@ -195,6 +198,107 @@ def flask():
     return px
 
 
+BRASS = ((255, 230, 150, 255), (220, 170, 70, 255), (156, 108, 36, 255), (96, 62, 22, 255))
+ASH = ((176, 168, 160, 255), (130, 122, 118, 255), (88, 82, 80, 255))
+EMBER = ((255, 220, 120, 255), (246, 130, 40, 255))
+LEATHER = ((176, 70, 52, 255), (132, 44, 34, 255), (90, 26, 22, 255), (58, 16, 14, 255))
+PAGE = ((246, 236, 206, 255), (214, 198, 160, 255))
+PLANK = ((176, 126, 76, 255), (140, 96, 56, 255), (100, 66, 36, 255), (66, 42, 24, 255))
+IRON = ((140, 136, 134, 255), (92, 88, 90, 255), (58, 54, 58, 255))
+
+
+def offering():
+    """The Ashen Temple's offering: a brass bowl on a short foot, heaped with grey ash and coins,
+    an ember glowing in the ash."""
+    px = {}
+    # The heap of ash, rounded, over the rim.
+    for y in range(5, 11):
+        for x in range(4, 16):
+            if ((x - 9.5) / 6.0) ** 2 + ((y - 10.5) / 5.0) ** 2 <= 1.0:
+                px[(x, y)] = ASH[0] if x + y < 15 else ASH[1] if x + y < 21 else ASH[2]
+    # Coins in it, and the ember.
+    for x, y in ((6, 8), (7, 8), (12, 7), (13, 7), (9, 9), (10, 9)):
+        px[(x, y)] = BRASS[0] if x < 10 else BRASS[1]
+    px[(10, 6)] = EMBER[0]
+    px[(11, 6)] = EMBER[1]
+    px[(10, 7)] = EMBER[1]
+    # The bowl: a wide band narrowing to its base, lit from the left.
+    for y, (x0, x1) in zip(range(10, 15), ((2, 17), (3, 16), (4, 15), (5, 14), (7, 12))):
+        for x in range(x0, x1 + 1):
+            px[(x, y)] = BRASS[0] if x < x0 + 2 else BRASS[1] if x < x1 - 2 else BRASS[2]
+    for x in range(2, 18):
+        px[(x, 10)] = BRASS[0] if x < 9 else BRASS[1]
+    # The foot.
+    for y in (15, 16):
+        for x in range(8, 12):
+            px[(x, y)] = BRASS[2] if x > 9 else BRASS[1]
+    for x in range(6, 14):
+        px[(x, 17)] = BRASS[3] if x > 10 else BRASS[2]
+    return px
+
+
+def ledger():
+    """The Free Company's ledger: a thick book bound in red leather, the page edges showing, brass
+    corners and a clasp, the Company's coin stamped on the cover."""
+    px = {}
+    # The cover, standing a little open at the bottom so the pages show.
+    for y in range(3, 16):
+        for x in range(4, 16):
+            px[(x, y)] = LEATHER[0] if x < 6 or y < 5 else LEATHER[1] if x < 14 else LEATHER[2]
+    for y in range(4, 16):
+        px[(4, y)] = LEATHER[3]  # the spine's edge
+    for x in range(5, 16):
+        px[(x, 16)] = PAGE[0] if x < 12 else PAGE[1]
+        px[(x, 17)] = LEATHER[2]
+    for y in range(5, 16):
+        px[(16, y)] = PAGE[1]
+    # Brass corners and the clasp.
+    for x, y in ((14, 3), (15, 3), (15, 4), (14, 15), (15, 15), (15, 14), (5, 3), (5, 15)):
+        px[(x, y)] = BRASS[1]
+    for x in (16, 17):
+        for y in (9, 10):
+            px[(x, y)] = BRASS[0] if y == 9 else BRASS[2]
+    # The coin on the cover.
+    for y in range(7, 12):
+        for x in range(8, 13):
+            d = ((x - 10) ** 2 + (y - 9) ** 2) ** 0.5
+            if d <= 2.4:
+                px[(x, y)] = BRASS[2] if d > 1.6 else (BRASS[0] if x + y < 19 else BRASS[1])
+    return px
+
+
+def contraband():
+    """The Free Company's contraband: a small crate of planks bound with iron bands, its coin mark
+    burned into the front, sealed with red wax."""
+    px = {}
+    # The lid, seen a little from above.
+    for y in range(4, 7):
+        for x in range(4 - (6 - y), 16 - (6 - y) + 2):
+            px[(x, y)] = PLANK[0] if y == 4 else PLANK[1]
+    # The front: planks, darker at the bottom and right.
+    for y in range(7, 18):
+        for x in range(2, 16):
+            px[(x, y)] = PLANK[1] if x < 13 else PLANK[2]
+        if y in (10, 14):
+            for x in range(2, 16):
+                px[(x, y)] = PLANK[3]
+    # The side, in shadow.
+    for y in range(6, 17):
+        for x in range(16, 18):
+            if y - (x - 16) >= 6:
+                px[(x, y)] = PLANK[3]
+    # Iron bands down the front.
+    for y in range(7, 18):
+        for x in (4, 13):
+            px[(x, y)] = IRON[0] if y < 11 else IRON[1]
+    # The coin mark, burned in, and the wax seal.
+    for x, y in ((8, 11), (9, 11), (10, 11), (8, 12), (10, 12), (8, 13), (9, 13), (10, 13)):
+        px[(x, y)] = PLANK[3]
+    for x, y in ((9, 6), (10, 6), (9, 7), (10, 7)):
+        px[(x, y)] = (196, 36, 30, 255) if x == 9 else (128, 20, 18, 255)
+    return px
+
+
 def outlined(px):
     out = dict(px)
     for (x, y) in px:
@@ -215,6 +319,9 @@ def main():
         relic(),
         scroll(),
         flask(),
+        offering(),
+        ledger(),
+        contraband(),
     ]
     strip = Image.new("RGBA", (len(icons) * SIZE + (len(icons) - 1) * GAP, SIZE), (0, 0, 0, 0))
     for i, icon in enumerate(icons):

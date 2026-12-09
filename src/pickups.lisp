@@ -48,6 +48,9 @@
      :sound :pickup-shard)
     (:dust :animation pickup-dust :item :dust :count T :resource :dust :sound :pickup-shard)
     (:relic :animation pickup-relic :item :relic :sound :pickup-shard)
+    (:offering :animation pickup-offering :item :offering :sound :pickup-shard)
+    (:ledger :animation pickup-ledger :item :ledger :sound :pickup-shard)
+    (:contraband :animation pickup-contraband :item :contraband :sound :pickup-shard)
     ;; Consumables for the quickslot (flask.lisp): a found scroll pickup holds two.
     (:tornado-scroll :animation pickup-scroll :item :tornado-scroll :count T :amount 2 :resource :scrolls
      :sound :pickup-shard)
@@ -587,7 +590,8 @@ BUDGET-HEALTH is the monster health to budget by, if not the level's own (SCATTE
     ;; for the run), and for gold and dust.
     (:generated (scatter-pickups container :budget-health budget-health
                                            :reserve (+ (length (run-glyphs *run-depth*)) (loot-count)
-                                                       (if *settlement* 1 0)
+                                                       ;; The relic and the Company's contraband.
+                                                       (if *settlement* 2 0)
                                                        (if (and *settlement* (eq (built-condition *settlement*) :sacked))
                                                            (length *sacked-town-loot*)
                                                            0)
@@ -666,6 +670,66 @@ glyphs are left as they are, so layouts and saves stay put."
   (when (relic-sought-p)
     (call-next-method)))
 
+;;; A quarter's job's item (dialogue.lisp): hidden and out of reach until the job is taken.
+
+(define-fx-animation pickup-offering "sprites/pickups/job-offering" :fps 4 :loop T :size (/ 20 64.0))
+(define-fx-animation pickup-ledger "sprites/pickups/job-ledger" :fps 4 :loop T :size (/ 20 64.0))
+(define-fx-animation pickup-contraband "sprites/pickups/job-contraband" :fps 4 :loop T :size (/ 20 64.0))
+
+(define-shader-entity job-pickup (pickup)
+  ((job :initarg :job :reader job-faction :documentation "The faction whose job wants it.")))
+
+(defmethod collect-pickup ((pickup job-pickup) player)
+  (let ((faction (job-faction pickup)))
+    (when (and (job-active-p faction) (< 0 (give-item player (pickup-kind pickup))))
+      (flash-resource player :gold)
+      (let* ((job (job faction))
+             (target (getf job :target))
+             (quarter (faction-quarter target)))
+        (noting-standing
+         (lambda ()
+           (hud-say "~a. Take it to ~a." (item-property (pickup-kind pickup) :name) (faction-name faction))
+           (when (eq (getf job :when) :take)
+             ;; Lifted from its owner: theirs at once, and theft if anyone sees.
+             (job-harm faction)
+             (when (witnesses (settlement-guards)) (report-crime :theft))
+             (when (and quarter (witnesses (quarter-people quarter))) (provoke-quarter quarter))))))
+      T)))
+
+(defmethod render :around ((pickup job-pickup) (program shader-program))
+  (when (job-active-p (job-faction pickup))
+    (call-next-method)))
+
+(defun zone-at (point)
+  "The name of the level's zone POINT is in (*LEVEL-ZONES*), or NIL."
+  (loop for (name low high) across *level-zones*
+        when (and (<= (vx low) (vx point) (vx high)) (<= (vy low) (+ (vy point) 0.1) (vy high))
+                  (<= (vz low) (vz point) (vz high)))
+          return name))
+
+(defun place-job-pickups (container wing)
+  "The quarters' jobs' items: the offering and the ledger on the town's reward spots in their
+quarters, the contraband on the free wing spot (of WING, furthest first) furthest from the town.
+Not in a town built sacked, whose keepers want no work done."
+  (unless (eq (built-condition *settlement*) :sacked)
+    (loop for (faction . job) in *jobs*
+          for spot = (if (eq (getf job :spot) :wing)
+                         (find-if #'spot-free-p wing)
+                         (find-if (lambda (spot)
+                                    (and (eq :reward (getf spot :tier)) (spot-free-p spot)
+                                         (in-settlement-p (getf spot :position))
+                                         (eq (zone-at (getf spot :position)) (getf job :spot))))
+                                  *pickup-spots*))
+          when spot
+            do (let* ((p (getf spot :position))
+                      (kind (getf job :item))
+                      (animation (find-fx-animation (pickup-property kind :animation)))
+                      (pickup (make-instance 'job-pickup :animation animation :kind kind :job faction
+                                                         :ground (float (vy p) 0f0)
+                                                         :location (vec (vx p) (+ (vy p) *pickup-hover* (* 0.5 (animation-size animation))) (vz p)))))
+                 (vector-push-extend pickup *pickups*)
+                 (enter pickup container)))))
+
 (defun spot-free-p (spot)
   "True if no pickup stands on SPOT."
   (let ((p (getf spot :position)))
@@ -695,6 +759,8 @@ SCATTER-PICKUPS, so its pickups keep their places in *PICKUPS*."
                                                   :location (vec (vx p) (+ (vy p) *pickup-hover* (* 0.5 (animation-size animation))) (vz p)))))
           (vector-push-extend relic *pickups*)
           (enter relic container))))
+    (place-job-pickups container (sort (copy-list wing) #'>
+                                       :key (lambda (spot) (vdistance (getf spot :position) *spawn-point*))))
     (when (eq (built-condition *settlement*) :sacked)
       (let ((loot (copy-list *sacked-town-loot*)))
         (loop for spot across *pickup-spots*

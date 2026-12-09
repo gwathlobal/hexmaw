@@ -226,8 +226,8 @@ settlement's seed, so a load offers the same."
   (watch-turns-hostile "Then you'll pay in blood!"))
 
 (defun asking-fine-p (&optional (who *talk-target*))
-  "True while WHO, the one talked to, is a guard asking the fine: there, leaving is refusing."
-  (and who (typep who 'guard) (not (dead who)) *settlement* (settlement-fine *settlement*)))
+  "True while WHO, the one talked to, is a guard of the watch asking the fine: there, leaving is refusing."
+  (and who (typep who 'guard) (watch-p who) (not (dead who)) *settlement* (settlement-fine *settlement*)))
 
 (defun escape-talk ()
   "Esc while talking: walk off, which refuses a fine being asked."
@@ -275,7 +275,8 @@ settlement's seed, so a load offers the same."
          (if (typep who 'commoner) "They came up out of the undercroft. Few of us got away." "Few of us left. I'll sell what's left, if you've coin."))
         ((and (eq (settlement-condition *settlement*) :besieged) (typep who '(or guard commoner)))
          "The undercroft keeps coming at the gates. Watch yourself.")
-        ((typep who 'guard) (format NIL (greeting who) (faction-property :name)))
+        ((typep who 'guard) (format NIL (greeting who) (faction-name (townsfolk-faction who))))
+        ((eq *talk-page* :work) (work-greeting who))
         ((and (typep who 'shopkeeper) (eq *talk-page* :sell))
          (if (some (lambda (kind) (< 0 (kind-total *player* kind))) *shop-goods*)
              "I'll take what you've no use for, at a fair price. Fair to me."
@@ -302,7 +303,7 @@ settlement's seed, so a load offers the same."
   (let ((who *talk-target*))
     (when who
       (append (prose-lines (talk-greeting who))
-              (when (and (typep who 'guard) (not (dead who)))
+              (when (and (typep who 'guard) (not (dead who)) (watch-p who))
                 (prose-lines (faction-property :rule-text) "The rule"))
               (when (and (typep who 'quest-giver) (settlement-quest *settlement*))
                 (prose-lines (quest-summary (settlement-quest *settlement*)) "Quest"))
@@ -327,6 +328,7 @@ settlement's seed, so a load offers the same."
               collect (let ((kind kind))
                         (row "Take a ~(~a~) (~d left)" (lambda () (loot-item kind)) (item-property kind :name)
                              (getf (settlement-stock s) kind 0)))))
+       ((and (typep who 'guard) (not (watch-p who))) ())
        ((typep who 'guard)
         (cond ((settlement-fine s)
                (append (list (row "Pay the fine (~d gold)" 'pay-fine (settlement-fine s)))
@@ -335,6 +337,7 @@ settlement's seed, so a load offers the same."
                        (list (row "Refuse" 'refuse-fine))))
               ((bribable-p who) (list (row "Buy them off (~d gold)" 'pay-bribe (bribe-price))))))
        ((refusing-p who) ())
+       ((eq *talk-page* :work) (work-buttons who))
        ((and (typep who 'shopkeeper) (eq *talk-page* :glyphs))
         (append (loop for kind in (shop-glyphs *player*)
                       collect (let ((kind kind))
@@ -366,7 +369,8 @@ settlement's seed, so a load offers the same."
                   (list (row "The back room: ~a, ~d gold" 'buy-back-room
                              (loot-title (back-room-item)) (price :back-room :base *back-room-price*))))
                 (when (some (lambda (kind) (< 0 (kind-total *player* kind))) *shop-goods*)
-                  (list (row "Sell to them" (lambda () (show-talk-page :sell)))))))
+                  (list (row "Sell to them" (lambda () (show-talk-page :sell)))))
+                (work-row who)))
        ((typep who 'priest)
         (append (when (and (honoured-gift-p :ashen-temple)
                            (or (< (health *player*) (max-health *player*)) (< (mana *player*) (max-mana *player*))))
@@ -378,14 +382,16 @@ settlement's seed, so a load offers the same."
                 (unless (blessing-refused-p)
                   (list (row "~:[Bless me~;Renew my blessing~] (~d% less harm, ~d min): ~:[~d gold~;free~]"
                              'priest-bless (plusp (blessed *player*)) (round (* 100 (- 1 *bless-scale*)))
-                             (round *bless-time* 60) (temple-blessing-p) (price :bless))))))
+                             (round *bless-time* 60) (temple-blessing-p) (price :bless))))
+                (work-row who)))
        ((typep who 'trainer)
-        (loop for (stat amount) on *training-steps* by #'cddr
-              collect (let ((stat stat))
-                        (if (<= *training-limit* (getf (settlement-trained s) stat 0))
-                            (row "~:(~a~): fully trained" (lambda () (train stat)) stat)
-                            (row "Train ~(~a~) (+~d): ~:[~d gold~;~*free, the Wardens' gift~]" (lambda () (train stat))
-                                 stat amount (honoured-gift-p :deepwardens) (training-price stat))))))
+        (append (loop for (stat amount) on *training-steps* by #'cddr
+                      collect (let ((stat stat))
+                                (if (<= *training-limit* (getf (settlement-trained s) stat 0))
+                                    (row "~:(~a~): fully trained" (lambda () (train stat)) stat)
+                                    (row "Train ~(~a~) (+~d): ~:[~d gold~;~*free, the Wardens' gift~]" (lambda () (train stat))
+                                         stat amount (honoured-gift-p :deepwardens) (training-price stat)))))
+                (work-row who)))
        ((typep who 'quest-giver) (quest-buttons s)))
      ;; A guard asking a fine has Refuse instead, and Esc refuses (ESCAPE-TALK).
      (unless (asking-fine-p who)
@@ -460,6 +466,10 @@ settlement's seed, so a load offers the same."
   (multiple-value-bind (now goal) (quest-progress quest) (<= goal now)))
 
 (defun quest-summary (quest)
+  (case (getf quest :state)
+    (:kept (return-from quest-summary "The reliquary: kept, and the council knows it."))
+    (:given (return-from quest-summary
+              (format NIL "The reliquary: given to ~a." (faction-name (getf quest :given-to))))))
   (let ((what (ecase (getf quest :kind)
                 (:relic "Bring back the reliquary lost in the undercroft")
                 (:bounty (format NIL "Kill ~d ~(~a~)~p in the undercroft" (getf quest :count)
@@ -515,9 +525,9 @@ settlement's seed, so a load offers the same."
   "PLAYER takes the settlement's stairs: the deeds of what they leave, and the Wardens' map."
   (let ((s *settlement*) (lines ()))
     (when s
-      (flet ((deed (id)
-               (when (do-deed player id :quiet T)
-                 (push (format NIL "~a: ~@d, as you ~a." (faction-title (settlement-faction s))
+      (flet ((deed (id &optional (faction (settlement-faction s)) key)
+               (when (do-deed player id :faction faction :key key :quiet T)
+                 (push (format NIL "~a: ~@d, as you ~a." (faction-title faction)
                                (deed-property id :standing) (deed-property id :text))
                        lines))))
         (let ((quest (settlement-quest s))
@@ -525,8 +535,15 @@ settlement's seed, so a load offers the same."
           ;; The rule kept: a watch with a rule, which counted no crime of theirs.
           (when (and watch (faction-property :rule s) (zerop (settlement-crimes s)))
             (deed :kept-rule))
-          (when (and quest (eq (getf quest :state) :active) (not (quest-done-p quest)))
-            (deed (if (and (eq (getf quest :kind) :hold-gate) watch) :abandoned-siege :job-undone)))
+          (when (and quest (eq (getf quest :state) :active))
+            (cond ((and (eq (getf quest :kind) :relic) (plusp (kind-total player :relic)))
+                   ;; Carried off down the stairs: kept.
+                   (deed :kept-relic))
+                  ((quest-done-p quest))
+                  (T (deed (if (and (eq (getf quest :kind) :hold-gate) watch) :abandoned-siege :job-undone)))))
+          ;; A quarter's job taken and not brought back.
+          (loop for (faction state) on (settlement-jobs s) by #'cddr
+                when (eq state :active) do (deed :job-undone faction faction))
           (when (at-least-trusted-p :deepwardens player)
             (do-deed player :wardens-map :key (1+ *run-depth*) :quiet T)
             (push "The Deepwardens have marked the way down on your map." lines)))))
@@ -538,3 +555,142 @@ promised PLAYER this level's (SETTLE-DEPARTURE)."
   (when (deed-done-p player :wardens-map *run-depth*)
     (cond ((plusp (length *level-exits*)) (setf (revealed (cdr (aref *level-exits* 0))) T))
           (*arena* (setf (revealed (arena-block *arena*)) T)))))
+
+;;; The quarters' jobs: each keeper has one, and each harms its faction's rival, so taking it is
+;;; siding (*JOBS*). Its item waits hidden until the job is taken (JOB-PICKUP, pickups.lisp): the
+;;; Temple's offering on its dais, the Company's ledger on its counter, the Company's contraband in
+;;; the wing. Lifting the offering or the ledger costs its owner at once, and is theft if the watch
+;;; sees it (a crime under the Temple's and the Wardens' rule) or its own guards do (they take it
+;;; up, PROVOKE-QUARTER); handing over the contraband exposes the Company. Done, the job is a deed
+;;; with the keeper's faction, whose rivals lose by it as by any gain.
+
+(defparameter *job-reward* 90 "Gold a quarter's job pays at the first depth.")
+(defparameter *relic-gift-share* 0.5 "Of the council's reward, what a quarter pays for its reliquary.")
+
+(defun job-state (faction) (getf (settlement-jobs *settlement*) faction))
+(defun job-reward () (round (* *job-reward* (gold-scale (settlement-depth-of *settlement*)))))
+
+(defun job-pickup-of (faction)
+  (find-if (lambda (p) (and (typep p 'job-pickup) (eq (job-faction p) faction))) *pickups*))
+
+(defun job-offered-p (faction)
+  "True if FACTION's keeper has its job to give: its item was placed (not in a sacked town)."
+  (and *settlement* (job faction) (job-pickup-of faction) T))
+
+(defun job-active-p (faction)
+  (and *settlement* (eq (job-state faction) :active)))
+
+(defun job-item-p (kind)
+  (find kind *jobs* :key (lambda (entry) (getf (rest entry) :item))))
+
+(defun relic-giftable-p (who)
+  "True if WHO, a quarter's keeper not of the watch's faction, would take the council's reliquary."
+  (let ((quest (settlement-quest *settlement*)))
+    (and (keeper-p who) (not (watch-p who))
+         quest (eq (getf quest :kind) :relic) (eq (getf quest :state) :active)
+         (plusp (kind-total *player* :relic)))))
+
+(defun work-row (who)
+  "The keeper's main page's row to its work page, if there is work or a reliquary to talk of."
+  (let ((faction (townsfolk-faction who)))
+    (when (and (keeper-p who) (or (job-offered-p faction) (relic-giftable-p who)))
+      (list (row "Work: ~a" (lambda () (show-talk-page :work))
+                 (case (job-state faction)
+                   (:claimed "done")
+                   (T (if (job-offered-p faction) (getf (job faction) :title) "the reliquary"))))))))
+
+(defun work-greeting (who)
+  (let* ((faction (townsfolk-faction who)) (job (job faction)))
+    (format NIL "~{~a~^ ~}"
+            (remove NIL
+             (list
+            (case (job-state faction)
+              ((NIL) (and (job-offered-p faction) (getf job :ask)))
+              (:active (if (plusp (kind-total *player* (getf job :item)))
+                           "You have it? Hand it over."
+                           (format NIL "~a. Come back when it's done." (getf job :title))))
+              (:claimed "That's settled. I won't forget it."))
+            (and (relic-giftable-p who)
+                 (format NIL "That's the council's reliquary you carry. ~a would pay for it, and the council need never know."
+                         (faction-title faction))))))))
+
+(defun work-buttons (who)
+  (let* ((faction (townsfolk-faction who)) (job (job faction)))
+    (append (case (job-state faction)
+              ((NIL) (when (job-offered-p faction)
+                       (list (row "Take the job (~d gold)" (lambda () (accept-job faction)) (job-reward)))))
+              (:active (when (plusp (kind-total *player* (getf job :item)))
+                         (list (row "Hand over the ~(~a~) (~d gold)" (lambda () (claim-job faction))
+                                    (item-property (getf job :item) :name) (job-reward))))))
+            (when (relic-giftable-p who)
+              (list (row "Give them the reliquary (~d gold)" (lambda () (give-relic who)) (relic-gift-price))))
+            (list (row "Back" (lambda () (show-talk-page :main)))))))
+
+(defun accept-job (faction)
+  (setf (getf (settlement-jobs *settlement*) faction) :active)
+  (talk-note "Good. Quietly, mind."))
+
+(defun witnesses (people)
+  "Those of PEOPLE alive who see the player now (SEES-TARGET-P)."
+  (remove-if-not (lambda (c) (and (not (dead c)) (sees-target-p c *player*))) people))
+
+(defun job-harm (faction)
+  "FACTION's job hurts its target: the harm's deed, told."
+  (let ((job (job faction)))
+    (do-deed *player* (getf job :harm) :faction (getf job :target) :quiet T)))
+
+(defun claim-job (faction)
+  (let* ((job (job faction)) (item (getf job :item)) (reward (job-reward)))
+    (take-item *player* item 1)
+    (cond ((< (item-room *player* :gold) reward)
+           (give-item *player* item)
+           (talk-note "Make room in your bag for ~d gold first." reward))
+          (T (setf (getf (settlement-jobs *settlement*) faction) :claimed)
+             (give-item *player* :gold reward)
+             (let ((before (copy-list (reputation *player*))))
+               (when (eq (getf job :when) :deliver) (job-harm faction))
+               (do-deed *player* :job-done :faction faction :key faction :quiet T)
+               (talk-note "As agreed: ~d gold. ~a" reward
+                          (standing-changes-text *player* (standing-changes *player* before))))))))
+
+(defun relic-gift-price ()
+  (round (* *relic-gift-share* (getf (settlement-quest *settlement*) :reward))))
+
+(defun give-relic (who)
+  "Hand the council's reliquary to WHO's faction instead: its standing and some gold, and if the
+watch sees it, the council's loss."
+  (let ((quest (settlement-quest *settlement*))
+        (faction (townsfolk-faction who))
+        (paid (relic-gift-price)))
+    (take-item *player* :relic 1)
+    (if (< (item-room *player* :gold) paid)
+        (progn (give-item *player* :relic) (talk-note "Make room in your bag for ~d gold first." paid))
+        (let ((before (copy-list (reputation *player*)))
+              (seen (witnesses (settlement-guards))))
+          (setf (getf quest :state) :given
+                (getf quest :given-to) faction
+                (settlement-quest *settlement*) quest)
+          (give-item *player* :gold paid)
+          (do-deed *player* :relic-given :faction faction :quiet T)
+          (when seen (do-deed *player* :relic-taken :quiet T))
+          (talk-note "~:[~;The watch saw that. ~]~a" seen
+                     (standing-changes-text *player* (standing-changes *player* before)))))))
+
+;; The reliquary kept: used, it restores body and mind (its :USE, *ITEM-KINDS*), and the council
+;; knows it was kept.
+(defmethod use-item ((use (eql :restore)) player kind)
+  (declare (ignore kind))
+  (setf (health player) (max-health player)
+        (mana player) (max-mana player))
+  (flash-resource player :health)
+  (play-sound :potion-drink)
+  (let ((quest (and *settlement* (settlement-quest *settlement*))))
+    (when (and quest (eq (getf quest :kind) :relic) (eq (getf quest :state) :active))
+      (setf (getf quest :state) :kept
+            (settlement-quest *settlement*) quest)
+      (noting-standing (lambda () (do-deed player :kept-relic :quiet T)))))
+  T)
+
+(defmethod consumable-lines ((use (eql :restore)))
+  (list "Opened, restores all your health and mana. Once."
+        "The council wants it back: keeping it costs their trust."))

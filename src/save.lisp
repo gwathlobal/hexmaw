@@ -26,7 +26,7 @@ checkout's; in a release version saves/ in the user directory."
 
 (defparameter *save-directory* (default-save-directory)
   "Where saves live. A standalone build finds it again as it starts (dist.lisp).")
-(defparameter *save-version* 5 "Bumped when old saves can no longer be read.")
+(defparameter *save-version* 6 "Bumped when old saves can no longer be read.")
 (defparameter *autosave* T "Whether a new run gets a save. The self-test (dist.lisp) turns it off.")
 (defparameter *saved-generator-settings*
   '(*generator-rooms* *generator-attempts* *corridor-run* *generator-storeys* *generator-blocks* *spawn-pool*
@@ -185,7 +185,7 @@ settlement's), else their values."
 
 (defmethod saved-slots append ((settlement settlement))
   '(condition strikes fine fine-left hostile sacked-by stock trained quest raid-timer raids-held raid-on siege-broken rule-grace
-    crimes raid-party))
+    crimes raid-party raid-quarter raids-started quarters-fought jobs))
 
 (defmethod saved-slots append ((townsfolk townsfolk))
   '(provoked last-assault))
