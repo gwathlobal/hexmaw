@@ -7,6 +7,56 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Encounters before the town: on a level before the settlement, at most one meeting with a faction's
+  people. A captive held by monsters (free them for their faction's thanks and a gift in town, or
+  kill them for their purse); a captive held by a rival faction's camp (pay the ransom, fight the
+  camp, or walk away, which the camp's faction likes and the captive's doesn't); a dead courier's
+  letter (deliver it sealed, read it to find a cache of the addressee's on a later level, or sell it
+  to a rival); a faction's cache; and two rival patrols fighting, whose survivors thank whoever helped
+  them win. Factions know their dead: killing their people anywhere costs standing. New art: the
+  captive (generated, recoloured per faction), the letter's icons and pickup.
+
+- The factions follow the player down. On each level below the town, a faction that hates the
+  player (or whose people they murdered, or whose quarter they plundered) sends three guards to
+  hunt them; one that trusts them leaves a waystone cache of supplies; one that honours them leaves
+  two guards holding a room, and killing a monster beside them earns their standing. At the boss,
+  the faction that stands highest with the player sends a champion to wait inside the arena's
+  door, and every faction that hates them stands two guards with the boss; both wake as the gate
+  drops. What came is said on arriving, a line at a time. Waystone caches have sprites of their
+  own (`tools/draw_loot.py`).
+
+- **Saves from earlier builds won't load** (`*save-version*` 6): the town has new townsfolk and
+  pickups, and saves keep both by index. The release with this is a minor version.
+- Forks in the town. Each quarter has a guard in its faction's tabard, who takes up a crime against
+  the quarter. Each keeper has a job that harms its faction's rival (lift the Temple's offering,
+  take the Company's ledger, find the Company's contraband in the wing), and a theft the watch sees
+  is a crime. The council's reliquary can be claimed, given to a quarter not holding the watch, or
+  kept and opened for a full restore. Raids go at the quarters in turn, and holding a quarter
+  through the siege earns its faction's standing; a quarter whose keeper and guards the player kills
+  is plundered: its faction hates them, its rivals thank them, and the keeper's purse drops.
+  New item icons and pickup sprites for the offering, the ledger and the contraband
+  (`tools/draw_item_icons.py`, `tools/draw_loot.py`).
+
+- The contested town: every town has all three factions. The priest keeps the Ashen Temple's
+  temple, the trainer the Deepwardens' yard, the shopkeeper the Free Company's market; the faction
+  drawn holds the watch (the quest-giver, the guards, the commoners) and its rule. A keeper's prices,
+  refusals and boons go by the player's standing with its own faction, shown in the talk panel and
+  the E prompt. A blow at a quarter's people costs with that faction as well as being the watch's
+  crime. Rivals: every standing gained costs half as much with each rival (the Free Company against
+  the Temple and the Deepwardens).
+
+- Reputation moves only through deeds (`*deeds*`, `do-deed`, settlement.lisp), a ledger carried down
+  the stairs and saved (the player's `deeds`; an older save has none). New deeds: a raid beaten off
+  with the player's help (+3 each), the siege broken by the player (+15), and on leaving the town,
+  the rule kept (+5), a held gate abandoned (−15) or a job left undone (−5); a murder costs −10 more
+  even where no watch counts it. Standing has steps: hated townsfolk refuse all but the shop, at
+  ×1.5; distrusted gets no warning before a fine and no blessing; trusted gets the faction's boon
+  (a free blessing, the Company's back-room item, the Wardens marking the next level's stairs on the
+  automap); honoured gets its best service free once. Each change is said on the message line, the
+  inventory panel shows the standings, and the death and victory screens tell the deeds.
+- A necromancer's raised skeletons no longer raid a besieged town: raised from the same bones again
+  and again, they kept the siege from ever breaking.
+
 - Fixed the weapons, shield and hotbar icons vanishing after a new run, a load or a reset with
   the player facing anywhere but north. They are effect sprites, which since the flask's merge face
   the camera as they are made, so they were turned edge-on to the screen. A HUD element is now put

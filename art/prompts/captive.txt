@@ -1,0 +1,20 @@
+Pixel-art sprite for a Doom/Hexen-style first-person dark-fantasy dungeon game: a CAPTIVE, a guard of a town's watch taken prisoner by monsters in the dungeon below, seen from the FRONT.
+
+REFERENCE IMAGES, in the order attached:
+1. The guard, seen from the front. It is the character design: the same weathered man with a short dark beard, the same mail shirt and the same plain sleeveless tabard of BRIGHT PURE GREEN (#00C000). Copy his face, clothes and colours.
+2. The house style reference (art/style/anchor.png): use it ONLY for the art style: pixel size, outline weight, shading, palette. Do not copy anything of its designs.
+
+THE CAPTIVE
+- The same guard, KNEELING on both knees, facing the viewer, his head a little bowed but his face visible.
+- His helmet, spear and shield are gone: bare-headed, dark hair, a bruise on one cheek.
+- His wrists are bound in front of him with iron manacles joined by a short chain, the hands resting on his thighs.
+- A second chain runs from the manacles down to an iron ring and stake in the ground in front of his knees.
+- The mail shirt and the bright pure green tabard as on reference 1, the tabard torn and dirty at its hem but still flat bright green (it is recoloured in the game).
+- Brown trousers and boots, the boot soles showing behind him.
+
+LAYOUT
+- One single figure, front view, centred, kneeling on a ground line near the bottom.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.
+- The whole figure fits inside the image with a clear magenta margin. Nothing touches an edge, nothing is cropped.
+- No text, labels, numbers, frame borders or effects.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.

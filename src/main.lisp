@@ -171,6 +171,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
       ;; Come down from the level above (DESCEND): what the player carries comes along.
       (when *carried-state*
         (restore-state new *carried-state*)
+        (mark-way-down new)
         (migrate-bindings new)
         (migrate-weapon-items new)
         (migrate-enchantments new)

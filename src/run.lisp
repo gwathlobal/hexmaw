@@ -96,7 +96,7 @@ fight, the self-test, and any run that is over.")
 
 (defparameter *carried-slots*
   '(health mana inventory quickslot stamina winded run-time damage-taken level-records
-    reputation max-health max-mana max-stamina blessed
+    reputation deeds letter max-health max-mana max-stamina blessed
     known-effects hotbar-cells offhand-cells wanted-slot enchantments)
   "The player's slots that go on to the next level; the rest start fresh (RESET-PLAYER).
 SETUP-SCENE takes what the hotbar slot asked for in hand (SETTLE-HELD).")

@@ -1274,6 +1274,8 @@ real time instead.
   crimes (`report-crime`), sacking (`sack-town`) and the `settlement-director`. See "The settlement".
 - `src/dialogue.lisp`: talking to the townsfolk (`dialogue-panel`, `*game-state*` `:talk`) and
   what they offer: the shop, the priest, the trainer, fines and bribes, and the quest. See "The settlement".
+- `src/encounters.lisp`: meetings with the factions' people on the levels before the town (a captive,
+  a camp, a courier's letter, a cache, a skirmish). See "Encounters before the town" under "The settlement".
 - `src/magic.lisp`: what the forge's effects do, and statuses. An effect with a duration leaves a
   `status` on an actor (the `afflicted` mixin, creature.lisp, on creatures and the player; `afflict`):
   damage or health a second (`:damage`, `:heal`, dealt every `*status-tick*` through `burn` or
@@ -1635,7 +1637,8 @@ real time instead.
   unless it is free, why (`tier-line`), and whether it overcharges. Its parts are `tooltip-part`s with
   the highest `late-rank`s, at depths in front of the hotbar's and quickslot's labels (which sit at
   -0.08 for it). A new item is an `*item-kinds*` entry and a frame in `tools/draw_item_icons.py`
-  (potions, dust, gold, the reliquary). To try it: `(game (give-item *player* :health-potion 3))` and `(game
+  (potions, dust, gold, the reliquary, the scroll and flask, the jobs' items), then
+  `tools/restyle.py --house data/sprites/icons/items.png`, which leaves the existing frames as they were. To try it: `(game (give-item *player* :health-potion 3))` and `(game
   (open-inventory))`; `tools/hd status` shows the hotbar (the slot asked for starred), the quickslot
   and the bag.
 - `src/status-icons.lisp` (after inventory.lisp, whose cell size it shares): the player's statuses
@@ -5067,6 +5070,113 @@ monster died (`drop-loot`, kept in a save's `:drops` with its count). An older s
 player slot of its own, comes back through `(setf gold)` into the bag. **Reputation** (`reputation`, a plist by faction,
 -100 to 100) moves prices, greetings and the watch's patience (`*patient-reputation*`).
 
+**Deeds** (`*deeds*`, `do-deed`, settlement.lisp) are the only way standing moves: each is a row
+with its standing and whether it is done once a run (`:once`), once per key (`:keyed`: a raid's
+number, a victim) or every time (`:repeat`, losses only: a crime, `*crime-standing*` 4 a point of its
+weight). The player's `deeds` is the ledger, `(id faction key)` newest first, carried down the
+stairs and saved; `deed-done-p` asks it, `deed-summary` tells it on the death and victory screens
+(`standing-stat-lines`, menu.lisp), and the inventory panel shows each standing (`standing-text`).
+**No kill, raid, purchase, sale, fine or bribe gains standing by itself**, and nothing summoned
+ever counts: a necromancer raises skeletons from the same bones for as long as it lives, so
+`raid-pool` leaves them out (they kept a siege from ever breaking) and `slain-by-player` (a
+creature slot, set by `creature-died` with the player as BY) is never set on one. The deeds now:
+the quest claimed (+15), a raid beaten off with one of its raiders the player's (+3 each), the siege
+broken with half the wing's dead raiders the player's (`broke-siege-p`, +15), and as the player
+takes the stairs (`settle-departure`, from `descend`, told on arriving, `*arrival-note*`): the rule
+kept, with a watch with a rule and no crime counted (`settlement-crimes`, +5), the gate quest left
+with the siege unbroken (−15) or another job left undone (−5). Losses: crimes, a murder (−10 more,
+per victim, whether the watch counts it or not) and sacking (−100). `noting-standing` says each
+change after the message it came with ("The watch: ... (the Deepwardens -4)"). **Steps**
+(`standing-step`, `*standing-steps*`): hated (−50 and under) gets only the shop, at
+`*hated-markup*` (`refusing-p`); distrusted (−49 to −15) no warning before a fine and no blessing
+(`blessing-refused-p`); trusted (15) the faction's boon, once (`boon-ready-p`): the Ashen Temple
+blesses free, the Free Company's back room sells one found item (`back-room-item`, from the seed,
+`*back-room-price*`), and the Deepwardens mark the next level's way down on the automap
+(`:wardens-map` keyed by its depth, `mark-way-down` on arrival); honoured (50) the faction's best
+service free once (`:honoured-gift`, keyed by faction: the Temple's full restore, the Wardens'
+training step, a good from the Company).
+
+**The contested town.** Every town has all three factions: each keeps a quarter, its keeper's
+(`*quarters*`: the priest the Ashen Temple's temple, the trainer the Deepwardens' yard, the
+shopkeeper the Free Company's market), and the faction drawn holds the watch: the quest-giver, every
+guard and the commoners (`npc-faction`, set as `place-npc` makes them, the townsperson's
+`townsfolk-faction`, which `allegiance` answers). So mana restored is the Temple's, maxima the
+Wardens', goods and glyphs the Company's, and whom to stand well with is a build's choice. What the
+watch decides stays the watch's (the rule, the crimes, fines, bribes, the town's price multipliers);
+what a keeper does goes by the player's standing with its own faction: prices (`price`'s SELLER,
+`seller-faction`, the one talked to), refusals, the boons, and the panel's "Standing with ..." row.
+The E prompt names a keeper's faction. **Crimes have two sides**: a blow at or a killing of one of a
+quarter's people is the watch's crime if its rule counts it, and its own faction's loss whoever
+holds the watch (`wrong-quarter`, the same `*crime-standing*` a point of weight; a murder's deed goes
+to the victim's faction). **Rivals** (`:rivals` in `*factions*`): the Free Company against the
+Temple and the Deepwardens; every gain costs each rival `*rival-share*` (half) of it (`do-deed`), so
+the player can't stand well with all three. `noting-standing` notes every faction a change moved
+("(the Ashen Temple -8, the Deepwardens -8)", `standing-changes`).
+
+**Each quarter has a guard of its own** (the blueprint's `temple-guard`, `yard-guard` and
+`market-guard`, thriving and besieged only; `*quarters*` names each quarter's keeper and guard
+roles), in its faction's tabard. A quarter's guard of the watch's faction is the watch's; the
+others are not (`watch-p`): `settlement-guards` (fines, the watch turning hostile, raids with no
+quarter, sacking) is the watch's alone. A crime against a quarter not the watch's turns its guards
+on the player (`provoke-quarter`), and they go back to their posts once they lose the player and
+the faction doesn't hate them (`cool-quarters`, from the director). **Forks in town**, each a deed
+or two:
+- **The quarters' jobs** (`*jobs*`, settlement.lisp; the keeper's "Work" page, `work-buttons`):
+  each harms the faction's rival. The Company's keeper wants the Temple's offering lifted from its
+  dais, the Wardens' the Company's ledger from its counter, the Temple's the Company's contraband
+  found in the wing. Each item is a `job-pickup` on a town reward spot in its quarter (`zone-at`) or
+  the furthest free wing spot (`place-job-pickups`, after the relic, none in a town built sacked),
+  hidden until its job is taken (`job-active-p`). Lifting the offering or ledger costs its owner
+  (`:stole-offering`, `:stole-ledger`) and is theft (`:theft`, weight 2, a crime under the Temple's
+  and the Wardens' rule) if a watch guard sees it (`witnesses`, `sees-target-p`), and its quarter's
+  guards take it up if they do; the contraband exposes the Company as it is handed over
+  (`:exposed-smuggling`). Handing the item over pays `*job-reward*` and is `:job-done` (+15, keyed by
+  faction), with the rivals' losses. A job taken and not brought back is `:job-undone` at the stairs.
+- **The reliquary** (the council's relic quest): claimed with the quest-giver as before; given
+  to a quarter not the watch's (`give-relic`, on its work page: `*relic-gift-share*` of the reward,
+  `:relic-given` +15, and `:relic-taken` −10 with the watch if a guard sees); or kept: it is a
+  consumable now (`:use :restore`, full health and mana, never bound to Q by itself,
+  `:no-auto-quick`), and opening it or taking it down the stairs is `:kept-relic` (−10).
+- **The siege by quarter**: each raid goes at a quarter still standing in turn (`start-raid`,
+  `raid-quarter`, its people `quarter-people`), the watch calling where. A raid beaten off with the
+  player's help is that quarter's faction's `:raid-held`, and when the siege breaks every quarter
+  they fought for and still standing is `:quarter-held` (+10). A quarter whose keeper the monsters
+  kill has fallen: its services are gone for the run.
+- **Plundering a quarter**: its keeper and guards all dead, one at least by the player
+  (`check-plunder`): `:plundered` (−100 that faction) and `:plunder-favour` (+10 each rival); a keeper
+  the player kills drops its purse (`*keeper-purse*`).
+
+**The factions follow the player down.** On every generated level below the town, each faction
+sends what the player's standing with it was on arriving (`faction-presence`, settlement.lisp: from
+the carried reputation and ledger, worked out once as the level is first built,
+`build-generated-level`, and kept in the level's entry as `:presence`, which a save keeps as
+`:level`, so a load builds the same people; level sweeps carry nothing, so they have none). A
+faction that hunts the player (`wanted-by-p`: hated, or a murder or plunder of theirs in the
+ledger) sends `*hunters*` guards in its tabard from a block mid-level, provoked and `sent` at the
+player (a sent townsperson goes as far as it must, `keeps-target-p`); one that trusts them leaves a
+waystone cache (`faction-cache`, pickups.lisp, a reward spot first: `*cache-goods*`, the Temple's
+potions, the Wardens' potion and scroll, the Company's gold and flask; taken by one it no longer
+trusts it is `:robbed-cache`); one that honours them also leaves `*allies*` guards holding a block,
+who fight any monster near their post, and a monster the player kills within
+`*fought-beside-reach*` of one is `:fought-beside` (+5 once a faction, `note-fought-beside`). On the
+boss's level a hunting faction's `*boss-guards*` stand with the boss instead (`with-boss`: the
+monsters' side), and the faction standing highest with the player, if it trusts them, sends its
+champion (`*champion-health*`, `*champion-damage*`) to wait inside the arena's doorway; both sleep
+as the boss does (`waiting`, `dormant-p`) until the arena is sealed (`wake-arena-guests`, from
+`seal-arena`; `unseal-arena` puts them back to sleep). Guards stand at `block-points` (each block's
+middle the player can walk to, by distance from the spawn), placed last of all from a random state
+of the level's (`place-faction-presence`, from `build-level`), so the level's own creatures and
+pickups keep their places. What came is said on arriving, a line at a time with the departure's
+deeds (`presence-note`, `queue-messages`, hud.lisp). Factions' people aren't hostile to each other,
+only to the monsters, so the champion fights the boss's guards.
+
+To try them: `(do-deed *player* :quest-claimed)`, `(deeds *player*)`, `(game (descend))` from the town,
+`(hurt <priest> 3 :by *player*)` for a crime with two sides, `(accept-job :free-company)` and
+`(job-pickup-of :free-company)` for a job, `(start-raid)` for a raid on a quarter; for the levels
+below, `(setf *settlement-override* (list :depth 1))`, New game, `(setf (reputation *player*) (list
+:deepwardens 60 :ashen-temple -60))` in the town and `(game (descend))`, then `(getf
+(current-level-entry) :presence)`.
+
 **The watch** (`report-crime`): `hurt` and `burn` take `:by` (who struck, through `harmed` and
 `creature-died`), so a blow by the player at one of the townsfolk is an assault and a killing a
 murder (blows at one of them within `*assault-window*` of the last, a burn's ticks among them, are
@@ -5097,8 +5207,10 @@ To try it: `(progn (setf *settlement-override* (list :depth 1)) (game (start-gam
 *settlement*) 0.05))` for a raid, `(game (hurt <commoner> 3 :by *player*))` for the watch.
 `tools/hd status` shows the settlement.
 
-The town's plans are drawn by `tools/town_plan.py` (its quarters, townsfolk, spawns and loot spots;
-it rewrites the blueprint from `plan 0` on, the legend staying hand-written), and a passage in it
+The town's plans were drawn by `tools/town_plan.py` (its quarters, townsfolk, spawns and loot spots;
+it rewrites the blueprint from `plan 0` on, the legend staying hand-written), but the blueprint has
+been edited by hand since (the buildings' walls and windows, the quarters' guards and job spots),
+so the tool no longer draws it: edit the blueprint. A passage in it
 must stay 1.5 m wide, as in caves: the barracks' beds once left 1 m gaps and stranded the guard
 between them. The temple's dais carries the Spellforge's altar (`a`, 0.7 m over the dais so E
 reaches it from the step in front, within `*altar-height*`), and E there opens the forge; using it
@@ -5139,6 +5251,66 @@ python3 tools/slice_frames.py art/trainer/death.png data/sprites/trainer --pixel
 G=data/sprites/guard; for f in ashen-temple:30:0.25:0.55 deepwardens:212:0.7:0.55 free-company:355:0.75:0.6; do IFS=: read n h s v <<< "$f"; mkdir -p $G/$n; for strip in turnaround walk attack hurt death; do tools/recolor_hue.py $G/$strip $G/$n/$strip --from 120 --reach 30 --hue $h --saturation $s --value $v; done; done
 python3 tools/slice_frames.py art/relic/relic.png data/sprites/pickups --pixel 14 --filter box --colors 32 --anchor bottom relic:4
 ```
+
+The captive (encounters.lisp) is one generated picture, `art/captive/captive-1.png`
+(`art/prompts/captive.txt` with `style-common.txt`; the guard's design and the style anchor as
+references): the guard kneeling, bare-headed, his wrists chained to a stake, in the green tabard, sliced
+at the townsfolk's 64 px a metre (81 px kneeling) and recoloured per faction as the guard's tabard is,
+with a wider reach for its ragged hem:
+
+```bash
+S=/tmp/captive; python3 tools/slice_frames.py art/captive/captive-1.png $S --pixel 13 --filter box --anchor bottom captive:1
+T=data/sprites/townsfolk; for f in ashen-temple:30:0.25:0.55 deepwardens:212:0.7:0.55 free-company:355:0.75:0.6; do IFS=: read n h s v <<< "$f"; tools/recolor_hue.py $S/captive $T/captive-$n --from 115 --reach 55 --hue $h --saturation $s --value $v; tools/restyle.py --house $T/captive-$n.png; done
+```
+
+### Encounters before the town
+
+On a generated level before the town, at most one meeting with a faction's people
+(`place-faction-encounters`, encounters.lisp, from `build-level` after the presence): drawn from the
+level's seed with `*encounter-chance*` (0.7) and `*encounter-weights*`, the faction any of the three,
+placed at `block-points` between 30% and 70% of the way from the spawn, from a random state of its
+own with `*block-random*` bound to it (names and sprites too), so a load builds the same and the
+level's own creatures and pickups keep their places; level sweeps build them too. Who is in it is
+`*encounter-group*` (creature to `(kind group)`, rebuilt with the level, emptied by `clear-level`).
+Every encounter stays open while the player is on the level, whatever they said, and the stairs
+settle what is left (`settle-encounters`, from `descend`).
+- **A captive held by monsters** (`captive`, a townsperson with one picture per faction, kneeling in
+  chains, in a block with monsters of its own): while `bound-p` no one fights it (`hostile-p`), and a
+  blow kills it (1 health). E frees it (`free-captive`, `:captive-freed` +15, keyed by depth: it heads
+  for the town and is gone from the level, `freed`); killed in chains, its purse and kit drop and it is
+  `:slain-member` at `*slain-bound-standing*` (-15).
+- **A captive held by a rival's camp**: the same captive and `*patrol-size*` guards of a rival of its
+  faction, asleep (`waiting`; what sleeps no monster hunts, `target-live-p`) until the player meets the
+  camp (`meet-camp`: in a clear line within `*meet-reach*`, or talking to a guard). Talking to a guard
+  (`encounter-panel`, off the settlement the talk's panel) offers the ransom (`*ransom*`, `pay-ransom`,
+  `:captive-ransomed` +10); E on the captive while its guards live says no; once they are dead E frees
+  it. Left in chains after meeting the camp, the stairs settle it: `:left-to-camp` (+5 the captors)
+  and `:abandoned-captive` (-5 the captive's faction).
+- **A courier's letter**: a commoner's body, long dead, and a sealed letter (`:letter`, a pickup that
+  remembers its addressee; the player's `letter` slot, carried and saved). Read (`:use :read`, on Q:
+  `:no-auto-quick`), it becomes `:opened-letter` and is `:letter-cache` for the next generated level
+  that isn't the town's (`later-depth`): that level's presence gets a `:hidden-cache` of the addressee
+  (`letter-caches`, `carried-presence`), its block marked on the map, theft to open below trusted. In
+  town the addressee's keeper takes it on its work page (`letter-buttons`): sealed, `*letter-reward*`
+  gold and `:letter-delivered` +10; opened, nothing and `:letter-opened` -10. A keeper of a rival of
+  the addressee buys it (`*letter-sale*`): `:letter-sold` +10 with the buyer, `:letter-betrayed` -10 with
+  the addressee.
+- **A faction's cache**: a `faction-cache` (pickups.lisp), free to one it trusts, `:robbed-cache` below.
+- **A skirmish**: two patrols of rival factions (`rival-sides-p`: rivals fight where no town keeps the
+  peace), asleep until the player is within `*skirmish-wake*`. A kill on one side is
+  `:skirmish-aid` (+3) with the other; once a side's rivals are all dead, one of them at least by the
+  player, its survivors thank them (`thanks-due-p`, `take-thanks`: a potion and `:fought-beside`).
+- **Factions know their dead**: outside the town a blow at a faction's people is `:struck-member`
+  (-2, and its group takes it up, `struck-off-settlement`), a kill `:slain-member` (-6), keyed by
+  depth and index (`slain-off-settlement`), the hunters and allies of the levels below included. And a
+  faction that hates the player fights them there (`hostile-to-player-p`).
+- **The gift**: in town, the keeper of a faction whose captive the player freed or ransomed gives
+  `*captive-gifts*` when talked to (`give-captive-gift`, `:captive-gift`).
+
+To find seeds: each placement logs "Encounter on level N: <kind> of <faction> at ...". With the
+town at depth 3 (`(setf *settlement-override* (list :depth 3))`), run seeds 35 (captive), 45 (camp),
+38 (letter), 41 (cache) and 32 (skirmish) have one on level 1; `(setf *spectating* T)` keeps the
+level's monsters off while trying them.
 
 Not yet: townsfolk have no voices, there are no faction banners, the town is one lighting room, and nothing is
 stolen but from a dead shopkeeper.
