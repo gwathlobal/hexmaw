@@ -20,7 +20,18 @@
     (:dust :name "Arcane dust" :icon 2 :stack 999
      :about "Spent at an altar to make spells and enchant weapons")
     (:gold :name "Gold" :icon 3 :stack 999 :note "coins" :about "Coin, for trade")
-    (:relic :name "Reliquary" :icon 4 :stack 1 :about "Lost in the undercroft: the quest-giver wants it back")
+    ;; Not bound to Q by itself: a press of Q in a fight would keep it by accident.
+    (:relic :name "Reliquary" :icon 4 :stack 1 :use :restore :no-auto-quick T
+     :about "Lost in the undercroft. The quest-giver wants it back, and others would pay for it")
+    ;; The quarters' jobs' items (dialogue.lisp).
+    (:offering :name "Temple offering" :icon 7 :stack 1 :about "The Ashen Temple's offering, lifted from its dais")
+    (:ledger :name "Company ledger" :icon 8 :stack 1 :about "The Free Company's ledger of deals")
+    (:contraband :name "Contraband" :icon 9 :stack 1 :about "Goods the Free Company smuggles through the undercroft")
+    ;; A courier's letter (encounters.lisp).
+    (:letter :name "Sealed letter" :icon 10 :stack 1 :use :read :no-auto-quick T
+     :about "Taken from a dead courier. Deliver it in town, or sell it to whoever would pay more")
+    (:opened-letter :name "Opened letter" :icon 11 :stack 1
+     :about "You read it. Whoever it's for will know")
     (:tornado-scroll :name "Scroll of Tornado" :icon 5 :stack 5 :use :tornado :note "Scrolls of Tornado"
      :about "Read, it raises a tornado where you aim, costing no mana: it catches what comes near and throws it")
     (:wildfire-flask :name "Wildfire flask" :icon 6 :stack 5 :use :flask :note "wildfire flask"
@@ -276,7 +287,7 @@ nothing is bound to it, so Q works straight away."
             do (let ((moved (min left (item-property kind :stack))))
                  (setf (car cell) (list kind moved))
                  (decf left moved)))
-    (when (and (< left count) (null (quickslot player)) (quick-kind-p kind))
+    (when (and (< left count) (null (quickslot player)) (quick-kind-p kind) (not (item-property kind :no-auto-quick)))
       (setf (quickslot player) kind))
     (- count left)))
 
@@ -745,8 +756,8 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
               :reader off-cells)
    (back :initform (make-instance 'inventory-back) :reader panel-back)
    (title :initform (make-hud-text "Inventory" 'inventory-text) :reader panel-title-text)
-   (hints :initform (loop repeat 3 collect (make-hud-text "" 'inventory-text)) :reader panel-hints
-          :documentation "The hint's lines, up to three; the panel grows to hold those it has.")
+   (hints :initform (loop repeat 6 collect (make-hud-text "" 'inventory-text)) :reader panel-hints
+          :documentation "The hint's lines and the standings', up to six; the panel grows to hold those it has.")
    (shown-hint :initform :none :accessor shown-hint
                :documentation "The stack under the pointer the hint was last laid out for, NIL for none.")
    (cells :initform (loop for slot from 0 below *inventory-size*
@@ -844,14 +855,23 @@ OPEN, for every slot that holds one."
 (defvar *hint-lines* (cons NIL NIL)
   "The *BINDINGS-REVISION* and hint size HINT-LINES last wrapped the hint for, and its lines.")
 
+(defun standing-text (player)
+  "PLAYER's standing with each faction they have one with, for the panel: \"The Deepwardens:
+trusted (+18)\", or NIL for none."
+  (loop for (faction n) on (reputation player) by #'cddr
+        collect (format NIL "~a: ~a (~@d)" (faction-title faction) (standing-word n) n)))
+
 (defun hint-lines ()
-  "*INVENTORY-HINT* wrapped to the panel's width (WRAP-TEXT, hud.lisp): asked every tick, so
-wrapped again only when the bindings or the panel's width change."
-  (let ((key (+ *bindings-revision* (* 65536 (bag-panel-width)))))
-    (unless (eql key (car *hint-lines*))
+  "*INVENTORY-HINT* and the player's standings (STANDING-TEXT) wrapped to the panel's width
+\(WRAP-TEXT, hud.lisp): asked every tick, so wrapped again only when the bindings, the panel's
+width or the standings change."
+  (let ((key (list *bindings-revision* (bag-panel-width) (and *player* (copy-list (reputation *player*)))))
+        (chars (floor (- (bag-panel-width) *inventory-padding* *inventory-padding*) *glyph-width*)))
+    (unless (equal key (car *hint-lines*))
       (setf *hint-lines*
-            (cons key (wrap-text (format NIL *inventory-hint* (hotbar-keys-text) (action-key :drink))
-                                 (floor (- (bag-panel-width) *inventory-padding* *inventory-padding*) *glyph-width*)))))
+            (cons key (append (wrap-text (format NIL *inventory-hint* (hotbar-keys-text) (action-key :drink)) chars)
+                              (and *player* (loop for line in (standing-text *player*)
+                                                  append (wrap-text line chars)))))))
     (cdr *hint-lines*)))
 
 (defun panel-box ()
@@ -931,7 +951,8 @@ title, its cells and its hint's lines."
         (:playing (case action
                     (:inventory (open-inventory))
                     ;; Each use plays its own sound (USE-ITEM).
-                    (:drink (when (and *player* (not (use-quickslot *player*)))
+                    (:drink (when (and *player* (not (player-frozen-p *player*))
+                                       (not (use-quickslot *player*)))
                               (play-sound :refused)))))
         (:inventory (when (eq action :inventory) (close-inventory)))))))
 

@@ -354,7 +354,9 @@ its last second, as a look and as footing.")
 (defun freeze (creature seconds)
   "Freeze CREATURE for SECONDS (half for a boss), unless it thawed too lately: it stops what it was
 doing and does nothing until it thaws (the creature's tick)."
-  (when (and (< 0 seconds) (not (dead creature)) (not (dormant-p creature)) (<= (thaw creature) 0.0))
+  (when (and (< 0 seconds) (not (dead creature)) (not (dormant-p creature)) (<= (thaw creature) 0.0)
+             ;; A boss broken, or just after: one hold doesn't follow another (stagger.lisp).
+             (not (holds-off-freeze-p creature)))
     (let ((seconds (float (if (typep creature 'boss) (* 0.5 seconds) seconds) 0f0)))
       (afflict creature :freeze 1 seconds)
       (setf (thaw creature) (+ seconds *freeze-guard*))

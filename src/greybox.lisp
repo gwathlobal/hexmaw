@@ -27,9 +27,30 @@
 (defvar *eye-underwater* NIL
   "True while the camera is under water (the player's PLACE-CAMERA sets it): the fog is the water's.")
 
+;; A whiteout (the Winter Crone's effigies, hag.lisp): from 0 to 1 the fog turns *WHITEOUT-COLOR*
+;; and closes in from every side to *WHITEOUT-FOG-END*, so at 1 nothing shows but the effects.
+(defvar *whiteout* 0.0 "How far a whiteout has closed in, 0 (none) to 1 (nothing to see).")
+(defparameter *whiteout-color* (vec 0.78 0.84 0.9))
+(defparameter *whiteout-fog-end* 0.4 "Metres the fog ends at in a full whiteout.")
+(defvar *whiteout-fog* (vec 0 0 0) "The fog's colour mixed toward the whiteout's, kept to allocate nothing.")
+
 (defun fog-color ()
-  "The colour everything fades into, and the screen is cleared to: the water's under water."
-  (if *eye-underwater* *underwater-fog-color* *fog-color*))
+  "The colour everything fades into, and the screen is cleared to: the water's under water, mixed
+toward the whiteout's in one."
+  (let ((base (if *eye-underwater* *underwater-fog-color* *fog-color*))
+        (w (float *whiteout* 0f0)))
+    (if (<= w 0.0)
+        base
+        (let ((out *whiteout-fog*) (white *whiteout-color*))
+          (setf (vx out) (+ (vx base) (* w (- (vx white) (vx base))))
+                (vy out) (+ (vy base) (* w (- (vy white) (vy base))))
+                (vz out) (+ (vz base) (* w (- (vz white) (vz base)))))
+          out))))
+
+(defun whiteout-fog (distance closed)
+  "DISTANCE, a fog's start or end, closed in by the whiteout toward CLOSED."
+  (let ((w (float *whiteout* 0f0)))
+    (float (if (<= w 0.0) distance (+ distance (* w (- (min distance closed) distance)))) 0f0)))
 
 ;;; Level textures: tiling pixel art made by tools/make_texture.py, laid on the faces in
 ;;; world space at *TEXELS-PER-METRE*, the monsters' density, so a 256 px texture covers
@@ -371,10 +392,10 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
   "Set the fog uniforms FOG_LIT reads (lit-entity), shared by every shader that fogs."
   (let ((under *eye-underwater*))
     (setf (uniform program "fog_color") (fog-color))
-    (setf (uniform program "fog_start") (float (if under *underwater-fog-start* *fog-start*) 0f0))
-    (setf (uniform program "fog_end") (float (if under *underwater-fog-end* *fog-end*) 0f0))
-    (setf (uniform program "lamp_fog_start") (float (if under *underwater-lamp-fog-start* *lamp-fog-start*) 0f0))
-    (setf (uniform program "lamp_fog_end") (float (if under *underwater-lamp-fog-end* *lamp-fog-end*) 0f0))
+    (setf (uniform program "fog_start") (whiteout-fog (if under *underwater-fog-start* *fog-start*) 0.0))
+    (setf (uniform program "fog_end") (whiteout-fog (if under *underwater-fog-end* *fog-end*) *whiteout-fog-end*))
+    (setf (uniform program "lamp_fog_start") (whiteout-fog (if under *underwater-lamp-fog-start* *lamp-fog-start*) 0.0))
+    (setf (uniform program "lamp_fog_end") (whiteout-fog (if under *underwater-lamp-fog-end* *lamp-fog-end*) *whiteout-fog-end*))
     (setf (uniform program "nova_centre") *nova-sweep-centre*
           (uniform program "nova_radius") (float *nova-sweep-radius* 0f0)
           (uniform program "nova_width") (float *nova-sweep-width* 0f0)

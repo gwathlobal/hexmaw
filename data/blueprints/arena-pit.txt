@@ -1,0 +1,60 @@
+; A lair by trait (boss.lisp, BOSS-ARENA): the leapers' and chargers' (the Ogre Warlord, the Imp
+; Overlord, the Black Knight). Open floor for its leaps, pounces and charges to read across, its
+; four pillars pushed into the corners, out of the way, still cover from a volley. A broken ring of
+; dry grooves 0.25 m deep round the middle, gaps of 3 m and more between them, which fill with lava
+; as it turns at half health (turn.lisp). As arena.txt: 4 x 4 cells, 9 m tall, one doorway from the
+; south, the boss at the north end and a pickup on a block in each corner by the door.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 4 4
+storeys 2
+tags arena
+material pillar 0.62 0.36 0.30
+material dais 0.58 0.47 0.30
+legend
+  o box 0 top pillar
+  P wall pillar                     ; the pillar over storey 1, with no slab under it
+  B spawn boss south
+  R box 0 0.8 dais, pickup reward
+  g pit 0.25, groove
+  a diagonal / floor -0.25 0 nw, pit 0.25, groove
+  b diagonal / floor -0.25 0 se, pit 0.25, groove
+  c diagonal \ floor -0.25 0 ne, pit 0.25, groove
+  d diagonal \ floor -0.25 0 sw, pit 0.25, groove
+
+plan 0
+################################
+#..............................#
+T..............BB..............T
+#...oooo................oooo...#
+#...oooo....aaggggcc....oooo...#
+#..............................#
+#..............................#
+T.....aa................cc.....T
+#.....gg................gg.....#
+#.....bb................dd.....#
+T..............................T
+#...oooo................oooo...#
+#...oooo....ddggggbb....oooo...#
+#..............................#
+#RR..........................RR#
+#..............................#
+#########ssssss#################
+
+plan 1
+################################
+#                              #
+#                              #
+#   PPPP                PPPP   #
+T   PPPP                PPPP   T
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#   PPPP                PPPP   #
+#   PPPP                PPPP   #
+T                              T
+#                              #
+#                              #
+################################

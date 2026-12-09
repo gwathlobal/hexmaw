@@ -41,7 +41,11 @@ gust-cast 2
 flesh-wet 2
 bone-shatter 3
 gate-drop 2
-boss-enrage 2
+boss-enrage 9 gain=6       # chosen by ear in the picker; clips on 38 samples (runs of 6 at most)
+boss-gather-move 10 gain=6
+boss-gather-guard 12 gain=6
+boss-gather-strike 15 gain=6
+boss-break 1 gain=6
 cinder-flight 3
 shield-deflect 4
 draw-magic 6
@@ -146,6 +150,21 @@ burrow-rumble 1           # take 2 clips
 burrow-erupt 2            # take 1 clips
 roots-burn 1
 shield-scrape 13 even      # metal on metal: steadiest screech, no clipping
+game-saved 1 end=0.45      # the quill only: the bell after it sounded like a system error
+arena-turn 1 gain=12 lowcut=120  # the most above 150 Hz; takes 2 and 3 were nearly all sub-bass
+squall-rise 3
+whiteout 2
+effigy-shatter 3 gain=2
+backdraft 1 gain=12
+ash-step 1 gain=10
+fire-ring 2
+gale-rise 3 gain=8 even
+gale-gust 5 gain=8 even
+rune-circle-strike 6
+thunder-ring-strike 19 gain=4
+rune-circle-hum 7 gain=6
+upheaval-churn 6 even
+upheaval-strike 3
 flask-throw 3
 flask-flight 1
 flask-shatter 8 gain=10
@@ -153,3 +172,16 @@ fire-patch-ignite 2
 fire-patch 2
 flask-explosion 6 gain=12
 flask-splash 3
+corpse-swell 3
+corpse-burst 1
+prison-close 2 end=0.64
+grave-surface 2
+prison-crumble 2
+necro-sigil 2
+grave-sink 7
+necro-summon-burst 4
+heartbeat 6 start=0.04
+boss-sting 1
+torch-kindle 1
+boss-wake 1 gain=4
+boss-fall 2 gain=6

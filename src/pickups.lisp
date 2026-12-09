@@ -48,6 +48,12 @@
      :sound :pickup-shard)
     (:dust :animation pickup-dust :item :dust :count T :resource :dust :sound :pickup-shard)
     (:relic :animation pickup-relic :item :relic :sound :pickup-shard)
+    (:offering :animation pickup-offering :item :offering :sound :pickup-shard)
+    (:ledger :animation pickup-ledger :item :ledger :sound :pickup-shard)
+    (:contraband :animation pickup-contraband :item :contraband :sound :pickup-shard)
+    (:letter :animation pickup-letter :item :letter :sound :pickup-shard)
+    ;; A faction's waystone cache (FACTION-CACHE): its sprite is its faction's.
+    (:cache :sound :pickup-potion)
     ;; Consumables for the quickslot (flask.lisp): a found scroll pickup holds two.
     (:tornado-scroll :animation pickup-scroll :item :tornado-scroll :count T :amount 2 :resource :scrolls
      :sound :pickup-shard)
@@ -587,7 +593,8 @@ BUDGET-HEALTH is the monster health to budget by, if not the level's own (SCATTE
     ;; for the run), and for gold and dust.
     (:generated (scatter-pickups container :budget-health budget-health
                                            :reserve (+ (length (run-glyphs *run-depth*)) (loot-count)
-                                                       (if *settlement* 1 0)
+                                                       ;; The relic and the Company's contraband.
+                                                       (if *settlement* 2 0)
                                                        (if (and *settlement* (eq (built-condition *settlement*) :sacked))
                                                            (length *sacked-town-loot*)
                                                            0)
@@ -666,6 +673,66 @@ glyphs are left as they are, so layouts and saves stay put."
   (when (relic-sought-p)
     (call-next-method)))
 
+;;; A quarter's job's item (dialogue.lisp): hidden and out of reach until the job is taken.
+
+(define-fx-animation pickup-offering "sprites/pickups/job-offering" :fps 4 :loop T :size (/ 20 64.0))
+(define-fx-animation pickup-ledger "sprites/pickups/job-ledger" :fps 4 :loop T :size (/ 20 64.0))
+(define-fx-animation pickup-contraband "sprites/pickups/job-contraband" :fps 4 :loop T :size (/ 20 64.0))
+
+(define-shader-entity job-pickup (pickup)
+  ((job :initarg :job :reader job-faction :documentation "The faction whose job wants it.")))
+
+(defmethod collect-pickup ((pickup job-pickup) player)
+  (let ((faction (job-faction pickup)))
+    (when (and (job-active-p faction) (< 0 (give-item player (pickup-kind pickup))))
+      (flash-resource player :gold)
+      (let* ((job (job faction))
+             (target (getf job :target))
+             (quarter (faction-quarter target)))
+        (noting-standing
+         (lambda ()
+           (hud-say "You take the ~(~a~). Bring it to ~a." (item-property (pickup-kind pickup) :name) (faction-name faction))
+           (when (eq (getf job :when) :take)
+             ;; Lifted from its owner: theirs at once, and theft if anyone sees.
+             (job-harm faction)
+             (when (witnesses (settlement-guards)) (report-crime :theft))
+             (when (and quarter (witnesses (quarter-people quarter))) (provoke-quarter quarter))))))
+      T)))
+
+(defmethod render :around ((pickup job-pickup) (program shader-program))
+  (when (job-active-p (job-faction pickup))
+    (call-next-method)))
+
+(defun zone-at (point)
+  "The name of the level's zone POINT is in (*LEVEL-ZONES*), or NIL."
+  (loop for (name low high) across *level-zones*
+        when (and (<= (vx low) (vx point) (vx high)) (<= (vy low) (+ (vy point) 0.1) (vy high))
+                  (<= (vz low) (vz point) (vz high)))
+          return name))
+
+(defun place-job-pickups (container wing)
+  "The quarters' jobs' items: the offering and the ledger on the town's reward spots in their
+quarters, the contraband on the free wing spot (of WING, furthest first) furthest from the town.
+Not in a town built sacked, whose keepers want no work done."
+  (unless (eq (built-condition *settlement*) :sacked)
+    (loop for (faction . job) in *jobs*
+          for spot = (if (eq (getf job :spot) :wing)
+                         (find-if #'spot-free-p wing)
+                         (find-if (lambda (spot)
+                                    (and (eq :reward (getf spot :tier)) (spot-free-p spot)
+                                         (in-settlement-p (getf spot :position))
+                                         (eq (zone-at (getf spot :position)) (getf job :spot))))
+                                  *pickup-spots*))
+          when spot
+            do (let* ((p (getf spot :position))
+                      (kind (getf job :item))
+                      (animation (find-fx-animation (pickup-property kind :animation)))
+                      (pickup (make-instance 'job-pickup :animation animation :kind kind :job faction
+                                                         :ground (float (vy p) 0f0)
+                                                         :location (vec (vx p) (+ (vy p) *pickup-hover* (* 0.5 (animation-size animation))) (vz p)))))
+                 (vector-push-extend pickup *pickups*)
+                 (enter pickup container)))))
+
 (defun spot-free-p (spot)
   "True if no pickup stands on SPOT."
   (let ((p (getf spot :position)))
@@ -695,6 +762,8 @@ SCATTER-PICKUPS, so its pickups keep their places in *PICKUPS*."
                                                   :location (vec (vx p) (+ (vy p) *pickup-hover* (* 0.5 (animation-size animation))) (vz p)))))
           (vector-push-extend relic *pickups*)
           (enter relic container))))
+    (place-job-pickups container (sort (copy-list wing) #'>
+                                       :key (lambda (spot) (vdistance (getf spot :position) *spawn-point*))))
     (when (eq (built-condition *settlement*) :sacked)
       (let ((loot (copy-list *sacked-town-loot*)))
         (loop for spot across *pickup-spots*
@@ -706,3 +775,57 @@ SCATTER-PICKUPS, so its pickups keep their places in *PICKUPS*."
                                        :count (gold-coins (pickup-property :gold :amount)))
                            (add-pickup container kind (vx p) (vy p) (vz p))))
                      (unless loot (return))))))))
+
+;;; A faction's waystone cache (PLACE-FACTION-PRESENCE, townsfolk.lisp): supplies it leaves on a
+;;; level below the town for a player it trusts, as it trusted them on arriving. Taken by a player
+;;; it no longer trusts, it is theft (:ROBBED-CACHE). What it holds is its faction's own trade.
+
+(define-fx-animation cache-ashen-temple "sprites/pickups/cache-ashen-temple" :fps 4 :loop T :size (/ 20 64.0))
+(define-fx-animation cache-deepwardens "sprites/pickups/cache-deepwardens" :fps 4 :loop T :size (/ 20 64.0))
+(define-fx-animation cache-free-company "sprites/pickups/cache-free-company" :fps 4 :loop T :size (/ 20 64.0))
+
+(defparameter *cache-goods*
+  '((:ashen-temple (:health-potion 1) (:mana-potion 1))
+    (:deepwardens (:health-potion 1) (:tornado-scroll 1))
+    (:free-company (:gold 60) (:wildfire-flask 1)))
+  "What each faction's cache holds: items and counts, gold at the first depth.")
+
+(define-shader-entity faction-cache (pickup)
+  ((faction :initarg :faction :reader cache-faction)))
+
+(defun goods-text (goods)
+  "GOODS, a list of (KIND COUNT), as a phrase: \"a health potion and 2 wildfire flasks\", \"60 gold\"."
+  (format NIL "~{~a~^ and ~}"
+          (loop for (kind n) in goods
+                for name = (string-downcase (item-property kind :name))
+                collect (cond ((eq kind :gold) (format NIL "~d gold" n))
+                              ((= n 1) (format NIL "a ~a" name))
+                              (T (format NIL "~d ~as" n name))))))
+
+(defun cache-goods (faction)
+  (loop for (kind n) in (rest (assoc faction *cache-goods*))
+        collect (list kind (if (eq kind :gold) (gold-coins n) n))))
+
+(defun add-faction-cache (container faction at)
+  "FACTION's cache standing on the floor at AT."
+  (let* ((animation (find-fx-animation (intern (format NIL "CACHE-~:@(~a~)" faction) '#:hexmaw)))
+         (cache (make-instance 'faction-cache :animation animation :kind :cache :faction faction
+                                              :ground (float (vy at) 0f0)
+                                              :location (vec (vx at) (+ (vy at) *pickup-hover* (* 0.5 (animation-size animation))) (vz at)))))
+    (vector-push-extend cache *pickups*)
+    (enter cache container)
+    cache))
+
+(defmethod collect-pickup ((cache faction-cache) player)
+  ;; All of it or none: with the bag too full it stays.
+  (let ((goods (cache-goods (cache-faction cache)))
+        (faction (cache-faction cache)))
+    (when (every (lambda (good) (<= (second good) (item-room player (first good)))) goods)
+      (loop for (kind n) in goods do (give-item player kind n))
+      (flash-resource player :gold)
+      (noting-standing
+       (lambda ()
+         (hud-say "The cache of ~a holds ~a." (faction-name faction) (goods-text goods))
+         (unless (at-least-trusted-p faction player)
+           (do-deed player :robbed-cache :faction faction :key faction :quiet T))))
+      T)))

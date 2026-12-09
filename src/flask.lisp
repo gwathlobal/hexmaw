@@ -287,7 +287,8 @@ skins and roots under it."
           (when (and (< -0.2 (- (vy feet) (skin-ground patch)) *flask-patch-feet*)
                      (< (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2)) (* r r)))
             (play-sound :player-burn)
-            (hurt-player player self-whole at :shove NIL :unblockable T
+            ;; From underfoot, so no band shows a direction (NOTE-PAIN, hud.lisp).
+            (hurt-player player self-whole feet :shove NIL :unblockable T
                                               :by (if (eq caster player) :own-fire caster))))))))
 
 (defmethod skin-tick :after ((patch fire-patch) dt)

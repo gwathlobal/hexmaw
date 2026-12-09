@@ -150,6 +150,11 @@ drunk) and the health it brings.")
            :documentation "A root burrowing at its target: a list of its head's X Y Z, where it is
 going, X Z, the seconds to its next grit and dust, and the metres to its trail's next tuft and how
 many tufts it has sent up; or NIL.")
+   (side-burrows :initform () :accessor side-burrows
+                 :documentation "Burrowing roots beside the first, each as BURROW is: the Mother Root's, three
+abreast in its phase two.")
+   (heads :initform () :accessor heads :documentation "Its root snakes (ROOT-HEAD), the Mother Root's.")
+   (trail-tick :initform 0.0 :accessor trail-tick :documentation "Seconds since its trail last aged.")
    (lamp :initform NIL :accessor bloodroot-lamp)
    (snare-sprites :initform () :accessor snare-sprites)))
 
@@ -160,6 +165,8 @@ many tufts it has sent up; or NIL.")
                      (NIL "idle" :fps 6 :loop T :size (/ 92 64.0))
                      (attack-animation "spit" :size (/ 91 64.0))
                      (NIL "bloom" :size (/ 91 64.0))
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :size (/ 101 64.0))
                      (hurt-animation "hurt" :size (/ 90 64.0))
                      (death-animation "death" :fps 8 :size (/ 90 64.0))))
   :stats (max-health 110
@@ -191,8 +198,12 @@ many tufts it has sent up; or NIL.")
   :elite elite-bloodroot
   ;; It always faces the player.
   :elite-denies (:warded)
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:bloom "Bloom" :strike :area 0) (:burrow "Burrowing root" :move))
   ;; Rooted: no power that moves it; it hunts from range as a caster does.
-  :boss (bloodroot-boss :title "Mother Root" :scale 1.7 :traits (:caster :rooted)))
+  :boss (bloodroot-boss :title "Mother Root" :scale 1.7 :traits (:caster :rooted)
+                        :kit (:arena "arena-hearth" :roar (bloodroot-roar :front) :second (:shockwave :grave-circle) :phase-two :overgrowth :turn 1.5)
+                        :names (("Gnarl" "Vein" "Bram" "Thorn" "Mire" "Rue") ("heart" "mother" "wyrd" "maw" "blood" "dam"))))
 
 (defmethod rooted-p ((bloodroot bloodroot)) T)
 (defmethod vortex-proof-p ((bloodroot bloodroot)) T)
@@ -200,6 +211,19 @@ many tufts it has sent up; or NIL.")
 
 (defgeneric root-reach (bloodroot)
   (:method ((bloodroot bloodroot)) *root-reach*))
+
+(defgeneric root-spreads-p (bloodroot)
+  (:documentation "True if BLOODROOT's main carpet spreads on its own; the Mother Root's is laid only by
+its root snakes (ROOT-HEAD), which leave trails that die out.")
+  (:method ((bloodroot bloodroot)) T))
+
+(defgeneric seed-patch-time (bloodroot)
+  (:documentation "Seconds the patch of roots BLOODROOT's burrowing root erupts as lasts.")
+  (:method ((bloodroot bloodroot)) *seed-patch-time*))
+
+(defgeneric heads-wanted (bloodroot)
+  (:documentation "How many root snakes BLOODROOT sends out: none but the Mother Root.")
+  (:method ((bloodroot bloodroot)) 0))
 
 (defgeneric root-speed (bloodroot)
   (:documentation "How many times as fast BLOODROOT's roots grow.")
@@ -478,6 +502,9 @@ and the rooted cells round it grow into it."
                                         (setf (sbit (carpet-queued carpet) nw) 1)
                                         (vector-push-extend nw (frontier carpet)))))))))))))))
 
+(defparameter *root-stagger* 1.0 "Toward breaking a boss bloodroot, each live cell of its roots burnt or torn.")
+(defparameter *root-stagger-most* 25.0 "The most one burning or tearing of its roots is worth.")
+
 (defun touch-carpet (carpet at radius how)
   "Burn (:FIRE), frost (:FROST) or tear (:TEAR) CARPET's rooted cells within RADIUS of AT.
 Returns how many."
@@ -526,8 +553,15 @@ them, :TEAR tears them up."
     (when (and how (< 0 (fill-pointer *creatures*)))
       (let ((touched 0))
         (do-bloodroots (root)
-          (do-carpets (carpet root)
-            (incf touched (touch-carpet carpet at radius how))))
+          (let ((mine 0))
+            (do-carpets (carpet root)
+              (incf mine (touch-carpet carpet at radius how)))
+            ;; Burning or tearing the Mother Root's roots staggers it: it has no wind-up to bash
+            ;; and can't be thrown (stagger.lisp).
+            (when (and (< 0 mine) (not (eq how :frost)))
+              (add-stagger root (min *root-stagger-most* (* *root-stagger* mine))))
+            (touch-heads root at radius how)
+            (incf touched mine)))
         (when (< 0 touched)
           (case how
             (:fire (spray-sparks at NIL (min 24 (+ 4 (floor touched 4))) :kind :ember :ramp :fire)
@@ -636,7 +670,7 @@ them, :TEAR tears them up."
         (regrow-cells carpet (ring-time carpet))
         (frost-under-rime carpet)
         ;; The main carpet grows while it hunts; a seed's at once.
-        (when (or (eq (carpet-kind carpet) :seed) (hunting-p bloodroot))
+        (when (or (eq (carpet-kind carpet) :seed) (and (hunting-p bloodroot) (root-spreads-p bloodroot)))
           (grow-ring carpet (note-lean-points carpet target) (eq (carpet-kind carpet) :seed)))))
     ;; Seed patches go when their time is up, shrinking over their last second.
     (dolist (patch (patches bloodroot))
@@ -937,7 +971,7 @@ patch, or NIL."
     (when (and floor (< (- (vy at) floor) *seed-floor-drop*)
                (not (liquid-at (vx at) (+ floor 0.05) (vz at))))
       (let ((patch (start-carpet bloodroot :seed (vec (vx at) floor (vz at)) *seed-patch-radius*
-                                 :life *seed-patch-time* :ring-time *seed-ring-time*)))
+                                 :life (seed-patch-time bloodroot) :ring-time *seed-ring-time*)))
         (when patch
           (push patch (patches bloodroot))
           (when (< *max-seed-patches* (length (patches bloodroot)))
@@ -959,7 +993,7 @@ patch, or NIL."
              (getf (cooldowns bloodroot) :bloom) (* (ability-cooldown ability) (depth-scale :cooldown)))
        (start-glut bloodroot)
        (let ((carpet (carpet bloodroot)))
-         (when carpet
+         (when (and carpet (root-spreads-p bloodroot))
            (dotimes (i *bloom-surge*)
              (grow-ring carpet NIL T))))))))
 
@@ -971,25 +1005,67 @@ patch, or NIL."
 ;;; erupts there as a patch of roots, striking and starting to snare them if they are still within
 ;;; *BURROW-REACH*. A sidestep dodges it; a wall, a gap or a liquid in its way ends it.
 
+(defgeneric burrow-min (bloodroot)
+  (:documentation "Metres from BLOODROOT's middle its target must be for it to send a root burrowing.")
+  (:method ((bloodroot bloodroot)) *burrow-min*))
+
 (defun burrow-ready-p (bloodroot target distance)
   (and (null (burrow bloodroot))
        (<= (or (getf (cooldowns bloodroot) :burrow) 0) 0)
-       (< *burrow-min* distance *burrow-range*)
+       (< (burrow-min bloodroot) distance *burrow-range*)
        (not (target-swimming-p target))))
+
+(defgeneric abreast-p (bloodroot)
+  (:documentation "True if BLOODROOT's burrowing roots come three abreast: the Mother Root's in its phase
+two (below).")
+  (:method ((bloodroot bloodroot)) NIL))
+
+(defparameter *burrow-abreast-gap* 3.4
+  "Metres between burrowing roots that come three abreast: their eruptions, 1.2 m each way, leave a
+metre between them to stand in.")
+
+(defun burrow-lane (from-x y from-z to-x to-z)
+  (list (float from-x 0f0) (float y 0f0) (float from-z 0f0) (float to-x 0f0) (float to-z 0f0) 0.0 0.0 0.0 0))
+
+(defgeneric burrow-lead (bloodroot)
+  (:documentation "The share of the player's velocity over its run BLOODROOT's burrowing root aims
+ahead of them by: none but the Mother Root's.")
+  (:method ((bloodroot bloodroot)) 0.0))
+
+(defun burrow-aim (bloodroot target)
+  "Where BLOODROOT's burrowing root runs to: TARGET's feet, or for the player ahead of them by
+BURROW-LEAD of their velocity over the root's run there, where that point has floor."
+  (let ((feet (body-feet target))
+        (lead (burrow-lead bloodroot)))
+    (if (and (< 0 lead) (typep target 'player))
+        (let* ((loc (location bloodroot))
+               (run (/ (sqrt (+ (expt (- (vx feet) (vx loc)) 2) (expt (- (vz feet) (vz loc)) 2))) *burrow-speed*))
+               (vel (velocity target))
+               (k (* lead run))
+               (x (+ (vx feet) (* k (vx vel)))) (z (+ (vz feet) (* k (vz vel)))))
+          (if (head-floor x (vy feet) z)
+              (vec x (vy feet) z)
+              feet))
+        feet)))
 
 (defun start-burrow (bloodroot)
   (let* ((target (hunt-target bloodroot))
          (loc (location bloodroot))
-         (to (and target (body-feet target))))
+         (to (and target (burrow-aim bloodroot target))))
     (when to
-      (setf (burrow bloodroot) (list (float (vx loc) 0f0) (float (vy loc) 0f0) (float (vz loc) 0f0)
-                                     (float (vx to) 0f0) (float (vz to) 0f0) 0.0 0.0 0.0 0))
+      (setf (burrow bloodroot) (burrow-lane (vx loc) (vy loc) (vz loc) (vx to) (vz to)))
+      (when (abreast-p bloodroot)
+        (let* ((dx (- (vx to) (vx loc))) (dz (- (vz to) (vz loc)))
+               (d (max 1f-3 (sqrt (+ (* dx dx) (* dz dz)))))
+               (px (* *burrow-abreast-gap* (/ (- dz) d))) (pz (* *burrow-abreast-gap* (/ dx d))))
+          (setf (side-burrows bloodroot)
+                (list (burrow-lane (+ (vx loc) px) (vy loc) (+ (vz loc) pz) (+ (vx to) px) (+ (vz to) pz))
+                      (burrow-lane (- (vx loc) px) (vy loc) (- (vz loc) pz) (- (vx to) px) (- (vz to) pz))))))
       (kick-dust loc 0.5 3 (container bloodroot))
       (play-sound :seed-impact loc))))
 
 (defun end-burrow (bloodroot x y z erupt)
-  "End BLOODROOT's burrowing root at X Y Z: erupting there (ERUPT), or stopped short."
-  (setf (burrow bloodroot) NIL)
+  "End a burrowing root of BLOODROOT's at X Y Z: erupting there (ERUPT), or stopped short."
   (kick-dust (vec x y z) 0.4 (if erupt 4 2) (container bloodroot))
   (kick-grit x y z (if erupt 24 8))
   (when erupt
@@ -1009,33 +1085,63 @@ patch, or NIL."
               (setf (snare player) (list :root bloodroot :phase :tell :left *snare-tell* :at (vcopy feet)))
               (play-sound :snare-tell))))))))
 
+(defun advance-burrow (bloodroot b dt)
+  "Run BLOODROOT's burrowing root B (as BURROW holds it) DT seconds: what it is next, or NIL once it has
+erupted or stopped."
+  (destructuring-bind (x y z gx gz grit dust trail tufts) b
+    (let* ((dx (- gx x)) (dz (- gz z))
+           (d (sqrt (+ (* dx dx) (* dz dz))))
+           (step (* *burrow-speed* dt)))
+      (if (<= d step)
+          (progn (end-burrow bloodroot gx y gz T) NIL)
+          (let* ((nx (+ x (* step (/ dx d)))) (nz (+ z (* step (/ dz d))))
+                 (floor (nav-floor-at nx (+ y 0.5) nz)))
+            ;; A wall stops it; a pit's 45-degree edge, a wedge up to the floor round it, doesn't: looked
+            ;; for over a step above the higher of the two floors.
+            (if (or (null floor) (< 0.5 (abs (- floor y)))
+                    (solid-at nx (+ (max floor y) 0.5) nz))
+                (progn (end-burrow bloodroot x y z NIL) NIL)
+                ;; It runs on under lava or water, deep under its bed: there the surface over it
+                ;; spits sparks or droplets and bubbles up, so it is seen coming across.
+                (let* ((liquid (liquid-at nx (+ floor 0.05) nz))
+                       (dry (not liquid)))
+                  (when (<= (decf grit dt) 0)
+                    (setf grit *burrow-grit-time*)
+                    (if dry
+                        (kick-grit nx floor nz 3)
+                        (stir-surface liquid nx nz NIL)))
+                  (when (<= (decf dust dt) 0)
+                    (setf dust *burrow-dust-time*)
+                    (if dry
+                        (progn (floor-sparks nx floor nz 2)
+                               (kick-dust (vec nx floor nz) 0.15 1 (container bloodroot)))
+                        (stir-surface liquid nx nz T)))
+                  (when (and dry (<= (decf trail step) 0))
+                    (setf trail *burrow-trail-step*)
+                    (sprout-trail bloodroot nx floor nz (/ dx d) (/ dz d) (incf tufts)))
+                  (list nx floor nz gx gz grit dust trail tufts))))))))
+
+(defun stir-surface (liquid x z burst)
+  "A burrowing root passing under LIQUID at X Z: lava spits sparks (a BURST of embers too), water and
+shallows throw up droplets."
+  (let ((at (vec x (+ (aref (liquid-bounds liquid) 4) 0.05) z)))
+    (if (eq (liquid-kind liquid) :lava)
+        (if burst
+            (progn (spray-sparks at NIL 14 :kind :ember :ramp :lava :speed '(2.0 4.0))
+                   (spray-sparks at NIL 10 :kind :spark :ramp :fire :speed '(3.0 6.0))
+                   (play-sound :lava-step at))
+            (spray-sparks at NIL 8 :kind :spark :ramp :lava :speed '(2.5 5.0)))
+        (progn (spray-sparks at NIL (if burst 16 8) :kind :grit :ramp :water :speed '(1.5 3.5))
+               (when burst (play-sound :splash-out at))))))
+
 (defun update-burrow (bloodroot dt)
-  (let ((b (burrow bloodroot)))
-    (when b
-      (destructuring-bind (x y z gx gz grit dust trail tufts) b
-        (let* ((dx (- gx x)) (dz (- gz z))
-               (d (sqrt (+ (* dx dx) (* dz dz))))
-               (step (* *burrow-speed* dt)))
-          (if (<= d step)
-              (end-burrow bloodroot gx y gz T)
-              (let* ((nx (+ x (* step (/ dx d)))) (nz (+ z (* step (/ dz d))))
-                     (floor (nav-floor-at nx (+ y 0.5) nz)))
-                (if (or (null floor) (< 0.5 (abs (- floor y)))
-                        (solid-at nx (+ floor 0.3) nz)
-                        (liquid-at nx (+ floor 0.05) nz))
-                    (end-burrow bloodroot x y z NIL)
-                    (progn
-                      (when (<= (decf grit dt) 0)
-                        (setf grit *burrow-grit-time*)
-                        (kick-grit nx floor nz 3))
-                      (when (<= (decf dust dt) 0)
-                        (setf dust *burrow-dust-time*)
-                        (floor-sparks nx floor nz 2)
-                        (kick-dust (vec nx floor nz) 0.15 1 (container bloodroot)))
-                      (when (<= (decf trail step) 0)
-                        (setf trail *burrow-trail-step*)
-                        (sprout-trail bloodroot nx floor nz (/ dx d) (/ dz d) (incf tufts)))
-                      (setf (burrow bloodroot) (list nx floor nz gx gz grit dust trail tufts)))))))))))
+  (when (burrow bloodroot)
+    (setf (burrow bloodroot) (advance-burrow bloodroot (burrow bloodroot) dt)))
+  (when (side-burrows bloodroot)
+    (setf (side-burrows bloodroot)
+          (loop for b in (side-burrows bloodroot)
+                for next = (advance-burrow bloodroot b dt)
+                when next collect next))))
 
 (define-shader-entity burrow-root (upright-fx)
   ((frame :initarg :frame :initform 0 :reader trail-frame)
@@ -1115,12 +1221,14 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
         (let ((carpet (start-carpet bloodroot :main (location bloodroot) (root-reach bloodroot))))
           (when carpet
             (setf (carpet bloodroot) carpet)
-            (dotimes (i *root-start-rings*) (grow-ring carpet NIL T)))))
+            (when (root-spreads-p bloodroot)
+              (dotimes (i *root-start-rings*) (grow-ring carpet NIL T))))))
       (cond ((dead bloodroot)
              (do-carpets (carpet bloodroot)
                (when (< (or (carpet-wither carpet) 0.0) 1.0)
                  (setf (carpet-wither carpet) (min 1.0 (+ (or (carpet-wither carpet) 0.0) (/ dt *root-wither-time*)))
                        *roots-dirty* T)))
+             (when (heads bloodroot) (clear-heads bloodroot))
              (when (and (carpet bloodroot) (<= 1.0 (carpet-wither (carpet bloodroot))))
                (setf (carpet bloodroot) NIL (patches bloodroot) () *roots-dirty* T)))
             ((not (dormant-p bloodroot))
@@ -1129,10 +1237,12 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
                (when (and target (target-live-p target))
                  (face-target bloodroot 0.0 target)))
              (grow-carpets bloodroot dt)
+             (update-heads bloodroot dt)
              (feed-on bloodroot dt)
              (drink-splats bloodroot dt)
              (update-burrow bloodroot dt)))))
   (ensure-snare-sprites bloodroot)
+  (show-heads bloodroot)
   (update-bloodroot-light bloodroot)
   ;; The burrowing root rumbles at its head.
   (let ((b (burrow bloodroot)))
@@ -1150,7 +1260,9 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
 
 (defmethod leave :after ((bloodroot bloodroot) container)
   (declare (ignore container))
-  (setf (burrow-sound bloodroot) (stop-loop (burrow-sound bloodroot))))
+  (setf (burrow-sound bloodroot) (stop-loop (burrow-sound bloodroot)))
+  (dolist (head (heads bloodroot))
+    (setf (head-sound head) (stop-loop (head-sound head)))))
 
 (defun spill-drinks (bloodroot)
   "Drop BLOODROOT's drinks under way: the splats it was carrying dissolve where they are."
@@ -1165,7 +1277,8 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
 (defmethod creature-died :after ((bloodroot bloodroot) by)
   (declare (ignore by))
   (spill-drinks bloodroot)
-  (setf (burrow bloodroot) NIL)
+  (setf (burrow bloodroot) NIL (side-burrows bloodroot) ())
+  (clear-heads bloodroot)
   (when (and *player* (eq bloodroot (getf (snare *player*) :root)))
     (break-snare *player*)))
 
@@ -1173,7 +1286,8 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
   (setf *roots-dirty* T
         (carpet bloodroot) NIL (patches bloodroot) () (glut bloodroot) 0.0 (stand bloodroot) 0.0
         (drain-carry bloodroot) 0.0 (heal-carry bloodroot) 0.0 (last-bloom bloodroot) 100.0
-        (gulp bloodroot) 0.0 (burrow bloodroot) NIL)
+        (gulp bloodroot) 0.0 (burrow bloodroot) NIL (side-burrows bloodroot) ())
+  (clear-heads bloodroot)
   (spill-drinks bloodroot)
   ;; Fresh blood for it on the debug level, so each life shows it feeding.
   (when (eq *level* :test)
@@ -1858,6 +1972,553 @@ void main(){
 
 (defmethod root-reach ((boss bloodroot-boss)) *mother-root-reach*)
 
+
+(defparameter *mother-root-burrow-min* 6.0
+  "Metres from the Mother Root's middle a target must be for its root to burrow at them: the answer
+to standing off, never to a player at sword reach, who fights its Bloom, Shockwave and root snake.")
+
+(defmethod burrow-min ((boss bloodroot-boss)) *mother-root-burrow-min*)
+
+(defparameter *mother-root-burrow-lead* 0.5
+  "Share of the player's velocity over its run the Mother Root's burrowing root leads them by: aimed
+where they stood, it landed 0 to 7 a fight on a player who kept moving.")
+(defmethod burrow-lead ((boss bloodroot-boss)) *mother-root-burrow-lead*)
+
+;; Fire: an ordinary bloodroot burns (half again), the Mother Root doesn't, or the free Fire Bolt was
+;; the best answer to it from anywhere: three fights won with it alone in under a minute.
+(defmethod element-resistance ((boss bloodroot-boss) element)
+  (if (eq element :fire) 0.0 (call-next-method)))
+
+;;; Root snakes: the Mother Root's roots don't spread on their own (ROOT-SPREADS-P). Its roots go out
+;;; as a snake's head (a ROOT-HEAD) that comes up at its body and runs over the floor after its target
+;;; at *HEAD-SPEED*, slower than a walk, turning at most *HEAD-TURN*, so it never backs up: a player
+;;; lures it off, then has its way back to the bulb to strike. Behind it lies a trail of roots
+;;; *TRAIL-WIDTH* across, each cell dying *TRAIL-LIFE* after the head last passed (AGE-TRAIL), which
+;;; drains, slows and snares as roots do. The head closes the snare on a target it reaches at once.
+;;; Fire on the head stalls it, frost holds it longer, the earthshake tears it back under the bulb, and
+;;; it veers to blood near it. Boxed in, it dives and comes up at the bulb again. In its phase two
+;;; (Overgrowth) a second head comes out on the other side.
+
+(defparameter *head-speed* 1.5 "M/s a root snake's head runs: well under a walk.")
+(defparameter *head-glut-speed* 1.5 "What Glut (after a Bloom, and for good in its phase two) multiplies that by.")
+(defparameter *head-turn* 1.5 "Radians a second a head turns at most: it can't back up.")
+(defparameter *head-close* 2.5
+  "Metres from its goal within which a head turns *HEAD-CLOSE-TURN* times as fast: it strikes rather
+than circling a target that stands, its turning circle being wider than its reach.")
+(defparameter *head-close-turn* 3.0)
+(defparameter *head-reach* 0.8 "Metres from its head a target is caught: the snare's tell starts under them.")
+(defparameter *head-probe* 0.5 "Metres ahead a head looks for floor before it runs on.")
+(defparameter *head-stuck* 1.0 "Seconds a head boxed in waits before it dives back to the bulb.")
+(defparameter *head-emerge* 1.0 "Seconds a head lies under the bulb before it comes up again.")
+(defparameter *head-burn-stall* 1.5 "Seconds fire reaching a head stalls it.")
+(defparameter *head-frost-stall* 3.0 "Seconds frost reaching a head holds it.")
+(defparameter *head-stall-guard* 4.0
+  "Seconds after a stall by fire or frost before another may stall the head: Fire Bolts thrown at the
+bulb past it, every half second, held it where it lay for good.")
+(defparameter *head-hit-margin* 0.2
+  "Metres past a hit's reach a head still counts as hit: little, so bolts bursting on the bulb beside
+it don't stall it.")
+(defparameter *head-spacing* 3.5
+  "Metres within which a head steers away from another, so two never run over each other.")
+(defparameter *head-flank* 3.0
+  "Metres to the side of the target a second head makes for while it is further than *HEAD-CLOSE*
+off, so the two come at it from two ways rather than one behind the other.")
+(defparameter *head-path-time* 0.5 "Seconds between a head's plans of its way on the nav grid.")
+(defparameter *head-path-walk* 40.0 "Metres of way a head plans at most.")
+(defparameter *head-path-radius* 0.7
+  "Metres wide the body a head plans its way as: wide enough to keep it off the corners of pits its
+own footing (HEAD-FLOOR) won't take; a thinner one where that finds none.")
+(defparameter *head-blood-reach* 4.0 "Metres from its head a splat on the floor draws it off its target.")
+(defparameter *head-sprite-spread* 0.25 "Metres either side of its line the head's two tall roots stand.")
+(defparameter *trail-width* 1.5 "Metres across a head's trail of roots.")
+(defparameter *trail-life* 5.5 "Seconds a trail's roots live after the head last passed.")
+(defparameter *trail-jitter* 0.8 "Up to so many seconds more a cell lives, so the trail dies out raggedly.")
+(defparameter *trail-age-step* 0.1 "Seconds between agings of the trail.")
+(defparameter *mother-root-patch-time* 6.0 "Seconds a patch the Mother Root's burrowing root erupts as lasts.")
+
+(defclass root-head ()
+  ((location :initarg :location :accessor head-location :documentation "On its floor.")
+   (angle :initarg :angle :initform 0.0 :accessor head-angle :documentation "Its heading, from +X toward +Z.")
+   (stall :initarg :stall :initform 0.0 :accessor head-stall :documentation "Seconds it stays where it is.")
+   (under :initarg :under :initform NIL :accessor head-under :documentation "True while it lies under the bulb.")
+   (blocked :initform 0.0 :accessor head-blocked)
+   (guard :initform 0.0 :accessor head-guard :documentation "Seconds before fire or frost may stall it again.")
+   (goal :initform NIL :accessor head-goal :documentation "A splat's X and Z it makes for, or NIL.")
+   (goal-timer :initform 0.0 :accessor head-goal-timer)
+   (path :initform () :accessor head-path :documentation "Points of its way on the nav grid to its aim.")
+   (path-timer :initform 0.0 :accessor head-path-timer)
+   (trail :initform 0.0 :accessor head-trail :documentation "Metres to its next tuft.")
+   (tufts :initform 0 :accessor head-tufts)
+   (grit :initform 0.0 :accessor head-grit)
+   (sprites :initform () :accessor head-sprites)
+   (sound :initform NIL :accessor head-sound)))
+
+(defmethod root-spreads-p ((boss bloodroot-boss)) NIL)
+(defmethod seed-patch-time ((boss bloodroot-boss)) *mother-root-patch-time*)
+(defmethod heads-wanted ((boss bloodroot-boss)) (if (has-power-p boss :overgrowth) 2 1))
+
+(defun wrap-angle (a)
+  (let ((a (mod (+ a pi) (* 2 pi)))) (float (- a pi) 0f0)))
+
+(defun head-floor (x y z)
+  "The floor a head may run on at X Z from Y, or NIL: the nav grid's floor there, a step from Y, with
+no lava or water over it (as the way it plans, PLAN-HEAD-WAY, judges it), and no wall."
+  (let ((x (float x 0f0)) (y (float y 0f0)) (z (float z 0f0)) (grid *nav-grid*))
+    (multiple-value-bind (i j) (nav-cell x z)
+      (let ((k (and i (nav-layer i j (+ y 0.5)))))
+        (when k
+          (let ((floor (nav-floor i j k)))
+            (and floor
+                 (< (abs (- floor y)) 0.46)
+                 (= 0 (aref (nav-hazard grid) i j k))
+                 (= 0 (aref (nav-water grid) i j k))
+                 ;; Over a step above the higher floor, so a pit's 45-degree edge isn't taken for a wall.
+                 (not (solid-at x (+ (max floor y) 0.5) z))
+                 floor)))))))
+
+(defun head-out-spot (boss angle)
+  "Where a head comes up at BOSS's body, toward ANGLE or the nearest way round it with floor: values
+X Y Z and the angle, or NIL."
+  (let ((at (location boss)) (r (+ (body-radius boss) 0.4)))
+    (loop for o in '(0.0 0.6 -0.6 1.2 -1.2 1.8 -1.8 2.4 -2.4 3.14)
+          for a = (+ angle o)
+          for x = (float (+ (vx at) (* r (cos a))) 0f0)
+          for z = (float (+ (vz at) (* r (sin a))) 0f0)
+          for floor = (head-floor x (vy at) z)
+          when floor do (return (values x floor z a)))))
+
+(defun target-angle-from (at target)
+  (let ((feet (body-feet target)))
+    (float (atan (- (vz feet) (vz at)) (- (vx feet) (vx at))) 0f0)))
+
+(defun raise-head (boss head angle)
+  "HEAD comes up out of the floor at BOSS's body, toward ANGLE."
+  (multiple-value-bind (x y z a) (head-out-spot boss angle)
+    (when x
+      (setf (head-location head) (vec x y z)
+            (head-angle head) (float a 0f0)
+            (head-under head) NIL
+            (head-blocked head) 0.0)
+      (kick-dust (head-location head) 0.4 4 (container boss))
+      (kick-grit x y z 16)
+      (play-sound :burrow-erupt (head-location head)))))
+
+(defun dive-head (boss head)
+  "HEAD dives back under BOSS, to come up again *HEAD-EMERGE* later."
+  (let ((at (head-location head)))
+    (kick-dust at 0.4 3 (container boss))
+    (kick-grit (vx at) (vy at) (vz at) 12)
+    (play-sound :seed-impact at))
+  (setf (head-under head) T
+        (head-stall head) *head-emerge*
+        (head-blocked head) 0.0
+        (head-location head) (vcopy (location boss))))
+
+(defun trail-cell (carpet a b k life)
+  "Root window cell A B K of CARPET for LIFE seconds (its HOLD while rooted)."
+  (let ((w (cell-index carpet a b k)))
+    (setf (aref (carpet-state carpet) w) 1
+          (aref (carpet-born carpet) w) *root-clock*
+          (aref (carpet-hold carpet) w) (float (+ life (random *trail-jitter*)) 0f0)
+          *roots-dirty* T)
+    (incf (rooted-count carpet))
+    (find-walls carpet a b k)))
+
+(defun lay-trail (carpet x y z)
+  "Root CARPET's cells within half *TRAIL-WIDTH* of X Z on the floor at Y, or keep them alive."
+  (let* ((grid *nav-grid*)
+         (radius (* 0.5 *trail-width*))
+         (r (ceiling radius (nav-cell-size grid)))
+         (n (carpet-n carpet))
+         (state (carpet-state carpet))
+         (hold (carpet-hold carpet)))
+    (multiple-value-bind (i j) (nav-cell x z)
+      (when i
+        (loop for di from (- r) to r
+              do (loop for dj from (- r) to r
+                       do (let ((a (+ (- i (carpet-i0 carpet)) di)) (b (+ (- j (carpet-j0 carpet)) dj)))
+                            (when (and (< -1 a n) (< -1 b n))
+                              (multiple-value-bind (cx cz) (cell-point carpet a b)
+                                (when (<= (+ (expt (- cx x) 2) (expt (- cz z) 2)) (* radius radius))
+                                  (let ((k (nav-layer (+ i di) (+ j dj) (+ y 0.3))))
+                                    (when (and k (< (abs (- (nav-floor (+ i di) (+ j dj) k) y)) 0.5))
+                                      (let ((w (cell-index carpet a b k)))
+                                        (case (aref state w)
+                                          (0 (when (and (cell-allowed-p carpet a b k)
+                                                        (not (liquid-at cx (+ (cell-floor carpet a b k) 0.05) cz)))
+                                               (trail-cell carpet a b k *trail-life*)))
+                                          (1 (setf (aref hold w) (max (aref hold w) (float *trail-life* 0f0))))))))))))))))))
+
+(defun age-trail (carpet dt)
+  "CARPET's trail cells live DT less; those whose time is up die."
+  (let ((state (carpet-state carpet)) (hold (carpet-hold carpet)) (dt (float dt 0f0)) (died NIL))
+    (dotimes (w (length state))
+      (when (and (= 1 (aref state w)) (< 0 (aref hold w)))
+        (when (<= (decf (aref hold w) dt) 0)
+          (setf (aref state w) 0 (aref hold w) 0f0 died T)
+          (decf (rooted-count carpet)))))
+    (when died (setf *roots-dirty* T))))
+
+(defun head-blood (head)
+  "The X and Z of the nearest splat on the floor within *HEAD-BLOOD-REACH* of HEAD and ahead of it, or NIL."
+  (let ((pool *blood-pool*) (at (head-location head)) (best NIL) (best-d 0.0)
+        (ca (cos (head-angle head))) (sa (sin (head-angle head))))
+    (when pool
+      (dotimes (i (pool-size pool))
+        (when (splat-lying-p pool i)
+          (multiple-value-bind (x y z face) (splat-place pool i)
+            (when (= face 2)
+              (let* ((dx (- x (vx at))) (dz (- z (vz at))) (d (+ (* dx dx) (* dz dz))))
+                (when (and (< d (expt *head-blood-reach* 2)) (< (abs (- y (vy at))) 0.6)
+                           (<= 0 (+ (* dx ca) (* dz sa)))
+                           (or (null best) (< d best-d)))
+                  (setf best (list x z) best-d d))))))))
+    best))
+
+(defun head-catch (boss head)
+  "HEAD reached BOSS's target: the snare's tell under them, the cell under them rooted."
+  (let ((player (bloodroot-target boss)))
+    (when (and player (on-floor-p player) (null (snare player)) (<= (snare-guard player) 0))
+      (let* ((feet (feet player)) (at (head-location head)))
+        (when (and (< (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2)) (expt *head-reach* 2))
+                   (< (abs (- (vy feet) (vy at))) 0.6))
+          (lay-trail (carpet boss) (vx feet) (vy at) (vz feet))
+          (setf (snare player) (list :root boss :phase :tell :left *snare-tell* :at (vcopy feet)))
+          (kick-grit (vx feet) (vy feet) (vz feet))
+          (play-sound :snare-tell))))))
+
+(defun head-aim (boss head target)
+  "Values X Z HEAD makes for: blood near it, else its target, or for any head but the first, while
+it is far off, a point *HEAD-FLANK* to the side of the target away from the first head."
+  (let ((goal (head-goal head))
+        (feet (body-feet target))
+        (first (first (heads boss)))
+        (at (head-location head)))
+    (cond (goal (values (first goal) (second goal)))
+          ((and (not (eq head first)) (not (head-under first))
+                (< (expt *head-close* 2) (+ (expt (- (vx feet) (vx at)) 2) (expt (- (vz feet) (vz at)) 2))))
+           ;; Square to the way from the first head to the target, on this head's side of that line.
+           (let* ((f (head-location first))
+                  (dx (- (vx feet) (vx f))) (dz (- (vz feet) (vz f)))
+                  (l (max 0.01 (sqrt (+ (* dx dx) (* dz dz)))))
+                  (px (/ (- dz) l)) (pz (/ dx l))
+                  (side (if (<= 0 (+ (* px (- (vx at) (vx f))) (* pz (- (vz at) (vz f))))) 1.0 -1.0)))
+             (values (+ (vx feet) (* side *head-flank* px)) (+ (vz feet) (* side *head-flank* pz)))))
+          (T (values (vx feet) (vz feet))))))
+
+(defun head-way (head dt ax az)
+  "Values X Z HEAD steers for on its way to AX AZ: within *HEAD-CLOSE* of it, straight at it; else
+along its plan on the nav grid (made again every *HEAD-PATH-TIME*), round pits and walls, the next
+point of it more than a metre off; with no plan, straight at it."
+  (let ((at (head-location head)))
+    (when (< (+ (expt (- ax (vx at)) 2) (expt (- az (vz at)) 2)) (expt *head-close* 2))
+      (setf (head-path head) ())
+      (return-from head-way (values ax az)))
+    (when (<= (decf (head-path-timer head) dt) 0)
+      (setf (head-path-timer head) *head-path-time*)
+      (plan-head-way head ax az))
+    (let ((path (head-path head)))
+      ;; Drop the points it has reached.
+      (loop while (and path (< (+ (expt (- (vx (first path)) (vx at)) 2) (expt (- (vz (first path)) (vz at)) 2)) 1.0))
+            do (pop path))
+      (setf (head-path head) path)
+      (if path
+          (values (vx (first path)) (vz (first path)))
+          (values ax az)))))
+
+(defun plan-head-way (head ax az)
+  "Plan HEAD's way on the nav grid to AX AZ, a thin body's that keeps out of liquids."
+  (let ((at (head-location head)))
+    (setf (head-path head)
+          (let ((*nav-hazards* :avoid) (*nav-bodies* NIL) (*nav-body-mask* NIL))
+            (destructuring-bind (radius height step) *root-body*
+              (declare (ignore height radius))
+              (let ((to (vec ax (vy at) az)))
+                (or (nav-path-to (vcopy at) to *head-path-radius* 0.3 step :max-walk *head-path-walk*)
+                    (nav-path-to (vcopy at) to 0.25 0.3 step :max-walk *head-path-walk*))))))))
+
+(defun head-want (boss head gx gz)
+  "The heading HEAD wants: toward GX GZ, pushed away from any head before it within *HEAD-SPACING*
+(the first goes its own way; the others keep off it)."
+  (let* ((at (head-location head))
+         (dx (- gx (vx at))) (dz (- gz (vz at)))
+         (l (max 0.01 (sqrt (+ (* dx dx) (* dz dz)))))
+         (wx (/ dx l)) (wz (/ dz l)))
+    (loop for other in (heads boss)
+          until (eq other head)
+          do (unless (head-under other)
+               (let* ((o (head-location other))
+                      (ox (- (vx at) (vx o))) (oz (- (vz at) (vz o)))
+                      (d (sqrt (+ (* ox ox) (* oz oz)))))
+                 (when (< 0.01 d *head-spacing*)
+                   (let ((push (* 2.0 (- 1.0 (/ d *head-spacing*)))))
+                     (incf wx (* push (/ ox d)))
+                     (incf wz (* push (/ oz d))))))))
+    (float (atan wz wx) 0f0)))
+
+(defun steer-head (boss head dt)
+  (let* ((target (hunt-target boss))
+         (at (head-location head)))
+    (setf (head-guard head) (max 0.0 (- (head-guard head) dt)))
+    (cond ((< 0 (head-stall head))
+           (when (<= (decf (head-stall head) dt) 0)
+             (setf (head-stall head) 0.0)
+             (when (head-under head)
+               (raise-head boss head (if (and target (target-live-p target))
+                                         (target-angle-from (location boss) target)
+                                         (head-angle head))))))
+          ((or (null target) (not (target-live-p target)) (head-under head)))
+          (T
+           (when (<= (decf (head-goal-timer head) dt) 0)
+             (setf (head-goal-timer head) 0.25
+                   (head-goal head) (head-blood head)))
+           (multiple-value-bind (gx gz) (multiple-value-call #'head-way head dt (head-aim boss head target))
+            (let* ((want (head-want boss head gx gz))
+                  (diff (wrap-angle (- want (head-angle head))))
+                  (close (< (+ (expt (- gx (vx at)) 2) (expt (- gz (vz at)) 2)) (expt *head-close* 2)))
+                  (turn (* *head-turn* (if close *head-close-turn* 1.0) dt))
+                  (a (+ (head-angle head) (max (- turn) (min turn diff))))
+                  (speed (* *head-speed* (if (< 0 (glut boss)) *head-glut-speed* 1.0)))
+                  (step (* speed dt))
+                  (side (if (<= 0 diff) 1.0 -1.0))
+                  (moved NIL))
+             ;; Its heading, or the nearest turn that has floor ahead: it slides along walls and round
+             ;; pits, never backs up.
+             (loop for o in (list 0.0 (* side 0.4) (* side -0.4) (* side 0.8) (* side -0.8)
+                                  (* side 1.2) (* side -1.2) (* side 1.6) (* side -1.6))
+                   for h = (+ a o)
+                   for c = (float (cos h) 0f0) for sn = (float (sin h) 0f0)
+                   for floor = (and (head-floor (+ (vx at) (* *head-probe* c)) (vy at) (+ (vz at) (* *head-probe* sn)))
+                                    (head-floor (+ (vx at) (* step c)) (vy at) (+ (vz at) (* step sn))))
+                   when floor
+                     do (setf (vx at) (+ (vx at) (* step c))
+                              (vz at) (+ (vz at) (* step sn))
+                              (vy at) floor
+                              (head-angle head) (float (wrap-angle h) 0f0)
+                              moved T)
+                        (return))
+             (cond (moved
+                    (setf (head-blocked head) 0.0)
+                    (lay-trail (carpet boss) (vx at) (vy at) (vz at))
+                    (when (<= (decf (head-trail head) step) 0)
+                      (setf (head-trail head) *burrow-trail-step*)
+                      (sprout-trail boss (vx at) (vy at) (vz at) (float (cos (head-angle head)) 0f0) (float (sin (head-angle head)) 0f0)
+                                    (incf (head-tufts head))))
+                    (when (<= (decf (head-grit head) dt) 0)
+                      (setf (head-grit head) 0.08)
+                      (kick-grit (vx at) (vy at) (vz at) 2))
+                    (head-catch boss head))
+                   ((< *head-stuck* (incf (head-blocked head) dt))
+                    (dive-head boss head)))))))))
+
+(defun update-heads (boss dt)
+  "Run BOSS's root snakes DT seconds: as many heads as it wants, each steered, and its trail aged."
+  (let ((wanted (heads-wanted boss))
+        (carpet (carpet boss)))
+    (when (and carpet (< 0 wanted))
+      (loop while (< (length (heads boss)) wanted)
+            do (let* ((first (first (heads boss)))
+                      (target (hunt-target boss))
+                      (angle (cond (first (wrap-angle (+ pi (atan (- (vz (head-location first)) (vz (location boss)))
+                                                      (- (vx (head-location first)) (vx (location boss)))))))
+                                   ((and target (target-live-p target)) (target-angle-from (location boss) target))
+                                   (T 0.0)))
+                      (head (make-instance 'root-head :location (vcopy (location boss)) :angle angle
+                                                      :under T :stall 0.5)))
+                 (setf (heads boss) (append (heads boss) (list head)))))
+      (dolist (head (heads boss))
+        (steer-head boss head dt))
+      (when (<= (decf (trail-tick boss) dt) 0)
+        (setf (trail-tick boss) *trail-age-step*)
+        (age-trail carpet *trail-age-step*)))))
+
+(defun touch-heads (root at radius how)
+  "Fire, frost or tearing reached the floor round AT out to RADIUS: a head there is stalled, held, or
+torn back under the bulb."
+  (dolist (head (heads root))
+    (let ((h (head-location head)))
+      (when (and (not (head-under head))
+                 (< (+ (expt (- (vx h) (vx at)) 2) (expt (- (vz h) (vz at)) 2)) (expt (+ radius *head-hit-margin*) 2))
+                 (< (abs (- (vy h) (vy at))) 1.5))
+        (ecase how
+          (:fire (when (<= (head-guard head) 0)
+                   (setf (head-stall head) (max (head-stall head) *head-burn-stall*)
+                         (head-guard head) (+ *head-burn-stall* *head-stall-guard*))
+                   (spray-sparks h NIL 12 :kind :ember :ramp :fire)))
+          (:frost (when (<= (head-guard head) 0)
+                    (setf (head-stall head) (max (head-stall head) *head-frost-stall*)
+                          (head-guard head) (+ *head-frost-stall* *head-stall-guard*))
+                    (spray-sparks h NIL 10 :kind :grit :ramp :frost)))
+          (:tear (dive-head root head)))))))
+
+(defun clear-heads (boss)
+  (dolist (head (heads boss))
+    (mapc #'despawn (head-sprites head))
+    (setf (head-sound head) (stop-loop (head-sound head))))
+  (setf (heads boss) ()))
+
+(defun show-heads (boss)
+  "Each head shows as two tall roots writhing where it runs, and rumbles; under the bulb, nothing."
+  (dolist (head (heads boss))
+    (let ((at (head-location head))
+          (out (and (not (head-under head)) (container boss))))
+      (cond (out
+             (unless (head-sprites head)
+               (setf (head-sprites head)
+                     (loop repeat 2
+                           collect (spawn-standing-fx 'snare-roots (vx at) (vy at) (vz at) (container boss)
+                                                      :class 'snare-sprite))))
+             (let* ((a (head-angle head))
+                    (px (float (- (sin a)) 0f0)) (pz (float (cos a) 0f0)))
+               (loop for sprite in (head-sprites head)
+                     for side in '(1.0 -1.0)
+                     for i from 0
+                     do (let* ((animation (sprite-animation sprite))
+                               (location (location sprite)))
+                          (setf (vx location) (+ (vx at) (* side *head-sprite-spread* px))
+                                (vy location) (+ (vy at) (* 0.5 (animation-size animation)))
+                                (vz location) (+ (vz at) (* side *head-sprite-spread* pz))
+                                (age sprite) (/ (+ 2 (mod (+ i (floor *root-clock* 0.12)) 2) 0.5)
+                                                (animation-fps animation)))))))
+            ((head-sprites head)
+             (mapc #'despawn (head-sprites head))
+             (setf (head-sprites head) ())))
+      (setf (head-sound head)
+            (if (and out (not (frozen-p)))
+                (hold-loop (head-sound head) :burrow-rumble at)
+                (stop-loop (head-sound head)))))))
+
+;; Saving: each head's place, heading, stall and whether it lies under the bulb.
+(defun head-state (boss)
+  (mapcar (lambda (head)
+            (let ((at (head-location head)))
+              (list (vx at) (vy at) (vz at) (head-angle head) (head-stall head) (head-under head))))
+          (heads boss)))
+
+(defun (setf head-state) (state boss)
+  (clear-heads boss)
+  (setf (heads boss)
+        (loop for (x y z angle stall under) in state
+              collect (make-instance 'root-head :location (vec x y z) :angle angle :stall stall :under under)))
+  state)
+
+;;; Its ground circle, the Upheaval (BOSS-CIRCLE): its roots churn under the floor. No glow, no curtain,
+;;; no lamp: the earth cracks in a whirlpool at the rim (tools/draw_boss_circles.py), and clouds of dust
+;;; whirl round inside it, more, bigger and higher as it winds up, grit kicked up with them and the floor
+;;; rumbling under the player; then its thorned snare roots burst up all over it in a burst of dust, a
+;;; drain that heals it for what it takes, and the blood they tear out of each body flows over the floor
+;;; to the bulb, as its drinking does. Its first look, red veins under a red curtain and then green, was
+;;; lost on its own red carpet or out of place.
+
+(defparameter *upheaval-dust-rate* '(6.0 30.0) "Dust clouds a second, from the start of its wind-up to the end.")
+(defparameter *upheaval-dust-scale* '(0.7 1.7) "How big a cloud is drawn, from the start of its wind-up to the end.")
+(defparameter *upheaval-dust-life* '(0.6 1.2) "Least and most seconds a cloud whirls.")
+(defparameter *upheaval-spin* '(1.4 3.0) "Least and most radians a second a cloud whirls round the middle.")
+(defparameter *upheaval-inward* 0.6 "Metres a second a cloud is drawn in toward the middle as it whirls.")
+(defparameter *upheaval-rise* '(0.1 0.6) "Metres a second a cloud rises, from the start of its wind-up to the end.")
+(defparameter *upheaval-grit* 8.0 "Grit kicked up a second at the end of its wind-up.")
+(defparameter *upheaval-rumble* 0.25 "Camera kick through the last third of its wind-up, within its reach.")
+(defparameter *upheaval-splat* 56.0
+  "Area, in art pixels squared over pi, of the blood each body struck sends flowing to the bulb.")
+
+(define-fx-animation upheaval-sign "sprites/circles/upheaval" :loop T :size (/ 328 64.0))
+;; The snare's roots, played once as they burst up.
+(define-fx-animation upheaval-roots "sprites/bloodroot/snare" :fps 10 :size (/ 89 64.0))
+;; The ogre's dust, looped, for the clouds that whirl round it.
+(define-fx-animation upheaval-dust "sprites/ogre/dust" :fps 9 :loop T :size (/ 66 64.0))
+
+(define-spell upheaval (:delivery :circle :windup 2.5 :title "Upheaval"
+                        :circle-animation 'upheaval-sign :strike-animation 'upheaval-roots
+                        :aurora-colors :none :circle-light :none)
+  (:drain :magnitude '(14 22) :area 2.5)
+  (:knockback :magnitude '(3 3) :area 2.5))
+
+(defmethod boss-circle ((boss bloodroot-boss)) (values 'upheaval "Upheaval"))
+
+;;; A cloud of dust whirling round the circle's middle and drawn in toward it, rising a little.
+;;; Only a look, as the firestorm's flames are; a save leaves it out.
+(define-shader-entity upheaval-dust (upright-fx)
+  ((centre :initarg :centre :reader dust-centre)
+   (angle :initarg :angle :accessor dust-angle)
+   (radius :initarg :radius :accessor dust-radius)
+   (spin :initarg :spin :reader dust-spin)
+   (rise :initarg :rise :reader dust-rise)
+   (life :initarg :life :reader dust-life)))
+
+(define-handler (upheaval-dust tick :after) (dt)
+  (unless (frozen-p)
+    (let* ((c (dust-centre upheaval-dust))
+           (a (incf (dust-angle upheaval-dust) (* dt (+ (dust-spin upheaval-dust) (- (random 1.6) 0.8)))))
+           (r (setf (dust-radius upheaval-dust) (max 0.15 (- (dust-radius upheaval-dust) (* dt *upheaval-inward*)))))
+           (loc (location upheaval-dust)))
+      (setf (vx loc) (+ (vx c) (* r (cos a)))
+            (vz loc) (+ (vz c) (* r (sin a))))
+      (incf (vy loc) (* dt (dust-rise upheaval-dust)))
+      (when (< (dust-life upheaval-dust) (age upheaval-dust))
+        (despawn upheaval-dust)))))
+
+(defun lerp-range (range k)
+  (+ (first range) (* k (- (second range) (first range)))))
+
+(defmethod circle-charge ((name (eql 'upheaval)) circle dt)
+  (let* ((c (centre circle))
+         (k (min 1.0 (/ (age circle) (spell-windup (spell circle)))))
+         (r-max (circle-radius (spell circle))))
+    (when (< (random 1.0) (* dt (lerp-range *upheaval-dust-rate* k)))
+      (let* ((r (* r-max (sqrt (+ 0.05 (random 0.95)))))
+             (a (random #.(float (* 2 pi) 0f0)))
+             (x (+ (vx c) (* r (cos a))))
+             (z (+ (vz c) (* r (sin a))))
+             (scale (* (lerp-range *upheaval-dust-scale* k) (+ 0.8 (random 0.4))))
+             (animation (find-fx-animation 'upheaval-dust)))
+        (unless (solid-at x (+ (vy c) 0.5) z)
+          (let ((puff (make-instance 'upheaval-dust
+                                     :animation animation :centre c :angle a :radius r
+                                     :spin (range-random *upheaval-spin*)
+                                     :rise (lerp-range *upheaval-rise* k)
+                                     :life (range-random *upheaval-dust-life*)
+                                     :location (vec x (+ (vy c) (* 0.5 scale (animation-size animation))) z))))
+            (nv* (scaling puff) (float scale 0f0))
+            (enter puff (container circle))))))
+    (when (< (random 1.0) (* dt *upheaval-grit* k))
+      (let ((a (random #.(float (* 2 pi) 0f0)))
+            (r (* r-max (sqrt (random 1.0)))))
+        (kick-grit (+ (vx c) (* r (cos a))) (vy c) (+ (vz c) (* r (sin a))) 3)))
+    (when (< 0.66 k)
+      (kick-camera-from c *upheaval-rumble* (+ r-max 4.0)))))
+
+(defmethod circle-struck ((name (eql 'upheaval)) circle)
+  (let ((c (centre circle))
+        (r (circle-radius (spell circle))))
+    (kick-dust c (* 0.4 r) 5 (container circle))
+    (kick-dust c (* 0.85 r) 9 (container circle))
+    (kick-camera-from c 0.6 (+ r 8.0))))
+
+(defmethod circle-victim ((name (eql 'upheaval)) circle target)
+  (call-next-method)
+  (let ((root (caster circle))
+        (pool *blood-pool*))
+    (when (and (typep root 'bloodroot) (not (dead root)) pool
+               (or (not (typep target 'creature)) (bleeds target)))
+      (let* ((at (if (typep target 'creature) (location target) (feet target)))
+             (y (or (nav-floor-at (vx at) (+ (vy at) 0.3) (vz at)) (vy (centre circle))))
+             (drink (start-drink root (vx at) y (vz at) 0.0)))
+        (when drink
+          (setf (seventh drink) (spawn-flowing-splat pool (vx at) y (vz at) *upheaval-splat*)))))))
+
+;; Its phase two, overgrowth: Glut for good (its roots twice as fast, burrowing every 1.5 s, washed
+;; red), and its burrowing roots come three abreast, *BURROW-ABREAST-GAP* apart, a metre between their
+;; eruptions to stand in.
+(define-boss-power :overgrowth
+  :label "Overgrowth" :passive T :deny '(:flyer))
+
+(defmethod abreast-p ((boss bloodroot-boss)) (has-power-p boss :overgrowth))
+
+(defmethod power-tick ((boss bloodroot-boss) dt)
+  (declare (ignore dt))
+  (when (has-power-p boss :overgrowth)
+    (setf (glut boss) (max (glut boss) 1.0))))
+
 ;;; Preloading what appears mid-game.
 
 (defun preload-bloodroot (scene)
@@ -1865,4 +2526,7 @@ void main(){
   (preload (make-instance 'snare-sprite :animation (find-fx-animation 'snare-roots)) scene)
   (preload (make-instance 'snare-sprite :animation (find-fx-animation 'snare-grip)) scene)
   (preload (make-instance 'burrow-root :animation (find-fx-animation 'snare-roots)) scene)
-  (preload (make-instance 'burrow-root :animation (find-fx-animation 'root-tendrils)) scene))
+  (preload (make-instance 'burrow-root :animation (find-fx-animation 'root-tendrils)) scene)
+  (preload (make-instance 'upheaval-dust :animation (find-fx-animation 'upheaval-dust) :centre (vec 0 0 0)
+                                         :angle 0.0 :radius 0.0 :spin 0.0 :rise 0.0 :life 1.0)
+           scene))

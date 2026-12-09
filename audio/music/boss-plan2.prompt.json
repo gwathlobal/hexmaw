@@ -1,0 +1,278 @@
+{
+  "prompt": "{\n  \"model_id\": \"music_v2_5\",\n  \"composition_plan\": {\n    \"chunks\": [\n      {\n        \"text\": \"[The foe] {from the very first beat the whole orchestra plays, loud and full: a driving string ostinato in eighths, war drums and snare on every beat}\\n{a bold, menacing brass melody on top: the boss's theme, short and memorable, that keeps coming back}\\n{a duel with a monstrous lord in a sealed arena}\",\n        \"duration_ms\": 16000,\n        \"positive_styles\": [\n          \"instrumental\",\n          \"dark fantasy orchestral game music\",\n          \"1990s General MIDI orchestral soundtrack through a wavetable sound card\",\n          \"120 BPM\",\n          \"full orchestra, loud\",\n          \"D minor\",\n          \"driving, daring, menacing\",\n          \"string ostinato, bold brass melody, war drums\"\n        ],\n        \"negative_styles\": [\n          \"vocals\",\n          \"lyrics\",\n          \"choir\",\n          \"modern cinematic trailer sound\",\n          \"epic trailer music\",\n          \"electric guitar\",\n          \"synth pads\",\n          \"dubstep\",\n          \"quiet\",\n          \"sparse\",\n          \"solo instrument\",\n          \"calm\",\n          \"intro\",\n          \"ending\",\n          \"fade out\"\n        ]\n      },\n      {\n        \"text\": \"[The foe circles] {the same drive goes on without a break: low strings galloping in fast repeated notes}\\n{a plucked shamisen and koto double the ostinato, an exotic edge over the orchestra}\\n{the theme answered by horns an octave lower, sharp brass and cymbal stabs like blows}\",\n        \"duration_ms\": 16000,\n        \"positive_styles\": [\n          \"instrumental\",\n          \"dark fantasy orchestral game music\",\n          \"1990s General MIDI orchestral soundtrack through a wavetable sound card\",\n          \"120 BPM\",\n          \"full orchestra, loud\",\n          \"D minor\",\n          \"driving, daring, menacing\",\n          \"galloping low strings, shamisen, koto, horns, brass stabs\"\n        ],\n        \"negative_styles\": [\n          \"vocals\",\n          \"lyrics\",\n          \"choir\",\n          \"modern cinematic trailer sound\",\n          \"epic trailer music\",\n          \"electric guitar\",\n          \"synth pads\",\n          \"dubstep\",\n          \"quiet\",\n          \"sparse\",\n          \"solo instrument\",\n          \"calm\",\n          \"intro\",\n          \"ending\",\n          \"fade out\"\n        ]\n      },\n      {\n        \"text\": \"[The foe strikes] {swooping strings rising and falling, taiko and frame drums in a rolling pattern}\\n{a wailing shanai, a reedy double-reed horn, plays the theme in fragments, answered by trumpets}\",\n        \"duration_ms\": 16000,\n        \"positive_styles\": [\n          \"instrumental\",\n          \"dark fantasy orchestral game music\",\n          \"1990s General MIDI orchestral soundtrack through a wavetable sound card\",\n          \"120 BPM\",\n          \"full orchestra, loud\",\n          \"D minor\",\n          \"driving, daring, menacing\",\n          \"swooping strings, shanai, trumpets, taiko, frame drums\"\n        ],\n        \"negative_styles\": [\n          \"vocals\",\n          \"lyrics\",\n          \"choir\",\n          \"modern cinematic trailer sound\",\n          \"epic trailer music\",\n          \"electric guitar\",\n          \"synth pads\",\n          \"dubstep\",\n          \"quiet\",\n          \"sparse\",\n          \"solo instrument\",\n          \"calm\",\n          \"intro\",\n          \"ending\",\n          \"fade out\"\n        ]\n      },\n      {\n        \"text\": \"[The foe again] {the theme returns whole on bold brass over the string ostinato and war drums, a sitar drone under it}\\n{it tightens and climbs, and runs straight on into the next section without stopping}\",\n        \"duration_ms\": 16000,\n        \"positive_styles\": [\n          \"instrumental\",\n          \"dark fantasy orchestral game music\",\n          \"1990s General MIDI orchestral soundtrack through a wavetable sound card\",\n          \"120 BPM\",\n          \"full orchestra, loud\",\n          \"D minor\",\n          \"driving, daring, menacing\",\n          \"string ostinato, bold brass melody, sitar drone, war drums\"\n        ],\n        \"negative_styles\": [\n          \"vocals\",\n          \"lyrics\",\n          \"choir\",\n          \"modern cinematic trailer sound\",\n          \"epic trailer music\",\n          \"electric guitar\",\n          \"synth pads\",\n          \"dubstep\",\n          \"quiet\",\n          \"sparse\",\n          \"solo instrument\",\n          \"calm\",\n          \"intro\",\n          \"ending\",\n          \"fade out\"\n        ]\n      },\n      {\n        \"text\": \"[Enraged] {one huge dissonant hit of the whole orchestra, then everything faster and harsher, in a higher, darker key}\\n{frenzied ritual drums: taiko, frame drums and darbuka hammering in sixteenths}\\n{snarling low brass in clashing clusters, the theme twisted and broken into savage fragments}\",\n        \"duration_ms\": 16000,\n        \"positive_styles\": [\n          \"instrumental\",\n          \"dark fantasy orchestral game music\",\n          \"1990s General MIDI orchestral soundtrack through a wavetable sound card\",\n          \"140 BPM\",\n          \"full orchestra, loud\",\n          \"E flat minor\",\n          \"savage, berserk, violent, unhinged\",\n          \"taiko, darbuka, frame drums, snarling low brass\"\n        ],\n        \"negative_styles\": [\n          \"vocals\",\n          \"lyrics\",\n          \"choir\",\n          \"modern cinematic trailer sound\",\n          \"epic trailer music\",\n          \"electric guitar\",\n          \"synth pads\",\n          \"dubstep\",\n          \"quiet\",\n          \"sparse\",\n          \"solo instrument\",\n          \"calm\",\n          \"intro\",\n          \"ending\",\n          \"fade out\",\n          \"repetitive\",\n          \"the same as before\"\n        ]\n      },\n      {\n        \"text\": \"[Berserk] {shrieking strings stabbing in unison, a screaming shanai wailing a frantic new line over pounding drums}\\n{violent brass hits off the beat, never settling, the monster tearing the arena apart}\",\n        \"duration_ms\": 16000,\n        \"positive_styles\": [\n          \"instrumental\",\n          \"dark fantasy orchestral game music\",\n          \"1990s General MIDI orchestral soundtrack through a wavetable sound card\",\n          \"140 BPM\",\n          \"full orchestra, loud\",\n          \"E flat minor\",\n          \"savage, berserk, violent, unhinged\",\n          \"shrieking strings, shanai, violent brass hits, war drums\"\n        ],\n        \"negative_styles\": [\n          \"vocals\",\n          \"lyrics\",\n          \"choir\",\n          \"modern cinematic trailer sound\",\n          \"epic trailer music\",\n          \"electric guitar\",\n          \"synth pads\",\n          \"dubstep\",\n          \"quiet\",\n          \"sparse\",\n          \"solo instrument\",\n          \"calm\",\n          \"intro\",\n          \"ending\",\n          \"fade out\",\n          \"repetitive\",\n          \"the same as before\"\n        ]\n      },\n      {\n        \"text\": \"[The arena burns] {a relentless churning ostinato on low strings and shamisen, brass roaring the theme in octaves over an organ}\\n{a sudden lift a step higher halfway through, the fury climbing}\",\n        \"duration_ms\": 16000,\n        \"positive_styles\": [\n          \"instrumental\",\n          \"dark fantasy orchestral game music\",\n          \"1990s General MIDI orchestral soundtrack through a wavetable sound card\",\n          \"140 BPM\",\n          \"full orchestra, loud\",\n          \"E flat minor\",\n          \"savage, berserk, violent, unhinged\",\n          \"churning low strings, shamisen, roaring brass, organ\"\n        ],\n        \"negative_styles\": [\n          \"vocals\",\n          \"lyrics\",\n          \"choir\",\n          \"modern cinematic trailer sound\",\n          \"epic trailer music\",\n          \"electric guitar\",\n          \"synth pads\",\n          \"dubstep\",\n          \"quiet\",\n          \"sparse\",\n          \"solo instrument\",\n          \"calm\",\n          \"intro\",\n          \"ending\",\n          \"fade out\",\n          \"repetitive\",\n          \"the same as before\"\n        ]\n      },\n      {\n        \"text\": \"[No mercy] {everything at once, as loud and furious as it gets: hammering drums, tremolo strings, brass and shanai screaming the theme}\\n{it never lets up and runs straight on without stopping, as if starting over}\",\n        \"duration_ms\": 16000,\n        \"positive_styles\": [\n          \"instrumental\",\n          \"dark fantasy orchestral game music\",\n          \"1990s General MIDI orchestral soundtrack through a wavetable sound card\",\n          \"140 BPM\",\n          \"full orchestra, loud\",\n          \"E flat minor\",\n          \"savage, berserk, violent, unhinged\",\n          \"hammering drums, tremolo strings, brass, shanai\"\n        ],\n        \"negative_styles\": [\n          \"vocals\",\n          \"lyrics\",\n          \"choir\",\n          \"modern cinematic trailer sound\",\n          \"epic trailer music\",\n          \"electric guitar\",\n          \"synth pads\",\n          \"dubstep\",\n          \"quiet\",\n          \"sparse\",\n          \"solo instrument\",\n          \"calm\",\n          \"intro\",\n          \"ending\",\n          \"fade out\",\n          \"repetitive\",\n          \"the same as before\"\n        ]\n      }\n    ]\n  }\n}",
+  "prompt_file": "audio/prompts/music-boss-plan-2.json",
+  "composition_plan": {
+    "chunks": [
+      {
+        "text": "[The foe] {from the very first beat the whole orchestra plays, loud and full: a driving string ostinato in eighths, war drums and snare on every beat}\n{a bold, menacing brass melody on top: the boss's theme, short and memorable, that keeps coming back}\n{a duel with a monstrous lord in a sealed arena}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "driving, daring, menacing",
+          "string ostinato, bold brass melody, war drums"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[The foe circles] {the same drive goes on without a break: low strings galloping in fast repeated notes}\n{a plucked shamisen and koto double the ostinato, an exotic edge over the orchestra}\n{the theme answered by horns an octave lower, sharp brass and cymbal stabs like blows}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "driving, daring, menacing",
+          "galloping low strings, shamisen, koto, horns, brass stabs"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[The foe strikes] {swooping strings rising and falling, taiko and frame drums in a rolling pattern}\n{a wailing shanai, a reedy double-reed horn, plays the theme in fragments, answered by trumpets}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "driving, daring, menacing",
+          "swooping strings, shanai, trumpets, taiko, frame drums"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[The foe again] {the theme returns whole on bold brass over the string ostinato and war drums, a sitar drone under it}\n{it tightens and climbs, and runs straight on into the next section without stopping}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "driving, daring, menacing",
+          "string ostinato, bold brass melody, sitar drone, war drums"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Enraged] {one huge dissonant hit of the whole orchestra, then everything faster and harsher, in a higher, darker key}\n{frenzied ritual drums: taiko, frame drums and darbuka hammering in sixteenths}\n{snarling low brass in clashing clusters, the theme twisted and broken into savage fragments}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "140 BPM",
+          "full orchestra, loud",
+          "E flat minor",
+          "savage, berserk, violent, unhinged",
+          "taiko, darbuka, frame drums, snarling low brass"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out",
+          "repetitive",
+          "the same as before"
+        ]
+      },
+      {
+        "text": "[Berserk] {shrieking strings stabbing in unison, a screaming shanai wailing a frantic new line over pounding drums}\n{violent brass hits off the beat, never settling, the monster tearing the arena apart}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "140 BPM",
+          "full orchestra, loud",
+          "E flat minor",
+          "savage, berserk, violent, unhinged",
+          "shrieking strings, shanai, violent brass hits, war drums"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out",
+          "repetitive",
+          "the same as before"
+        ]
+      },
+      {
+        "text": "[The arena burns] {a relentless churning ostinato on low strings and shamisen, brass roaring the theme in octaves over an organ}\n{a sudden lift a step higher halfway through, the fury climbing}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "140 BPM",
+          "full orchestra, loud",
+          "E flat minor",
+          "savage, berserk, violent, unhinged",
+          "churning low strings, shamisen, roaring brass, organ"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out",
+          "repetitive",
+          "the same as before"
+        ]
+      },
+      {
+        "text": "[No mercy] {everything at once, as loud and furious as it gets: hammering drums, tremolo strings, brass and shanai screaming the theme}\n{it never lets up and runs straight on without stopping, as if starting over}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "140 BPM",
+          "full orchestra, loud",
+          "E flat minor",
+          "savage, berserk, violent, unhinged",
+          "hammering drums, tremolo strings, brass, shanai"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out",
+          "repetitive",
+          "the same as before"
+        ]
+      }
+    ]
+  },
+  "model_id": "music_v2_5",
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1796652864,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    128.0,
+    128.0,
+    128.0
+  ]
+}

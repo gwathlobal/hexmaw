@@ -22,6 +22,8 @@ legend
   Y glass lancet-warden 1.0
   n box 0 1.0 wall, deco 3.5 top wall               ; a niche: floor at the sill, roof at the windows' top
   t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
+  v box 0 1.0 wall, deco 3.5 top wall, spawn imp east 70     ; an imp in the niche, sometimes: it pounces out once the glass breaks
+  V box 0 1.0 wall, deco 3.5 top wall, spawn imp west 70     ; an imp in the niche, sometimes: it pounces out once the glass breaks
   & box 0 1.0 wall, deco 3.5 top wall, pickup reward
   P box 0 top pillar                                  ; a pilaster between the pairs
   S box 0 0.9 stone                                   ; the plinth
@@ -43,10 +45,10 @@ w..........MM..........e
 ######............######
 ######............######
 #tnn&g.....kk.....h&nnt#
-#nnn&G............H&nnn#
+#nvn&G............H&nVn#
 ######P....SS....P######
 ######P....SS....P######
-#nnn&j.....mm.....y&nnn#
+#nvn&j.....mm.....y&nVn#
 #tnn&J............Y&nnt#
 ######..%%%aa%%%..######
 ######..%%%AA%%%..######

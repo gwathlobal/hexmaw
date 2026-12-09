@@ -158,6 +158,8 @@ def classify(record):
         found.append(('ice join!', '%d joins' % record['ice_joins']))
     if record.get('blocked_by_rooted'):
         found.append(('blocked by a rooted creature!', '%d doorways' % record['blocked_by_rooted']))
+    for p in record.get('augury_problems', []):
+        found.append(('augury mismatch!', p))
     for w in record['warnings']:
         if 'opens onto nothing' in w:
             found.append(('doorway onto nothing!', w))
@@ -176,7 +178,13 @@ def level_line(r):
     if town:
         extra.append('town %s (%s, %s)' % (town['name'], town['faction'], town['condition']))
     if r['boss']:
-        extra.append('boss %s' % r['boss'])
+        extra.append('boss %s (%s)' % (r['boss'], ' '.join(r.get('boss_powers') or [])))
+    a = r.get('augury')
+    if a and (r['boss'] or r.get('augury_shrines')):
+        extra.append('foretold %s (%s), false %s (%s), decoy %s' % (
+            a['kind'], a['second'], a['false_kind'], a['false_second'], ' '.join(a['decoys']) or '-'))
+    for s in r.get('augury_shrines', []):
+        extra.append('shrine %s' % s['block'])
     return ('run %-4d d%d seed %-20s %3d rooms %3d blocks %3d monsters (%d elite) %3d pickups  '
             'hp %4d mp %4d gold %4d dust %3d%s%s  %.2fs' % (
                 r['run'], r['depth'], r['seed'], r['rooms'], r['blocks'], r['monsters'], r['elites'],
@@ -208,6 +216,8 @@ def summary(levels, out):
                            ('gold', lambda r: r['resources'].get('gold', 0)),
                            ('dust', lambda r: r['resources'].get('dust', 0)),
                            ('windows', lambda r: r.get('windows', 0)),
+                           ('shrines', lambda r: len(r.get('augury_shrines', []))),
+                           ('behind glass', lambda r: r.get('behind_glass', 0)),
                            ('seeds tried', lambda r: r['attempts']),
                            ('seconds', lambda r: r['seconds'])]:
             print('  %-12s %s' % (label, spread([key(r) for r in rs])), file=out)

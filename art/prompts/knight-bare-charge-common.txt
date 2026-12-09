@@ -1,0 +1,26 @@
+Pixel-art sprite sheet: a 4-frame CHARGE animation of the BLACK KNIGHT in its second phase, for a Doom/Hexen-style first-person game where monsters are drawn as sprites from several camera angles. It has thrown its shield away, so it charges like a bull: head down, its HORNED HELM thrust forward, the mace held back in both hands, and at the end it rams into a wall horns first.
+
+REFERENCE IMAGES, in the order attached:
+1. The shieldless knight's turnaround sheet (front, front three-quarter, side, rear three-quarter, back). It is the character design: a broad humanoid in blackened, angular fantasy plate with spiked pauldrons, a closed HORNED HELM with two glowing pale-blue eyes in its narrow slit, steel tassets over dark chainmail, a few pale-blue runes glowing on its left bracer, NO SHIELD, and a spiked, flanged steel mace on a long haft held in BOTH HANDS, the right hand low on the haft and the left hand above it. Also the shading style.
+2. The knight standing, seen from THIS sheet's camera view. Match its camera angle, the way it faces, its pixel size, outline weight, scale and ground line exactly.
+
+There is no shield anywhere, in any frame: never draw one. Both hands stay on the mace's haft in every frame (except where a frame below says one lets go), the right hand always the lower one. Never draw a second mace or a third arm. The horns, the glowing eyes and the bracer's runes look the same in every frame.
+
+LAYOUT
+- One horizontal row of 5 equal cells, read left to right, each cell as wide as reference 2: cell 1 the standing copy, cells 2 to 5 the 4 charge frames.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.
+- The cells are separated by thin vertical lines of pure cyan (#00FFFF), each running the full height of the image.
+- Cell 1 is a plain copy of reference 2: the knight standing, exactly as tall, in exactly the same pose. It sets the scale for the other frames, which are drawn at the same scale.
+- The feet stand on the same ground line in every cell, at the same height as in reference 2. The knight never hops or floats.
+- The whole figure, the horns and the mace included, fits inside each cell with a clear magenta margin. Nothing touches a cell edge or a cyan line, and nothing is cropped.
+- No text, labels, numbers, frame borders, speed lines, motion blur, smear trails, sparks, dust, blood or impact effects. Only the knight.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.
+
+THE CHARGE. Two things hold in every one of the first 3 charge frames, and matter most:
+- THE HEAD IS DOWN, HORNS FIRST: the helm lowered to chest height in front of the body, its two horns pointing forward like a bull's, the glowing eyes looking up from under the brow.
+- THE KNIGHT IS LOW: knees deeply bent, back bent forward nearly level, all three frames clearly lower than standing (about three quarters of reference 2's height). The mace is held back and low at the knight's right side in both hands, not swung.
+- Frame 2 (cell 2), THE CROUCH, the warning before it runs: the knight sinks into the crouch, head lowered, horns aimed forward, one foot pawing back to push off, coiled and still, the eyes blazing brighter. It is held a long moment, and must read at once as "about to charge".
+- Frame 3 (cell 3), RUNNING, LEFT FOOT: as low as frame 2, the whole body driving forward behind its horns, the left leg taking a heavy step forward under the body, the right leg straining back, pushing off from its toes.
+- Frame 4 (cell 4), RUNNING, RIGHT FOOT: the same crouch, the legs the other way: the right leg stepping forward, the left leg pushing off behind.
+- Frame 5 (cell 5), THE CRASH: the instant its horns slam into a wall in front of it: the knight jarred to a stop and bounced up and back out of its crouch, the helm snapped back, the glowing eyes flaring, the mace flung a little wide in one hand, the other hand thrown out, the legs splayed and staggering. It must read as a hard, dazed collision.
+In the charge from this angle: the knight crouches low, leaning toward the way it faces, its horned helm thrust out ahead on that side; in the crash it rocks up and back away from that side.

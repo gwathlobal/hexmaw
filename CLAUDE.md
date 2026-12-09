@@ -32,6 +32,16 @@ least 2 GB of heap. Dependencies come from the project-local Quicklisp in `.ql/`
 (Shirakumo dist, not checked in; `tools/setup-ql` sets it up, with the two dists' versions
 pinned there), and ASDF is limited to this folder because other
 projects under `~/common-lisp/` ship conflicting copies of Trial's dependencies.
+**Every Quicklisp download is checked**: `tools/ql-https.lisp` (loaded by `setup-ql` and by
+boot.lisp right after `.ql/setup.lisp`) replaces Quicklisp's plain-HTTP fetch with curl over
+HTTPS and keeps a file only if its SHA-256 is the one `tools/ql-lock.txt` gives for its URL; a
+file the lock doesn't name is refused. `setup-ql` installs the client itself (not through the
+quickstart, which fetches over HTTP), checks everything already in `.ql/` against the lock each
+run, and empties and refetches a `.ql/` with no `verified.txt` (one set up before this; in a
+worktree that is the main checkout's, through the link, so run it there with no game running).
+**Bumping a dist or adding a dependency means `tools/setup-ql --lock`** (a fresh fetch of
+everything the game, its tools and Swank load on any platform, into `.ql-lock/`, about two
+minutes) and a commit of the lock: its diff is what changed.
 
 A git worktree (`.claude/worktrees/<name>`) checks out the art from the main checkout's LFS
 store (`.git/lfs/` is shared), about 500 MB; `GIT_LFS_SKIP_SMUDGE=1 git worktree add ...`
@@ -168,7 +178,7 @@ release the file lacks, or a release is copyleft and not in `*copyleft-allowed*`
 flexichain (LGPL 2.1 or later), which come with Alloy's text input (a hard dependency of
 Alloy's core); the build meets their terms by shipping their source and the notices'
 rebuild instructions, and the EULA says so. **A new dependency means `tools/notices` again
-and a commit of the file; a copyleft one is refused** unless it is added to the allowlist,
+(and `tools/setup-ql --lock` first) and a commit of the file; a copyleft one is refused** unless it is added to the allowlist,
 `*lgpl-systems*` and `head.txt` with what it requires. Native libraries are in no `.asd`:
 one that changes needs `head.txt` and `notices/native/` by hand.
 
@@ -425,7 +435,9 @@ real time instead.
   doesn't count, so keep torches off diagonal rock), with a flickering lamp in the
   flame. The torch is one sprite, torch and flame together, turned about +Y to face the
   camera like a billboard but fullbright like an effect. The stand-off is more than half
-  its width, so it never sinks into the wall. `attach-glow` gives an entity a
+  its width, so it never sinks into the wall. Every torch is in `*torches*`; `set-torch-lit` puts one out
+  (its unlit strip, `torch-unlit`, no lamp, embers or crackle: `*unlit-torch-points*`) or lights it, and
+  `light-torch` sets its lamp's share of its light (an arena's, entrance.lisp). `attach-glow` gives an entity a
   lamp that follows it and goes out when it leaves the scene (the bolt and its burst).
   Each frame `gather-lights` (from `main`'s render) drops the lamps that could only light
   fogged-out surfaces (further than `*lamp-fog-end*` plus their radius) and those whose
@@ -538,7 +550,14 @@ real time instead.
   `*max-pain-chance*` (75), so nothing can be held in its flinch. Knockback carries a creature
   whatever the pain roll: while its `momentum` is over `*shove-hold-speed*` (1.5 m/s; `shoved-p`;
   on ice, over what its walk reaches there, `walk-top-speed`) it neither walks nor lunges, so a hunter doesn't walk straight back through a push. A killing blow and
-  `always-pained-p` (a harpy mid-dive) always interrupt. The `acolyte`
+  `always-pained-p` (a harpy mid-dive) always interrupt. **Hit-stop is seen**: `hit-stop`'s SOURCE (a creature or a point)
+  freezes the world only if the player sees it (`player-sees-p`: the middle or top of its body within
+  the view and in a clear line from the eye), so an ogre landing behind them, a blow from behind or a
+  knight crashing round a corner doesn't freeze it; with no source (the player's own blow, wall strike
+  or crash) it always does. A new `hit-stop` call passes what caused it. A killing melee blow by the
+  player (`*melee-blow*`, bound by `update-weapons` round a swing's or second blow's landing;
+  `confirm-kill`) holds the world `*kill-hit-stop*` (0.10 s; `*big-kill-hit-stop*` 0.14 from
+  `*big-kill-health*`, 100); a spell's kill keeps a hit's 0.06. The `acolyte`
   (`src/acolyte.lisp`) is the ranged one, with a cast, flinch and death but no walk: it glides
   in the standing pose, its robe hiding its feet. Its death burns, so it has a `death-glow`:
   a lamp that rises and fades with the fire on `death-glow-times`, then leaves `*lamps*`.
@@ -576,8 +595,9 @@ real time instead.
   and every strip: each a `define-fx-animation` `<prefix>-<file>` sized by its `:cell` over the
   turnaround's `:px`, filling the slot named with it), `:stats` (a slot and a form each), `:abilities`
   (with their `:first` cooldown and wind-up `:sound`), `:sounds`, `:resists`, `:teaches`, `:gold`,
-  `:elite` (the class to make for its elite, and `:elite-denies`) and `:boss` (that class, its title,
-  scale, traits, extra superclasses, power strip and gold). A kind's class holds only the state its
+  `:elite` (the class to make for its elite, and `:elite-denies`), `:boss` (that class, its title,
+  scale, traits, extra superclasses, power strip, gold, kit and name parts) and `:tells` (its announced moves, label
+  and omen each, see `src/omens.lisp`: **a new monster's boss needs a tells row**). A kind's class holds only the state its
   behaviour needs, and its behaviour is that class's methods. A creature is filled from its template
   as it is made (`shared-initialize :before`, the stats' forms evaluated then, as initforms are):
   what can change on one creature is its own slot, initargs still win, and a slot the template
@@ -594,7 +614,8 @@ real time instead.
   (`special-attack`, `hunt-from-range`, `release-attack`, `show-own-pose`). Its strips' staging,
   sounds, resistances, glyph, gold, elite, boss and their titles follow from the template. Beyond it:
   its weight in the pools (`*spawn-pool*`, `*run-levels*`) and, if it can be a boss, its place in
-  `*boss-kinds*`, both lists a seed draws from by position, so adding to one changes seeds' levels;
+  `*boss-kinds*` (both lists a seed draws from by position, so adding to one changes seeds' levels and
+  bosses) and its boss's `:kit` and `:names` (a phase-two power of its own in its file);
   `saved-slots` for new state; the debug level's spawn. Renaming a class breaks saves.
 - `src/flyer.lisp`: `flyer`, a creature that keeps to the air, and the `harpy`. See "Flyers"
   under "Creature movement" below. Creature code reaches it through generics with a
@@ -673,7 +694,8 @@ real time instead.
   (`*roll-random*`, spells.lisp), since blood and wandering draw from `random` a number of
   times a frame that varies with the frame rate: so a reload rolls the same as before it.
   An object saves the slots `saved-slots` names (an `append` generic; a name with no slot
-  is an accessor, as `location` is), so **a new slot that changes in play needs adding
+  is an accessor, as `location` is; a load skips one whose accessor no longer applies, as the Black
+  Knight's leaper slots once did), so **a new slot that changes in play needs adding
   there**. Values go through `encode-value`: vecs as `(:vec ...)`, references to the player,
   creatures, spells, abilities and animations as tagged lists, a weapon item as
   `(:weapon-item kind enchantment)`, anything else an error that
@@ -774,7 +796,11 @@ real time instead.
   `quarry` 1 × 1.5, and one for each faction of the settlement: the Ashen Temple's `lancet-ash` (a
   censer's smoke and embers under a sun of cinders) and the Deepwardens' `lancet-warden` (a lantern on
   a staff and a key over a stair into the deep), 1 × 2.5, and the Free Company's `company` (a halved
-  shield, sword and spear, a coin), 1 × 1.5) and `*glass-looks*` (its texture, its shards' spark ramps, its lamp's colour).
+  shield, sword and spear, a coin), 1 × 1.5; and the augury shrines' (`src/augury.lisp`): a lancet,
+  1 × 2.5, for each boss kind, `augury-imp` .. `augury-bloodroot`, and a 1 × 1.5 window for each second
+  power, `augury-fire-volley` .. `augury-blink`, with the two slots `augury-kind` and `augury-power` a
+  blueprint draws them with) and `*glass-looks*` (its texture, its shards' spark ramps, its lamp's
+  colour). A design's two textures are `define-glass-assets` (its picture and its piece map).
   It is drawn by a `glass-pane`, a quad its texture lies on a texel of the 64-a-metre grid at a
   time from its corner (so a window is exactly its design's size), twice, writing no depth: a
   filter (`:zero :src-color`) multiplying what is behind by the glass's hue (`*glass-tint*`,
@@ -795,7 +821,8 @@ real time instead.
   pane itself: `make_texture.py --glass` cuts each design along its lead, cracks pieces bigger than
   about 70 texels, gives each the lead within two texels of it, and writes the piece map
   (`data/textures/glass/glass-<design>-pieces.png`, a texel's piece in red + 256 × green) and the
-  pieces' boxes (`glass-<design>.lisp`, `glass-pieces`): 100 to 180 a pane. Each design has a
+  pieces' boxes (`glass-<design>.lisp`, `glass-pieces`): 100 to 180 a pane. Each design on the level
+  (25 in all, so only those the level's panes have) has a
   `shard-pool` (`*shard-pools*`, `add-shard-pools` in `setup-scene`, `*max-glass-shards*` slots,
   `clear-shards` on a reset; not saved): plain arrays, written each frame into one stream-draw
   buffer and drawn in one call, every shard a quad of its piece's box in the pane's texture, the
@@ -820,6 +847,16 @@ real time instead.
   frozen, vsync off: GPU 3.16 ms a frame with its four panes and their two lamps, 2.55 with the
   panes and no lamps, about 0.2 ms the panes themselves (four separate lamps were 0.9 ms).
   Not a crime in town.
+  **Imps behind glass**: the treasury's and the augury shrines' niches (floor at the 1 m sill of a
+  lancet) hold an imp 30% of the time (`spawn imp ... 70`, so by the level's `:skip-scale`), with its
+  pack beside it when it rolls one (`spread-packs` places packmates only where the leader walks
+  straight, so in the niche). Behind whole glass it sees nothing and its pounce's arc is blocked; once
+  the lancet is broken, it pounces out through the window at a player 3 to 7 m off in front of it,
+  and the player can jump in to it. No walker could come down the metre to the floor, and a broken
+  window never opens a walk. `behind-glass-p` (a creature living on a floor at a window's sill, within
+  `*behind-glass-reach*` of it) keeps them out of `stranded-creatures` (kit.lisp), so `check-kit` and
+  `tools/levelcheck --strict` don't count them stranded; the sweep reports them (`behind_glass`). Over
+  run seeds 1 to 30: 0.6 a level on level 1, 1.6 to 1.9 on the middle levels, 0.9 on the last.
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,
   greybox.lisp, beside `*surfaces*`) belongs to a surface: whatever is drawn with surface
   `:ice` (a blueprint's `ice` material, `add-box :surface :ice`) is slippery, a box, floor slab
@@ -851,7 +888,8 @@ real time instead.
   no fog. Projectiles are effect sprites. `face-camera` turns a sprite parallel to the view
   plane: about X by the pitch, then about +Y by the yaw (`nq*` turns by its first quaternion
   first, so the pitch's goes first). An effect sprite takes its first frame and faces the camera as it is made, not only each
-  tick (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
+  tick (a HUD element is put back flat on the screen, `initialize-instance :after` on `hud-element`:
+  the weapons and hotbar icons, made facing a turned camera, drew edge-on and vanished) (an `upright-fx`, turned about +Y only, by `face-camera-yaw`): one entered during a tick is
   drawn before its first, and showed its whole strip squeezed into one cell for that frame, which
   the wildfire's flames, 16 a second, made a steady flicker of vertical stripes.
 - `src/gore.lisp`: blood. `hurt` takes `:from`, the point the blow came from (the sword
@@ -1127,9 +1165,12 @@ real time instead.
   off. It shows as a `funnel` (a shared mesh, `*funnel-vao*`, staged by `preload-vortex`; spiral
   bands snapped to whole cells, premultiplied, no depth written, `late-rank` 0.5) with `ogre-dust`
   puffs round its foot; from inside, `whirl-streaks` (hud.lisp) rush across the view. It is a
-  **wind** (`*winds*`, spells.lisp): a projectile passing through its funnel, within
-  `*vortex-deflect-margin*` of its wall, any caster's, is turned `*vortex-deflect*` (9 rad/s) the way
-  it spins (`wind-turn`), so a Fire Bolt crossing it goes off about 45 degrees. To look at
+  **wind** (`*winds*`, spells.lisp): a projectile passing within `*vortex-deflect-margin*` of its
+  funnel's wall, any caster's, is turned `*vortex-deflect*` (9 rad/s) the way it spins (`wind-turn`),
+  and less and less out to `*vortex-deflect-reach*` (4 m) past the wall (`vortex-deflect-reach`, a
+  generic on the caster: 4.5 rad/s at 3 m from the middle, none past 5), so a Fire Bolt crossing it
+  goes off about 45 degrees and one passing beside it is bent too. Dust swirls round it as far
+  (`blow-field-dust`, `*field-dust*`; its `wind-carry`), so the field shows. To look at
   one: `tools/hd '(game (cast-spell (find-spell (quote tempest)) (vec 0 0.5 1) (vec 0 0 1) (scene +main+)))'`.
 - `src/wraith.lisp`: the `gale-wraith`, a `flyer` and an `ability-user` (monster.lisp) that
   floats `*wraith-hover*` off the floor, in sword reach. Its tornado takes a `*tempest-cast-time*`
@@ -1143,6 +1184,42 @@ real time instead.
   at a time. Otherwise it throws `gust`s: a `:gust` effect throws the player, toward its tornado
   if one is near, and with lift, since a shove on the floor dies at once. It has no walk.
   `casting-tempest-p` is a generic, so a boss's tornado cast keeps its sign up too.
+  **The gale front**, the Storm Wraith's own move (`:gale`, Move, its `gale-mixin`; `gale-ready-p`,
+  `begin-gale`, `update-gale`), cast while no tornado of its is up, every `*gale-cooldown*` (16 s): a
+  2.5 s cast (3.75 the first time) through which a wind (`gale-wind`, in `*winds*`) rises across its
+  arena along one axis, toward the doorway, enraged along either axis either way. Dust (`:gale`
+  sparks, flakes) flows on it, `*gale-dust-rate*` a second and faster as the cast goes on, and
+  `gale-flow` turns it round each block's sides or up over it as it comes to one: what goes over arcs
+  up to `*gale-arc*` (2.2 to 3 m, each mote its own height, so in the lee it flies well over a head)
+  `*gale-arc-boost*` faster than the wind round it, dust curling up off the block's upwind top edge
+  (`*gale-edge-spray*`); past the lee, `*gale-lee*` (3.5 m), it closes in: the dust never enters a block's lee, the rectangle of its
+  width behind it, and that is where the player is safe (`gale-sheltered-p`, feet within
+  `*gale-shelter-rise*` of its floor). A block is a free-standing box inside the arena 1.0 to 1.7 m
+  tall and 0.8 to 2.6 m across (`gale-covers`): the aerie's four; its galleries shelter nothing. Some
+  dust starts in front of each block so the turning shows. The rising wind is `gale-rise`, its volume
+  climbing with the cast. At the release the gust (`gale-gust`, quieter in a lee) blows
+  `*gale-time*` (1.4 s): the player anywhere else, galleries included, takes `*gale-damage*`, is
+  lifted and carried downwind at `*gale-speed*` (13 m/s, `carry-player`, `flung`) into whatever is
+  there (Impacts: about 12 more off a wall), and grit flies off the blocks' upwind faces. Its wind pushes
+  every projectile in it along its way, out of the lees (`wind-drift`, spells.lisp's `blow-projectile`):
+  `*gale-drift*` (28 m/s²) by the cast's end, in proportion to how far it has come, `*gale-gust-drift*`
+  (45) in the gust; a Fire Bolt across it comes 13 to 33 degrees off halfway through the cast (by its
+  `gust`), about 60 at its end. The wraith
+  rises `*gale-rise*` out of the way through the cast's end (its `hover-height`, and lifted itself
+  while it attacks) and is no body while it blows. Saved: `gale-axis`, `gale-sense`, `gale-left`,
+  `gale-caught`.
+  **Against a player who keeps off**, two more, besides its tornadoes bending shots 4 m out as every
+  tornado does (vortex.lisp): it **slips aside** `*slip-distance*` in `*slip-time*` from a projectile of the
+  player's fired from over `*slip-range*` (7 m) off, `*slip-chance*` (33) percent of the time
+  (`evade-projectile`, `slip-aside`, `update-slip`); and in its phase two, with the player over
+  `*catch-min-range*` off, **catch and return** (`:catch`, Guard, `catch-ready-p`), raised where its
+  orbit has room (`catch-room-p`; else it glides at `*catch-glide-speed*` to the nearest spot within
+  `*catch-search*` that has, `begin-catch`, `catch-spot`, `catch-pending`): through its 3 s
+  wind-up a shell of wind (`catch-wind`, dust and the tornado's loop) catches every projectile of the
+  player's about to reach it (`catch-projectile`, from `evade-projectile`), which circles it
+  `*catch-orbit*` out (`orbit-caught`); at the release they are thrown back at the player one after
+  another (`release-catch`, `throw-back`, the wraith's now, `*catch-return-speed*` as fast). A broken
+  cast lets them fly off. Not saved: a load lets them fly on.
 - `src/firestorm-look.lisp` (after wraith.lisp, before acolyte.lisp): how the acolyte's firestorm
   looks once it burns: the `fire-column`, the `storm-scorch` on its floor and the `storm-debris`
   going round it. See "The acolyte" under "Creature movement" below.
@@ -1158,11 +1235,13 @@ real time instead.
   while a cast of its runs, so the cast turns after the player as a caster's does) that flanks.
   Its stab is its only damage. Its other abilities move things, chosen in `special-attack`:
   `:call` (cd 14 s) brings the live ally nearest it (within `*call-reach*`, at least
-  `*call-min-distance*` from the player, no boss) to stand to the player's front quarter on the
+  `*call-min-distance*` from the player, no boss, and on its own side of the arena's walls, so
+  nothing is called into a sealed arena or out of one) to stand to the player's front quarter on the
   side away from the riftwalker (`call-spot`), a 1 s cast
   marked by a `rift-sign` on the floor (`tools/draw_rift_sign.py data/sprites/rift`) that a flinch
   breaks; `:push` (cd 12 s) with the player on top of it while it is under half health or their
-  shield is up; else `:pull` (cd 8, 6 to 16 m) or `:swap` (cd 10, 5 to 14 m), 50/50 when both are
+  shield is up (the Rift Lord's whenever the player is on top of it: a boss answers where the player
+  stands, never what they hold up); else `:pull` (cd 8, 6 to 16 m) or `:swap` (cd 10, 5 to 14 m), 50/50 when both are
   ready. The three are projectiles at 10 m/s (`rift-pull` violet, `rift-swap` gold, `rift-push`
   cyan by their light), with effects `:teleport-to`, `:swap` and `:teleport-away`. They pass
   through every creature (`spares-p`): a rift that struck the ally it had just called stood in
@@ -1194,18 +1273,29 @@ real time instead.
 - `src/bloodroot.lisp` (after votary.lisp): the `bloodroot`, the last level's new monster, a
   rooted heart-bulb whose roots spread over the floor and walls; see "The bloodroot" under "Creature
   movement" below. Also the `root-floor` that draws every carpet, and its elite and boss.
-- `src/boss.lisp`: the boss at the end of a run, in the `arena` block the run's last level ends in. It is an
+- `src/warlord.lisp` (after bloodroot.lisp): the Ogre Warlord's boulder volley, which needs the spells
+  and the boss that load after ogre.lisp; the rest of the Warlord is in ogre.lisp.
+- `src/boss.lisp`: the boss at the end of a run, in the arena block the run's last level ends in (its lair,
+  below). It is an
   empowered form of one of the monsters in `*boss-kinds*` (the kinds only, in the order a seed
   draws them; each one's class such as `imp-boss` `(boss imp)`, title such as "Imp Overlord",
-  scale and traits are its template's `:boss`, monster.lisp), every kind as
-  likely, with three powers (`boss-powers`): two from the start, the third when it enrages at
-  `*boss-enrage-at*` (half) health (`active-powers`). `make-boss`, from a `spawn boss` in a
-  blueprint, draws the kind and powers (`pick-boss-powers`, at most one passive) from
-  `*block-random*`, so a seed always gives the same boss. `*boss-override*`, as `'("ogre" :summon
-  :blink :haste)`, forces them for testing (a `defparameter`: reloading boss.lisp clears it, so set
+  scale, traits, kit and name parts are its template's `:boss`, monster.lisp), every kind as
+  likely. **Each kind is one boss**: its powers are its kit's (`:kit`, `kit-powers`): its signature
+  power, or none where its kind's own abilities are the signature; a second power, one of two; and its
+  phase-two power, which comes in as it enrages at `*boss-enrage-at*` (half) health (the last of
+  `boss-powers`; `active-power-count`, `has-power-p`). The kit also gives its `turn-speed` (`:turn`, what
+  lets the player get behind it) and what a blow from behind does to it (`:rear`, 1.25 for the kinds that
+  walk and turn: `rear-scale`, from `hurt`'s `:from`). The kind, the second power and a name from the
+  kit's `:names` parts ("Urmok, Ogre Warlord", `given-name`, `boss-title`) come from the run's seed on a
+  random state of their own (`boss-for-run`), so the run knows its boss before the last level is built and
+  the boss no longer draws from the generator's state; off a run (the debug level) `make-boss` draws them
+  from `*block-random*`, a new boss each build. `kit-problems` (warned as main.lisp loads) checks every
+  kit names powers that exist and suit it. `*boss-override*`: `'("ogre")` (its first second power),
+  `'("ogre" :summon)` (that second power), or `'("ogre" :fire-volley :summon :blink)` (those powers, the
+  last its phase two), for testing (a `defparameter`: reloading boss.lisp clears it, so set
   it again after). Empowered: drawn `scale` times bigger (`size-scale` on
-  `creature`, which every strip's `:size` is multiplied by), about 3 m, `*boss-health*` (500),
-  `*boss-pain-chance*` (1, the weapon's bonus still added), melee × `*boss-damage-scale*`, knockback at most `*boss-max-knockback*`,
+  `creature`, which every strip's `:size` is multiplied by), about 3 m, `*boss-health*` (575),
+  `*boss-pain-chance*` (1, the weapon's bonus still added), melee × `*boss-damage-scale*`, and all it deals the player (blows, spells, powers, statuses) × `*boss-harm-scale*` (1.15, `hurt-player` by its `:by`), knockback at most `*boss-max-knockback*`,
   never gibbed, flyers hovering `*boss-hover*` so the sword reaches them, step `*nav-tall-lift*`
   since it is taller than `*nav-clearance-height*`. No vortex pulls or catches it (`vortex-proof-p`).
   It glows: `rim-glow` (monster.lisp), a shader mixin the boss and elites (`src/elite.lisp`) share, multiplies it
@@ -1216,27 +1306,79 @@ real time instead.
   (`ward-arc`: the billboard views `shield-views` covers, a quarter of pi each, so 135°), turning
   with its facing (`ward-arc-mixin`, which a warded elite has too: `ward-up-p` says whether it
   shows, `ward-hum-p` whether it hums). Powers are
-  `boss-power`s (`define-boss-power`: cooldown, frame times on the kind's `power-animation`, the
+  `boss-power`s (`define-boss-power`, monster.lisp, so a kind's file can define its own: cooldown, frame times on the kind's `power-animation`, the
   4-frame attack or cast strip (its template's boss `:strip`, else its attack's), `usable`, `start`, `release`, and `deny`, the kinds and traits that
-  never get it). `special-attack` starts the first ready, usable one, then waits `*boss-power-gap*`
-  so its own attacks get a turn; while `boss-power` names one, the attack readers and
-  `release-attack` answer for it. Haste and enrage speed its attacks by running `attack-step` on a
-  scaled `dt`, and its walk through methods on `walk-speed` and `chase-speed`.
+  never get it), and its tell: `omen`, `area`, `field`, `band` (where the player must stand for it
+  to start) and `fits` (whether its body can ever use it). `special-attack` starts the next power of
+  its rotation (`start-next-power`, see `src/omens.lisp`); while `boss-power` names one, the attack
+  readers and `release-attack` answer for it (`start-power-attack` puts an ability-user back on its
+  first ability, or the kind's last one answered for the power: a Crone's volley after her nova
+  showed the nova's gather). Haste and enrage speed its attacks by running `attack-step` on a
+  scaled `dt` (`attack-speed`), but never an announced move's wind-up, and its walk through methods
+  on `walk-speed` and `chase-speed`.
 
-  | Power | What | Denied to |
-  | --- | --- | --- |
-  | `:fire-volley` | 5 cinders fanned over 0.6 rad | |
-  | `:skull-barrage` | 3 homing grave skulls | |
-  | `:grave-circle` | `grave-spikes` under the player | necromancer |
-  | `:leap` | the ogre's (`try-leap`, `leaper`) | flyers, casters, ogre |
-  | `:shockwave` | a 0.9 s crouch, then `quake` round itself out to `*boss-quake-radius*` | flyers |
-  | `:tornado` | the wraith's cast, sign and tornado; one up at a time | gale wraith |
-  | `:summon` | 2 of its kind at normal size (3 enraged), `summoned`, while fewer than `*boss-max-minions*` live: a `summon-sigil` draws itself in on the floor at each spot through the 1.1 s cast (`begin-summon`, `summon-spots`), and at the release flame bursts up from each (an `aurora` in `*sigil-flame-colors*`) and a minion rises out of it; a broken cast takes its sigils with it | |
-  | `:blink` | a ranged kind 9 m off a close player, a melee kind behind a far one | riftwalker |
-  | `:warded` (passive) | its front turns spells back (`shield-views`) | knight |
-  | `:haste` (passive) | walk and attacks × `*haste-speed*` | |
+  | Power | What | Omen, band | Denied to |
+  | --- | --- | --- | --- |
+  | `:fire-volley` | 5 cinders fanned over 0.6 rad, a 0.8 s wind-up, its arc marked | Guard, far 4-14 m (`volley-band`; the High Acolyte's, Imp Overlord's and Storm Wraith's anywhere in sight) | |
+  | `:skull-barrage` | 3 homing grave skulls | Guard, far 5-16 m (`barrage-band`; the Archnecromancer's anywhere in sight) | |
+  | `:grave-circle` | a ground circle under the player in its kind's look (`boss-circle`, as `boss-volley`), pending 2.5 s after the release | Move | necromancer |
+  | `:leap` | the ogre's (`try-leap`, `leaper`), its landing ringed; only a leaper's (the Black Knight's), so the Rift Lord's is left out of its rotation | Move, far 4-12 m | flyers, casters, ogre, imp |
+  | `:shockwave` | a 1.05 s crouch, then `quake` round itself out to `*boss-quake-radius*`, ringed, whole within `*boss-quake-full*` of it (12 to 20) | Move, near | flyers |
+  | `:tornado` | the wraith's cast, sign and tornado; one up at a time (a standing field) | Move | gale wraith, rooted |
+  | `:summon` | 2 of its kind at normal size (3 enraged; the Archnecromancer's skeletons, `minion-class`), `summoned`, never more than `*boss-max-minions*` (3) alive (`max-minions`; the Archnecromancer's `*archnecro-max-dead*`, 5) (`live-minions`: those of its `minion-class` it summoned, for the Archnecromancer every skeleton it stood up, raised too; everything it summoned or raised dies with it), each slain while it lives dropping a mana shard, `*minion-shards*` (4) a fight (`creature-died :before`): a `summon-sigil` draws itself in on the floor at each spot through the 1.1 s cast (`begin-summon`, `summon-spots`), and at the release flame bursts up from each (an `aurora` in `*sigil-flame-colors*`) and a minion rises out of it; a broken cast takes its sigils with it | Strike | |
+  | `:blink` | a ranged kind 9 m off a close player, a melee kind behind a far one: chosen as it starts (`power-point`), marked by a `blink-sign`, checked again at the release; the Imp Overlord's at any range (`blink-band`) | none, near or far by kind | riftwalker, rooted |
+  | `:warded` (passive) | its front turns spells back (`shield-views`) | | knight, rooted |
+  | `:haste` (passive) | walk and attacks (not announced wind-ups) × `*haste-speed*` | | |
 
-  Casters are the acolyte, necromancer and wraith; flyers the harpy and wraith. It sleeps
+  A ground circle (`:grave-circle`) is laid in its kind's look (`boss-circle`, monster.lisp, giving the
+  spell and the bar's label): the necromancer's `grave-spikes` ("Grave circle") by default, the Black
+  Knight's `rune-circle` ("Rune circle": its shield's cyan runes in a ring, `tools/draw_boss_circles.py`, a
+  cold blue curtain and a low hum (`rune-circle-hum`), then black iron blades bursting up, the blow knocking a raised guard down for
+  `*rune-circle-guard-break*`, 1 s; with its target within `*rune-plant-reach*`, 4 m, it lays it round itself
+  instead, `rune-plant`, 4 m across its radius and 1.8 s, and stands `planted` in it till the blades strike, so a
+  melee player must get out of reach as from the Shockwave: `lay-boss-circle`, a generic), the Storm Wraith's `thunder-ring` ("Thunder ring": no sign, lightning
+  crawling round the rim and over the floor under a yellow curtain, thicker as it winds up, then a bolt
+  down onto the middle, bolts racing to the rim, shock, and the player thrown up, `*thunder-lift*`, as
+  well as out) and the Mother Root's `upheaval` ("Upheaval": its roots churning under the floor, no curtain or
+  lamp, the spell's `:aurora-colors` and `:circle-light` `:none`: the earth cracks in a whirlpool at the
+  rim, clouds of dust (`upheaval-dust`, the ogre's dust looped, left out of saves) whirl round inside it
+  and are drawn in, more, bigger and higher as it winds up, grit kicked up and the view rumbling through
+  its last third; then its snare roots burst up in a burst of dust, a drain that heals it, and the blood
+  torn out of each body flowing over the floor to it, `start-drink`; red, then green, were lost on its red
+  carpet or out of place). Each keeps the grave
+  circle's 2.5 m, 2.5 s, 14 to 22 and no shield. What each does besides is a method on its spell's name
+  (spells.lisp): `circle-charge` each tick of the wind-up, `circle-struck` as it strikes and `circle-victim`
+  on each body struck (by default, `harvest`'s blood); its curtain and lamp are the spell's
+  `:aurora-colors` and `:circle-light`, and with no `:circle-animation` it draws no sign.
+  A volley is thrown in its kind's element (`boss-volley`, a generic giving the spell and the bar's
+  label, and `volley-aim-height` where it is aimed, the chest by default): cinders ("Fire volley") by
+default, the Winter Crone's rime shards ("Shard volley", at the shins), the Rift Lord's rifts ("Rift volley", a spell
+  drawn for each, `cast-fan` taking a function), the Arc
+  Hierophant's and the Storm Wraith's `arc-spark`s (votary.lisp), and the Ogre Warlord's boulders
+  ("Boulder volley", `release-volley`, a generic over `cast-fan`: three lobbed, warlord.lisp). The kits, and each phase two, written in
+  the kind's file:
+
+  | Boss | Signature | Second, one of | Phase two |
+  | --- | --- | --- | --- |
+  | Imp Overlord | `:summon` (its pack) | fire volley (at any range in sight), blink (behind the player at any range) | `:haste` |
+  | Ogre Warlord | its own leap, its landing ringed: its quake the boss's (`leap-quake-damage` 15 to 27, whole within 2 m, out to 4.5 m), aimed again at take-off half the player's velocity over the flight ahead (`leap-lead`), and a leap that lands with them 4 to 12 m off bounds once at once, no window between (`bounding`); it turns at 2.4 rad/s, starts no slam it can't turn onto (`attack-step :around`), and a target kept 5 s at its back within 2.5 m makes it wheel round at 6 rad/s for 1.5 s (`warlord-mixin`, `rear-time`, `wheel`); its ground pound (Move): a target within 7.5 m its slam can't reach while it stands for 2.5 s (a corner pocket behind a pillar), every 8 s at most, and it drives its maul into the floor, a quake through walls out to 8 m, 12 to 20 whole within 6.5 m (`count-pound`, `pound-time`); with no path to its target it walks to the cell its body fits nearest them (`approach-pocket`), and its leap looks 4 m round them for one (`leap-search`) | boulder volley (`:fire-volley` as three slabs lobbed 2.8 m apart ahead of the player (half their velocity over the flight), flying 0.75 to 1.7 s, 12 to 18 over 1.3 m and a throw, far 4 to 22 m; a shield takes them, Absorb can't: warlord.lisp), summon | `:quake-line`: rings 1.8 m across every 2.2 m from it through where the player stood, 3 m on (Move), then quakes one by one 0.12 s apart (ogre.lisp) |
+  | Black Knight | its own shield and charge (no Leap: `knight-boss` is `(boss knight)`), and its turning blow (Move): a target kept at its back within 2.5 m for 1.2 s makes it wheel round (6 rad/s) and strike all round it, 14 to 20 and thrown 9 m/s, cooldown 7 s (`rear-crowd`, `turning-strike`); in its own lair, `arena-lists`, the chargers' pit with no grooves | shockwave, rune circle | `:cast-shield` (passive): its shield covers nothing, and it is hasted (`hasted-p`); thrown down as it enrages (`boss-enraged`). Its charge is relentless from then on (`relentless-p`; its bar reads "Relentless charge", `tell-label`, omens.lisp): always taken at a target 3.5 to 10 m off, every 4 s, a run that misses (runs out, held up, an edge, a wall) wheels round and runs once more (`charge-missed`, `charge-again`), and a wall doesn't stun it |
+  | High Acolyte | its own firestorm, burning on alone once lit while it fights on, and its backdraft (Move): a target within 3.2 m of it, on any side, for 1.5 s, and a fire nova 3.5 m round it, 10 to 15 and a shove, cooldown 8 s (`count-crowding`, acolyte.lisp); its ash step (Move) at a target kept off for 5 s (past 4.5 m, the count starting again only within 3.2): it comes up 1.2 m from them, the backdraft's 3.5 m ring round the spot, and bursts it 0.6 s later in the same move, cooldown 12 s; its fire beam (Move), kindled by damage it takes (a spell's point 2, a blow's 0.5), held up to 3 s; it turns at 2.6 | fire volley (at any range in sight), blink | `:ring-of-fire`: a 5 m ring round the player (Move), then a wall of tall flames there 7 s, burning whoever crosses or stands in it (acolyte.lisp) |
+  | Harpy Queen | three dives before each power (`holds-powers-p`, `chain-count`), each announced; a hit in a dive (the spear's counter too) breaks it off and she pulls up, never downed but by a break, when she falls and lies there through it (`dive-broken`); she hovers level with a target standing above her floor within `*queen-ledge-reach*` (12 m, `hover-floor`), so a ledge is no refuge; her **dive flurry** (Move, her own move, `queen-mixin`): with its target 2.5 to 6 m off in sight, every `*flurry-cooldown*` (15 s, from 6 s in), one announced hang (`*flurry-windup*`, 1 s) then three dives back to back (four enraged), `*flurry-hang*` (0.3 s) between, each that strikes veering off up to `*flurry-veer*` (4 m) to whichever side is clear, so the next comes from another angle (`dive-struck`, `chain-dive`); a hit that breaks off one of its dives ends it | tornado, skull barrage | `:downdraft`: a 3 m ring under the player (Move), then 8 to 12 and held low 7 s, slowed 45%, no run and no jump (the player's `pinned`) (flyer.lisp) |
+  | Archnecromancer | its own raise, a 1 s channel (`*boss-raise-frame-times*`, half its kind's), two corpses at once in phase two (`raise-count`), in its own crypt (`arena-crypt`, 5 × 5 cells: five biers 0.4 m high, each a zone `bier`, `biers`; sarcophagi and a middle pillar for cover) from `*bier-corpses*` (2) corpses laid by each bier (`dress-arena`, `lay-bier-corpses`, after the nav grid), warded while any it raised stands, green motes from each to it (`boss-warded-p`); and its **exhume** (Move): while fewer than `*exhume-corpse-cap*` (5) corpses lie within 20 m of it, every 16 s, three graves ringed round the player through a 1.2 s wind-up (one under them, two 3 m to the sides; four in phase two, one behind them; `exhume-spots`, a `(:points radius)` mark), then bone spikes burst up out of each (`exhume-grave`, 10 to 16, no shield) holding the player 1 s (their `snare`, its `:root` the boss) and leaving a corpse in each grave for its raise (`lay-corpse`, summoned); and its **grave-walk** (Strike): a target within `*grave-walk-reach*` (4 m) for `*grave-walk-crowd*` (2.5 s; `crowding`, falling as fast out of it), every 9 s at most, it sinks into the floor through a 1 s wind-up (1.5 s the first time) while its grave circle draws itself in round it (a `walk-circle`, the spell `grave-walk-circle`: its age follows the wind-up, `move-progress`), and at the release the circle strikes (14 to 22, no shield) as it comes up on the bier furthest from them, at least `*grave-walk-min*` (7 m) off (`furthest-bier`, `grave-walk`, rising out of the floor there); a flinch in the wind-up keeps it there and the circle draws itself out over `*walk-circle-fade*` (0.4 s) | summon (skeletons; its only second power) | `:bone-prison`: a ring `*prison-radius*` (2.4 m) under a player 5 to 14 m off in sight (Move, `*prison-mark-height*` tall), then `*prison-bars*` (20) `bone-bar`s burst up on it (`close-prison`, `bar-spots`: on the ring or, where a pillar or sarcophagus stands, just in or out of it, `*bar-radii*`), too close to pass (bodies are upright boxes: `*bar-body*` 0.3), one on the ring hurt 8 to 12 and thrown in; each bar `*bar-health*` (12) and undead, so its skulls and circles pass them; they stand `*prison-time*` (7 s) or till its death, one broken opens a way out (a rooted, summoned creature with no summoner, its `warden` the boss, so no minion shard or gold; its death strip played backwards assembles it, `data/sprites/bone-bar`, from `art/prompts/bone-bar.txt`); and its own **corpse burst** (Move, enraged only, every `*corpse-burst-cooldown*` 10 s): up to 3 corpses within 7 m of the player, the nearest within 4 (`corpses-round`), fill with its green light through a 1.5 s wind-up, motes streaming into each from all round at the height of the eye (`update-corpse-burst`, `draw-mote`: a spark thrown to arrive under the sparks' gravity and drag), so it shows looking straight ahead, a 1.8 m ring round each; then each bursts (the spell `corpse-burst`, 14 to 20 and knockback 7 within 2.5 m; `burst-corpses-now`); a corpse pulped or raised meanwhile doesn't (necromancer.lisp) |
+  | Storm Wraith | its own tempest and gale front (Move: the gust throws the player anywhere but in a block's lee, wraith.lisp), its slip aside from long shots, and in phase two its catch and return (Guard), its tornadoes at `*storm-vortex-speed*` (2.6 m/s, a walk's no escape) climbing ledges to `*storm-vortex-climb*` (2.3 m, so its lair's 1.8 m gallery is no refuge; `caster-vortex-speed`, `caster-vortex-climb`, vortex.lisp) | fire volley (sparks, at any range in sight, point blank too), thunder ring | `:twin-tempest` (passive): each tempest raises two tornadoes, one 5 m to the player's side (`aim-twin`, `twin-point`, `max-tornadoes`; aslant, behind or 3.5 m off where a wall is in the way), cast as `twin-tempest`, whose vortex cuts the player off 5 m off rather than chase them: ahead of them while they move faster than `*escape-speed*`, else across from the other, never within 60° of it, holding its bearing while the other holds the player (`flank-point`, `escape-bearing`, `*flanking-spells*`, vortex.lisp): both chasing, they ran together in two seconds; square to the player's side, it left the way out open (wraith.lisp) |
+  | Rift Lord | its own rifts, a rift sign at each end of a pull, swap or push through its wind-up (`rift-end`); a rift never puts a body where it touches a solid, has no floor, or across the arena's walls (`free-spot`, `rift-spot-ok-p`); and its **Rift flurry** (Strike, within 12 m, so also its answer to a player who keeps off; cooldown 9 s): the rift held up 0.8 s with a rift sign behind the player, then two blinks round them (behind, a side), each stab 0.2 s after, the next sign showing ahead; enraged three (the other side too), 0.5 s apart rather than 0.6 (`begin-flurry`, `run-flurry`, `flurry-sign`) | summon, rift volley (`:fire-volley` as five rifts, each a pull, swap or push drawn as it leaves) | `:minion-swap` (Strike, the player within 5 m): it trades places with a minion, or with none calls them (riftwalker.lisp) |
+  | Winter Crone | `:icicles` (Move): her rime creeps over the spot under the player and a ring stands round it through a 1.8 s wind-up, then a cluster of ice spires erupts, 14 to 20 and a throw out of it with no shield, and stands 12 s, a wall that hurts what touches it and can be broken (hag.lisp); and her own nova, shards and blizzard | fire volley (shards), blink | `:hoarfrost` (passive): rime over the arena, 3 × 3 patches, one laid again every 0.6 s, so fire melts it only for a while; and her cold builds the player's **chill**, which slows them and full freezes them solid 1.5 s (`add-chill`, player.lisp; the sources in hag.lisp); and her **effigies** (below "The rime hag"): a whiteout, then she and three pale copies of her round the player. From the start she also raises a **squall** round a player who keeps off |
+  | Arc Hierophant | its own beam, live floor and recoil, the recoil blinking it 6 to 9 m off within its arena every `*boss-recoil-cooldown*` (8 s) at most; it turns at 3 rad/s, 0.9 holding the beam | fire volley (arcs), shockwave | `:stone-conduit` (passive): a beam stopped by a pillar strikes everyone within `*stone-reach*` (2.5 m) of its sides, any side, wet or dry, and electrifies the floor at its foot (`stone-strike`, `beam-foot`, `floor-strike-at`) (votary.lisp) |
+  | Mother Root | its root snake, which lays its roots (none spread on their own); its snare, burrow (only at a target 6 m off or more) and Bloom | shockwave, upheaval | `:overgrowth` (passive): Glut for good (its snake 1.5 times as fast), a second snake coming at the player from the side, its burrowing roots three abreast 3.4 m apart (`side-burrows`) (bloodroot.lisp) |
+
+  A power's ground marks are `power-mark`'s too (omens.lisp): `(:point radius)`, a ring at its
+  `power-point`; `(:line radius step)`, rings from its `power-from` to its `power-point`; `(:points radius)`, a ring at
+  each of its `mark-points` (the Archnecromancer's graves); `:rifts`, rift
+  signs. One that goes on after its release runs in `power-tick` (`power-run`, `power-step`).
+
+  Its traits (its template's `:boss :traits`): casters are the acolyte, necromancer, wraith, rime
+  hag, arc votary and bloodroot; flyers the harpy and wraith; rooted the bloodroot. It sleeps
   (`dormant-p`, creature.lisp: it neither thinks nor takes harm, a hit only flashes) until the
   player is `*arena-trigger-depth*` inside the arena's doorway. Then `seal-arena` drops the gate
   (a `gate-sprite`, an ornate iron portcullis, that `add-arena-gate` makes in `setup-scene`: a
@@ -1244,23 +1386,209 @@ real time instead.
   replacing the billboard's, standing in the middle of the doorway's wall and hidden up in it while
   open; its gaps are see-through, and its solid, `gate-box`, is added to `*solids*` and indexed
   again) and the boss hunts for good. `*arena*` (an `arena`:
-  its map-block, doorway, boss, gate) is noted by `place-block` for a block tagged `arena`. Enraged
-  (`enrage`): the third power, a roar, moves × `*boss-enrage-speed*`, pauses × `*boss-enrage-pause*`,
-  cooldowns × `*boss-enrage-cooldown*`. Its summons die with it, nothing hurts the player once it
+  its map-block, doorway, boss, gate, and its fight's tally, `arena-fight`) is noted by `place-block`
+  for a block tagged `arena`. Enraged (`enrage`, between moves: the tick waits for a move to end): it
+  turns (`src/turn.lisp`: 2.5 s unhurtable, the room turning, its phase-two power first), the
+  third power, moves × `*boss-enrage-speed*`, its own attacks' pauses ×
+  `*boss-enrage-pause*`, cooldowns × `*boss-enrage-cooldown*`; never a shorter window or gap, nor while it is broken
+  (`src/stagger.lisp`). Its summons die with it, nothing hurts the player once it
   is dead (`run-won-p`, asked by `hurt-player`), and `*victory-delay*` after its death animation
   `win-run` puts up the victory screen; on any other level (the test level) the gate goes up
   again instead and the boss stays dead (`stays-dead-p`), so a reset brings another. Only a
   generated level's dead boss makes the player unhurtable. `reset-run` raises the gate and puts it back to sleep
-  (`unseal-arena`, `reset-boss`). A save keeps its powers, sleep, enrage and cooldowns
-  (`saved-slots`) and the seal (`:arena`). The boss bar across the top of the HUD (hud.lisp) shows
-  its title, health with a mark at half, and its powers, from the seal until it dies; an elite the
-  player aims at takes its place meanwhile (see `src/elite.lisp`).
+  (`unseal-arena`, `reset-boss`), its room turned back (`unturn-room`). A save keeps its powers, name, sleep,
+  enrage and cooldowns, its grammar's state, its stagger meter and its turn (`saved-slots`) and the seal,
+  the fight's tally and what the room turned into (`:arena`). The boss bar across the top of
+  the HUD (hud.lisp) shows its name and title, health with a mark at half, its stagger meter in a thin gold bar
+  under it (`boss-stagger-bar`, `stagger-fraction`; pale and flickering, counting down, while it is
+  broken), its powers as a row (`boss-row`:
+  in the rotation's order, the next in gold with its band, "Fire volley (far)", left as it was through
+  a wind-up) and under it the announced move winding up, "Frost nova: Move", over a bar filling
+  to its release (`boss-cast`, `boss-cast-bar`, `update-boss-row`, re-uploaded only when what it says
+  changes), from the seal until it dies, and before it while the player stands within
+  `*boss-foretell-reach*` outside the doorway (`foretold-p`); an elite the player aims at takes its
+  place meanwhile (see `src/elite.lisp`).
   `tools/hd status` shows the arena and boss. The debug level has an arena of its own down a
   corridor south of the hall (see `src/level.lisp`). `(start-boss-fight)` (the main menu's Boss fight in a
   debug version) starts a run on its last level with the player outside the arena's doorway and every
   other monster taken out of the level; it has no save (its monsters wouldn't match the rebuild),
   so test saves on `(progn (start-game) (setf *run-depth* (run-length)))`. To enrage it,
   `(game (hurt (arena-boss *arena*) 255))`.
+- `src/omens.lisp` (after boss.lisp): a boss fight's grammar. An **announced move** is a boss power,
+  or one of its kind's own its template's `:tells` names (`define-monster`; each entry `(MOVE LABEL
+  OMEN &key AREA FIELD)`, read by `move-tell`, which falls back to the power of that name): the imp's
+  pounce, the ogre's leap, the knight's shield charge and the Black Knight's turning blow, the harpy's dive and the Harpy Queen's dive flurry, the acolyte's firestorm and the High Acolyte's backdraft, ash step and fire beam, the
+  necromancer's raise, grave circle (`:nova`) and the Archnecromancer's exhume and grave-walk, the wraith's tempest and the Storm Wraith's gale front and catch and return, the riftwalker's pull, swap,
+  push and call and the Rift Lord's flurry, the rime hag's frost nova and blizzard, the votary's beam and static
+  recoil, the bloodroot's Bloom and burrow. Plain attacks (claw, slam, mace, stab, cinder, skull,
+  gust, shard) aren't. Its **omen** (`*omen-colors*`) says what to do as it winds up: **Move**
+  (crimson: get off where it lands), **Guard** (blue: shield, sidestep or Absorb what comes through
+  the air) or **Strike** (green: it can be interrupted while it works, by the ordinary pain rolls: a
+  bash, sweep or earthshake 51%, a full maul blow or overcharge 61%, a spear thrust 36%, a Fire Bolt
+  11%, a sword blow 1%); NIL for none (Blink, the blizzard). Only a Strike's wind-up can be broken
+  so: a Move's or Guard's holds through pain (`holds-through-pain-p`, creature.lisp's `hurt`), and only
+  a killing blow or a break (`src/stagger.lisp`) ends it. Interrupting a Move let the spear stunlock the
+  Harpy Queen as she rose to a ledge.
+  - **Latched, not polled**: `start-attack` and `begin-recoil` call `note-move-start` (the name from
+    `starting-move`: a running power, a leap or pounce, a dive, an ability), and the release calls
+    `note-move-release` (the boss's `release-attack`, `launch-leap`, `aim-dive`, `launch-charge`,
+    `discharge-static`); `follow-move`, in the boss's tick, ends it once `move-in-progress-p` is
+    false (attacking, or a leap's flight, or a recoil's beat). A move is the saved `move`.
+  - **Pace**: until its release its wind-up runs at `boss-step-rate`, nominal (`move-windup`) ÷
+    `move-seconds` (at least `*boss-min-windup*`, 0.8 s, × `*first-use-slowdown*`, 1.5, the first
+    time, `seen-powers`), whatever Haste and enrage do. The signs drawn through a cast (summon,
+    gale, firestorm, rift) age at `cast-pace`, so they finish as it releases. The votary's recoil
+    beat is `recoil-beat`, the boss's 0.8 s.
+  - **Window**: a released move leaves it `spent` for `move-window` (`*boss-min-window*` 0.9 s, or `*boss-window-scale*` (0.75) of its wind-up or a
+    power's pause, the longer): `special-attack` stands it, `holds-back-p` keeps it from striking, its
+    `turn-speed` is `*boss-spent-turn*`, its rim dims. Then a power waits
+    `*boss-power-gap*` (1.5 s) more, `*first-use-gap*` (3 s) after any first use. A broken move leaves
+    no window. The kind's own moves wait only for the window: the powers are asked first and would
+    leave them no turn.
+  - **Rotation**: its active powers that `fits` its body, in the order they were drawn
+    (`rotation-nth`, no list kept), `rotation-index` advancing as one starts; one ready but out of
+    its band or unusable is skipped after `*boss-rotation-patience*` (3 s, `rotation-wait`, counted
+    in the tick only while nothing else holds it). Cooldowns are floors.
+  - **Gate and budget**: `special-ready-p` (creature.lisp; asked by `ready-p`, `try-leap`) holds a
+    boss in its window, a move outside its budget (`budget-allows-p`: one area strike pending,
+    `area-left`, set at the release from the tell's `:area`; one standing field, `standing-field-p`:
+    its own vortex, a burning storm, a blizzard, a held beam), and a boss's minions while it winds up
+    (`holds-minions-p`; not their dive, burrow or beam). The votary's beam asks the budget (and stands
+    while a tornado is up), its recoil bursts only outside a wind-up and window (`recoil-allowed-p`).
+    The Rift Lord has no blink on hit, no projectile evade, no idle blink in a window.
+  - **Look**: through a wind-up `light-omen` turns the rim (2 texels wide, `rim-width`) and lamp to
+    the omen's colour, from `*omen-rim*` 0.6 to 1.0, the lamp `*omen-lamp-boost*` brighter by the
+    release; the omen's cue (`*omen-cues*`: `boss-gather-move`, `-guard`, `-strike`) plays at it,
+    cut if the move breaks. **Marks** (`update-boss-mark`, made from saved state each tick, so none is
+    saved): a low `aurora` ring at `*boss-quake-radius*` round a shockwave, one at `leap-to` through a
+    leap, an arc over a volley's aim (`*volley-mark-arc*`), a `blink-sign` (the rift sign, left out of
+    `level-effects`) where a Blink arrives. `preload-boss-marks` stages them.
+  - `tools/boss_grammar.sh OUT [KIND...]` checks it in the running game, faster than real time
+    (`tools/boss_grammar.lisp`, 100 ticks of `update` a `(game ...)`): every allowed power of each
+    kind alone and in pairs, and enraged with three, the player unkillable and moved between 3, 7 and
+    11 m; a line a trial with each move's count, `:plain` attacks, and its faults (a wind-up off its
+    pace, a window under 0.9 s, a move started in a window). About 2.5 s a trial.
+- `src/stagger.lisp` (after omens.lisp): the stagger meter, the opening the player earns against a
+  boss, whose pain chance is 1%. The right answers fill it (`add-stagger`, a generic in creature.lisp
+  that only a boss answers, through `hurt`'s `:stagger` and a few hooks): each blow its template's
+  (weapons.lisp: a blow's `:stagger`, `:windup-stagger` for one landing in a wind-up, `blow-stagger-on`,
+  a charged blow's `:full-stagger`, a thrust's `:counter-stagger` and `:brace-stagger`): the sword 4,
+  the spear's thrust 6, its counter 35, set against the Black Knight's charge 50, the maul 10 to 30 by
+  charge, the earthshake 15, the bash and the sweep 3, or 30 in a wind-up and not poised; a full
+  overcharge's damage (`*overcharge-stagger*`, 30), Absorb swallowing one of its projectiles
+  (`*absorb-stagger*`, 8, `note-absorbed :after`), a crash hard enough to hurt (`*crash-stagger*`, 25,
+  creature.lisp's `hit-surface`), the Black Knight's own charge into a wall (`*charge-crash-stagger*`,
+  50) and the Mother Root's roots burnt or torn (`*root-stagger*`, 1 a cell, at most 25 a time,
+  `touch-roots`). Plain spells give none. Everything is doubled while it stands `spent`
+  (`*spent-stagger-scale*`). It drains at `*stagger-drain*` (15 a second) once `*stagger-hold*` (3 s)
+  passes with none. At `break-threshold` (`*boss-break-threshold*` 100, × `*break-threshold-growth*`
+  1.3 at each break) it breaks (`break-boss`, from `update-stagger` in the tick, waiting out a freeze
+  and a leap or dive in the air, `boss-aloft-p`): its `reel` for `*boss-break-time*` (2.5 s: no
+  thinking, the flinch's stagger frame, `shielded-p` and `ward-up-p` false), its move broken off with
+  no window, damage taken × `*boss-break-damage-scale*` (1.5, `damage-scale`, read by `hurt` and
+  `burn`), its rim guttering, `boss-break` at it, dust and a camera kick. For `*break-guard-time*`
+  (2 s) after, nothing fills it and nothing freezes it (`holds-off-freeze-p`, skins.lisp's `freeze`).
+  The reels that were there stay as they were (the maul's guard break, the charge's crash and brace).
+  `tools/hd status` shows `stagger 34.0/100.0`, and `broken` or `guard` while they run. To try it:
+  `(add-stagger (arena-boss *arena*) 100)`.
+- `src/turn.lisp` (after stagger.lisp): phase two turns the room. As it enrages at half health the boss
+  stops between moves for `*turn-time*` (2.5 s, `begin-turn`, its `turning`): it roars, can't be hurt
+  (`dormant-p` is true, so it neither thinks nor takes harm, a hit only flashing it), and from then on its
+  rim and lamp are phase two's crimson (`boss-glow-color`, `*phase-glow-color*`). Through it the boss **roars**: its kit's `:roar`,
+`(STRIP :front)`, is a roar strip of its own, front view only (`<prefix>-roar`, "Monster sprites"): its
+gathering frame for the turn's first `*roar-gather*`, then its two roaring frames in turn,
+`*roar-beat-rate*` a second (`roar-frame`); `(STRIP FRAME)` would hold a frame of one of its view strips
+(`:attack` its attack strip now). `kit-problems` checks the strip. It is drawn `*roar-swell*` bigger and shaking by whole art pixels
+(`show-own-pose :around` and `apply-transforms :around` on `boss`, from `roar-k`); a crimson curtain (its
+mark, `:turn`, `make-turn-ring`, `place-turn-ring`) closes and rises round its feet, and as the room turns
+bursts out to `*turn-ring-reach*` with dust and a full camera kick (`roar-bursts`); the view rumbles at
+`*roar-rumble*` through the roar, to `*turn-shake-reach*` (40 m); "Urmok is enraged" goes up
+on the message line. All of it comes from `turning`, so nothing more is saved. `*turn-room-at*`
+  (1.4 s) before the end the arena turns (`turn-room`), as its kit's `:room` says (`boss-room`):
+  **`:channels`** (ogre, imp, acolyte): the arena's dry grooves (`*grooves*`, a blueprint's
+  `groove`) fill with lava (`fill-grooves`: `add-liquid`, which returns the liquid, and lava sparks), and
+  the nav grid marks those cells as under lava again (`refresh-nav-hazards`), so walkers keep out;
+  **`:gutter`** (necromancer, wraith, riftwalker, harpy): its torches' lamps fall to `*gutter-floor*`
+  (0.1) of their light over `*gutter-time*`, wavering by `*gutter-flicker*`, and the ambient light to
+  `*gutter-ambient*` (0.35; `*ambient-scale*`, lights.lisp, which `clear-level` and `unturn-room` put
+  back to 1) (`gutter-torches`, `update-gutter`), so the arena goes near black and the boss shows by its
+  glow; **`:rime`** (the Winter Crone): her hoarfrost, her phase-two power, is the rime; the
+  Mother Root (`overgrowth`) and the Arc Hierophant (`stone-conduit`) have no room of their own, their
+  phase two being their turn. It plays `arena-turn`, a rumble, a gust and a boom, for every kind whatever its room does. Its
+  phase-two power, if its rotation has it, comes next (`phase-two-first`), slow as any first use. From
+  then on a power it has shown may go straight into the next it has shown (`chain-next-p`, from
+  `end-move`: enraged, not a first use, the next ready, in band and usable, a `*chain-chance*` (50%) roll),
+  with no window or gap after the first and the window after the second (`chained`). Its cooldowns make
+  chains rare: two in 44 grammar trials (`tools/boss_grammar.sh` counts them). The arena keeps what it
+  turned into (`turned`, saved as `:arena :turned`), and a load turns it again at once (`turn-room
+  :instant`); `unseal-arena` turns it back (`unturn-room`: `remove-liquid`, liquids.lisp, the embers its
+  lava added, the torches lit again). To try it on the debug level, `(setf *boss-override* (list "ogre"
+  :summon))` (or `"necromancer"` for the gutter), Debug level, walk in, then `(game (hurt (arena-boss
+  *arena*) 251))`.
+- `src/entrance.lisp` (after turn.lisp): a boss's entrance and end. **Asleep, in the dark**: its arena's
+  torches are out (`douse-arena`, from `add-arena-gate` and `unseal-arena`: `set-torch-lit`, lights.lisp,
+  shows the torch with no flame, `torch-unlit`, its lamp off, no embers or crackle), its cast and glow
+  dimmed (`sleep-shade`, `*sleep-shade*`; `*sleep-glow*`). **The wake** (`begin-wake`, from `seal-arena`,
+  `*wake-time*` 3.4 s; the arena's `wake`): the theme's sting (`boss-sting`), the torches kindling one
+  after another from the door, each flaring as it catches (`*kindle-span*`, `kindle-light`,
+  `torch-kindle`), the boss rising out of its sleep from `*rise-at*` with its roar strip as at its turn
+  (`rise-progress`, which turn.lisp's `roar-progress` asks), its cast and glow coming up (`sleep-lift`) and
+  the view rumbling, `boss-wake` as it rises, and its name and title across the view for
+  `*boss-banner-time*` (`*boss-banner*`, hud.lisp's `boss-banner`); then `wake-boss`. Through it the boss
+  is still `dormant` and nothing hurts the player (`boss-scene-p`, asked by `hurt-player`). A load seals
+  the arena at once, lit and the boss awake (`seal-arena :instant`, after the creatures are restored).
+  **The death beat** (`begin-death-beat`, from the boss's tick, while the arena is sealed): the world runs
+  at `*death-slow-rate*` for `*death-slow-time*` (`*slow-motion*`, creature.lisp's `step-slow-motion`:
+  only that share of the ticks run, the rest frozen as hit-stop freezes them), its glow bursts into
+  sparks, embers and a curtain of its colour out to `*beat-ring-reach*`, dust, a camera kick and
+  `boss-fall`, and its arena's torches flare to `*beat-flare*` and settle over `*beat-settle*`, lit again
+  if its turn guttered them; nothing hurts the player through `*beat-time*`. None of it is saved. Its
+  theme is music.lisp's (`boss-music`).
+- `src/fight-log.lisp` (after maul.lisp): a boss fight's log. From a real seal (`start-fight-log`;
+  a load's `:instant` seal restores the tally, or starts one marked resumed) to the boss's death
+  (`harmed :after` on the boss) or the player's (`player-dies`), a tally on the arena, then one record
+  appended to `boss-fights.txt` in the user directory: seeds, kind, powers, seconds of play
+  (`run-time`), damage dealt by weapon and spell, damage taken by what dealt it, the moves announced,
+  when it enraged, and when it broke (`note-fight-break`). What dealt it is `*damage-source*` (creature.lisp): a blow (`swing-hit`'s swing,
+  `bash-strike`'s second blow, `*blow-labels*`), an enchantment (`(:enchant spell)`), a spell (bound by
+  `apply-effect :around`), a status (its `origin`, saved), a storm's or vortex's burn, "Impact";
+  else the actor (`actor-label`), or the boss's announced move for what it deals. In development the
+  user directory is shared: test with `XDG_DATA_HOME`.
+- `src/augury.lisp` (after bloodroot.lisp): augury shrines, an evil cult's shrines whose stained
+  glass foretells the run's boss, partly and with a lie. Each shows five windows: two bosses in
+  lancets, the true one and a false one, and three second powers in small windows (the power a kit's
+  `:second` draws for a run; a kind's own abilities show on its ordinary monsters, and its phase two
+  follows from them): the true boss's, the false boss's and a decoy (two when they share one), in an
+  order of the shrine's own. **What they show is the run's** (`run-augury`): the boss `make-boss` will
+  make (`planned-boss`, boss.lisp, so `*boss-override*` is foretold too), a false kind drawn evenly from
+  the rest of `*boss-kinds*` with a second drawn from its kit as a run draws one, and decoys drawn from
+  the second powers of every kit (`augury-powers`) that both kinds are allowed (`power-allowed-p`), all
+  from the run's seed (`#xA06`), so every shrine of a run shows the same five, each in its own order
+  (`augury-order-random`: two shrines with different lies would give the truth away). The draw is
+  symmetric: swap which kind is true and the same windows are as likely, so a player who knows the kits
+  narrows the boss to two, each with its second power, and no more. (Never showing a false power the
+  true kind is denied would leak: a power one kind is denied could then only be the other's true one.)
+  Off a run (the gallery, `check-kit`) the boss and lies come from `*block-random*`, once a build
+  (`*augury*`). The windows are drawn in a blueprint with two slot designs, `augury-kind` (a lancet,
+  1 × 2.5) and `augury-power` (1 × 1.5), and `place-block` gives each slot its design (`augury-designs`,
+  noting the shrine in `*augury-shrines*`; `clear-level` forgets both). Designs are `augury-<kind>` and
+  `augury-<power>` (`augury-design`). **Where**: `*run-levels*`' `:augury-chance` (0.6 on levels 1 and 2,
+  none on the last and the settlement's own `NIL`), rolled from the run seed for each such level, at
+  least one a run (`run-augury-depths`; `*augury-everywhere*` for all); `build-generated-level` adds
+  `:augury T` to a picked level's entry, so a save (`:level`) builds it again and saves from before keep
+  loading. `generate-level` places one last, after the altar room, on an open doorway 40% to 90% of
+  the way to the deepest (`door-depth`), trying `*augury-blocks*` (`augury-nave`, `augury-sanctum`,
+  `augury-gallery`, tagged only `augury`) in a shuffled order, and `level-needs-rebuilding-p` tries the
+  next seed when a level that must have one has none the player can walk into (`augury-reached-p`: its
+  floor pickup spots). No new saved state: the windows come from the run seed and broken ones are kept
+  by index (`:panes`). `tools/hd status` names the shrines and the augury; `tools/levelcheck` reports the
+  augury, the shrines' windows and the boss built, and `--strict` fails a mismatch ("augury mismatch").
+  Over run seeds 1 to 30, 40 shrines (20 runs with one, 10 with two; 18 galleries, 12 naves, 10
+  sanctums), every one placed on the first seed, and every last level's boss the one foretold; over
+  runs 31 to 130 at depths 1 and 2, 92 more, none needing another seed. A sanctum in view costs about
+  6 ms of GPU a frame in the crowded kit gallery (its 4 torches, 2 pits and windows' lamps among 22
+  sent), the chapel's facade 3.4 ms there. The boss plan's slice 6 (a tablet at the arena, town
+  rumours) should read `planned-boss` and `run-augury` rather than draw its own.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
   below): the `settlement` class (`*settlement*`, defined in run.lisp, NIL on any other level),
   `*factions*`, `*conditions*`, prices (`price`, `*base-prices*`) and reputation
@@ -1269,6 +1597,8 @@ real time instead.
   crimes (`report-crime`), sacking (`sack-town`) and the `settlement-director`. See "The settlement".
 - `src/dialogue.lisp`: talking to the townsfolk (`dialogue-panel`, `*game-state*` `:talk`) and
   what they offer: the shop, the priest, the trainer, fines and bribes, and the quest. See "The settlement".
+- `src/encounters.lisp`: meetings with the factions' people on the levels before the town (a captive,
+  a camp, a courier's letter, a cache, a skirmish). See "Encounters before the town" under "The settlement".
 - `src/magic.lisp`: what the forge's effects do, and statuses. An effect with a duration leaves a
   `status` on an actor (the `afflicted` mixin, creature.lisp, on creatures and the player; `afflict`):
   damage or health a second (`:damage`, `:heal`, dealt every `*status-tick*` through `burn` or
@@ -1280,7 +1610,8 @@ real time instead.
   (`*frost-chill*`), shock adds `*shock-pain-bonus*`; a template's `:resists` takes a share of an element off
   its kind (acolyte fire, skeleton frost, gale wraith shock: half; the rime hag's frost and the arc votary's
   shock: three quarters; the bloodroot's drain, treated as an element, half and its frost a quarter), and a
-  negative share adds to it (the rime hag and the bloodroot take half again of fire); the forge says who
+  negative share adds to it (the rime hag and the bloodroot take half again of fire); a kind may answer
+  `element-resistance` itself, which the forge doesn't list (the Crone's icicles); the forge says who
   takes less and who more (`resisters`). Drain heals its caster `drain-share` of what its target lost
   (`*drain-share*`, all of it for a bloodroot; `heal-caster`): a creature's drain strikes the player too
   (`apply-effect :drain` on the player). Statuses are `saved-slots` (`(:status ...)` in a save). A status keeps its
@@ -1630,18 +1961,21 @@ real time instead.
   unless it is free, why (`tier-line`), and whether it overcharges. Its parts are `tooltip-part`s with
   the highest `late-rank`s, at depths in front of the hotbar's and quickslot's labels (which sit at
   -0.08 for it). A new item is an `*item-kinds*` entry and a frame in `tools/draw_item_icons.py`
-  (potions, dust, gold, the reliquary). To try it: `(game (give-item *player* :health-potion 3))` and `(game
+  (potions, dust, gold, the reliquary, the scroll and flask, the jobs' items), then
+  `tools/restyle.py --house data/sprites/icons/items.png`, which leaves the existing frames as they were. To try it: `(game (give-item *player* :health-potion 3))` and `(game
   (open-inventory))`; `tools/hd status` shows the hotbar (the slot asked for starred), the quickslot
   and the bag.
 - `src/status-icons.lisp` (after inventory.lisp, whose cell size it shares): the player's statuses
   as a row of icons in the top-left corner, under the frame counter while it shows. One cell per
   status in `*status-order*` (damage, slow, heal, ward; one of each kind at most, so four cells,
   and a fifth, `:bless`, for the priest's blessing, which isn't a status but shows as one, from
-  the player's `blessed` over `*bless-time*`, and a sixth, first in the row, `:snare`, while a
-  bloodroot's roots close on or hold the player, from their `snare`; the unneeded ones not drawn), like a hotbar slot: its border and time bar in the status's colour
+  the player's `blessed` over `*bless-time*`, a sixth, `:snare`, while a
+  bloodroot's roots close on or hold the player, from their `snare`, and a seventh, first in the row,
+  `:chill`, the Winter Crone's freeze meter, its number the chill and, blinking, the seconds left
+  frozen; the unneeded ones not drawn), like a hotbar slot: its border and time bar in the status's colour
   (`*status-colors*`, by element for damage), its icon (`*status-icon-frames*`, a frame of
   `data/sprites/icons/statuses`, drawn by `tools/draw_status_icons.py data/sprites/icons/statuses`, then `tools/restyle.py --house data/sprites/icons/statuses.png`:
-  burn, frost, shock, regen, slow, ward, bless, snare), the seconds left (a ward's points instead, which run out
+  burn, frost, shock, regen, slow, ward, bless, snare, chill), the seconds left (a ward's points instead, which run out
   first) over the bottom-right corner, re-uploaded only when they change, and a bar along the
   bottom for `left` over `duration`. In its last `*status-warn-time*` (3 s) the icon blinks. An
   instant heal or ward-less spell leaves no status and so no icon; its flash is the feedback.
@@ -1653,6 +1987,23 @@ real time instead.
   the window's size whatever the render scale (see "Passes" under "Per-frame code"); place them
   on whole pixels, since a half-pixel position drops an edge row. Overlapping elements
   take a depth in `place` (below 0 is further back). `hud-top` is where the bars end.
+  **What a bar lost** stays drawn as a trail in its ramp's palest tone (`*health-trail-color*` and
+  the rest, flat, from the palette) for `*bar-trail-hold*` (0.4 s), then drains to the value at
+  `*bar-trail-drain*` (0.6 of the bar a second), a whole art pixel at a time (`update-bar-trail`,
+  the shader's `trail_fraction`, rounded as the fill is). It is kept in points, so the trainer
+  raising a maximum is no loss. Only a drop of `*bar-trail-least*` (1 point) in one tick holds it,
+  and a second one during the hold or the drain holds it again from where it is: running, the
+  maul's charge, an overcharge and an Absorb lose less a tick and the drain keeps up, so steady
+  spending shows none, and breath never trails. A gain draws none and cuts it back. It holds and
+  drains only in `:playing`. **A refusal for want of mana or stamina** blinks what is left of that
+  bar (at least its first art pixel, so an empty bar blinks too) in the same tone, flat, three times (`refuse-for-want`, player.lisp: the player's `mana-blink` and
+  `stamina-blink`, `*bar-blink-time*`; the shader's `blink`), once however many ticks it is refused
+  in a row (`*refusal-quiet*`): a cast that can't be paid (`player-cast`, with `:cast-fizzle`), a
+  beam's pulse or a held Absorb run dry, an overcharge or the maul's charge that can't grow, a jump,
+  the maul's press, a sweep or an earthshake (with `:refused`), and the shield giving way for want of
+  stamina (`hurt-player`). Other `hud-bar`s (the boss's) draw neither. Not saved. To see them:
+  `(game (hurt-player *player* 25 (v+ (feet *player*) (vec 0 0 -2)) :by :lava :shove nil))`, and
+  `(game (refuse-for-want *player* :mana))`.
   `hud-shown-p` decides whether an element draws (by default, not on the main menu). The
   frame counter (`fps-display`) sits in the upper-left corner while `*show-fps*` is on,
   on every screen, counting frames in its render and updating every `*fps-interval*`.
@@ -1661,12 +2012,31 @@ real time instead.
   and a ward, the priest's blessing and healing over time also show as **veils** at the screen's
   edges (`status-veil`, one each, `update-veils`): a ward's honeycomb along the left and right
   edges, the blessing's rays in the corners (blinking over its last `*veil-warn-time*`), healing's
-  motes rising along the bottom, each `*veil-band*` deep and fading inward in four steps, faint at
+  motes rising along the bottom, chill's frost crystals along all four edges, deeper as it builds and
+  glassed over (its flared tile, held) while the player is frozen, each `*veil-band*` deep and fading inward in four steps, faint at
   rest and flaring for `*veil-flare-time*` when the effect acts (`flare-veil`: from `absorb-ward`,
   `hurt-player`'s blessing and the heal tick). They are tiles of `data/sprites/veils/veils.png`,
   drawn by `tools/draw_status_veils.py data/sprites/veils`, repeated by the fragment shader at the
   HUD's art pixel size. To see them: `(game (afflict *player* :ward 20 30.0) (afflict *player* :heal 2
-  20.0) (setf (blessed *player*) 100.0))`. Gold has
+  20.0) (setf (blessed *player*) 100.0))`. **Damage shows its direction**: a blow lays a band of the
+  veils' pain tile (frames 6 and 7, blood red cracked with veins) on the screen's edge facing where it
+  came from (`pain-veil`, `note-pain` from `hurt-player`'s FROM), along a rounded oval: its inner
+  edge touches the middle of each side and curves a little further in at the corners (`*pain-oval*`,
+  its exponent, 3: at 2, a true oval as the low-health vignette's, the corners of a 16:9 screen
+  were big wedges and the bands read too large). The edge is a compass, ahead up and
+  behind down as on the automap: each edge art pixel's angle round the middle is set against the
+  source's bearing from where the player faces now (`pain-bearing`), so the band slides up as they
+  turn to it; full within `*pain-arc*`, thinning and fading in steps to nothing at `*pain-arc-end*`,
+  so a corner fills only for a blow from that quarter. Up to four at once (`*pain-hits*`, a source within `*pain-merge*` renewing
+  its band), each deeper and stronger with the damage (`*pain-band*`, `*pain-band-alpha*` over
+  `*pain-band-damage*`), at least `*pain-unseen-strength*` when the source is out of view, flared
+  for `*pain-band-flare*` and gone after `*pain-band-time*` of the world running (they hold through
+  hit-stop and the death fall). A FROM within `*pain-near*` across of the feet has no band: so harm
+  from underfoot or with no direction (burns, lava, drowning, crashes, the firestorm and the wildfire
+  patch) passes the player's feet. A blow with a band flashes the view only `*pain-flash-least*` of
+  `*pain-color*`'s 0.4 at 8 damage or less, whole at 25 (`*pain-flash-damage*`, `*pain-peak*`); the
+  killing blow and harm with no band flash whole. To see one: `(game (hurt-player *player* 10 (v+
+  (feet *player*) (vec 0 0 3)) :shove NIL))`, a blow from behind at yaw 0. Gold has
   no label of its own: it is stacks in the bag.
   `show-message` puts a line across the view for `*message-time*` (a glyph's, kill gold the bag
   had no room for, the watch's warnings; `hud-say` formats one), and `*interact-prompt*` under it says what E does with
@@ -1675,6 +2045,28 @@ real time instead.
   counted item (dust's pile, gold's, a kill's gold) puts "+25 arcane dust" just above
   the crosshair for `*pickup-note-time*` (`note-pickup`, the `pickup-banner`; the item's `:note`,
   else its name), pickups of one kind in quick succession adding up.
+- `src/low-health.lisp` (after hud.lisp): the low-health warning. At or under `*low-health-on*`
+  (a quarter) of the player's `max-health` (so it follows the trainer's raises), and until health is
+  back over `*low-health-off*` (0.30, so a few points healed at the line don't flicker it), a
+  `heart-veil` beats: a first-person `heartbeat` one-shot every `beat-interval`, 0.85 s (about 70 a
+  minute) at the line to `*heartbeat-fast*` 0.42 at 1 health, louder as it falls
+  (`*heartbeat-volume*` to `*heartbeat-loud*`). One-shots timed by the code, not a loop, since a
+  loop's tempo is its file's. On each beat the screen's edges swell: drawn as the status veils are
+  (hud.lisp), a whole-screen quad whose shader lays a 64 px tile (`data/sprites/veils/heart.png`,
+  `tools/draw_heart_veil.py data/sprites/veils`: mottled clotted blood and veins in the palette's
+  darkest reds, solid, so it darkens rather than glows; a second tile for the beat) in an oval round the
+  view: measured from the centre over the screen's half-size, 1 at each side's middle and 1.41 at a
+  corner, so past `*heart-inner*` (0.98) it barely reaches the sides' middles and reaches furthest in
+  at the corners, in whole HUD art pixels and four steps of fade over `*heart-soft*`. Its reach
+  (`*heart-inner*` to `*heart-inner-deep*`, less `*heart-inner-beat*` at a peak) and opacity grow with severity (`*low-health*`, 0 at the
+  line, 1 at 1 health), and `heart-swell` peaks on the clip's two thumps (`*heart-dub*` apart, so
+  the clip's take must keep its first thump at its start: `start=` in its pick). Its `late-rank` is
+  -0.5, so the veils, flashes and bars draw over it. The music dips to `*low-health-music*` (0.7,
+  `music-target`, music.lisp) meanwhile. It runs only in `:playing` (`low-health-p`): the pause, the
+  map, the inventory, death and victory stop it, and a heal over the line fades it over
+  `*heart-fade-out*`. Settings' Low health warning (`*low-health-warning*`, saved) turns it all off.
+  Nothing saved: health says whether it is on. Its tick allocates nothing. To see it: `(game (setf
+  (health *player*) 10))`.
 - `src/menu.lisp`: the main menu and the Esc pause menu, built with Alloy (Trial's UI
   toolkit) in their own pass, which draws only while a panel is up, laid over the game by the
   HUD pass (`menu-overlay`, main.lisp). Their font is Jersey 15
@@ -1706,11 +2098,13 @@ real time instead.
   released: `death-stats` (killed by, time survived, monsters slain, areas explored, damage
   taken, the seed) and one button, back to the main menu: death ends the run, and its save went
   with the killing blow (`delete-run-save`). Esc does nothing there.
-  `hurt-player`'s `:by` says what killed the player (a creature, `:lava`,
+  `hurt-player`'s `:by` says what killed the player (a creature, named as it kills them by `killer-phrase`:
+  a named boss by its name and title, "Miredam, Mother Root", any other by its kind, "an elite gale wraith"; `:lava`,
   `:drowning`, `:tornado`): a new source of damage passes it. `run-time` and `damage-taken` are saved.
   Killing the boss sets `:victory` (`win-run`, boss.lisp) and the `victory-screen` comes up:
   `victory-stats` (the boss slain, then `run-stat-lines`, the rows it shares with the death
-  screen) over the `victory` splash, and the same button back. Esc does nothing there.
+  screen) over the `victory` splash, and the same button back. Both columns are `*run-screen-width*` (560) wide: the longest
+  killer beside its label, "Threngorn, Archnecromancer", needs about 520. Esc does nothing there.
   A new menu is a `menu-panel` subclass with `panel-title` and `panel-buttons` (the
   loading screen is one with no buttons). A `panel-buttons` row is `(label action)`, a
   button, `(label :toggle variable)`, a checkbox (`menu-toggle`) that sets that special
@@ -1750,7 +2144,8 @@ real time instead.
   returns to it. It has Fullscreen (`*fullscreen*`), Render scale (`*render-scale-setting*`: the
   world drawn at a whole fraction of the window, full to a quarter, `render-divisor`), Mouse sensitivity
   (`*mouse-sensitivity-setting*`, shown as `sensitivity-text` writes it), Music and Sound
-  volume (`*music-volume*`, `*sound-volume*`, music.lisp), Screen shake (`*screen-shake*`, player.lisp), Show FPS (`*show-fps*`), Controls
+  volume (`*music-volume*`, `*sound-volume*`, music.lisp), Screen shake (`*screen-shake*`, player.lisp), Low health
+  warning (`*low-health-warning*`, low-health.lisp), Show FPS (`*show-fps*`), Controls
   (`open-controls`) and, in a debug version (`*debug-version*`), Debug minimap (`*map-debug*`:
   the automap shows every block, creature markers and block names, not kept in the file).
   The rows' variables are in `src/settings.lisp`. A toggle or slider row calls
@@ -1808,7 +2203,13 @@ real time instead.
   `:music` mixer; exploration only in the settlement, combat only on a run's level with the
   boss's arena, both elsewhere, the debug level too), crossfading over `*music-fade-time*` to
   another (`pick-track`, from `*music-random*`, never the one playing) every `*music-track-time*`
-  (3 min) of play. `*screen-music*` gives the main menu `music-title` (composed, see "Sound and
+  (3 min) of play. From a boss's gate dropping its theme plays instead (`boss-music`): one of
+  `*boss-themes*`, three generated (see "Sound and music"), picked once a fight and held through it
+  (`boss-theme`, the arena's `arena-theme`: from the run's seed on a run's level, so a load plays the same,
+  at random on the debug level), its first half (`music-boss-1`) and from its turn at half health its
+  enraged half (`music-boss-1-rage`), crossfading, at `*boss-music-gain*` (1.4, `track-gain`: levelled alike, they
+  sounded quieter in the game than the combat loops); silence once it is dead, until the victory screen's;
+  each starting from the top. `*screen-music*` gives the main menu `music-title` (composed, see "Sound and
   music"), the death screen `music-death` (the first explore-2, a drone) and the victory screen
   combat-4; a screen's track starts from the top whenever its screen comes up (`restart-track`,
   which seeks in the mixing thread). `music-wanted` says which track the game state wants and
@@ -1860,7 +2261,7 @@ real time instead.
   (distance / min)^-`*sound-rolloff*` (0.75: 4.5 dB a doubling; at 1 and 2 m, as it was, sounds
   were barely heard across a room), no quieter past `*sound-max-distance*` (50 m). A big sound keeps
   full volume further out (`*clip-min-distances*`: the tornado and the ogre's leap roar 12 m, its
-  landing, the firestorm's roar and the wildfire flask's smash 10, its explosion 12, the ogre's footsteps and the blizzard 8). `tune-voice` sets them on a voice as it connects;
+  landing, the firestorm's roar and the wildfire flask's smash 10, its explosion 12, the ogre's footsteps and the blizzard 8, a boss's omen cues, its break, its enrage roar and its room's turn 16, so they carry across its arena over the combat music, and the Thunder Ring's thunderclap 20). `tune-voice` sets them on a voice as it connects;
   `(game (retune-sounds))` re-tunes those connected already after a change.
   **That distance is the way to the sound through the doorways** (`src/hearing.lisp`): a voice
   keeps its `source` and is placed where it is heard from (`hear-voice`: `location`, `gain`,
@@ -2046,6 +2447,23 @@ real time instead.
   `wall-strike-value`), the bash shoves the player back 1.5 m/s; the sword, the spear and the haft
   have none (the spear's jolt frame pulled its point away from the sparks). `tools/spark_shots.sh`'s
   `wall-*` shots stage each at its hit frame.
+  **A blow that strikes shows it in the hand** (`land-blow`, from the default `swing-strike` and
+  from `wall-strike`; the view never moves, the sword and spear having no camera kick). Its
+  `:stopped-frames` show its hit frame instead, so the weapon stays where it struck and a miss sweeps
+  through: the slash's follow-through (5, the blade carrying on down; it holds 0.13 s) and the
+  thrust's pull back (5; 0.22 s, since 0.12 felt shorter than the sword's), the swing's timing
+  unchanged (`swing-stopped` on the `wield`, cleared as a swing starts, read in `blow-frame`). Its
+  `:sprite-recoil` kicks the sprite back against the blow, art pixels right and down: the slash 7
+  right and 3 up, against the cut, which sweeps left and a little down through its hit frame (never
+  more than `*sword-drop*` up, or the arm's cut-off end shows; 2 right and 3 down, toward the fist,
+  read as the swing carrying on), the thrust 8 down its shaft; × `*shield-recoil-scale*` (1.5) off a
+  covering shield, × `*wall-recoil-scale*` (0.5) on a wall. It snaps out, holds through the hit-stop
+  (its `recoil-left` runs down in `update-weapons`) and `*weapon-recoil-hold*` (0.03 s) more, then
+  eases back over `*weapon-recoil-return*` (0.08 s) in whole art pixels (`weapon-recoil-pixels`, laid
+  on by `layout-sword`, taken back off by `weapon-tip-direction`, so wall sparks start at the
+  unrecoiled tip). The counter, the brace, the bash, the sweep and the maul have neither. Not saved.
+  To see it: under `*hit-stop*` 1000, `(setf (swing-time *player*) 0.24)` and
+  `(land-blow *player* (weapon-swing (find-weapon :sword)))`.
 - `src/spear.lisp`: the spear, held in both hands, so no shield. Against the sword it reaches further
   (its thrust's reach, 3.5 m against 2) in a narrower arc (0.3 rad), staggers more (pain bonus
   35) and is slower: the thrust (a `thrust` blow, `define-weapon :spear`) takes 0.68 s against 0.53
@@ -2166,7 +2584,15 @@ real time instead.
   (a ford's sill, a waterfall's lip), climbs out (`climb-out`, `ledge-ahead-p`). `breath`
   (`*breath-time*`, 20 s) runs down while the eye is under water and comes back at
   `*breath-refill*`; with none left the player drowns, `*drown-damage*` a second
-  (`update-breath`, through `burn-due`). **Camera shake** for heavy blows: `(kick-camera strength)`
+  (`update-breath`, through `burn-due`). **Chill** (the Winter Crone's phase two, hag.lisp): `chill`, 0 to
+  100, built by `add-chill`, slows the walk by up to `*chill-slow*` (0.45) of it (`chilled-slow-factor`,
+  with the slows and winds, no slower than `*chill-slowest*`, 0.35); it holds `*chill-hold*` (6 s) after
+  the last gain, then drains at `*chill-drain*` (20 a second). Full, the player freezes solid for
+  `*frozen-time*` (1.5 s, `frozen`, `freeze-player`): no walk or jump, on ice too, no look, no press of a
+  button or drink (`player-press`, the mouse-move handler, inventory.lisp's drink), a held Absorb or beam
+  dropped, the shield down, the hands and weapon suspended where they are (the tick skips casting and
+  `update-weapons`); then `*freeze-guard-time*` (2.5 s) in which no chill builds, so a freeze can't
+  chain. All four are saved. To try it: `(game (add-chill *player* 100))`. **Camera shake** for heavy blows: `(kick-camera strength)`
   (0 to 1; a kick weaker than what is left of the running one does nothing) jerks the view's pitch and
   yaw up to `*camera-shake-angle*` (0.045 rad, about 21 screen pixels at 720 rows) and its roll up to
   `*camera-shake-roll*` (0.03 rad), to and fro `*camera-shake-rate*` (15) times a second, each swing at
@@ -2277,7 +2703,9 @@ floors are a step apart. Deep water's surface is a floor too, a step below the l
 it, and each cell's `nav-water` says whether it is such a surface (1) or a floor under deep
 water (2): walkers' paths keep out of both, a flyer's (`:ignore`) go over the surface, and
 `*nav-hazards*` `:swim` (the player's reachability) goes through both and dives from a
-surface to the bottom under it (`nav-dives`). `show-nav` tints surface cells teal. A point
+surface to the bottom under it (`nav-dives`). `show-nav` tints surface cells teal. A wedge counts over a
+point only past its diagonal (`solid-over-p`), as for `fits-at-p`: 45° walls and pit edges run through cell
+centres, and counted there they gave the floor under them no headroom. A point
 is in the layer under it, the highest floor at most
 `*nav-layer-above*` above its feet (`nav-layer`, `nav-floor-at x y z`), so anything that
 asks about a place passes its height too. A straight walk (`nav-line-clear-p`) must also end
@@ -2397,7 +2825,13 @@ casts, turning to follow the player until `attack-hit-frame`, when the spell lea
 where the player stands then (no leading, so a sidestep dodges it), from `cast-offset` to the
 right of its centre line, where the casting hand is. Closer than `keep-away` it backs off
 `*retreat-step*` metres along a straight walk the nav grid allows (`retreat`), and casts
-point-blank when cornered; out of range or sight it closes in as a melee creature does. At zero health the player dies on a generated level (the death screen, see `src/menu.lisp`), and elsewhere the run starts over (`reset-run`).
+point-blank when cornered; after `*retreat-steps*` (2) steps back running with the target still that
+close it stands its ground for `*hold-ground-time*` (4 s) and casts at point-blank (`backs-off-p`,
+`retreat-count`, `hold-ground`): a player on foot outwalks its steps back, and it had done nothing
+else. A caster boss (`:caster` trait) never backs off: it fights a player on top of it with its
+attacks and its powers. Kept 2 m in front of it for 12 s, the Archnecromancer had walked away 9
+samples in 60 and thrown no skull, the Winter Crone walked 21 and threw no shard; now neither walks,
+and they threw 4 skulls and 16 shards; out of range or sight it closes in as a melee creature does. At zero health the player dies on a generated level (the death screen, see `src/menu.lisp`), and elsewhere the run starts over (`reset-run`).
 
 ### Flyers
 
@@ -2447,7 +2881,7 @@ included), it also calls down a **firestorm**, an ability (`:firestorm`, monster
 `*firestorm-first*`, 4 s). Its `hunt-from-range` takes it when it is ready, none of its own is up
 (`acolyte-storm`), the target is within `*firestorm-range*` (10 m), in sight, on a floor and
 neither swimming nor whirled (`firestorm-ready-p`), and one of: the player holds Absorb with the
-acolyte in front of them (`absorbing-at-p`), the player has swallowed `*firestorm-swallow-trigger*`
+acolyte in front of them (`absorbing-at-p`; not for the High Acolyte, since a boss answers no press), the player has swallowed `*firestorm-swallow-trigger*`
 (2) of its cinders since its last storm (`swallowed`, counted by `note-absorbed`, which
 `absorb-projectile` calls on the projectile's `launcher`), or a `*firestorm-chance*` (30%) roll on
 `*roll-random*` each time it would throw a cinder (`wants-firestorm-p`).
@@ -2558,10 +2992,40 @@ foot, out to `*firestorm-flame-reach*` (1.3 m) past it, a burning ring, and go r
 column's flared top to land on a random point of the storm (`falling-cinder`, the cinder's strip,
 under the ceiling, `nav-room-around` once a second), bursting on the floor with `:lava` sparks; embers
 rise round its rim. A save leaves the flames, cinders and debris out, as it does auras. Its sounds are
-`firestorm-sign`, `-ignite` and `-roar` (`*spell-sounds*`). A save keeps the storm (`target`,
+`firestorm-sign`, `-ignite` and `-roar` (`*spell-sounds*`); the High Acolyte's own moves play
+`backdraft`, `ash-step` and the loop `fire-ring` (at the ring's middle); its fire beam the player's beam's
+`beam-cast` and `beam-channel`, first-person. A save keeps the storm (`target`,
 `burning`, `fading`, `pulse-timer`) and the acolyte's `swallowed`; the storm relinks to its caster on
-its first tick, and its column, scorch and lamp are made again then. The High Acolyte (boss.lisp)
-storms too, its pain chance 21 while it holds one.
+its first tick, and its column, scorch and lamp are made again then. The High Acolyte (boss.lisp) storms too, but holds its hand out only 0.5 s as it comes
+down (`*boss-storm-frame-times*`) and fights on: its storm burns its whole 8 s alone while it lives
+(`storm-held-p`), with no pain bonus, so its cinders and volleys come at a player walking out of it. It
+bursts a **backdraft** at a player who keeps close (`backdraft-ready-p`: `crowded`, saved, counts the
+seconds they stand within `*backdraft-reach*` of it on any side, and falls as fast out of it; counting
+only behind it counted almost nothing, since it turns after a player at its back; at `*backdraft-crowd*`, 1.5 s, it winds up 0.8 s, a Move, then the `backdraft` nova, 3.5 m,
+10 to 15 fire and knockback 8; `*backdraft-cooldown*` 8 s). Against a player who keeps off, its **ash step**: `distant`, saved, counts the
+seconds they stand past `*ash-step-reach*` (4.5 m), holds while they are nearer, and starts again only
+within `*backdraft-reach*` (at 9 m and falling as fast, a player pelting from 6 m never set it off); at
+`*ash-step-wait*` (5 s) it winds up 0.9 s, a Move ringed with the backdraft's reach round where it will
+come up (`ash-step-spot`, `*ash-step-gaps*` 1.2 then 2.2 m from their body, on its side of them or round
+it), bursts into embers and ash, comes up there, and `*ash-step-burst*` (0.6 s) later bursts the backdraft
+(`ash-burst`, saved, `update-ash-burst`; `power-run` keeps the ring up): the same move, so no window between
+(`*ash-step-cooldown*` 12 s, first after 8). Its **fire beam**, which Absorb can't take: the damage it takes
+kindles it (`pyre`, saved; `harmed :after`), a point of a spell's, an enchantment's or a status's
+`*pyre-magic-scale*` (2), a blow's `*pyre-blow-scale*` (0.5), and not while it holds a beam or for `*pyre-cooldown*` (8 s) from one's release; at
+`*pyre-full*` (32, about four starter Fire Bolts at its fire resistance, or five sword blows) it winds up
+1.3 s, a Move, with its target in sight, then holds a beam of fire (`pyre-beam`, 3 to 4 a strike every
+`*beam-pulse*`, a raised shield paying `*pyre-block-stamina*` a strike) along its facing tipped to their
+chest for up to `*pyre-hold*` (3 s), turning at `*pyre-turn*` (0.9 rad/s), letting go after
+`*pyre-lost-time*` of striking nothing hostile (`hold-pyre`, `pyre-strike`); its light is the player's
+beam's ribbon, broader (`pyre-ribbon`, `*pyre-width*`). Its phase two is the **ring of fire**
+(`:ring-of-fire`, a boss power in acolyte.lisp, a standing field): a ring `*fire-ring-radius*` (5 m) round
+where the player stands through a 1.2 s wind-up, then a wall of fire there for `*fire-ring-time*` (7 s):
+tongues of the torch's flame (`fire-ring-tongue`, `data/sprites/firering/tongue`, the torch's flame strip
+copied, as the wildfire flask's are), `*fire-ring-flames*` (65) a second, each `*fire-ring-flame-size*`
+(1.3 to 2 m) tall for `*fire-ring-flame-life*` (`ring-flame`, left out of saves), and a lamp over its
+middle, burning `*fire-ring-damage*` (3 to 4) every
+`*fire-ring-pulse*` and the storm's afterburn on whatever stands within `*fire-ring-band*` of it, no
+shield helping (`update-fire-ring`; `ring-left` and `ring-centre`, saved, the curtain made from them).
 
 Measured with a storm pinned in the debug hall's middle, burning, the world frozen, vsync off, against
 the same view with the storm and everything it made taken away: GPU 2.5 ms a frame against 2.1 from
@@ -2687,7 +3151,9 @@ itself), with a `shock-burst` flash, `votary-recoil` and a camera kick, and blin
 `recoil-spot`, `*recoil-blink*` (6 to 9 m) off, away from its target first, in its sight and beyond its
 `keep-away` (`teleport-actor`, riftwalker.lisp). `*recoil-cooldown*` (14 s, × `:cooldown`) before it stores
 again (`:static-recoil` in its `cooldowns`). The Hierophant's is `hierophant-recoil` (5.5 m, 8 to 12),
-and it stays in its arena. To see it: `(setf (static-charge v) 12.0)` for the tell, `17.9` and a blow for
+every `*boss-recoil-cooldown*` (8 s, not by depth), and its blink keeps to its side of the arena's walls
+(`free-spot`); `recoil-spot` tries each way round at a random distance, then the least and the most, so one
+backed against a wall still gets out past its target. To see it: `(setf (static-charge v) 12.0)` for the tell, `17.9` and a blow for
 the burst.
 It resists shock 0.75 and teaches it (`taught-effect`): killed by a player who doesn't
 know shock, it drops the shock glyph. Kill gold 10. It spawns from level 2 of a run on (weight 1 in
@@ -2695,6 +3161,14 @@ both pools), and the 30% spawn of the `pool`, `cistern`, `canal-end`, `creek-cav
 `creek-spring`, `creek-sink` and `creek-sink-sump` is `arc-votary|acolyte`, so it stands on their
 ledges and banks from level 2 on (an acolyte on level 1). As a boss it is the Arc Hierophant
 (`votary-boss`: `hierophant-beam`, 4 to 6 a pulse, its floor electrified 5 m round; a power in play stops its beam).
+**A beam stopped on stone** (`stone-strike`): a pillar (`struck-stone`, a solid no wider than `*stone-widest*`
+either way, so not a wall) standing in water runs it into the pool, any votary's: `water-strike` from its
+foot, and every body in water within `*stone-reach*` (2.5 m) of the pillar's sides, behind it too, with the
+wet beam, no shield meeting it (`conduct-strike`, an arc from the stone's side to its ankles; bolts down the
+face, `stone-bolts`). So in the Hierophant's lair, where every pillar but the one by the door stands in a
+pool, hiding in the water behind a pillar is the worst cover. Its Stone conduit adds the dry ones round it
+(the electrified floor's strike) and the floor at the foot of any stone, a wall's too, with bolts crawling
+round the pillar's corners.
 On the debug level it stands behind the hall's north-west pillar.
 
 To try it on the debug level: `(setf *debug-hall-monsters* t *debug-level-monsters* (list
@@ -2714,7 +3188,8 @@ starts a charge (`charge-ready-p`) with the cooldown ready (`*charge-cooldown*` 
 3 s after a tell broken off), its target `*charge-min*` to `*charge-max*` (3.5 to 10 m) off, within
 `*charge-rise*` (1 m) of its height, not swimming, in sight, and a straight run on the nav grid
 (`nav-line-clear-p`, `:avoid`) to where the two bodies would meet: always at a target whose shield
-faces it (`target-guarding-p`), else on a `*charge-chance*` (30 percent) roll on `*roll-random*` each
+faces it (`target-guarding-p`; never the Black Knight's reason: a boss answers no press), else on a
+`*charge-chance*` (30 percent) roll on `*roll-random*` each
 time `hunt` asks.
 
 - **The tell** (`*charge-windup*`, 0.8 s; `winding-up-p` holds, so a bash or the earthshake breaks
@@ -2762,11 +3237,15 @@ time `hunt` asks.
   the run stops dead and it reels `*charge-spear-reel*` (1 s), the crash frame first. The maul's earthshake flinches it out
   of the run, a full blow knocks the guard aside. A bash or sweep from the front glances as ever.
   A flinch, a reel, a vortex (`break-flight :after`) or its death ends a charge.
-- **Boss and elites.** The Black Knight (`knight-boss`, `(boss leaper knight)`) charges too: its
+- **Boss and elites.** The Black Knight (`knight-boss`, `(boss knight)`: it doesn't leap) charges too: its
   powers come first in `special-attack`, then the charge; its damage is × `*boss-damage-scale*`
   (`charge-damage`), its reels shorter (`charge-reel-time`: `*charge-boss-crash-reel*` 0.6 s,
   `*charge-boss-spear-reel*` 0.5), and Haste and enrage speed it through the scaled `dt`, as an
-  elite's haste does. `leaper`'s `charging-p` and `impale` call on when it isn't airborne.
+  elite's haste does. In its phase two it casts the shield aside (`:cast-shield`): from then on its
+  charge meets the spear's counter from the front, not the brace, and it wears its look without the
+  shield (`apply-knight-look`, "Monster sprites"), the shield lying flat on the floor beside it. Its
+  phase-two speed lengthens its steps (`stride-scale`, `*knight-boss-stride-haste*`) as well as
+  quickening them, and its walk without the shield has its own stride (`*bare-knight-stride*`).
 - **Saving**: `charge`, `charge-yaw`, `charge-left`, `charge-stall`, `charge-bowled` and `crash-pose`, besides
   the ability-user's `ability` and `cooldowns`; a save mid-run loads mid-run. `tools/hd status`
   shows `charge:windup` or `charge:running` beside a knight's brain. `*charge-debug*` logs every
@@ -2995,8 +3474,9 @@ a save leaves them out). It erupts there (`end-burrow`, `burrow-erupt`): a patch
 (`plant-seed`, `*burrow-rings*`, `*seed-patch-radius*` 1.25 m) that drains and snares as the main
 carpet does and lasts `*seed-patch-time*` (12 s), shrinking over its last second (a bulb keeps
 `*max-seed-patches*`, 4); its harm (5 to 8, no shield) to a player within `*burrow-reach*` (1.2 m) on
-the floor, and the snare's tell under them. A sidestep or a jump dodges it; a wall, a gap, a step or a
-liquid stops it. It is saved (`burrow`). So it fights at every range with one attack, and its patches
+the floor, and the snare's tell under them. A sidestep or a jump dodges it; a wall, a gap or a step stops
+it, a liquid doesn't: it runs on under it, the surface over it spitting sparks and embers (lava) or
+droplets (water) with a sizzle or splash every 0.2 s (`stir-surface`), so it is seen coming across. It is saved (`burrow`). So it fights at every range with one attack, and its patches
 are how its roots reach a player who stands off. **Bloom** (`:bloom`, cooldown 20 s, first after `*bloom-first*`): with the target within
 8 m in sight, or `*bloom-crowd*` (4) bodies in reach past `*bloom-crowd-gap*`, a 1.2 s tell (the
 clench held, its lamp swelling red, motes drawn in, `bloom-swell`; a flinch breaks it), then `bloom`,
@@ -3042,8 +3522,37 @@ frost puts it out.
 rooted, burn and frost left) and back, finding their walls and frontier again on the rebuilt nav grid;
 the player's `snare` and `snare-guard` are saved too. **Elite and boss**: `elite-bloodroot` (haste
 grows its roots faster; never `:warded`, since it always faces the player); the Mother Root,
-`bloodroot-boss` (traits `:caster :rooted`: no leap, blink, tornado or ward), its roots over the whole
-arena. Kill gold 18; it teaches drain (`taught-effect`).
+`bloodroot-boss` (traits `:caster :rooted`: no leap, blink, tornado or ward), whose roots don't spread
+(`root-spreads-p`): its main carpet, the whole arena's window, holds only what its **root snake** lays.
+The snake's head (`root-head`, `update-heads`, `steer-head`) comes up at its body and runs over the
+floor after its target at `*head-speed*` (1.5 m/s, × `*head-glut-speed*` 1.5 in Glut), turning at most
+`*head-turn*` (1.5 rad/s, three times that within `*head-close*` of its goal, so it strikes rather than
+circling a target that stands): it never backs up, so a player lures it off and has its way back to
+strike the bulb. Lured 10 m off, it came back to sword reach in 6.9 s (5 to 5.7 s at 2.5 m/s). It
+follows a plan of its way on the nav grid (`head-way`, `plan-head-way`, every `*head-path-time*`), round
+lava pits and walls, and goes straight for its aim within `*head-close*` of it. Behind it lies a trail
+`*trail-width*` (1.5 m) across whose cells die `*trail-life*` (5.5 s) and up to `*trail-jitter*` after the
+head last passed (`lay-trail`, `age-trail`: a rooted cell's `hold`), draining, slowing and snaring as
+roots do; reaching its target (`*head-reach*`) the head starts the snare's tell at once (`head-catch`).
+It slides along walls and round pits, never into a liquid (`head-floor`, which judges footing by the nav
+grid's cells, hazards and water as its plan does; judged by the exact point, it refused the corner of a
+pit its plan cut across, was boxed in, and dived again and again), and boxed in for `*head-stuck*`
+it dives and comes up at the bulb `*head-emerge*` later (`dive-head`, `raise-head`). Fire reaching it
+stalls it `*head-burn-stall*` (1.5 s), frost `*head-frost-stall*` (3 s), only fire landing within
+`*head-hit-margin*` of it and then not again for `*head-stall-guard*` (4 s; Fire Bolts thrown at the bulb
+past it had held it where it lay), the earthshake tears it back
+under the bulb (`touch-heads`), and it veers to a splat on the floor within `*head-blood-reach*` ahead
+of it (`head-blood`). It shows as two tall writhing roots and the burrow's tufts and spikes, and rumbles
+(`show-heads`). In phase two (`heads-wanted`) a second head comes up on the other side; it makes for a
+point `*head-flank*` (3 m) to the target's side away from the first while it is far off (`head-aim`), and
+steers off the first within `*head-spacing*` (3.5 m; `head-want`), so the two never run over each other:
+round a player standing still they kept 1.6 m apart at the least. Its burrowing
+root comes only at a target `*mother-root-burrow-min*` (6 m) from its middle or more (`burrow-min`), aims
+`*mother-root-burrow-lead*` (half) of the player's velocity over its run ahead of them (`burrow-aim`), and
+erupts as a patch lasting `*mother-root-patch-time*` (6 s; `seed-patch-time`); like any bloodroot's, it
+runs on under lava and water (stirring their surface), so a pit is no cover from it; a Bloom no longer surges
+its roots. Unlike its kind it takes fire as anything else (`element-resistance`, not half again): the free
+Fire Bolt from anywhere had won three fights alone in under a minute. Saved: `head-state`. Kill gold 18; it teaches drain (`taught-effect`).
 
 The debug level lays puddles of blood round each bloodroot as it is built and whenever one revives
 (`lay-debug-blood`, `*debug-blood-spots*`, 2.5 to 7 m off), which its roots reach and drink one after
@@ -3076,7 +3585,10 @@ reach still overlaps. The high quarter's stairs are made for it (see "Blueprints
   (`nav-nearest-fitting`) and an arc to it under `*leap-gravity*`, its top `*leap-apex*` (2 m)
   over the higher end, lowered under the lowest ceiling along the way, and refused under
   `*leap-min-apex*` or faster than `*leap-max-speed*`; then it sweeps its body along the arc
-  (`arc-clear-p`), so a leap never passes through a wall or ceiling. In a 4 m room its feet
+  (`arc-clear-p`), so a leap never passes through a wall or ceiling. Near either end it ignores
+  a step's worth over its feet, as a walk does (`arc-lift`, also in `fly-leap`), so a leaper takes off
+  from a pit or lands in one: an imp, as wide as the arena's 1 m grooves, couldn't leap out of one
+  before. In a 4 m room its feet
   rise 1.2 m; in a 3 m corridor it can't leap. It crouches for `*leap-windup*` (the warning),
   then flies (`fly-leap`, from its `keep-height`, which runs every tick, so a hit can't leave
   it hanging), aimed at where the player stood. A wall or body in its way (the player's)
@@ -3138,17 +3650,17 @@ the first caster that punishes a player who closes in. Her `hunt-from-range` tak
   and the bash's 50, at most `*max-pain-chance*`), and the earthshake's flinch always does.
   The spear's 3.5 m reaches her from outside the trigger.
 - Backing off a target within `keep-away` (`retreat`).
-- **Rime field** (`:rime-field`, cooldown `*rime-field-cooldown*`, 12 s, from `*rime-field-first*`;
-  `(level-ability-p :rime-field)`, so from level 2 of a run): a slower ball (`rime-field`, 9 m/s,
-  2 to 4 frost over 1.5 m) at the floor `*rime-field-lead-time*` of its movement ahead of the target,
-  at most `*rime-field-lead*` (1.5 m; `rime-field-point`), within `*rime-field-range*` (11 m). Where it
-  bursts, on a body (round its feet), the floor or a wall, `spell-impact` lays a rime patch
-  (`lay-frost-patch`, skins.lisp): `*rime-patch-radius*` (3.5 m) for `*rime-patch-time*` (10 s),
-  freezing her foes on it for `*rime-freeze*` (1 s), and icing the walls round it. Absorb takes it
-  only if the player walks into it.
-- **Rime shard** (`:shard`, `rime-shard`): a frost projectile, 10 m/s, 4 to 6 and frost's chill, on
-  the player's frost look. Absorb swallows it for mana, once: then she **shuns** the player
-  (`shuns-target-p`).
+- **Rime shard** (`:shard`, `rime-shard`, `throw-shard`; `shard-spell` names it): a frost projectile,
+  10 m/s, 4 to 6 and frost's chill, on the player's frost look, aimed at the shins
+  (`*shard-aim-height*`, 0.25 m over the feet), so one that misses a target that moved bursts on the
+  floor near where it stood. From level 2 of a run (`(level-ability-p :rime-field)`) every shard lays
+  a rime patch where it bursts, on a body round its feet (`spell-impact`, `lay-shard-rime`;
+  `lay-frost-patch`, skins.lisp): `*shard-rime-radius*` (2.5 m) for `*shard-rime-time*` (6 s), the
+  Winter Crone's `*crone-rime-radius*` (3.5) for `*crone-rime-time*` (8), freezing her foes on it for
+  `*rime-freeze*` (1 s) and icing the walls round it; a shard landing by her own patch renews it. Her
+  rime field, once a slower ball apart from the shards, is gone (`rime-field` is kept as a name for the
+  shard, for saves). Absorb swallows a shard for mana, but its rime spills under the player all the
+  same (`note-absorbed`); then she **shuns** the player (`shuns-target-p`).
 
 Before all but the nova, from level 3 of a run (`(level-ability-p :blizzard)`), with her target 3 m
 off or more: the **blizzard** (`:blizzard`, cooldown `*blizzard-cooldown*`, 18 s from its cast, from
@@ -3162,7 +3674,11 @@ a long shot can't be aimed off for it; `blow-projectile`). So the Fire Bolt at h
 3 m every time, from 4 m about four in ten, and from 5 m or the rim never (measured, 10 shots each).
 Her foes inside it walk at `*blizzard-slow*` (0.6) of their speed (`slow-factor`, magic.lisp, takes the
 winds with the statuses, down to `*slowest*`), and the player hears the tornado's rushing wind,
-quieter (`*wind-volume*`). While it blows and her nova is ready, a target it holds back draws her in
+quieter (`*wind-volume*`). Its wind also pushes everyone in it but rime hags round her the way it
+turns (`wind-push`, spells.lisp, summed by `wind-push-on` into the player's `walk` and a creature's
+`slide` before their grip): `*blizzard-push*` (1.5 m/s²; the Winter Crone's `*blizzard-boss-push*`,
+2.5), which a floor's grip takes whole, but on ice (her rime, a frozen pond) it carries them round her,
+toward 1.5 m/s standing (2.6 for the Crone's; a walk against it still wins). While it blows and her nova is ready, a target it holds back draws her in
 (`chase`) instead of a shard or a retreat: close in to hit her and she walks in with the nova. A beam
 isn't bent, nor a touch or a blow. Each cast turns it clockwise or counterclockwise at random
 (`blizzard-sense`, saved), its flakes and the way it bends projectiles alike. All that shows of it is
@@ -3179,12 +3695,10 @@ wind (`*blizzard-volume*`, full within 8 m, `*clip-min-distances*`). Her
 **Shunning Absorb.** A lone caster throwing nothing but projectiles was a mana spring for Absorb, as
 the acolyte was. So for `*hag-wary-time*` (10 s, her `wary`, saved) after Absorb swallows one of her
 shards (`note-absorbed`), or while she sees it held at her (`absorbing-at-p`, acolyte.lisp, renewing
-it), she throws no shards: one in its wind-up when Absorb comes up is kept (`release-attack`). She
-throws the rime field where she may, dropped `*rime-field-short*` (1.3 m) short of the target toward
-her (`rime-field-short-point`), so it bursts on the floor and not on them, and otherwise comes in to
-`*hag-wary-reach*` (2.5 m), inside the nova's trigger, and waits there facing them for the nova. So a
-player holding Absorb at her gets one shard's mana (about 4.5) and her nova, and one timing Absorb to
-her shards' flight one shard every 10 s.
+it; not the Winter Crone, who grows wary only of shards swallowed), she throws no shards: one in its wind-up when Absorb comes up is kept (`release-attack`). She
+comes in to `*hag-wary-reach*` (2.5 m), inside the nova's trigger, and waits there facing them for
+the nova. So a player holding Absorb at her gets one shard's mana (about 4.5), its rime underfoot and
+her nova, and one timing Absorb to her shards' flight one shard every 10 s.
 
 Her rime is ice underfoot for the player and every creature but her (`slips-on-rime-p`), so imps
 skid on it and are knocked into walls; fire melts it (`strike-skins`: the Fire Bolt's impact, a
@@ -3198,15 +3712,107 @@ lava spawns her**: the eight that have lava and monsters (`cave`, `forge`, `ice-
 for the spawns that costs her. The rule is the block's, so she can still start in a room next door to
 a river or stream (a `grotto`'s spawn can be 2 m from one). Kill gold 9. As
 an elite, `elite-hag`; as a boss, the Winter Crone (scale 1.7, traits `(:caster)`), her nova
-`hag-nova-boss`, 7 m. Over run seeds 1 to 60 (`tools/levelcheck --runs 1-60`), 1.78 a level on the
+`hag-nova-boss`, 7 m and knockback 6, her signature the **icicles** (`:icicles`, below), her shards `crone-shard` (`shard-spell`), with knockback 5, and
+her Shard Volley the same, aimed at the shins too (`volley-aim-height`, boss.lisp). A shard that strikes
+lays its rime under its target before the shove has died, so the target slides to the patch's edge:
+measured on stone, about 2.5 m for a rime hag's shard (only the 3 m/s shove of any hit) and 3.8 m for
+the Crone's, 2.75 m behind a raised shield. Over run seeds 1 to 60 (`tools/levelcheck --runs 1-60`), 1.78 a level on the
 first level (51 of 60 had one), 1.8 to 2.2 on the second, 17 on the 60 last levels (the ice caves'),
 14 in the 33 settlements at depth 2 (none at depth 3, which takes the last level's pool), elites
 counted and bosses not, none in a block with lava, none stranded. A rime patch filling
 half the view cost about 0.9 ms of GPU a frame in the test hall (2.5 to 2.9 ms without, vsync off,
 world frozen), her nova over it 0.6 more. On the debug level she stands by the north wall between the necromancer and the
 wraith (`(setf *debug-level-monsters* (list 'rime-hag))`). To try her:
-`(setf (alert hag) 30.0)` with the player 8 m off for shards, within 3 m for the nova, and
-`(setf (getf (cooldowns hag) :rime-field) 0.0)` for a field.
+`(setf (alert hag) 30.0)` with the player 8 m off for shards and their rime, within 3 m for the nova.
+
+**The icicles**, the Winter Crone's signature (`define-boss-power :icicles`, Move, cooldown 11, its
+cast strip's `(0.3 1.5 0.25 0.4)`: 1.8 s to the eruption, 2.7 the first time): while she sees her
+target within 14 m on a floor and none of hers stands (`crone-icicles`), she sets her `power-point` on
+the floor under it and lays her rime there (`*icicle-radius*`, 2 m, for the wind-up and the time they
+stand), the grammar's ring round it (`power-mark` `(:point *icicle-radius* :height *icicle-mark-height* :boost *icicle-mark-boost*)`: a
+`:point` mark may give its ring a height of its own and a brightness, here 2.6 m and twice as bright,
+since the usual 0.6 m curtain was lost over the rime, from inside the ring above all). At the release
+(`erupt-icicles`) a cluster (`icicles`, a creature of its own, `define-monster icicles`) bursts up there:
+everyone in the ring but her, the player and creatures alike, takes `*icicle-damage*` (14 to 20, no
+shield: `:unblockable`) and is thrown out from the middle, `*icicle-shove*` (9 m/s at the middle to 3 at
+the rim, `*icicle-lift*` up), with ice chips and glass-blue sparks, `freeze` and `glass-shatter`, a
+camera kick. The cluster is summoned (`:summoned T`, out of the gold and pickup budgets) with no
+summoner, so a boss's minion shards never come of it; `crone` names her. It is rooted (`rooted-p`, its
+momentum zeroed, no wander, no attack), stands `*icicle-time*` (12 s) and shatters, or at once when she
+is gone, and is a wall: its body (`*icicle-body-radius*`, 1.3 m to its square's sides, 1.8 to its corners) blocks the player and her foes' bolts
+(her own shards and nova pass it, `spares-p`). Touching it (thrown or slid against it) costs
+`*icicle-touch-damage*` (6, no shield) and a 3 m/s throw, once each `*icicle-touch-gap*` (0.75 s,
+`touch-icicles`), anywhere along its square body (a round reach missed a player stopped at its corners). `*icicle-health*` (32) breaks to a maul's full blow, three of a sword's (10, 14, 16) or
+a spear's (12, 13, 10), or two Fire Bolts: fire does it double and frost nothing (`element-resistance`,
+magic.lisp, which the forge doesn't list). It is drawn as a mesh, not its sprite (`icicle-mesh`, its
+own `render :around` drawing nothing): a field of faceted crystals about 2.6 m tall at the core and
+1.5 m across, a core cluster and twelve smaller ones round it, each crystal a six-sided prism
+narrowing to an off-centre point (`crystal-triangles`, `crystal-cluster`, `icicle-field`). Its
+`*icicle-mesh-count*` (3) shapes are made once (`icicle-meshes`, `*icicle-meshes*`: set it to NIL and
+reset to see a change) and staged by `preload-hag`, since a mesh made mid-game is never loaded; each
+eruption takes one, turned at random. It wears the ice caves' `ice` texture on whichever plane a face
+lies nearest, a texel of the 64-a-metre grid at a time, lit by the lamps like a wall and fogged, with a
+faint cold glow of its own (`*icicle-glow*`) and lighter edges where a face turns away, in four steps
+(`*icicle-rim*`); it takes the creature's hit flash. Below half its health it cracks: a Voronoi cut
+`*icicle-crack-cell*` (0.4 m) across on each face's plane, a texel wide, a lighter shade of the ice
+along each crack and a darker one beside it (a pale blue, not white: white stood out too starkly against the dark ice), more of them
+and a finer set as it nears breaking (`crack`, 0 at half health to 1), and a little paler
+(`*icicle-cracked-tint*`). It grows out of the floor over `*icicle-erupt-time*` (0.3 s) and
+lights its surroundings from a metre up its middle (`*icicle-light*`); dead, it shatters into chips
+and sparks at three heights and a flash of light (`*icicle-shatter-light*`), and its crystals blast
+apart (`shatter-icicle-mesh`): each, the core's too, flies out from the middle and up, tumbling, falls to the floor and shrinks away over
+`*icicle-shatter-time*` (1.5 s), in the vertex shader, from its crystal's middle, which the mesh
+carries in the normal's place (`crystals-vertex-array`), then the mesh leaves. The creature's tick
+makes its mesh and lamp, a load's too. It is saved as a summoned creature (`crone`, `icicle-age`, `touch-gap`).
+
+**Her freeze meter**, phase two's Hoarfrost (`hoarfrost-p`): her cold builds the player's chill
+(`add-chill`, player.lisp: it slows them, and full freezes them solid 1.5 s, the frost veil glassing over,
+2.5 s of guard after). What builds it: her spells' hits (`*chill-gains*`, through an `apply-effect :after`
+on the player's damage: her shard or volley shard 12, her nova 35, through a raised shield 8 and 25), a
+shard swallowed by Absorb (`*absorbed-chill*`, 8), her icicles' eruption (`*icicle-chill*`, 30) and a touch
+of them (`*icicle-touch-chill*`, 8), her blizzard, `*blizzard-chill*` (4) a second on the player in it,
+her squall, `*squall-chill*` (5) a second anywhere in it, eye too, and her copies' shards (as hers).
+
+**The squall** (`:squall`, Move, one of her kind's own moves: an ability only the Crone starts,
+`squall-ready-p`), her answer to a player who keeps off: with her target over `*squall-trigger*` (8 m) off,
+in sight within 30 m and on a floor, every `*squall-cooldown*` (14 s, from 4 s), a 0.8 s cast with a ring
+(`power-mark`, `*squall-radius*` 4.5 m) where they stand, then a whirl of wind and snow there for
+`*squall-time*` (8 s) that follows them at `*squall-follow*` (3 m/s: a walk outgoes it, slowly). Its eye
+(`*squall-eye*`, 1.5 m) is calm; in its wind the player is pushed round it (`*squall-push*`, her blizzard's,
+so on ice it slides them) and every projectile but a rime hag's crossing it is swerved once, the way it
+blows: `wind-kick` (spells.lisp), a generic beside `wind-turn` that `blow-projectile` adds whole, here
+`*squall-kick*` (0.6 rad) times the projectile's gust, so 21° to 48° wherever in it it was fired from (six
+Fire Bolts from its eye at her 10 m off: none struck, five of five without it). It is a wind of its own
+(`squall-wind`, its `swerved` list), so it may blow beside her blizzard, which it does: snow in its band only
+(`*squall-flakes*` 1000 a second), the `blizzard` loop at its middle. Saved: `squall`, `squall-centre`,
+`squall-sense` (the Crone's state is the `crone-mixin`, her boss class's `:supers`).
+
+**Effigies** (`:effigies`, no omen, her phase two): first straight after her turn (`boss-enraged` sets its
+cooldown to 0, and `special-attack :around` starts it before her rotation), then every
+`*effigies-cooldown*` (30 s) from its cast once none stand. Through its 1.2 s wind-up (1.8 the first time) a
+**whiteout** closes in: `*whiteout*` (greybox.lisp, 0 to 1, which `clear-level` resets) mixes the fog
+toward `*whiteout-color*` and closes every fog distance in to `*whiteout-fog-end*` (0.4 m;
+`fog-color`, `whiteout-fog`, `set-fog-uniforms`), so at its height nothing shows but the unfogged effects
+and torches; her blizzard dies down in it. At the release (`raise-effigies`) she steps unseen and unheard to
+one of four spots round the player (`effigy-spots`: one a quarter, 7 to 11 m off, nearer or anywhere round
+them where the arena has no room, her body fitting on her side of its walls) and `*effigy-count*` (3)
+copies stand at the others, and the whiteout clears over `*whiteout-clear*` (1.2 s). A copy is a
+`crone-effigy`, a subclass of her boss class, summoned with no summoner (no gold, glyph or minion shard),
+`*effigy-health*` (24: one starter Fire Bolt doesn't break it, two do) and nothing else apart: she and
+they are washed pale (`own-tint`, `*effigy-tint*`, and `rim-shade`, `*effigy-shade*`, for the boss's warm
+cast), with the same glow, flinch, blood and casts. While they stand (`effigies-up-p`): all throw shards,
+each on a beat of its own (`*effigy-shard-jitter*`); a copy's shard only chills (`apply-effect :around` on
+the player's `:damage` and `:knockback`) and gives Absorb its mana as hers does, and no shard swallowed
+makes any of them wary; she casts no nova, blizzard or second power (`special-attack :around` skips her
+rotation to the icicles), and when she casts her icicles or squall every copy shows the cast with her, at
+her pace (`note-move-start :after`, `mimic-move`, their release doing nothing, `power-mark` NIL on a
+copy); her stagger meter stands still (`add-stagger :around`); and her body's harm comes off a pool,
+`*effigy-pool*` (60), not her health (`soak-damage`, creature.lisp, a generic `hurt` and `burn` ask for the
+part of a blow the health loses; the blood, flash and flinch are the whole blow's). The copies all broken,
+it ends; her pool emptied, they shatter and she breaks for `*effigy-break-time*` (1.5 s, `effigy-break`:
+a stagger break, shorter, the meter left as it was); her death shatters them too. A dead copy shatters into
+chips and is gone (`crone-effigy` tick, `despawn`). Saved: her `effigy-pool` and `whiteout-clear`, a copy's
+`crone`.
 
 ## Generating art
 
@@ -3398,6 +4004,39 @@ tools/make_texture.py art/glass/lancet-warden-2.png data/textures/glass-lancet-w
 tools/make_texture.py art/glass/company-1.png data/textures/glass-company --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 ```
 
+The augury shrines' 18 designs (`src/augury.lisp`, a lancet per boss kind and a small window per
+second power) add `art/prompts/glass-augury-common.txt` (an evil cult's glass: crimson and bruised
+violet grounds, a border of fangs, one bold subject that reads at 64 px) and `glass-augury-<name>.txt`,
+with the house's lancet as a second reference for the lead and the monster's turnaround, or the
+power's effect, as the third. `art/glass/gen-augury.sh` makes them all (or those named), two takes
+each, about two minutes an image; the chosen takes:
+
+```bash
+art/glass/gen-augury.sh
+tools/make_texture.py art/glass/augury-imp-1.png data/textures/glass-augury-imp --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-acolyte-2.png data/textures/glass-augury-acolyte --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-knight-1.png data/textures/glass-augury-knight --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-harpy-1.png data/textures/glass-augury-harpy --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-necromancer-2.png data/textures/glass-augury-necromancer --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-ogre-1.png data/textures/glass-augury-ogre --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-gale-wraith-1.png data/textures/glass-augury-gale-wraith --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-riftwalker-1.png data/textures/glass-augury-riftwalker --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-rime-hag-1.png data/textures/glass-augury-rime-hag --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-arc-votary-1.png data/textures/glass-augury-arc-votary --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-bloodroot-1.png data/textures/glass-augury-bloodroot --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-fire-volley-1.png data/textures/glass-augury-fire-volley --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-skull-barrage-1.png data/textures/glass-augury-skull-barrage --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-ground-circle-1.png data/textures/glass-augury-grave-circle --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-shockwave-1.png data/textures/glass-augury-shockwave --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-tornado-1.png data/textures/glass-augury-tornado --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-summon-1.png data/textures/glass-augury-summon --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/augury-blink-2.png data/textures/glass-augury-blink --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+```
+
+The ground circle's window (the `:grave-circle` power, a ground circle in each boss's look) is a neutral
+ring of runes with light bursting from it, since a window in one kind's look would give the true boss away;
+its take is `augury-ground-circle-1.png`, made with `gen_image.py` and the script's prompts and references.
+
 A room's windows mix the designs of their size, no more than two of one in a room: the chapel's
 facade flame, ash, warden and frost; the temple's front ash, flame, frost and warden, and warden and
 ash onto the recess; the barracks and the outpost two quarry and two company windows each.
@@ -3474,7 +4113,8 @@ of each goes in `audio/sfx-picks.txt` (`imp-pain 2`; several takes are variants 
 turn, `gain=-3` evens one out, `even` flattens a loop that swells and fades within itself,
 `lowcut=120` rolls off the sub-bass of a heavy thud before leveling, which otherwise counts it and
 leaves the part speakers play tiny, `start=0.42` starts a take that far in, for one whose burst
-comes after a swell, late on what the game shows; take 1 without a line), and `tools/make_sfx.py [CLIP...]` trims,
+comes after a swell, late on what the game shows; `end=0.45` cuts a take there, for one with a second sound after the one
+wanted (`game-saved`'s bell); take 1 without a line), and `tools/make_sfx.py [CLIP...]` trims,
 levels (the loudest 100 ms at -14 dBFS RMS, peaks under -1 through make_loop.py's limiter),
 downmixes positional clips to mono (the `:effect` space mixer takes only mono) and encodes them
 to `data/sfx/<clip>.ogg` (`<clip>-1.ogg` ... for variants), listing them in
@@ -3515,7 +4155,9 @@ tools/gen_music.py audio/music/combat-8.wav -f audio/prompts/music-combat-8.txt 
 tools/make_loop.py audio/music/combat-8.wav data/music/combat-8.ogg --min-loop 50 --loudness -11 --preview /tmp/join.wav
 ```
 
-then a `define-asset` for it in music.lisp and its name in `*music-moods*`. `--preview` writes the
+then a `define-asset` for it in music.lisp and its name in `*music-moods*`. A re-made track's file is heard only
+after a restart of `./run.sh`: each track's voice is made once and kept across rebuilds and reloads
+(`*connected-voices*`), and plays the file it was made from. `--preview` writes the
 join, 8 s either side, to listen to; `--pick 2` takes the next-best join, and `--start` keeps the
 loop to a later part of a track.
 
@@ -3541,6 +4183,44 @@ figure, a dark theme). Their replacements, `music-explore-tense-plan.json` and
 `music-combat-battle-plan.json` (`music_v2_5` plans, three and two 60 s sections of one texture),
 were never sent: the account's credits ran out (2026-11-16). Each line of a plan's text must be at
 most 200 characters. Composed, they became explore-5 and combat-7 (below).
+
+**The boss's themes** (`*boss-themes*`, music.lisp) are whole pieces, not loops cut out of one: each
+half of a theme is a generated piece of about two minutes with a beginning, a middle and an end, its
+last chord dying away into silence, and the game loops it whole, so its only join is that silence
+running into its first note. There are three themes: the three takes of `audio/prompts/music-boss-plan-9.json`
+(126 s: twelve sections of 4 and 6 s, each a moment of a fight with a rhythm, lead and register of its
+own, a four-note horn motif coming back now and then; a development of eight in G minor and back; a
+climax of three; a last D minor chord) and takes 1, 2 and the second of two extra takes of `music-boss-plan-9-rage.json` (take 3 went silent for 7 s; 124 s, opening on the roar,
+its development in A flat minor, a last E flat minor chord). Both came out at 120 BPM. A few non-western
+instruments come in some sections only (koto, shanai, taiko, darbuka, shamisen). Every section keeps the
+whole orchestra under its featured instruments, sustained strings, brass, horns and organ, with brass
+and strings in front of the drums: plan 8, the same pieces with thinner sections (koto and pizzicato
+alone, drums alone to open), was nice to listen to but in a fight only its drums came through the
+effects. Plan 9 has 45 to 69% of its sound between 250 Hz and 4 kHz, its thinnest tenth 35 to 61%; plan
+8 had 10% there. It plays at `*boss-music-gain*` (1.4) of the other tracks' volume, since levelled
+alike it sounded quieter. `tools/whole_loop.py` makes each one a loop: from its first sound to the
+file's end, the last 0.2 s faded, levelled to -11 LUFS:
+
+```bash
+tools/gen_music.py audio/music/boss-plan9.wav --plan audio/prompts/music-boss-plan-9.json -n 3
+tools/gen_music.py audio/music/boss-plan9-rage-more.wav --plan audio/prompts/music-boss-plan-9-rage.json -n 2
+for t in 1 2 3; do tools/whole_loop.py audio/music/boss-plan9-$t.wav data/music/boss-$t.ogg --loudness -11; done
+tools/whole_loop.py audio/music/boss-plan9-rage-1.wav data/music/boss-1-rage.ogg --loudness -11
+tools/whole_loop.py audio/music/boss-plan9-rage-2.wav data/music/boss-2-rage.ogg --loudness -11
+tools/whole_loop.py audio/music/boss-plan9-rage-more-2.wav data/music/boss-3-rage.ogg --loudness -11
+```
+
+What went before, all of it heard and turned down: the composed theme (`compose_boss.py`) and one long
+text prompt (`music-boss-1.txt`, `-2.txt`) read as "pseudo-epic"; the shorts' music (two sections of 4
+to 6 s, `../hexmaw-marketing/trailer/music/*-short-plan.json`) worked, so plans 3 and 4 strung many
+short sections together; asking for "screaming" or "shrieking" gave vocals. Then looping. The
+generator doesn't keep a plan's section lengths (a 4 s taiko section came out 20 s long), and it
+sometimes fades a section to silence mid-piece and goes on after it, most often after a drums-only
+section. Every loop cut out of a piece left a join that could be heard: matching two moments
+(`make_loop.py`), on whole bars, splicing out the silences, cutting a bar before a fade into a fresh
+start, keeping its fades with a breath of silence after each (too obvious every 30 s), bookending the
+piece with a steady bed (plans 6a, 6c) or drums alone (plan 7a) and joining inside it, and asking the
+generator to close a half on its own opening (plan 5, whose repeats it moved). So a piece that ends.
 
 **Composed music.** Music can also be written out as notes: `tools/compose_*.py` are pieces,
 each a function returning its notes plus its General MIDI instruments, and `tools/midi_music.py` (the shared part) writes them as MIDI, renders that through
@@ -3568,7 +4248,18 @@ tools/compose_explore_4.py audio/music/explore-4 data/music/explore-4.ogg --prev
 tools/compose_explore_5.py audio/music/explore-5 data/music/explore-5.ogg --preview /tmp/join.wav
 tools/compose_combat_6.py audio/music/combat-6 data/music/combat-6.ogg --preview /tmp/join.wav
 tools/compose_combat_7.py audio/music/combat-7 data/music/combat-7.ogg --preview /tmp/join.wav
+tools/compose_boss.py sting audio/sfx/boss-sting-1.wav && tools/make_sfx.py boss-sting
 ```
+
+The boss's first theme, `compose_boss.py`, of which only the sting ships now (its halves gave way to the
+generated themes above; `tools/compose_boss.py 1 audio/music/boss-1 /tmp/boss-1.ogg` still renders one), is F minor, a key no other track uses, at 125 BPM, 76.8 s a half:
+the first half (`1`) a funeral weight, the theme low on horns over a church organ's pedal, a string
+ostinato and a tolling bell, trombones under a choir, a counter-melody in D flat and G flat, the theme
+again with strings, and brass stabs and timpani back into the start; the second (`2`), from the boss's
+turn, the same theme and chords scored fuller and driven twice as hard (violins in sixteenths, the
+organ's chords, trumpets over the horns, a bass drum on every beat, a snare on the backbeat). The
+sting (`sting`) is a one-shot, the whole orchestra on F minor with G flat grinding in over a swelling
+timpani roll, played as a first-person clip as the gate drops.
 
 `compose_combat.py` is combat-5, a battle piece after combat-3: E minor at 160 BPM, 64 bars, a
 96 s loop, cellos grinding over contrabasses, drums, taiko and timpani on every beat, brass stabs,
@@ -4000,6 +4691,27 @@ K=art/knight; python3 tools/slice_views.py data/sprites/knight charge:20 $K/runi
 tools/restyle.py --house data/sprites/knight/charge.png
 ```
 
+The Black Knight's phase two (`:cast-shield`, knight.lisp) has a look of its own: the same knight
+with no shield and the mace on a longer haft in both hands, `art/knight-bare/turnaround-2.png`
+(`art/prompts/knight-bare-turnaround.txt`, the knight's turnaround as the design and the anchor as the
+style), and every strip drawn again from it with `tools/gen_monster_views.sh knight-bare <anim> ...`
+(`knight-bare-*` prompts; the charge a bull rush, horns first). Its back-quarter sheets turned the head
+to look back at the viewer until `knight-bare-view-back-quarter-strict.txt` was added (the walk's,
+attack's and flinch's were made by hand with it, as the charge's with `knight-bare-charge-back-quarter-strict.txt`).
+The death (`knight-bare-death.txt`, `death-1.png`) and the shield thrown down, seen from above
+(`knight-shield-fallen.txt`, `shield-fallen-1.png`, laid flat on the floor by `drop-shield`), are one
+picture each. `apply-knight-look` swaps the turnaround, atlas and strips (`*knight-looks*`,
+`sync-boss-look` every tick, so a load or reset puts the right one on; `preload-bare-knight`):
+
+```bash
+D=data/sprites/knight-bare; K=art/knight-bare; V="front front-quarter side back-quarter back"
+python3 tools/slice_turnaround.py $K/turnaround-2.png $D/turnaround --height 125 --filter box
+for a in walk:20 attack:20 hurt:10 charge:20; do python3 tools/slice_views.py $D $a $(for v in $V; do echo $K/${a%:*}-$v.png; done) --height 1000 --frame 1 --blank 1 --pixel 8 --anchor bottom --filter box; done
+python3 tools/slice_frames.py $K/death-1.png $D --pixel 3.41 --anchor bottom --filter box death:8
+python3 tools/slice_frames.py $K/shield-fallen-1.png $D --pixel 11 --filter box shield:1
+for s in turnaround walk attack hurt charge death shield; do tools/restyle.py --house $D/$s.png; done
+```
+
 The necromancer (gaunt, bald, a long white beard, ragged robes in black and moss green, a
 staff topped with a horned skull, green-glowing eyes) is `art/necromancer/turnaround-3.png`
 (`art/prompts/necromancer-turnaround.txt`, the imp's, acolyte's, knight's and harpy's sheets
@@ -4060,6 +4772,17 @@ python3 tools/slice_frames.py art/ogre/dust.png data/sprites/ogre --pixel 4.3 --
 
 Its template's `:cell`s are the strips' cell heights, over the turnaround's `:px`, 173.
 
+The Ogre Warlord's boulders (warlord.lisp) are one generated sheet, `art/boulder/sheet-2.png`
+(`art/prompts/boulder.txt` and `style-common.txt`; the anchor and the ogre's dust as references): a
+slab tumbling, then smashing in a cloud of dust, sliced twice since only the burst stands on the floor:
+
+```bash
+P=art/prompts; tools/gen_image.py art/boulder/sheet.png --prompt "$(cat $P/boulder.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/ogre/dust.png --size 1536x1024 -n 2
+D=data/sprites/boulder; python3 tools/slice_frames.py art/boulder/sheet-2.png $D --pixel 5 --filter box flight:4 skip:4 && rm $D/skip.*
+python3 tools/slice_frames.py art/boulder/sheet-2.png $D --pixel 5 --filter box --anchor bottom skip:4 burst:4 && rm $D/skip.*
+tools/restyle.py --house $D/flight.png $D/burst.png
+```
+
 The gale wraith (a hood with no face, two pale violet eyes, long wind-swept strips of storm grey,
 slate and dusty violet rag with nothing behind them, bandaged arms, no legs) is
 `art/wraith/turnaround-1.png` (`art/prompts/wraith-turnaround.txt`, the imp's, acolyte's, knight's
@@ -4071,7 +4794,8 @@ holds, release, recover) and a flinch, made with `tools/gen_monster_views.sh wra
 and a front-only death (`wraith-death.txt`) that settles into an empty heap of rags. It has no walk.
 The sign under its tornado's cast is drawn: `tools/draw_gale_sign.py data/sprites/gale`. So is the
 boss's summoning sigil (embers: a double ring, an inverted triangle, flame tongues):
-`tools/draw_summon_sigil.py data/sprites/summon`.
+`tools/draw_summon_sigil.py data/sprites/summon`, and with `--look grave` the Archnecromancer's green one
+(`summon-look`, which gives a boss its sigil, its lamp and its flame).
 
 ```bash
 python3 tools/slice_turnaround.py art/wraith/turnaround-1.png data/sprites/wraith/turnaround --height 115 --filter box --mirror back-quarter
@@ -4121,7 +4845,7 @@ skin, a staff of black ice with a frozen lantern in her left hand) is `art/hag/t
 (`art/prompts/hag-turnaround.txt`, the imp's, acolyte's, necromancer's and wraith's sheets and
 `art/style/anchor.png` as style references), sliced at `--height 109` for her 1.7 m, staff included.
 No view needed mirroring. Her walk (a hobble on the staff), cast (the staff swung forward, a shard at
-its lantern: the shard and the rime field), nova (the gather, hunched with rime crawling up her: what
+its lantern: the shard), nova (the gather, hunched with rime crawling up her: what
 the tell holds, deeper, the burst, recover) and flinch are made with `EXTRA_REFS=art/style/anchor.png
 tools/gen_monster_views.sh hag <anim> ...` (`EXTRA_REFS` attaches images after the others), from her
 standing cells (`tools/cut_stands.py art/hag/turnaround-1.png art/hag`); the death (`hag-death.txt`,
@@ -4135,6 +4859,29 @@ V="front front-quarter side back-quarter back"
 for a in walk:20 cast:20 nova:20 hurt:10; do python3 tools/slice_views.py data/sprites/hag $a $(for v in $V; do echo art/hag/${a%:*}-$v.png; done) --height 872 --frame 1 --blank 1 --pixel 8 --anchor bottom --filter box --cold; done
 python3 tools/slice_frames.py art/hag/death.png data/sprites/hag --pixel 4.32 --anchor bottom --filter box --cold death:8
 for s in turnaround walk cast nova hurt death; do tools/restyle.py --house data/sprites/hag/$s.png; done
+```
+
+The Winter Crone's icicles are a mesh made in code (see "The rime hag"); their sprite, never drawn, is
+only the atlas a creature needs: the whole cluster from one generated 2 × 2 sheet
+(`art/prompts/icicles.txt` and `style-common.txt`, the hag's turnaround and the anchor as references),
+sliced so it is 116 px tall:
+
+```bash
+P=art/prompts; tools/gen_image.py art/icicles/sheet.png --prompt "$(cat $P/style-common.txt $P/icicles.txt)" --ref art/hag/turnaround-1.png --ref art/style/anchor.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/icicles/sheet-2.png data/sprites/icicles --pixel 2.96 --anchor bottom --filter box --cold erupt:2 turnaround:1 cracked:1 && rm data/sprites/icicles/{erupt,cracked}.*
+tools/restyle.py --house data/sprites/icicles/turnaround.png
+```
+
+The Archnecromancer's bone bar (its bone prison, necromancer.lisp) is one generated 2 × 4 sheet
+(`art/prompts/bone-bar.txt` and `style-common.txt`; the anchor, the skeleton's turnaround and the bone spikes
+as references): the whole bar, then its crumbling to a heap. The first cell is its turnaround and the whole
+row its death, which played backwards (`rising`) assembles it out of the floor:
+
+```bash
+P=art/prompts; tools/gen_image.py art/bone-bar/sheet.png --prompt "$(cat $P/style-common.txt $P/bone-bar.txt)" --ref art/style/anchor.png --ref art/skeleton/turnaround-1.png --ref art/spells/bone-spikes-1.png --size 1536x1024 -n 2
+D=data/sprites/bone-bar; python3 tools/slice_frames.py art/bone-bar/sheet-1.png $D --pixel 3.12 --anchor bottom --filter box death:8
+python3 tools/slice_frames.py art/bone-bar/sheet-1.png $D --pixel 3.12 --anchor bottom --filter box turnaround:1 rest:7 && rm $D/rest.*
+tools/restyle.py --house $D/turnaround.png $D/death.png
 ```
 
 The arc votary (a gaunt storm-priest in a ragged robe of deep storm teal over black, copper wire
@@ -4211,6 +4958,63 @@ python3 tools/slice_frames.py art/status/regen-1.png data/sprites/status --pixel
 python3 tools/slice_frames.py art/status/burn-1.png data/sprites/status --pixel 5 --filter box burn:8
 python3 tools/slice_frames.py art/status/snow-2.png data/sprites/status --pixel 5 --filter box --cold frost:8
 python3 tools/slice_frames.py art/status/shock-2.png data/sprites/status --pixel 5 --filter box --cold shock:8
+```
+
+The bosses' ground circles (`boss-circle`, boss.lisp): the Rune Circle's and the Upheaval's signs are
+drawn (`tools/draw_boss_circles.py`, 2.5 m at 64 px a metre), and the Rune Circle's iron blades are a
+generated 2 × 4 sheet like the bone spikes (`art/prompts/iron-blades.txt` and `style-common.txt`; the
+anchor, the knight's turnaround and the bone spikes as references), sliced without `--colors`, which
+greyed the runes' cyan; the Upheaval's roots are the snare's strip played once, its dust the ogre's:
+
+```bash
+tools/draw_boss_circles.py data/sprites/circles
+P=art/prompts; tools/gen_image.py art/circles/iron-blades.png --prompt "$(cat $P/style-common.txt $P/iron-blades.txt)" --ref art/style/anchor.png --ref art/knight/runic-turnaround-3.png --ref art/spells/bone-spikes-1.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/circles/iron-blades-1.png data/sprites/circles --pixel 3.5 --filter box --anchor bottom --cold blades:8
+tools/restyle.py --house data/sprites/circles/rune.png data/sprites/circles/upheaval.png data/sprites/circles/blades.png
+```
+
+A boss's **roar** (its turn at half health, `src/turn.lisp`) is a front-only strip of three frames:
+gathering, roaring, and a second roaring frame to shake between. Each is one generated row of four
+cells, the first a copy of the standing front view to set the scale (`art/prompts/roar-common.txt`,
+`roar-<who>.txt` and `style-common.txt`; the turnaround, `art/<who>/stand-front.png` and the anchor as
+references; the Black Knight's from its bare look, the Mother Root's design standing for both). The
+slicer scales each sheet so that cell is the turnaround's height (`--pixel` = its height ÷ that), drops
+it, and keys as the monster's other strips are; the Hierophant's then goes through `yellow_sparks.py`. A
+strip's `:cell` in its template (`(NIL "roar" :cell N)`) is the sliced cell height:
+
+```bash
+P=art/prompts; tools/gen_image.py art/ogre/roar.png --prompt "$(cat $P/roar-common.txt $P/roar-ogre.txt $P/style-common.txt)" --ref art/ogre/turnaround-2.png --ref art/ogre/stand-front.png --ref art/style/anchor.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/imp/roar-1.png data/sprites/imp --pixel 6.417 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/ogre/roar-2.png data/sprites/ogre --pixel 3.139 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/knight-bare/roar-1.png data/sprites/knight-bare --pixel 4.248 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/harpy/roar-2.png data/sprites/harpy --pixel 6.026 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/acolyte/roar-1.png data/sprites/acolyte --pixel 5.087 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/necromancer/roar-2.png data/sprites/necromancer --pixel 5.844 --anchor bottom --filter box scale:1 roar:3
+python3 tools/slice_frames.py art/wraith/roar-1.png data/sprites/wraith --pixel 6.217 --anchor bottom --filter box --violet scale:1 roar:3
+python3 tools/slice_frames.py art/riftwalker/roar-1.png data/sprites/riftwalker --pixel 4.591 --anchor bottom --filter box --violet scale:1 roar:3
+python3 tools/slice_frames.py art/hag/roar-2.png data/sprites/hag --pixel 5.266 --anchor bottom --filter box --cold scale:1 roar:3
+python3 tools/slice_frames.py art/votary/roar-1.png data/sprites/votary --pixel 6.148 --anchor bottom --filter box --violet scale:1 roar:3
+python3 tools/slice_frames.py art/bloodroot/roar-1.png data/sprites/bloodroot --pixel 5.144 --anchor bottom --filter box scale:1 roar:3
+rm data/sprites/*/scale.*; tools/yellow_sparks.py data/sprites/votary/roar.png
+for k in imp ogre knight-bare harpy acolyte necromancer wraith riftwalker hag votary bloodroot; do tools/restyle.py --house data/sprites/$k/roar.png; done
+```
+
+The imp's two roaring frames drew its tail standing straight up behind its head, which read as an antenna
+over the Imp Overlord; after slicing, this clears it and gives the head's top its outline back:
+
+```bash
+python3 -c "
+from PIL import Image
+p='data/sprites/imp/roar.png'; im=Image.open(p).convert('RGBA'); a=im.load(); lum=lambda c: c[0]*0.3+c[1]*0.59+c[2]*0.11
+for c,boxes,band in ((1,((0,10,29,38),(10,27,29,35)),(29,35)),(2,((0,10,26,36),(10,26,26,35)),(26,35))):
+  for y0,y1,x0,x1 in boxes:
+    for y in range(y0,y1):
+      for x in range(x0,x1): a[c*63+x,y]=(0,0,0,0)
+  tops=[(x,next(y for y in range(115) if a[c*63+x,y][3]>127)) for x in range(*band)]
+  edge=min((a[c*63+x,y] for x,y in tops),key=lum)
+  for x,y in tops:
+    if lum(a[c*63+x,y])>lum(edge)+20: a[c*63+x,y]=edge
+im.save(p)"
 ```
 
 A monster's death is one 8-frame strip, front view only, cut from a 2 × 4 generated sheet
@@ -4304,6 +5108,14 @@ python3 tools/slice_frames.py art/torch/flame-2.png art/torch/strips --pixel 9 -
 tools/overlay_strip.py art/torch/strips/unlit art/torch/strips/flame data/sprites/torch/torch --sink 0.11
 ```
 
+The torch put out (an arena's while its boss sleeps, entrance.lisp) is the unlit torch alone in the same
+cells, so it stands where the burning one does:
+
+```bash
+tools/overlay_strip.py art/torch/strips/unlit art/torch/strips/flame data/sprites/torch/unlit --sink 0.11 --base-only
+tools/restyle.py --house data/sprites/torch/unlit.png
+```
+
 ## Level blocks
 
 Blocks are pieces of dungeon, one `.glb` each in `data/blocks/`, drawn with the greybox
@@ -4316,7 +5128,8 @@ Blender export that keeps the conventions works the same. Conventions:
   from 5k − 0.5. A corridor is one cell: a 3 m doorway and two 0.5 m walls.
 - Every mesh object is drawn and its bounding box is a solid, unless its name starts
   with `deco_` (drawn, no collision), `plug_`, or `lava_` (not drawn: its bounding box is
-  a lava volume, its top the surface, in a pit whose floor is a solid). Model collision as boxes: a sloped or
+  a lava volume, its top the surface, in a pit whose floor is a solid), or `groove_` (not drawn:
+  a dry pit's volume, filled with lava only in play, `*grooves*`). Model collision as boxes: a sloped or
   L-shaped object's bounding box is the whole box around it. One named `wedge_<n>_<rest>`
   is that box with corner n cut away (1 north-east, 2 north-west, 3 south-west, 4
   south-east, as the block lies; turned with it): its mesh must be that prism, unrotated.
@@ -4454,7 +5267,9 @@ storey's top), `deco Y0 Y1 [material]` (no collision), `door KIND`, `stairs DIR 
 `lava [DEPTH SURFACE]` (that cell's floor slab sinks to DEPTH below the floor, 0.4 by
 default, and lava fills it to SURFACE below, 0.1; it can't touch the border), `pit
 [DEPTH]` (the same sunken slab, 0.4 by default and less than the slab's 0.5, with no
-lava: a dry dip, under a step so it is walked through), `water [Y]` (deep water from the
+lava: a dry dip, under a step so it is walked through), `groove [SURFACE]` (with a `pit` in the
+same cell: a dry pit lava may fill in play to SURFACE under the floor, 0.1 by default; its volume is a
+`groove_` mesh, `*grooves*`; the arena's, `src/turn.lisp`), `water [Y]` (deep water from the
 cell's floor up to Y, `top` for the storey's top, by default `*water-surface*` (0.3 m) under
 the next storey's floor; never above the slab over the cell or a doorway's lintel; on the
 border only under a water doorway's open channel), `shallow [DEPTH]` (a ford: a pit DEPTH
@@ -4564,7 +5379,15 @@ the doorways, then a hall whose long walls each hold two sealed niches behind a 
 up in the wall as Hexen's are (the niche's floor is the 1 m sill, its roof the windows' top), a
 torch in each niche and a reward on its floor, reached only by breaking the glass and jumping onto
 the sill; pilasters between the pairs, a stone plinth, an altar stone on a dais; drawn turned, so the windows stand in 0.5 m walls and the rewards lie within the 2 m a
-reward spot may be from walkable floor, `spot-reached-p`); the `reliquary`'s screen has a rose
+reward spot may be from walkable floor, `spot-reached-p`; an imp in each niche 30% of the time, by the level's
+`:skip-scale`); the augury shrines (`src/augury.lisp`,
+tagged only `augury`, placed by the generator), each with two boss lancets and three power windows in
+sealed niches or a gallery lit by torches, the room side dark but for lava fire pits, cultists
+(`acolyte|necromancer`) at an altar stone with a reward, and in a niche behind a lancet an imp 30% of
+the time: `augury-nave` (3 × 4: a narthex, a nave with a
+lancet and a power window in each side wall and the third power over the altar), `augury-sanctum` (3 ×
+3: a sanctum with a 45° head, two lancets and a power over the altar and a power each side) and
+`augury-gallery` (3 × 2: all five in a row behind the altar, a torchlit gallery behind them); the `reliquary`'s screen has a rose
 window, and in the town the temple and the barracks are buildings, walled to their 5 m flat roofs
 (a plan-1 slab over them, under the 9 m vault) with a 2 m doorway each: the temple has four lancets
 in its front onto the plaza and two in its east wall onto the descent's recess, the barracks four
@@ -4572,7 +5395,28 @@ quarry windows onto the plaza and the market. Over run seeds 1 to 30 a level had
 1) to 9.8 windows on average (up to 40), and every settlement 10 (`tools/levelcheck`'s "windows"). The settlement's `town` (8 × 6 cells, two storeys; tagged `town`, never grown into; see "The
 settlement"). The run's ends, tagged so growth never picks them: `descent` (the way down) and `arena` (4 × 4
 cells, 9 m tall, one doorway on the south, four full-height pillars, the boss, `spawn boss`, at
-the north end, and a reward spot on a 0.8 m block in each corner by the door; see `src/boss.lisp`).
+the north end, a reward spot on a 0.8 m block in each corner by the door, and dry grooves 0.25 m deep
+round a plaza in the middle, gaps of 3 m at least between them: west and east a channel 1 m wide with
+45° ends that bends toward the middle, north and south a pointed diamond 2 m across (`diagonal` pits
+with `groove`); some bosses fill them with lava at half health; see `src/boss.lisp` and `src/turn.lisp`),
+and three **lairs by trait**, the same size with the same doorway, also tagged `arena`: `arena-pit` (the
+leapers' and chargers': open floor, four pillars pushed into the corners, a broken ring of grooves),
+`arena-sanctum` (the casters': eight pillars in three rows, one in front of the door, the middle one in a
+moat of grooves) and `arena-aerie` (the flyers': a gallery 1.8 m up along the west and east walls with a
+stair down from each, and four blocks 1.35 m high, cover from a volley; no grooves). `boss-arena` picks one for a boss's kind:
+its kit's `:arena`, a lair of its own where its fight needs one (the Arc Hierophant's `arena-shallows`: four
+pools a hand deep, a pillar standing in each, so the cover is where its beam does half again and runs on
+through the water; the Winter Crone's `arena-ice`: an ice cave, ice-rock walls cut off in the corners,
+snow, three frozen ponds and four diamond columns of ice, no liquid for her rime to miss; the Mother
+Root's `arena-hearth`: a rock cave (cut corners, a spur off each side wall, rock hanging from the roof, a cave floor the red roots stand out on) and five fire pits of lava, which its roots never grow into
+and its burrowing root stops at; the High Acolyte's `arena-pyre`: open floor to walk out of its
+firestorm, four pillars pushed out to the corners, each in a moat of grooves, and its sun wheel cut in
+the middle, a ring of grooves in four arcs, all of them lava from its turn, about 45 m²; the Archnecromancer's `arena-crypt`, 5 × 5 cells, the only lair bigger than 4 × 4, where it grave-walks between five biers; `kit-problems`
+checks the block exists), else the first of its traits in `*trait-arenas*` (`:flyer`,
+`:caster`, `:charger`, the last the ogre's, imp's and knight's), else `arena` (the Rift Lord). The last
+level's `:exit` `"arena"` becomes that lair, then `arena` (`level-exit`), and the debug level's boss wing
+attaches it; both draw the boss first (`level-boss`, `*drawn-boss*`, which `clear-level` forgets), so the
+arena and the boss spawned in it agree.
 The stone caves (`cave`, `grotto`, `cavern`, `cave-passage`, `cave-bend`, `cave-fork`,
 `lava-lake`, `lava-chasm`, `magma-pool`) are tagged `cave`, and the last three `lava` too. The ice caves have walls of
 `ice-rock` and a floor of `snow` (both grip), frozen ponds of slippery ice sunk 0.2 m
@@ -4833,7 +5677,7 @@ others, which would otherwise write the same fasls at once. From Lisp, in a proc
 A run is the generated levels of `*run-levels*` (`src/run.lisp`) one after another: 16, 19 and 22
 rooms. Each entry says how many rooms the generator aims for (over `*generator-rooms*`,
 `level-settings`) and which block it puts on the doorway furthest from the start (`:exit`, a name or
-a list tried in order): the `descent` on levels 1 and 2, the boss's `arena` on level 3 (see
+a list tried in order): the `descent` on levels 1 and 2, the boss's arena, its lair by trait, on level 3 (see
 `src/boss.lisp`), whose boss ends the run. `run-levels` puts the settlement's level
 (`*settlement-level*`) among them at depth 2 or 3, so a run is 4 levels and the ones from there on
 are a depth further down (see "The settlement"); everything that asks about a depth goes through
@@ -4857,7 +5701,7 @@ harder going down, by keys in each entry (none are flat stat multipliers):
   acolyte's abilities, the knight's charge and the ogre's leap (not the boss's powers). 1, 1.15 and 1.3 the sight; pauses 1, 0.85 and 0.7.
   `:abilities` names the abilities a level's monsters may use beyond their first (`level-ability-p`):
   none on level 1, the acolyte's `:firestorm`, the pack imp's `:flank-leap` (see "The imp") and the
-  rime hag's `:rime-field` and the knight's `:shield-charge` (see "The knight") on levels 2 and 3
+  rime hag's `:rime-field` (her shards lay rime) and the knight's `:shield-charge` (see "The knight") on levels 2 and 3
   (and so in the settlement), and her `:blizzard` and the
   arc votary's `:static-recoil` on level 3 (and in the settlement when it is at depth 3).
 
@@ -4883,7 +5727,8 @@ small, or, at an `:altar-chance` of 1, no altar the player can walk up to (`alta
 floor round its stone in reach of `near-altar-p`). Then it empties the scene (`clear`) and tries
 the next seed, up to `*max-level-attempts*`; a loaded level is never retried, its seed having
 passed. So the first level always has a spellforge: over run seeds 1 to 100 its altar fit, and could
-be reached, on the first seed every time.
+be reached, on the first seed every time. After the altar, a level whose entry says `:augury` gets an
+augury shrine foretelling the boss (`src/augury.lisp`), placed the same way and checked as the altar is.
 `level-settings` and the seed are what a save keeps, so a save needs only the level it's on.
 
 Standing on the landing (`at-level-exit-p`: within `*exit-reach*` across and `*exit-height*` of its
@@ -5069,6 +5914,113 @@ monster died (`drop-loot`, kept in a save's `:drops` with its count). An older s
 player slot of its own, comes back through `(setf gold)` into the bag. **Reputation** (`reputation`, a plist by faction,
 -100 to 100) moves prices, greetings and the watch's patience (`*patient-reputation*`).
 
+**Deeds** (`*deeds*`, `do-deed`, settlement.lisp) are the only way standing moves: each is a row
+with its standing and whether it is done once a run (`:once`), once per key (`:keyed`: a raid's
+number, a victim) or every time (`:repeat`, losses only: a crime, `*crime-standing*` 4 a point of its
+weight). The player's `deeds` is the ledger, `(id faction key)` newest first, carried down the
+stairs and saved; `deed-done-p` asks it, `deed-summary` tells it on the death and victory screens
+(`standing-stat-lines`, menu.lisp), and the inventory panel shows each standing (`standing-text`).
+**No kill, raid, purchase, sale, fine or bribe gains standing by itself**, and nothing summoned
+ever counts: a necromancer raises skeletons from the same bones for as long as it lives, so
+`raid-pool` leaves them out (they kept a siege from ever breaking) and `slain-by-player` (a
+creature slot, set by `creature-died` with the player as BY) is never set on one. The deeds now:
+the quest claimed (+15), a raid beaten off with one of its raiders the player's (+3 each), the siege
+broken with half the wing's dead raiders the player's (`broke-siege-p`, +15), and as the player
+takes the stairs (`settle-departure`, from `descend`, told on arriving, `*arrival-note*`): the rule
+kept, with a watch with a rule and no crime counted (`settlement-crimes`, +5), the gate quest left
+with the siege unbroken (−15) or another job left undone (−5). Losses: crimes, a murder (−10 more,
+per victim, whether the watch counts it or not) and sacking (−100). `noting-standing` says each
+change after the message it came with ("The watch: ... (the Deepwardens -4)"). **Steps**
+(`standing-step`, `*standing-steps*`): hated (−50 and under) gets only the shop, at
+`*hated-markup*` (`refusing-p`); distrusted (−49 to −15) no warning before a fine and no blessing
+(`blessing-refused-p`); trusted (15) the faction's boon, once (`boon-ready-p`): the Ashen Temple
+blesses free, the Free Company's back room sells one found item (`back-room-item`, from the seed,
+`*back-room-price*`), and the Deepwardens mark the next level's way down on the automap
+(`:wardens-map` keyed by its depth, `mark-way-down` on arrival); honoured (50) the faction's best
+service free once (`:honoured-gift`, keyed by faction: the Temple's full restore, the Wardens'
+training step, a good from the Company).
+
+**The contested town.** Every town has all three factions: each keeps a quarter, its keeper's
+(`*quarters*`: the priest the Ashen Temple's temple, the trainer the Deepwardens' yard, the
+shopkeeper the Free Company's market), and the faction drawn holds the watch: the quest-giver, every
+guard and the commoners (`npc-faction`, set as `place-npc` makes them, the townsperson's
+`townsfolk-faction`, which `allegiance` answers). So mana restored is the Temple's, maxima the
+Wardens', goods and glyphs the Company's, and whom to stand well with is a build's choice. What the
+watch decides stays the watch's (the rule, the crimes, fines, bribes, the town's price multipliers);
+what a keeper does goes by the player's standing with its own faction: prices (`price`'s SELLER,
+`seller-faction`, the one talked to), refusals, the boons, and the panel's "Standing with ..." row.
+The E prompt names a keeper's faction. **Crimes have two sides**: a blow at or a killing of one of a
+quarter's people is the watch's crime if its rule counts it, and its own faction's loss whoever
+holds the watch (`wrong-quarter`, the same `*crime-standing*` a point of weight; a murder's deed goes
+to the victim's faction). **Rivals** (`:rivals` in `*factions*`): the Free Company against the
+Temple and the Deepwardens; every gain costs each rival `*rival-share*` (half) of it (`do-deed`), so
+the player can't stand well with all three. `noting-standing` notes every faction a change moved
+("(the Ashen Temple -8, the Deepwardens -8)", `standing-changes`).
+
+**Each quarter has a guard of its own** (the blueprint's `temple-guard`, `yard-guard` and
+`market-guard`, thriving and besieged only; `*quarters*` names each quarter's keeper and guard
+roles), in its faction's tabard. A quarter's guard of the watch's faction is the watch's; the
+others are not (`watch-p`): `settlement-guards` (fines, the watch turning hostile, raids with no
+quarter, sacking) is the watch's alone. A crime against a quarter not the watch's turns its guards
+on the player (`provoke-quarter`), and they go back to their posts once they lose the player and
+the faction doesn't hate them (`cool-quarters`, from the director). **Forks in town**, each a deed
+or two:
+- **The quarters' jobs** (`*jobs*`, settlement.lisp; the keeper's "Work" page, `work-buttons`):
+  each harms the faction's rival. The Company's keeper wants the Temple's offering lifted from its
+  dais, the Wardens' the Company's ledger from its counter, the Temple's the Company's contraband
+  found in the wing. Each item is a `job-pickup` on a town reward spot in its quarter (`zone-at`) or
+  the furthest free wing spot (`place-job-pickups`, after the relic, none in a town built sacked),
+  hidden until its job is taken (`job-active-p`). Lifting the offering or ledger costs its owner
+  (`:stole-offering`, `:stole-ledger`) and is theft (`:theft`, weight 2, a crime under the Temple's
+  and the Wardens' rule) if a watch guard sees it (`witnesses`, `sees-target-p`), and its quarter's
+  guards take it up if they do; the contraband exposes the Company as it is handed over
+  (`:exposed-smuggling`). Handing the item over pays `*job-reward*` and is `:job-done` (+15, keyed by
+  faction), with the rivals' losses. A job taken and not brought back is `:job-undone` at the stairs.
+- **The reliquary** (the council's relic quest): claimed with the quest-giver as before; given
+  to a quarter not the watch's (`give-relic`, on its work page: `*relic-gift-share*` of the reward,
+  `:relic-given` +15, and `:relic-taken` −10 with the watch if a guard sees); or kept: it is a
+  consumable now (`:use :restore`, full health and mana, never bound to Q by itself,
+  `:no-auto-quick`), and opening it or taking it down the stairs is `:kept-relic` (−10).
+- **The siege by quarter**: each raid goes at a quarter still standing in turn (`start-raid`,
+  `raid-quarter`, its people `quarter-people`), the watch calling where. A raid beaten off with the
+  player's help is that quarter's faction's `:raid-held`, and when the siege breaks every quarter
+  they fought for and still standing is `:quarter-held` (+10). A quarter whose keeper the monsters
+  kill has fallen: its services are gone for the run.
+- **Plundering a quarter**: its keeper and guards all dead, one at least by the player
+  (`check-plunder`): `:plundered` (−100 that faction) and `:plunder-favour` (+10 each rival); a keeper
+  the player kills drops its purse (`*keeper-purse*`).
+
+**The factions follow the player down.** On every generated level below the town, each faction
+sends what the player's standing with it was on arriving (`faction-presence`, settlement.lisp: from
+the carried reputation and ledger, worked out once as the level is first built,
+`build-generated-level`, and kept in the level's entry as `:presence`, which a save keeps as
+`:level`, so a load builds the same people; level sweeps carry nothing, so they have none). A
+faction that hunts the player (`wanted-by-p`: hated, or a murder or plunder of theirs in the
+ledger) sends `*hunters*` guards in its tabard from a block mid-level, provoked and `sent` at the
+player (a sent townsperson goes as far as it must, `keeps-target-p`); one that trusts them leaves a
+waystone cache (`faction-cache`, pickups.lisp, a reward spot first: `*cache-goods*`, the Temple's
+potions, the Wardens' potion and scroll, the Company's gold and flask; taken by one it no longer
+trusts it is `:robbed-cache`); one that honours them also leaves `*allies*` guards holding a block,
+who fight any monster near their post, and a monster the player kills within
+`*fought-beside-reach*` of one is `:fought-beside` (+5 once a faction, `note-fought-beside`). On the
+boss's level a hunting faction's `*boss-guards*` stand with the boss instead (`with-boss`: the
+monsters' side), and the faction standing highest with the player, if it trusts them, sends its
+champion (`*champion-health*`, `*champion-damage*`) to wait inside the arena's doorway; both sleep
+as the boss does (`waiting`, `dormant-p`) until the arena is sealed (`wake-arena-guests`, from
+`seal-arena`; `unseal-arena` puts them back to sleep). Guards stand at `block-points` (each block's
+middle the player can walk to, by distance from the spawn), placed last of all from a random state
+of the level's (`place-faction-presence`, from `build-level`), so the level's own creatures and
+pickups keep their places. What came is said on arriving, a line at a time with the departure's
+deeds (`presence-note`, `queue-messages`, hud.lisp). Factions' people aren't hostile to each other,
+only to the monsters, so the champion fights the boss's guards.
+
+To try them: `(do-deed *player* :quest-claimed)`, `(deeds *player*)`, `(game (descend))` from the town,
+`(hurt <priest> 3 :by *player*)` for a crime with two sides, `(accept-job :free-company)` and
+`(job-pickup-of :free-company)` for a job, `(start-raid)` for a raid on a quarter; for the levels
+below, `(setf *settlement-override* (list :depth 1))`, New game, `(setf (reputation *player*) (list
+:deepwardens 60 :ashen-temple -60))` in the town and `(game (descend))`, then `(getf
+(current-level-entry) :presence)`.
+
 **The watch** (`report-crime`): `hurt` and `burn` take `:by` (who struck, through `harmed` and
 `creature-died`), so a blow by the player at one of the townsfolk is an assault and a killing a
 murder (blows at one of them within `*assault-window*` of the last, a burn's ticks among them, are
@@ -5099,8 +6051,10 @@ To try it: `(progn (setf *settlement-override* (list :depth 1)) (game (start-gam
 *settlement*) 0.05))` for a raid, `(game (hurt <commoner> 3 :by *player*))` for the watch.
 `tools/hd status` shows the settlement.
 
-The town's plans are drawn by `tools/town_plan.py` (its quarters, townsfolk, spawns and loot spots;
-it rewrites the blueprint from `plan 0` on, the legend staying hand-written), and a passage in it
+The town's plans were drawn by `tools/town_plan.py` (its quarters, townsfolk, spawns and loot spots;
+it rewrites the blueprint from `plan 0` on, the legend staying hand-written), but the blueprint has
+been edited by hand since (the buildings' walls and windows, the quarters' guards and job spots),
+so the tool no longer draws it: edit the blueprint. A passage in it
 must stay 1.5 m wide, as in caves: the barracks' beds once left 1 m gaps and stranded the guard
 between them. The temple's dais carries the Spellforge's altar (`a`, 0.7 m over the dais so E
 reaches it from the step in front, within `*altar-height*`), and E there opens the forge; using it
@@ -5141,6 +6095,66 @@ python3 tools/slice_frames.py art/trainer/death.png data/sprites/trainer --pixel
 G=data/sprites/guard; for f in ashen-temple:30:0.25:0.55 deepwardens:212:0.7:0.55 free-company:355:0.75:0.6; do IFS=: read n h s v <<< "$f"; mkdir -p $G/$n; for strip in turnaround walk attack hurt death; do tools/recolor_hue.py $G/$strip $G/$n/$strip --from 120 --reach 30 --hue $h --saturation $s --value $v; done; done
 python3 tools/slice_frames.py art/relic/relic.png data/sprites/pickups --pixel 14 --filter box --colors 32 --anchor bottom relic:4
 ```
+
+The captive (encounters.lisp) is one generated picture, `art/captive/captive-1.png`
+(`art/prompts/captive.txt` with `style-common.txt`; the guard's design and the style anchor as
+references): the guard kneeling, bare-headed, his wrists chained to a stake, in the green tabard, sliced
+at the townsfolk's 64 px a metre (81 px kneeling) and recoloured per faction as the guard's tabard is,
+with a wider reach for its ragged hem:
+
+```bash
+S=/tmp/captive; python3 tools/slice_frames.py art/captive/captive-1.png $S --pixel 13 --filter box --anchor bottom captive:1
+T=data/sprites/townsfolk; for f in ashen-temple:30:0.25:0.55 deepwardens:212:0.7:0.55 free-company:355:0.75:0.6; do IFS=: read n h s v <<< "$f"; tools/recolor_hue.py $S/captive $T/captive-$n --from 115 --reach 55 --hue $h --saturation $s --value $v; tools/restyle.py --house $T/captive-$n.png; done
+```
+
+### Encounters before the town
+
+On a generated level before the town, at most one meeting with a faction's people
+(`place-faction-encounters`, encounters.lisp, from `build-level` after the presence): drawn from the
+level's seed with `*encounter-chance*` (0.7) and `*encounter-weights*`, the faction any of the three,
+placed at `block-points` between 30% and 70% of the way from the spawn, from a random state of its
+own with `*block-random*` bound to it (names and sprites too), so a load builds the same and the
+level's own creatures and pickups keep their places; level sweeps build them too. Who is in it is
+`*encounter-group*` (creature to `(kind group)`, rebuilt with the level, emptied by `clear-level`).
+Every encounter stays open while the player is on the level, whatever they said, and the stairs
+settle what is left (`settle-encounters`, from `descend`).
+- **A captive held by monsters** (`captive`, a townsperson with one picture per faction, kneeling in
+  chains, in a block with monsters of its own): while `bound-p` no one fights it (`hostile-p`), and a
+  blow kills it (1 health). E frees it (`free-captive`, `:captive-freed` +15, keyed by depth: it heads
+  for the town and is gone from the level, `freed`); killed in chains, its purse and kit drop and it is
+  `:slain-member` at `*slain-bound-standing*` (-15).
+- **A captive held by a rival's camp**: the same captive and `*patrol-size*` guards of a rival of its
+  faction, asleep (`waiting`; what sleeps no monster hunts, `target-live-p`) until the player meets the
+  camp (`meet-camp`: in a clear line within `*meet-reach*`, or talking to a guard). Talking to a guard
+  (`encounter-panel`, off the settlement the talk's panel) offers the ransom (`*ransom*`, `pay-ransom`,
+  `:captive-ransomed` +10); E on the captive while its guards live says no; once they are dead E frees
+  it. Left in chains after meeting the camp, the stairs settle it: `:left-to-camp` (+5 the captors)
+  and `:abandoned-captive` (-5 the captive's faction).
+- **A courier's letter**: a commoner's body, long dead, and a sealed letter (`:letter`, a pickup that
+  remembers its addressee; the player's `letter` slot, carried and saved). Read (`:use :read`, on Q:
+  `:no-auto-quick`), it becomes `:opened-letter` and is `:letter-cache` for the next generated level
+  that isn't the town's (`later-depth`): that level's presence gets a `:hidden-cache` of the addressee
+  (`letter-caches`, `carried-presence`), its block marked on the map, theft to open below trusted. In
+  town the addressee's keeper takes it on its work page (`letter-buttons`): sealed, `*letter-reward*`
+  gold and `:letter-delivered` +10; opened, nothing and `:letter-opened` -10. A keeper of a rival of
+  the addressee buys it (`*letter-sale*`): `:letter-sold` +10 with the buyer, `:letter-betrayed` -10 with
+  the addressee.
+- **A faction's cache**: a `faction-cache` (pickups.lisp), free to one it trusts, `:robbed-cache` below.
+- **A skirmish**: two patrols of rival factions (`rival-sides-p`: rivals fight where no town keeps the
+  peace), asleep until the player is within `*skirmish-wake*`. A kill on one side is
+  `:skirmish-aid` (+3) with the other; once a side's rivals are all dead, one of them at least by the
+  player, its survivors thank them (`thanks-due-p`, `take-thanks`: a potion and `:fought-beside`).
+- **Factions know their dead**: outside the town a blow at a faction's people is `:struck-member`
+  (-2, and its group takes it up, `struck-off-settlement`), a kill `:slain-member` (-6), keyed by
+  depth and index (`slain-off-settlement`), the hunters and allies of the levels below included. And a
+  faction that hates the player fights them there (`hostile-to-player-p`).
+- **The gift**: in town, the keeper of a faction whose captive the player freed or ransomed gives
+  `*captive-gifts*` when talked to (`give-captive-gift`, `:captive-gift`).
+
+To find seeds: each placement logs "Encounter on level N: <kind> of <faction> at ...". With the
+town at depth 3 (`(setf *settlement-override* (list :depth 3))`), run seeds 35 (captive), 45 (camp),
+38 (letter), 41 (cache) and 32 (skirmish) have one on level 1; `(setf *spectating* T)` keeps the
+level's monsters off while trying them.
 
 Not yet: townsfolk have no voices, there are no faction banners, the town is one lighting room, and nothing is
 stolen but from a dead shopkeeper.

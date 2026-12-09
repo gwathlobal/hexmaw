@@ -37,6 +37,12 @@
 (defparameter *cast-release* 0.2
   "Seconds from the click until the spell leaves the hands: the cast animation's release frame.")
 (defparameter *player-knockback* 3.0 "Speed in m/s a blow shoves the player away from it.")
+(defparameter *chill-hold* 6.0 "Seconds chill holds after the last gain before it drains (ADD-CHILL).")
+(defparameter *chill-drain* 20.0 "Chill a second it drains by once it holds no longer.")
+(defparameter *chill-slow* 0.45 "Share of the walk's speed a full chill takes, in proportion.")
+(defparameter *chill-slowest* 0.35 "The slowest chill and slows together leave the walk.")
+(defparameter *frozen-time* 1.5 "Seconds a full chill freezes the player solid.")
+(defparameter *freeze-guard-time* 2.5 "Seconds after a thaw that no chill builds, so a freeze can't chain.")
 (defparameter *block-arc* 1.0 "Radians either side of the view the raised shield covers.")
 (defparameter *block-damage-scale* 0.25 "Fraction of a blocked blow's damage that gets through.")
 (defparameter *block-shove-scale* 0.4 "Fraction of a blocked blow's shove that gets through.")
@@ -120,10 +126,20 @@ tornado's rune, which is a scroll now (*DEBUG-STARTING-ITEMS*), and the keys aft
                 :documentation "Seconds the weapon still shows the jolt of a counter (spear.lisp).")
    (guard-broken :initform 0.0 :accessor guard-broken
                  :documentation "Seconds left before the guard can be raised again, after a blow knocked
-it aside (BREAK-GUARD)."))
+it aside (BREAK-GUARD).")
+   ;; A blow that struck something, shown in the hand (LAND-BLOW, sword.lisp). Reached through the
+   ;; WIELD only, so never saved or carried down the stairs.
+   (recoil-x :initform 0.0 :accessor recoil-x
+             :documentation "Art pixels right (negative: left) the recoil's peak moves the weapon.")
+   (recoil-y :initform 0.0 :accessor recoil-y
+             :documentation "Art pixels down (negative: up) the recoil's peak moves the weapon.")
+   (recoil-left :initform 0.0 :accessor recoil-left :documentation "Seconds of play left of the recoil, 0 at rest.")
+   (swing-stopped :initform NIL :accessor swing-stopped
+                  :documentation "True once the swing in hand has struck something: its follow-through
+frames show the hit frame (BLOW-STOPPED-FRAMES)."))
   (:documentation "What the player's weapon is doing (sword.lisp, weapons.lisp): its swing, charge and
-second blow, its guard and a counter's jolt. The player's accessors of the same names reach it, so a
-save keeps them by those names."))
+second blow, its guard, a counter's jolt and a blow that struck. The player's accessors of the same
+names reach the first of those, so a save keeps them by those names."))
 
 (defclass player (fps-camera whirlable afflicted)
   ((name :initform :player)
@@ -138,6 +154,16 @@ save keeps them by those names."))
 plist :ROOT (the bloodroot), :PHASE (:TELL, then :HELD), :LEFT (seconds of it) and :AT (its point).")
    (snare-guard :initform 0.0 :accessor snare-guard
                 :documentation "Seconds until roots may close on the player again, after a snare.")
+   (pinned :initform 0.0 :accessor pinned
+           :documentation "Seconds left of a Harpy Queen's downdraft holding the player low: no jump or run (flyer.lisp).")
+   (chill :initform 0.0 :accessor chill
+          :documentation "0 to 100: the Winter Crone's freeze meter (ADD-CHILL; hag.lisp): it slows the walk,
+and full it freezes the player solid.")
+   (chill-hold :initform 0.0 :accessor chill-hold :documentation "Seconds before chill starts to drain.")
+   (frozen :initform 0.0 :accessor frozen
+           :documentation "Seconds left frozen solid: no walk, jump, look, blow, cast or drink.")
+   (freeze-guard :initform 0.0 :accessor freeze-guard
+                 :documentation "Seconds left after a thaw that no chill builds.")
    (footing :initform NIL :accessor footing
             :documentation "The footing (*FOOTINGS*) of the floor it stood on last tick, or NIL.")
    (eye :initform *eye-height* :accessor eye)
@@ -167,6 +193,14 @@ delta is dropped (CAPTURE-MOUSE).")
    (quickslot :initform NIL :accessor quickslot
               :documentation "The kind of potion Q drinks from the bag, or NIL.")
    (stamina :initform *max-stamina* :accessor stamina)
+   (mana-blink :initform 0.0 :accessor mana-blink
+               :documentation "Seconds left of the mana bar's blink at a refusal (REFUSE-FOR-WANT).")
+   (stamina-blink :initform 0.0 :accessor stamina-blink
+                  :documentation "Seconds left of the stamina bar's blink at a refusal.")
+   (mana-quiet :initform 0.0 :accessor mana-quiet
+               :documentation "Seconds a further refusal for mana stays quiet: it was refused just now.")
+   (stamina-quiet :initform 0.0 :accessor stamina-quiet
+                  :documentation "Seconds a further refusal for stamina stays quiet.")
    (winded :initform NIL :accessor winded
            :documentation "True from running out of stamina until *WINDED-RECOVER*: no running.")
    (cast-timer :initform 0.0 :accessor cast-timer)
@@ -236,6 +270,10 @@ a beam stays on, a spell overcharges.")
                :documentation "Seconds since the player died (*GAME-STATE* :DEAD).")
    (reputation :initform () :accessor reputation
                :documentation "Standing with each faction (*FACTIONS*), a plist from -100 to 100.")
+   (letter :initform NIL :accessor letter
+           :documentation "The faction the courier's letter the player carries is for, or NIL (encounters.lisp).")
+   (deeds :initform () :accessor deeds
+          :documentation "The ledger of what moved it (DO-DEED, settlement.lisp): (ID FACTION KEY), newest first.")
    (max-health :initform *player-max-health* :accessor max-health :documentation "Raised by the trainer.")
    (max-mana :initform *max-mana* :accessor max-mana)
    (max-stamina :initform *max-stamina* :accessor max-stamina)
@@ -322,6 +360,26 @@ for a free spell."
     (:mana (<= amount (mana player)))
     (T T)))
 
+(defparameter *bar-blink-time* 0.48
+  "Seconds the empty part of a bar blinks when an action is refused for want of what it holds:
+three blinks of *BAR-BLINK-STEP* (hud.lisp).")
+(defparameter *refusal-quiet* 0.05
+  "Seconds after a refusal in which another of the same resource starts no blink or sound, so one
+refused every tick (Space held, a charge that can't grow) blinks once.")
+
+(defun refuse-for-want (player resource &optional sound)
+  "An action of PLAYER's is refused for want of RESOURCE, :MANA or :STAMINA: its bar's empty part
+blinks (hud.lisp) and SOUND plays, unless it was refused a moment ago."
+  (flet ((refuse (quiet)
+           (when (<= quiet 0.0)
+             (if (eq resource :mana)
+                 (setf (mana-blink player) *bar-blink-time*)
+                 (setf (stamina-blink player) *bar-blink-time*))
+             (when sound (play-sound sound)))))
+    (case resource
+      (:mana (refuse (mana-quiet player)) (setf (mana-quiet player) *refusal-quiet*))
+      (:stamina (refuse (stamina-quiet player)) (setf (stamina-quiet player) *refusal-quiet*)))))
+
 (defun pay (player resource amount)
   (case resource
     (:stamina (decf (stamina player) amount))
@@ -361,7 +419,7 @@ then instead (HOLD-CHANNEL). Returns true if it was cast."
       (let ((cost (if held (* cost (beam-pulse-share)) cost)))
         (when (and (<= (cast-timer player) 0) (not (busy-casting-p player)))
           (cond ((not (can-pay-p player resource cost))
-                 (play-sound :cast-fizzle)
+                 (refuse-for-want player resource :cast-fizzle)
                  NIL)
                 (T
                  (setf (cast-timer player) (if (eq (spell-tier spell) :free) *free-cast-cooldown* *cast-cooldown*)
@@ -406,9 +464,11 @@ then instead (HOLD-CHANNEL). Returns true if it was cast."
          (want (max 0.0 (min 1.0 (/ (- held *overcharge-delay*) (- *overcharge-full* *overcharge-delay*))))))
     (multiple-value-bind (resource cost) (spell-price spell)
       (let ((more (* cost (- want (overcharge player)))))
-        (when (and (< 0 more) (can-pay-p player resource more))
-          (pay player resource more)
-          (setf (overcharge player) want))))))
+        (when (< 0 more)
+          (cond ((can-pay-p player resource more)
+                 (pay player resource more)
+                 (setf (overcharge player) want))
+                (T (refuse-for-want player resource))))))))
 
 ;;; Channelling: a beam rune or an Absorb is held, not cast. While its button is held a beam stays
 ;;; on from the hands' release, striking every *BEAM-PULSE* with a share of its effects for the
@@ -502,7 +562,7 @@ aim; or let it go."
                (if (can-pay-p player :stamina cost)
                    (progn (pay player :stamina cost)
                           (setf (channel-sound player) (hold-loop (channel-sound player) :absorb-channel (location player))))
-                   (progn (play-sound :cast-fizzle) (end-channel player)))))
+                   (progn (refuse-for-want player :stamina :cast-fizzle) (end-channel player)))))
             (T (update-beam player spell dt))))))
 
 (defun update-beam (player spell dt)
@@ -515,7 +575,7 @@ aim; or let it go."
       (multiple-value-bind (resource price) (spell-price spell)
         (let ((cost (* price (beam-pulse-share))))
           (if (not (can-pay-p player resource cost))
-              (progn (play-sound :cast-fizzle) (end-channel player))
+              (progn (refuse-for-want player resource :cast-fizzle) (end-channel player))
               (let* ((dir (look-direction player))
                      (origin (channel-origin player dir))
                      (pulses (channel-pulses player))
@@ -590,7 +650,7 @@ overcharged), or a nova bursts round the player."
   (let ((action (input-action input :play :global)))
     (if (eq action :screenshot)
         (screenshot)
-        (when (eq *game-state* :playing)
+        (when (and (eq *game-state* :playing) (not (player-frozen-p player)))
           (case action
             (:attack (setf (attack-held player) T)
              (player-attack player))
@@ -632,7 +692,7 @@ overcharged), or a nova bursts round the player."
   (when (look-resync player)
     (setf (look-resync player) NIL)
     (return-from handle))
-  (when (mouse-look player)
+  (when (and (mouse-look player) (not (player-frozen-p player)))
     (let ((rot (rotation player)))
       ;; Mouse Y grows upward here, while positive pitch looks down; hence the minus.
       (setf (vx rot) (max -1.55 (min 1.55 (- (vx rot) (* (mouse-sensitivity) (- (vy pos) (vy old-pos)))))))
@@ -1024,28 +1084,36 @@ and not the last step of the stair.")
     (return))
   (incf (run-time player) dt)
   (setf (blessed player) (max 0.0 (- (blessed player) dt)))
+  (update-chill player dt)
   (setf (quick-timer player) (max 0.0 (- (quick-timer player) dt)))
   (setf (cast-timer player) (max 0.0 (- (cast-timer player) dt))
         (pain player) (max 0.0 (- (pain player) dt))
         (restore-flash player) (max 0.0 (- (restore-flash player) dt))
+        (mana-blink player) (max 0.0 (- (mana-blink player) dt))
+        (stamina-blink player) (max 0.0 (- (stamina-blink player) dt))
+        (mana-quiet player) (max 0.0 (- (mana-quiet player) dt))
+        (stamina-quiet player) (max 0.0 (- (stamina-quiet player) dt))
         (guard-broken player) (max 0.0 (- (guard-broken player) dt))
-        (snare-guard player) (max 0.0 (- (snare-guard player) dt)))
+        (snare-guard player) (max 0.0 (- (snare-guard player) dt))
+        (pinned player) (max 0.0 (- (pinned player) dt)))
   ;; Roots let go of a player whose bloodroot is dead or gone (a reset, a rebuild).
   (let ((root (getf (snare player) :root)))
     (when (and root (or (dead root) (not (find root *creatures* :test #'eq))))
       (break-snare player NIL)))
   (when (statuses player)
     (update-statuses player dt))
-  (when (cast-time player)
-    (if (overcharging-p player)
-        (overcharge-step player dt)
-        (progn
-          (incf (cast-time player) dt)
-          (when (and (pending-spell player) (<= *cast-release* (cast-time player)) (not (overcharging-p player)))
-            (release-spell player)))))
-  (update-channel player dt)
-  (start-held-casts player)
-  (update-weapons player dt)
+  ;; Frozen solid, the hands and the weapon in them stop where they are (ADD-CHILL).
+  (unless (player-frozen-p player)
+    (when (cast-time player)
+      (if (overcharging-p player)
+          (overcharge-step player dt)
+          (progn
+            (incf (cast-time player) dt)
+            (when (and (pending-spell player) (<= *cast-release* (cast-time player)) (not (overcharging-p player)))
+              (release-spell player)))))
+    (update-channel player dt)
+    (start-held-casts player)
+    (update-weapons player dt))
   (let* ((dt (min dt 0.05))
          (yaw (vy (rotation player)))
          (crouching (held-p :crouch))
@@ -1065,7 +1133,7 @@ and not the last step of the stair.")
          (raise (block-raise player))
          (heaving (or (heaving-p player) (overcharging-p player)))
          (running (and (held-p :run) (< 0.0 wlen) (not crouching) (= 0.0 raise) (not heaving) (not (channel player))
-                       (not (winded player)) (not (whirl player))))
+                       (not (winded player)) (not (whirl player)) (<= (pinned player) 0)))
          ;; The raised shield slows the player to a walk and below, and so does a blow they heave,
          ;; the maul's charge and its earthshake (HEAVE-SPEED, weapons.lisp).
          (speed (* (cond (crouching *crouch-speed*)
@@ -1078,9 +1146,9 @@ and not the last step of the stair.")
                          (T 1.0))
                    (if (< iz 0.0) *backpedal-scale* 1.0)
                    (if kind (liquid-property kind :speed) 1.0)
-                   (slow-factor player)
-                   ;; Held by a bloodroot's roots: no walk, though the hands still work.
-                   (if (snared-p player) 0.0 1.0))))
+                   (chilled-slow-factor player)
+                   ;; Held by a bloodroot's roots: no walk, though the hands still work. Frozen: neither.
+                   (if (or (snared-p player) (player-frozen-p player)) 0.0 1.0))))
     (when (< 1.0 wlen)
       (setf wx (/ wx wlen) wz (/ wz wlen)))
     (whirl-transitions player dt)
@@ -1189,6 +1257,51 @@ while they slide on ice, nor a floor under water, and their own falls only from 
     (when (and (flung player) (or (grounded player) (swimming player)))
       (setf (flung player) NIL))))
 
+;;; Chill and freezing (the Winter Crone's phase two, hag.lisp): her hits and her storm build chill
+;;; from 0 to 100, which slows the walk in proportion; full, it freezes the player solid for
+;;; *FROZEN-TIME*, no walk, jump, look, blow, cast or drink, the frost veil glassed over (hud.lisp);
+;;; then *FREEZE-GUARD-TIME* of no chill, so a freeze can't chain into another. Chill holds
+;;; *CHILL-HOLD* after the last gain, then drains.
+
+(defun player-frozen-p (player)
+  (< 0.0 (frozen player)))
+
+(defun add-chill (player amount)
+  "Build AMOUNT of chill on PLAYER, unless frozen or just thawed; full, they freeze."
+  (when (and (< 0 (health player)) (<= (frozen player) 0.0) (<= (freeze-guard player) 0.0) (< 0 amount))
+    (setf (chill-hold player) *chill-hold*
+          (chill player) (min 100.0 (+ (chill player) (float amount 0f0))))
+    (when (<= 100.0 (chill player))
+      (freeze-player player))))
+
+(defun freeze-player (player)
+  "PLAYER freezes solid: what the hands hold drops, the shield comes down, and they stop dead."
+  (setf (chill player) 0.0 (chill-hold player) 0.0 (frozen player) *frozen-time*
+        (block-raise player) 0.0)
+  (when (channel player)
+    (end-channel player))
+  (let ((v (velocity player)))
+    (setf (vx v) 0f0 (vz v) 0f0))
+  (play-sound :freeze (feet player)))
+
+(defun update-chill (player dt)
+  (cond ((< 0.0 (frozen player))
+         (when (<= (decf (frozen player) dt) 0.0)
+           (setf (frozen player) 0.0 (freeze-guard player) *freeze-guard-time*)
+           (play-sound :glass-shatter (feet player))))
+        (T
+         (setf (freeze-guard player) (max 0.0 (- (freeze-guard player) dt)))
+         (if (< 0.0 (chill-hold player))
+             (setf (chill-hold player) (max 0.0 (- (chill-hold player) dt)))
+             (setf (chill player) (max 0.0 (- (chill player) (* *chill-drain* dt))))))))
+
+(defun chilled-slow-factor (player)
+  "The share of its speed PLAYER walks at for slows, winds and chill together."
+  (let ((slow (slow-factor player)))
+    (if (< 0.0 (chill player))
+        (max (min slow *chill-slowest*) (* slow (- 1.0 (* *chill-slow* (/ (chill player) 100.0)))))
+        slow)))
+
 (defun snared-p (player)
   "True while a bloodroot's roots hold PLAYER (bloodroot.lisp): no walk, run or jump."
   (eq :held (getf (snare player) :phase)))
@@ -1205,12 +1318,19 @@ while they slide on ice, nor a floor under water, and their own falls only from 
 (defun walk (player dt wx wz wlen speed kind crouching)
   "Move PLAYER on foot or through the air for DT seconds, wishing along WX WZ (WLEN long)
 at SPEED, out of liquid KIND if any."
-  (let ((vel (velocity player)))
+  (let ((vel (velocity player))
+        (pushed NIL))
     (setf (footing player) (and (grounded player)
                                 (let ((feet (feet player))) (floor-footing (vx feet) (vy feet) (vz feet) *player-radius*))))
+    ;; A wind's push (a blizzard's): the grip below takes it on a floor, on ice it builds up.
+    (multiple-value-bind (ax az) (wind-push-on player)
+      (unless (and (= ax 0.0) (= az 0.0))
+        (setf pushed T)
+        (incf (vx vel) (* ax dt))
+        (incf (vz vel) (* az dt))))
     (cond ((footing player)
            ;; On ice the wish only pushes the momentum (footing.lisp).
-           (footing-drag vel (footing player) dt (= 0 wlen))
+           (footing-drag vel (footing player) dt (and (= 0 wlen) (not pushed)))
            (footing-push vel wx wz speed (footing player) dt))
           ;; Thrown by a vortex, no wish means no change: nothing slows the flight.
           ((and (flung player) (= 0 wlen)))
@@ -1228,15 +1348,16 @@ at SPEED, out of liquid KIND if any."
                (setf dvx (* dvx (/ max-dv dlen)) dvz (* dvz (/ max-dv dlen))))
              (incf (vx vel) dvx)
              (incf (vz vel) dvz))))
-    ;; Roots hold the feet, on ice too.
-    (when (snared-p player)
+    ;; Roots hold the feet, on ice too, and so does being frozen solid.
+    (when (or (snared-p player) (player-frozen-p player))
       (setf (vx vel) 0f0 (vz vel) 0f0))
     (when (and (grounded player) (held-p :jump) (not crouching) (not (heaving-p player)) (not (overcharging-p player))
-               (not (snared-p player))
-               (<= *jump-stamina* (stamina player)))
-      (decf (stamina player) *jump-stamina*)
-      (play-sound :jump)
-      (setf (vy vel) (float (* *jump-speed* (if kind (liquid-property kind :jump) 1.0)) 0f0)))
+               (not (snared-p player)) (not (player-frozen-p player)) (<= (pinned player) 0))
+      (cond ((<= *jump-stamina* (stamina player))
+             (decf (stamina player) *jump-stamina*)
+             (play-sound :jump)
+             (setf (vy vel) (float (* *jump-speed* (if kind (liquid-property kind :jump) 1.0)) 0f0)))
+            (T (refuse-for-want player :stamina :refused))))
     (decf (vy vel) (* *gravity* dt))
     ;; Steps only while walking: not mid-air, and not on the frame a jump starts.
     (let ((walking (and (grounded player) (<= (vy vel) 0)))
@@ -1304,6 +1425,7 @@ again for SECONDS."
   "PLAYER's health ran out, to BY. On a generated level the run is over: the world freezes,
 PLAYER falls (FALL-DEAD) and the death screen comes up. Elsewhere the run starts over."
   (play-sound :player-death)
+  (end-fight-log :died by)
   (cond ((not (eq *level* :generated))
          ;; Not now: this runs inside a creature's tick, and RESET-RUN despawns entities.
          (queue-menu-action 'reset-run))
@@ -1313,15 +1435,32 @@ PLAYER falls (FALL-DEAD) and the death screen comes up. Elsewhere the run starts
          ;; A vortex lets go of the dead: they fall, with no wind across the view.
          (clear-whirl player)
          (setf *game-state* :dead
-               ;; A boss by its title (boss.lisp), a string; any other creature by its kind.
+               ;; A creature as the death screen names it (KILLER-PHRASE), a string; else a keyword.
                (killed-by player) (typecase by
-                                    (boss (boss-title by))
-                                    (creature (type-of by))
+                                    (creature (killer-phrase by))
                                     ;; Their own wildfire flask's burst (flask.lisp).
                                     (player :own-fire)
                                     (T by))
                (death-time player) 0.0
                (vy (velocity player)) (min 0f0 (vy (velocity player)))))))
+
+(defun killer-phrase (creature)
+  "What the death screen says killed the player: a named boss by its name and title, any other
+creature by its kind, elite or not, with an article: \"Urmok, Ogre Warlord\", \"an elite gale wraith\"."
+  (let ((template (creature-template creature)))
+    (if (typep creature 'boss)
+        (if (given-name creature)
+            (boss-title creature)
+            (format NIL "the ~a" (monster-boss-title template)))
+        (let* ((kind (string-downcase (if template
+                                          (monster-title template)
+                                          (substitute #\Space #\- (string (type-of creature))))))
+               (name (if (typep creature 'elite) (format NIL "elite ~a" kind) kind)))
+          (format NIL "~:[a~;an~] ~a" (find (char name 0) "aeiou") name)))))
+
+;; A boss hits harder than its kinds' numbers say: whatever it deals the player, blows, spells, powers,
+;; statuses, is this much more.
+(defparameter *boss-harm-scale* 1.15 "What all harm a boss (BY) deals the player is multiplied by.")
 
 (defun hurt-player (player amount from &key (shove T) lift guard-break unblockable blockable block-cost by)
   "Take AMOUNT health from PLAYER, struck from point FROM: a red flash, a shove away
@@ -1339,7 +1478,10 @@ did it, a creature, :LAVA or :DROWNING, for the death screen. At zero health the
 dies (PLAYER-DIES). Once the boss is dead (RUN-WON-P, boss.lisp), nothing hurts the player.
 Returns true if the shield took the blow."
   (let ((blocked NIL))
-    (when (and (< 0 (health player)) (not (run-won-p)))
+    (when (typep by 'boss)
+      (setf amount (max 1 (round (* amount *boss-harm-scale*)))))
+    ;; Nor while a boss wakes or its death has its beat (entrance.lisp).
+    (when (and (< 0 (health player)) (not (run-won-p)) (not (boss-scene-p)))
       (setf blocked (and (or shove blockable) (not unblockable) (shield-blocks-p player from)))
       (when blocked
         (let ((cost (or block-cost (* amount *block-stamina-scale*))))
@@ -1352,6 +1494,7 @@ Returns true if the shield took the blow."
                 (T
                  (setf (stamina player) 0.0
                        blocked NIL)
+                 (refuse-for-want player :stamina)
                  (play-sound :shield-guard-break)
                  (break-guard player (max *stamina-guard-break* (or guard-break 0)))))))
       ;; The priest's blessing (dialogue.lisp).
@@ -1368,14 +1511,18 @@ Returns true if the shield took the blow."
                (play-sound :player-burn))
               ((eq by :drowning)
                (play-sound :drowning))))
+      (note-fight-taken (min amount (max 0 (health player))) by)
       (incf (damage-taken player) (min amount (health player)))
       (decf (health player) amount)
       (when (< 0 amount)
+        ;; The flash's peak and a band toward FROM (hud.lisp).
+        (note-pain player from amount)
         (setf (pain player) *pain-time*))
       (when shove
         (let ((k (if blocked *block-shove-scale* 1.0)))
           (shove-player player from (* k (if (eq shove T) *player-knockback* shove)) (and lift (* k lift))))
-        (hit-stop)
+        ;; Frozen only if the player sees who struck: a blow from behind isn't a moment to hold.
+        (hit-stop *hit-stop-time* (if (typep by 'creature) by from))
         (kick-camera (hurt-shake amount) player)))
     (when (<= (health player) 0)
       (player-dies player by))

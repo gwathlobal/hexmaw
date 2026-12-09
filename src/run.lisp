@@ -7,14 +7,14 @@
 ;;; left (LEVEL-RECORD), which is what the run's totals add up.
 
 (defparameter *run-levels*
-  '((:rooms 16 :exit "descent" :altar-chance 1.0
+  '((:rooms 16 :exit "descent" :altar-chance 1.0 :augury-chance 0.6
      :pool (("imp" 5) ("acolyte" 2) ("knight" 2) ("harpy" 1) ("necromancer" 1) ("rime-hag" 1.7))
      :loot (:weapons 1 :first-weapon :spear :enchant-chance 0.0
             :runes 1 :rune-power (10 18) :rune-effects 1 :area-chance 0.0 :authored-chance 0.0
             :scrolls 0 :flasks 2)
      :skip-scale 1.0 :elite-chance 0.0 :abilities ()
      :sight 1.0 :hearing 1.0 :alert 1.0 :pause 1.0 :cooldown 1.0)
-    (:rooms 19 :exit "descent" :altar-chance 0.4
+    (:rooms 19 :exit "descent" :altar-chance 0.4 :augury-chance 0.6
      :pool (("imp" 3) ("acolyte" 1) ("knight" 1) ("harpy" 1) ("necromancer" 1) ("ogre" 1) ("gale-wraith" 1)
             ("riftwalker" 1) ("rime-hag" 1.5) ("arc-votary" 1))
      :loot (:weapons 1 :enchant-chance 0.5 :enchant-cost (2 3) :enchant-effects 1
@@ -33,10 +33,11 @@
   "A run's levels, first to last. :ROOMS is how many rooms the generator aims for, and :EXIT
 the block it puts on the doorway furthest from the start (or a list of them, tried in order):
 the descent, whose exit leaves the level, or the last level's arena, whose boss ends the run
-(boss.lisp). NIL: no such block. :ALTAR-CHANCE is the chance of a spellforge altar room
+(boss.lisp): `arena` there is the boss's lair by trait (LEVEL-EXIT, BOSS-ARENA). NIL: no such block. :ALTAR-CHANCE is the chance of a spellforge altar room
 (forge.lisp), besides the town's; 1 makes it certain, a level whose altar didn't fit or can't be
 walked to being built again from another seed (LEVEL-NEEDS-REBUILDING-P), so the first level always
-has one.
+has one. :AUGURY-CHANCE is the chance of an augury shrine foretelling the boss (augury.lisp), rolled
+from the run's seed, at least one a run (RUN-AUGURY-DEPTHS); a level picked must have one.
 
 What the player finds there, :LOOT (loot.lisp): :WEAPONS swords and spears (the first a
 :FIRST-WEAPON if it names one), each enchanted with :ENCHANT-CHANCE, its blows costing :ENCHANT-COST
@@ -57,7 +58,7 @@ may use besides their first ones (LEVEL-ABILITY-P: the acolyte's :FIRESTORM, the
 votary's :STATIC-RECOIL). A key left out keeps the variable, or 1.")
 
 (defparameter *settlement-level*
-  '(:core "town" :rooms 6 :exit NIL :min-wing 3 :altar-chance NIL :loot (:weapons 0 :runes 1 :scrolls 0 :flasks 1)
+  '(:core "town" :rooms 6 :exit NIL :min-wing 3 :altar-chance NIL :augury-chance NIL :loot (:weapons 0 :runes 1 :scrolls 0 :flasks 1)
     :settings ((*generator-blocks* . ("crypt" "cell" "cell-mirror" "chamber" "vestry" "vestry-mirror" "shrine" "corridor"
                                       "corridor-long" "corner" "tee" "cross" "arch" "narrow" "narrowing"
                                       "stair" "tower" "tower-mirror"))
@@ -96,7 +97,7 @@ fight, the self-test, and any run that is over.")
 
 (defparameter *carried-slots*
   '(health mana inventory quickslot stamina winded run-time damage-taken level-records
-    reputation max-health max-mana max-stamina blessed
+    reputation deeds letter max-health max-mana max-stamina blessed
     known-effects hotbar-cells offhand-cells wanted-slot enchantments)
   "The player's slots that go on to the next level; the rest start fresh (RESET-PLAYER).
 SETUP-SCENE takes what the hotbar slot asked for in hand (SETTLE-HELD).")

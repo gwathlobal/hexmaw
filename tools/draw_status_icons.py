@@ -6,8 +6,9 @@ tools/slice_frames.py writes, so the game reads it like any other animation stri
 
 writes statuses.png (frames left to right, 2 px transparent gaps) and statuses.lisp. Frames, in
 order: burn (fire damage over time), frost, shock, regen (healing over time), slow, ward, and
-bless (the priest's blessing, settlement.lisp), and snare (a bloodroot's roots closing on or
-holding the player, bloodroot.lisp). Each is
+bless (the priest's blessing, settlement.lisp), snare (a bloodroot's roots closing on or
+holding the player, bloodroot.lisp), and chill (a cracked block of ice: the Winter Crone's freeze
+meter, player.lisp). Each is
 SIZE art pixels square like the weapon icons, drawn from a character map in three shades of its
 colour, then outlined in near-black so it reads on any background. The game draws the seconds
 left (a ward's points) over the bottom-right corner, so each picture keeps to the upper left.
@@ -149,6 +150,21 @@ ICONS = [
         ".LMD.....LMD.",
         "LMD.......LMD",
         "DDDDDDDDDDDDD",
+    ]),
+    ("chill", ((240, 252, 255), (140, 200, 240), (55, 105, 170)), [
+        "..LLLLLLLLL..",
+        ".LLMMMMMMMMD.",
+        ".LMMLMMMMMMD.",
+        ".LMLMMMLMMMD.",
+        ".LMMMMLMMMMD.",
+        ".LMMMLMMMMMD.",
+        ".LMMMMLLMMMD.",
+        ".LMMMMMMLMMD.",
+        ".LMMMMMLMMMD.",
+        ".LMMMMLMMMMD.",
+        ".LMMMMMMMMMD.",
+        ".LDDDDDDDDDD.",
+        "..DDDDDDDDD..",
     ]),
 ]
 

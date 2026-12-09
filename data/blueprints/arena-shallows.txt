@@ -1,0 +1,60 @@
+; A kind's own lair (boss.lisp, BOSS-ARENA, the kit's :ARENA): the Arc Hierophant's. Four pools a
+; hand deep (shallows, 0.15 m of water in a pit 0.45 m into the slab), a pillar standing in each and
+; one before the door, and a dry cross of floor between them. Its beam strikes half again as hard at
+; a body in water and runs on through the water to every other body in it, so the cover is where
+; the beam does most. As arena.txt: 4 x 4 cells, 9 m tall, one doorway from the south, the boss at
+; the north end and a pickup on a block in each corner by the door.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 4 4
+storeys 2
+tags arena
+material pillar 0.62 0.36 0.30
+material dais 0.58 0.47 0.30
+legend
+  o box 0 top pillar
+  P wall pillar                     ; the pillar over storey 1, with no slab under it
+  B spawn boss south
+  R box 0 0.8 dais, pickup reward
+  , shallow
+  a diagonal / floor -0.45 0 nw, shallow
+  b diagonal / floor -0.45 0 se, shallow
+  c diagonal \ floor -0.45 0 ne, shallow
+  d diagonal \ floor -0.45 0 sw, shallow
+
+plan 0
+################################
+#..............................#
+T.aa,,,,,,cc...BB...aa,,,,,,cc.T
+#.,,,oooo,,,........,,,oooo,,,.#
+#.,,,oooo,,,........,,,oooo,,,.#
+#.,,,oooo,,,........,,,oooo,,,.#
+#.dd,,,,,,bb........dd,,,,,,bb.#
+T..............................T
+#..............................#
+#..............................#
+T.aa,,,,,,cc........aa,,,,,,cc.T
+#.,,,oooo,,,..oooo..,,,oooo,,,.#
+#.,,,oooo,,,..oooo..,,,oooo,,,.#
+#.,,,oooo,,,........,,,oooo,,,.#
+#.dd,,,,,,bb........dd,,,,,,bb.#
+#RR..........................RR#
+#########ssssss#################
+
+plan 1
+################################
+#                              #
+#                              #
+#    PPPP              PPPP    #
+T    PPPP              PPPP    T
+#    PPPP              PPPP    #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#    PPPP     PPPP     PPPP    #
+#    PPPP     PPPP     PPPP    #
+T    PPPP              PPPP    T
+#                              #
+#                              #
+################################

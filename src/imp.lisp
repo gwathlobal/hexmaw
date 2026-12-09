@@ -140,7 +140,9 @@ floor pickup's own count (a scroll pickup's two); NIL for the kind's usual.")
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*. Its
                      ;; cells are 80 px tall, the buckled jolt at the walk's scale (standing imp 96
                      ;; px). Knocked down, it holds the stagger.
-                     (hurt-animation "hurt" :cell 80)))
+                     (hurt-animation "hurt" :cell 80)
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 115)))
   :stats (max-health 30
           pain-chance 30
           attack-damage '(6 10)
@@ -161,7 +163,11 @@ floor pickup's own count (a scroll pickup's two); NIL for the kind's usual.")
            :vault :imp-alert :shriek :imp-alert :step :step-light)
   :gold 4
   :elite elite-imp
-  :boss (imp-boss :title "Imp Overlord" :scale 2.0))
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:pounce "Pounce" :guard))
+  :boss (imp-boss :title "Imp Overlord" :scale 2.0 :traits (:charger)
+                  :kit (:roar (imp-roar :front) :signature :summon :second (:fire-volley :blink) :phase-two :haste :room :channels :turn 4.0 :rear 1.25)
+                  :names (("Skrit" "Vik" "Nazz" "Grib" "Chak" "Zib") ("lash" "ik" "zz" "nik" "snatch" "kle"))))
 
 (defgeneric skittish-p (imp)
   (:documentation "True if IMP breaks, runs, springs back and steals: an imp, but not a boss of its kind.")
@@ -183,6 +189,8 @@ floor pickup's own count (a scroll pickup's two); NIL for the kind's usual.")
 (defmethod leap-windup ((imp imp)) (if (realp (flank-leaping imp)) *flank-leap-windup* *pounce-windup*))
 (defmethod leap-recover-time ((imp imp)) *pounce-recover*)
 (defmethod leap-cooldown-time ((imp imp)) *pounce-cooldown*)
+
+(defmethod leap-move-name ((imp imp)) :pounce)
 
 (defun start-pounce (imp)
   "Start a pounce at what IMP hunts if it may: true if it did."

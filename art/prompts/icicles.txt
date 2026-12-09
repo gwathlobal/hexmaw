@@ -1,0 +1,18 @@
+REFERENCE IMAGES, in the order attached:
+1. The rime hag, a frost witch, as a 5-view turnaround: her ice (the icicle mantle, the black-ice staff, the frost on her fur) is the ice to match in colour and shading, and her pixel size is the pixel size to match.
+2. The house style anchor (art/style/anchor.png): the pixel size, lighting and palette every sprite keeps.
+
+THE SUBJECT: a cluster of ICICLES that the frost witch makes ERUPT FROM A STONE FLOOR, a crown of jagged ice spires bursting up out of the ground. Seen from the front, at eye level, standing on one flat ground line. The cluster is about twice as wide as it is tall: one tall central spire about 1.8 metres high, and around it a dozen shorter spires leaning outward, the outermost ones only knee-high, all sharp-tipped and faceted, a few broken stumps among them. The ice is pale blue-white at the lit upper-left facets, deep cold blue and slate in the shadowed facets and the core, with a few hard white glints on edges and thin white crack lines inside. At its foot a few chunks of broken flagstone and frost are pushed up where the ice came through. No figure, no hands, nothing else in the picture.
+
+FOUR FRAMES, in a 2 x 2 grid, left to right then top to bottom, the cluster at the same scale and on the same ground line, centred in each cell:
+1. Top left: the eruption beginning: only the tips of the spires breaking up through the floor, a ring of cracked flagstone and spraying ice chips round them, the tallest tip about a quarter of its full height.
+2. Top right: the spires halfway up, ice chips still flying.
+3. Bottom left: the whole cluster at full height, still and sharp.
+4. Bottom right: the same whole cluster badly cracked: white fracture lines through every spire, several tips snapped off and lying at its foot, chips missing from the edges. Same outline as frame 3, otherwise.
+
+LAYOUT RULES
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor beyond the cluster's own foot.
+- The four cells are separated by thin lines of pure cyan (#00FFFF): one vertical line down the middle running the full height of the image, one horizontal line across the middle running the full width.
+- Everything fits inside each cell with a clear magenta margin. Nothing touches a cell edge or a cyan line, and nothing is cropped.
+- No text, labels, numbers, frame borders, speed lines, motion blur or other objects.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.

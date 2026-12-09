@@ -1,0 +1,56 @@
+; A lair by trait (boss.lisp, BOSS-ARENA): the flyers' (the Harpy Queen, the Storm Wraith). A low
+; gallery 1.8 m up along the west and east walls, a stair down from each at its south end, and four
+; blocks 1.35 m high, over a jump: cover a player can crouch behind from a volley. No grooves: its bosses' torches gutter at half health (turn.lisp). As arena.txt:
+; 4 x 4 cells, 9 m tall, one doorway from the south, the boss at the north end and a pickup on a
+; block in each corner by the door.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 4 4
+storeys 2
+tags arena
+material pillar 0.62 0.36 0.30
+material dais 0.58 0.47 0.30
+material stone 0.55 0.52 0.48
+legend
+  G box 0 1.8 stone                 ; the gallery
+  ^ stairs north 0 1.8
+  p box 0 1.35 dais                 ; a block, cover
+  B spawn boss south
+  R box 0 0.8 dais, pickup reward
+
+plan 0
+################################
+#GGGGGG..................GGGGGG#
+TGGGGGG........BB........GGGGGGT
+#GGGGGG..................GGGGGG#
+#GGGGGG..................GGGGGG#
+#GGGGGG...pppp....pppp...GGGGGG#
+#GGGGGG...pppp....pppp...GGGGGG#
+TGGGGGG..................GGGGGGT
+#GGGGGG..................GGGGGG#
+#GGGGGG..................GGGGGG#
+T^^^^^^...pppp....pppp...^^^^^^T
+#^^^^^^...pppp....pppp...^^^^^^#
+#^^^^^^..................^^^^^^#
+#^^^^^^..................^^^^^^#
+#..............................#
+#RR..........................RR#
+#########ssssss#################
+
+plan 1
+################################
+#                              #
+#                              #
+#                              #
+T                              T
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+T                              T
+#                              #
+#                              #
+################################

@@ -1,0 +1,66 @@
+; A kind's own lair (boss.lisp, BOSS-ARENA, the kit's :ARENA): the Mother Root's, a rock cave dug
+; under the dungeon. Rock walls cut off at 45 degrees in the corners, a rock spur jutting from each
+; side wall, rock hanging from the roof, a cave floor, and five fire pits of lava, pointed diamonds
+; 2 m across, one between the root and the door. Its root snake runs round them, and its burrowing
+; root runs on under them. As
+; arena.txt: 4 x 4 cells, 9 m tall, one doorway from the south, the boss at the north end and a
+; pickup on a block of rock in each corner by the door.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 4 4
+storeys 2
+tags arena
+material rock 0.36 0.32 0.3
+material cave-floor 0.4 0.35 0.3
+remap wall rock
+remap ceiling rock
+remap floor cave-floor
+legend
+  B spawn boss south
+  R box 0 0.8 rock, pickup reward
+  L lava
+  a diagonal / floor -0.4 0 nw, lava
+  b diagonal / floor -0.4 0 se, lava
+  c diagonal \ floor -0.4 0 ne, lava
+  d diagonal \ floor -0.4 0 sw, lava
+  5 diagonal / rock 2 top se        ; rock hanging from 9 m to 7 m, a diamond
+  6 diagonal \ rock 2 top sw
+  7 diagonal \ rock 2 top ne
+  8 diagonal / rock 2 top nw
+
+plan 0
+##########T##########T##########
+#####//..................\\#####
+###//..........BB..........\\###
+#//..........................\\#
+#.....aacc............aacc.....#
+T.....LLLL............LLLL.....T
+#.....ddbb............ddbb.....#
+#\\...........aacc...........//#
+###...........LLLL...........###
+#//...........ddbb...........\\#
+#.....aacc............aacc.....#
+#.....LLLL............LLLL.....#
+T.....ddbb............ddbb.....T
+#..............................#
+#.RR........................RR.#
+#\\..........................//#
+#########ssssss#################
+
+plan 1
+################################
+#####//                  \\#####
+###//                      \\###
+#//                          \\#
+T                              T
+#                              #
+#                              #
+#\\   5566            5566   //#
+###   7788            7788   ###
+#//                          \\#
+#                              #
+#                              #
+#                              #
+T                              T
+#                              #
+#\\                          //#
+################################

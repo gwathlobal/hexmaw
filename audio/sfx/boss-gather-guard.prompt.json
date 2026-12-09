@@ -1,0 +1,21 @@
+{
+  "prompt": "A huge monster drawing back to hurl something: a tight rising whoosh of air sucked in with a taut metallic creak, like a giant bow or catapult being wound, tension climbing over one second. A low drone under it rising in pitch. Retro 1990s first-person fantasy game sound effect, dry, punchy, no words, no music.",
+  "prompt_file": "audio/prompts/sfx-boss-gather-guard.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795386101,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}

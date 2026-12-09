@@ -40,6 +40,11 @@ legend
   L npc guard south thriving besieged
   M npc guard south thriving besieged
   N npc guard north thriving:50 besieged
+  D npc temple-guard east thriving besieged, zone temple    ; the quarters' own guards (*QUARTERS*)
+  E npc yard-guard north thriving besieged
+  F npc market-guard south thriving besieged, zone market
+  O box 0 0.8 dais, pickup reward, zone temple    ; the Temple's offering, a job's (dialogue.lisp)
+  V box 0 0.9 beam, pickup reward, zone market    ; the Company's ledger, on the counter
   c npc commoner south thriving besieged:50
   v npc commoner south sacked
   x spawn any-ogre south 30 when:sacked
@@ -55,12 +60,12 @@ legend
 
 plan 0
 ####T############T#######AAAAAA###########T#############T#######
-#qqq%%%%%%aa%%%%%%qqq####XXXXXX####............................#
-#qqq%%%%%%aa%%%%%%qqqyiyyXXXXXX####........QQ...............$$.#
+#qqq%%OO%%aa%%%%%%qqq####XXXXXX####............................#
+#qqq%%OO%%aa%%%%%%qqqyiyyXXXXXX####........QQ...............$$.#
 #qqq::::::::::::::qqq####T....T####T.....tttttt....tttttt......#
 #qqqqqqqqqqqqqqqqqppqyjyy......####............................#
 #qqqqqqqqqvvqqqqqqqqT####......####............................#
-Tqqqqqqqqqqqqqqqqqqqq####.......MM................xx...........T
+TqDDqqqqqqqqqqqqqqqqq####.......MM................xx...........T
 #qqqqqqqqqqqqqqqqqqqq####......................................#
 ##jj#gg##zzzz##hh#ii#####.............oo......oo......oo..JJ...#
 w.....................LL.......................................e
@@ -71,10 +76,10 @@ w...............................................xx.............e
 T..............................................................T
 #fffffff....ffffffffmmmmmmmmmmmmmmmmmmmmmmm##rr####zzzz####uu###
 #..................fmmmmmmmmmmvvmmmmmmmmmmm#...................#
-#........RR........fmmmmmmmmmmmmmmmmmmccmmm#...................#
+#........RR........fmmFFmmmmmmmmmmmmmmccmmm#...................#
 #..................fmmmmmmmmmmmmmmmmmmmmmmmu..bbbb......bbbb...#
-#....dd......dd....fmmmmmmkkkkkkkkkkkkmmmmm#...................#
-#..................fmmmmmmkkmmmSSmmmkkmmmmm#........NN......$$.#
+#....dd......dd....fmmmmmmkkkkVVkkkkkkmmmmm#...................#
+#..............EE..fmmmmmmkkmmmSSmmmkkmmmmm#........NN......$$.#
 #........dd.xx.....fmmmmmmkkmmmmmmmmkkmmmmmr...................#
 #.$$...............fmm$$mmmmmmmmmmmmmmmmmmm#...................#
 #..................fmmmmmmmmmmmmmmmmmmmmmmm#..bbbb..bbbb..bbbb.#

@@ -1,0 +1,21 @@
+{
+  "prompt": "A wall torch catching fire in a dark stone hall: a short soft whoomph as oily rags ignite, a quick rush of flame flaring up, then a settling crackle. Retro 1990s first-person fantasy game sound effect, clean and not distorted, dry, no words, no music.",
+  "prompt_file": "audio/prompts/sfx-torch-kindle.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1796625508,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}

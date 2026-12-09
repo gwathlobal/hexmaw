@@ -10,6 +10,10 @@
 ;;; something to shoot at; elsewhere the dead stay dead.
 
 (defparameter *hit-stop-time* 0.06 "Seconds the world freezes when a hit lands.")
+
+(defvar *damage-source* NIL
+  "What deals the damage being dealt, for a boss fight's log (fight-log.lisp): the blow, the spell, a
+label, or NIL for the actor alone. Bound where it is known (a swing, a spell's effect, a burn).")
 (defparameter *flash-time* 0.15)
 (defparameter *flash-color* (vec4 1.0 0.9 0.75 0.5)
   "RGB and peak strength of the hit flash. Under 0.5 a sprite keeps its shading through it; at
@@ -53,6 +57,11 @@ the weapon's bonus: some hits always pass it by, so it can't be held in its flin
 is a long walk round by the stairs.")
 (defparameter *sent-max-walk* 60.0 "Metres the walk may be for a creature SENT at its quarry, or to the player for a fine.")
 (defparameter *retreat-step* 3.0 "Metres a ranged creature backs off at a time when the player is too close.")
+(defparameter *retreat-steps* 2
+  "Times running a caster backs off from a target that stays inside its KEEP-AWAY before it stands its
+ground (BACKS-OFF-P): a player on foot outwalks its steps back, and it did nothing else.")
+(defparameter *hold-ground-time* 4.0
+  "Seconds a caster that has backed off *RETREAT-STEPS* times stands its ground and casts at point-blank.")
 (defparameter *cast-aim-height* 1.1 "Height above the player's feet a creature's spell is aimed at.")
 (defparameter *block-time* 0.3 "Seconds a shielded creature shows its block pose after a spell hits the shield.")
 (defparameter *block-hit-stop* 0.04 "Seconds of hit-stop when a spell hits a shield.")
@@ -109,12 +118,34 @@ freezes the world.")
 creatures in development live; :GALLERY, every level block laid out (kit.lisp); or
 :GENERATED (generate.lisp). Only the test level revives its dead.")
 
+(defvar *slow-motion* 0.0
+  "Seconds of real time the world still runs slow (a boss's death, entrance.lisp). Not saved.")
+(defvar *slow-motion-rate* 0.3 "How fast the world runs while slowed, a share of real time.")
+(defvar *slow-phase* 0.0 "How much of the next tick slowed time has gathered.")
+(defvar *slow-frozen* NIL "True for a tick the slowed world skips (STEP-SLOW-MOTION).")
+
+(defun step-slow-motion (dt)
+  "Before each tick: while *SLOW-MOTION* lasts, the world runs only *SLOW-MOTION-RATE* of its
+ticks, freezing the rest as hit-stop does, so everything slows alike and nothing needs to know."
+  (setf *slow-frozen* NIL)
+  (when (and (< 0.0 *slow-motion*) (eq *game-state* :playing) (<= *hit-stop* 0.0))
+    (setf *slow-motion* (max 0.0 (- *slow-motion* dt)))
+    (if (< (incf *slow-phase* *slow-motion-rate*) 1.0)
+        (setf *slow-frozen* T)
+        (decf *slow-phase* 1.0))))
+
 (defun frozen-p ()
   (or (< 0.0 *hit-stop*)
+      *slow-frozen*
       (not (eq *game-state* :playing))))
 
-(defun hit-stop (&optional (time *hit-stop-time*))
-  (setf *hit-stop* (max *hit-stop* (float time 0f0))))
+(defun hit-stop (&optional (time *hit-stop-time*) source)
+  "Freeze the world for TIME seconds, or keep a longer freeze. SOURCE is what struck or crashed, a
+creature or a point: the world freezes only while the player sees it (PLAYER-SEES-P), since a freeze
+from something out of sight, an ogre landing behind them, is a hitch. NIL, the player's own blow or
+body, always freezes it."
+  (when (or (null source) (player-sees-p source))
+    (setf *hit-stop* (max *hit-stop* (float time 0f0)))))
 
 ;;; Vortices (vortex.lisp) pull, whirl and throw the player and creatures alike, so what
 ;;; that takes lives on both.
@@ -164,6 +195,8 @@ Not saved: it comes back from the status.")
 ;;; vortex threw; the player's own falls hurt only from higher up. Walking, running and
 ;;; sliding on ice stay under it.
 
+(defparameter *crash-stagger* 25.0
+  "Toward breaking a boss (stagger.lisp), a crash into a wall, a ceiling or a body hard enough to hurt it.")
 (defparameter *impact-speed* 8.0
   "Speed in m/s into a wall, ceiling or body below which an actor is unhurt, and onto a floor for one thrown.")
 (defparameter *fall-impact-speed* 13.0 "Speed in m/s onto a floor below which the player's own fall is unhurt: a 4 m drop.")
@@ -270,6 +303,10 @@ attack releases the spell on ATTACK-HIT-FRAME.")
                  :documentation "Metres within which a caster starts casting at a player it can see.")
    (keep-away :initarg :keep-away :initform 4.0 :accessor keep-away
               :documentation "Metres a caster backs off to keep between itself and the player.")
+   (retreat-count :initform 0 :accessor retreat-count
+                  :documentation "Steps back it has taken running from a target still too close (BACKS-OFF-P).")
+   (hold-ground :initform 0.0 :accessor hold-ground
+                :documentation "Seconds left that it stands its ground and casts however close its target is.")
    (cast-offset :initarg :cast-offset :initform 0.0 :accessor cast-offset
                 :documentation "Metres to its right of its centre line that its spell leaves
 from: where the casting hand is on the release frame.")
@@ -386,6 +423,8 @@ times (NOTE-GRUDGE): the two are hostile until one dies or it gives up the hunt.
    (grudge-count :initform 0 :accessor grudge-count :documentation "How many times GRUDGE-FROM has struck it.")
    (grudge-time :initform 0.0 :accessor grudge-time
                 :documentation "Seconds left before it forgets GRUDGE-FROM's strikes: *GRUDGE-WINDOW* from the last.")
+   (slain-by-player :initform NIL :accessor slain-by-player
+                    :documentation "True once the player has killed it: what deeds count (townsfolk.lisp).")
 ))
 
 (defmethod initialize-instance :after ((creature creature) &key)
@@ -499,6 +538,12 @@ whether the X move and whether the Z move were blocked."
 pain roll says (a flyer's dive, flyer.lisp).")
   (:method ((creature creature)) NIL))
 
+(defgeneric holds-through-pain-p (creature)
+  (:documentation "True while no hit's pain breaks off what CREATURE is doing, whatever ALWAYS-PAINED-P
+or the roll says (a boss winding up a move announced Move or Guard, omens.lisp). A killing blow and
+FORCE-PAIN still do.")
+  (:method ((creature creature)) NIL))
+
 (defun pain-roll-p (creature bonus)
   "Roll whether a hit with pain bonus BONUS (percent) makes CREATURE flinch."
   (< (random 100 *roll-random*)
@@ -506,8 +551,8 @@ pain roll says (a flyer's dive, flyer.lisp).")
 
 (defgeneric stays-dead-p (creature)
   (:documentation "True if CREATURE never comes back on the test level (*REVIVE-TIME*): one
-summoned mid-game, or a boss (boss.lisp).")
-  (:method ((creature creature)) (summoned creature)))
+summoned mid-game, a corpse laid for a boss (an Archnecromancer's, necromancer.lisp), or a boss.")
+  (:method ((creature creature)) (or (summoned creature) (summoner creature))))
 
 (defgeneric creature-sound (creature event)
   (:documentation "The clip (sound.lisp) CREATURE plays for EVENT: :ALERT on noticing the
@@ -523,10 +568,15 @@ Its template's SOUNDS (monster.lisp), or a method of its class's."))
 (defparameter *creature-step-volume* 0.9)
 (defparameter *creature-step-reach* 25.0 "Metres from the player within which a creature's footsteps play.")
 
+(defgeneric stride-scale (creature)
+  (:documentation "What CREATURE's steps are lengthened by besides its size: a kind whose boss
+walks faster with longer steps rather than only quicker ones (knight.lisp).")
+  (:method ((creature creature)) 1.0))
+
 (defun stride-length (creature)
   "Metres CREATURE walks per walk frame: its STRIDE, at the size it is drawn (a boss or an elite
-is its kind's art drawn bigger, so its steps are longer)."
-  (* (stride creature) (size-scale creature)))
+is its kind's art drawn bigger, so its steps are longer), times its STRIDE-SCALE."
+  (* (stride creature) (size-scale creature) (stride-scale creature)))
 
 (defun creature-steps (creature)
   "A footstep (its :STEP clip) every two walk frames, from the distance walked: two to a cycle."
@@ -571,17 +621,47 @@ coin (pickups.lisp), the watch notes a murder (townsfolk.lisp).")
 rest (the riftwalker blinks away, riftwalker.lisp).")
   (:method ((creature creature)) NIL))
 
-(defun hurt (creature amount &key from (pain-bonus 0) by force-pain gib-overkill)
+(defgeneric add-stagger (creature amount)
+  (:documentation "A right answer struck CREATURE, worth AMOUNT toward breaking it: only a boss keeps
+the meter (stagger.lisp). Not the flinch's STAGGER, which is a timer.")
+  (:method (creature amount) (declare (ignore creature amount)) NIL))
+
+(defgeneric damage-scale (creature)
+  (:documentation "What CREATURE's damage taken is multiplied by: more while a boss is broken.")
+  (:method (creature) (declare (ignore creature)) 1.0))
+
+(defgeneric soak-damage (creature amount)
+  (:documentation "The part of AMOUNT, already scaled, that CREATURE's health loses: a pool kept apart
+from it takes the rest (the Winter Crone's while her effigies stand, hag.lisp). The blow's blood, flash
+and flinch are the whole blow's.")
+  (:method (creature amount) (declare (ignore creature)) amount))
+
+(defgeneric holds-off-freeze-p (creature)
+  (:documentation "True while CREATURE can't be frozen: a boss broken, or just after (stagger.lisp).")
+  (:method (creature) (declare (ignore creature)) NIL))
+
+(defgeneric rear-scale (creature from)
+  (:documentation "What a blow struck from point FROM (NIL: from the player) does to CREATURE against one
+from in front: a boss's kit makes one from behind count more (boss.lisp).")
+  (:method (creature from) (declare (ignore creature from)) 1.0))
+
+(defun scaled-damage (creature amount &optional (from NIL from-p))
+  (let ((scale (* (damage-scale creature) (if from-p (rear-scale creature from) 1.0))))
+    (if (= scale 1.0) amount (round (* amount scale)))))
+
+(defun hurt (creature amount &key from (pain-bonus 0) by force-pain gib-overkill stagger)
   "Take AMOUNT health from CREATURE, struck from point FROM (NIL: from the player), which
 the blood sprays away from, by BY (as for HARMED). It flinches and breaks off what it's
 doing on a pain roll, its PAIN-CHANCE plus PAIN-BONUS percent, or whatever it says with
 FORCE-PAIN (a charge countered by the spear). GIB-OVERKILL, if given, tears it apart on a
-killing blow that overkills by that fraction of its most, if its own needs more (the maul's)."
+killing blow that overkills by that fraction of its most, if its own needs more (the maul's).
+STAGGER, if given, is what the blow was worth toward breaking a boss (ADD-STAGGER)."
   (when (and (dormant-p creature) (not (dead creature)))
     (setf (flash creature) *flash-time*)
     (return-from hurt))
   (unless (dead creature)
-    (decf (health creature) amount)
+    (setf amount (scaled-damage creature amount from))
+    (decf (health creature) (soak-damage creature amount))
     ;; The blow on the body, whatever struck it: a pain cry is the flinch's.
     (play-sound (if (bleeds creature) :flesh-hit :bone-hit) (location creature))
     (when (bleeds creature)
@@ -590,8 +670,9 @@ killing blow that overkills by that fraction of its most, if its own needs more 
           (alert creature) (alert-time))
     (when (or (<= (health creature) 0)
               force-pain
-              (always-pained-p creature)
-              (pain-roll-p creature pain-bonus))
+              (and (not (holds-through-pain-p creature))
+                   (or (always-pained-p creature)
+                       (pain-roll-p creature pain-bonus))))
       ;; Stop (a hit breaks off an attack too), and plan afresh once the flinch is over:
       ;; knockback moves it off its path.
       (setf (stagger creature) *stagger-time*)
@@ -600,9 +681,10 @@ killing blow that overkills by that fraction of its most, if its own needs more 
         (creature-noise creature :pain)))
     ;; A blow between two creatures doesn't freeze the world: the player isn't in that fight.
     (unless (typep by 'creature)
-      (hit-stop))
+      (hit-stop *hit-stop-time* creature))
     (when (<= (health creature) 0)
       (creature-noise creature :death)
+      (confirm-kill creature by)
       (cond ((gib-p creature amount gib-overkill)
              (tear-apart creature :from from))
             ((bleeds creature)
@@ -612,6 +694,8 @@ killing blow that overkills by that fraction of its most, if its own needs more 
     (note-grudge creature by)
     (harmed creature amount by)
     (unless (dead creature)
+      (when stagger
+        (add-stagger creature stagger))
       (react-to-hit creature))))
 
 (defparameter *grudge-strikes* 3
@@ -638,15 +722,18 @@ blow, an ogre's landing or a grave circle, doesn't set the level fighting.")
 
 (defmethod hit-surface ((creature creature) speed x y z &key (threshold *impact-speed*) by)
   (when (< threshold speed)
-    (let ((loc (location creature)))
-      ;; Struck from the side away from what it hit, so the blood sprays onto it.
-      (hurt creature (impact-damage speed threshold) :by by
+    (let ((loc (location creature))
+          (*damage-source* (or *damage-source* "Impact")))
+      ;; Struck from the side away from what it hit, so the blood sprays onto it. A boss so
+      ;; thrown staggers (stagger.lisp).
+      (hurt creature (impact-damage speed threshold) :by by :stagger *crash-stagger*
             :from (vec (- (vx loc) x) (- (+ (vy loc) (* 0.5 (sprite-height creature))) y) (- (vz loc) z))))))
 
 (defun burn (creature amount &key by)
   "Take AMOUNT health from CREATURE standing in lava or drowning, or whirled by BY's tornado:
 a flash and it notices, but no flinch, blood or hit-stop, which would freeze the game every burn."
   (unless (or (dead creature) (dormant-p creature))
+    (setf amount (soak-damage creature (scaled-damage creature amount)))
     (decf (health creature) amount)
     (setf (flash creature) *flash-time*
           (alert creature) (alert-time))
@@ -656,6 +743,68 @@ a flash and it notices, but no flinch, blood or hit-stop, which would freeze the
       (setf (dead creature) 0.0)
       (creature-died creature by))
     (harmed creature amount by)))
+
+;;; Hit-stop needs the player to see what caused it (HIT-STOP's SOURCE), and a melee kill holds the
+;;; world a little longer than a melee hit.
+
+(defparameter *kill-hit-stop* 0.10
+  "Seconds of hit-stop on a killing melee blow by the player (a hit's is *HIT-STOP-TIME*). Not a
+spell's kill: hit-stop is the language of a blow landing.")
+(defparameter *big-kill-hit-stop* 0.14
+  "Seconds of hit-stop on a killing melee blow by the player at a creature of *BIG-KILL-HEALTH* or more.")
+(defparameter *big-kill-health* 100
+  "MAX-HEALTH from which a kill is a big one: the ogre, the bloodroot, an elite knight, a boss.")
+(defparameter *seen-point-radius* 0.6
+  "Metres round a point source of hit-stop (a blow with no creature behind it) that counts as seen.")
+
+(defvar *melee-blow* NIL
+  "True while the player's melee blow lands (UPDATE-WEAPONS, sword.lisp), so a kill it makes gets
+*KILL-HIT-STOP*.")
+
+(defun confirm-kill (creature by)
+  "CREATURE has just died to BY: a melee blow of the player's holds the world *KILL-HIT-STOP*, a big
+kill's longer."
+  (when (and *melee-blow* by (eq by *player*))
+    (hit-stop (if (<= *big-kill-health* (max-health creature)) *big-kill-hit-stop* *kill-hit-stop*)
+              creature)))
+
+(defun player-sight-clear-p (x y z)
+  "True if nothing solid stands between the player's eye and point X Y Z. Conses nothing."
+  (let* ((eye (location *player*))
+         (ex (vx eye)) (ey (vy eye)) (ez (vz eye))
+         (dx (- x ex)) (dy (- y ey)) (dz (- z ez))
+         (steps (ceiling (sqrt (+ (* dx dx) (* dy dy) (* dz dz))) 0.1)))
+    (loop with step = (/ 1f0 (max 1 steps))
+          for i from 1 below steps
+          for k single-float = (* i step)
+          never (solid-at (+ ex (* k dx)) (+ ey (* k dy)) (+ ez (* k dz))))))
+
+(defun player-sees-p (source)
+  "True if the player can see SOURCE, a creature or a point: the middle or, for a creature, the top
+of its body (a sphere of its BODY-RADIUS; a point's of *SEEN-POINT-RADIUS*) within the view, with a
+clear line from the eye to it. True with no player or window."
+  (let ((player *player*)
+        (context (and +main+ (context +main+))))
+    (if (or (null player) (null context) (not (typep player 'fps-camera)))
+        T
+        (multiple-value-bind (x y z r top)
+            (if (typep source 'creature)
+                (let ((feet (body-feet source))
+                      (h (float (sprite-height source) 0f0)))
+                  (values (vx feet) (+ (vy feet) (* 0.5 h)) (vz feet)
+                          (float (body-radius source) 0f0) (+ (vy feet) (* 0.85 h))))
+                (values (vx source) (vy source) (vz source)
+                        (float *seen-point-radius* 0f0) (+ (vy source) *seen-point-radius*)))
+          (let* ((eye (location player))
+                 (pitch (vx (rotation player)))
+                 (yaw (vy (rotation player)))
+                 (cy (cos yaw)) (sy (sin yaw)) (cp (cos pitch)) (sp (sin pitch))
+                 (tan-y (float (tan (* (/ pi 360) (fov player))) 0f0))
+                 (tan-x (* tan-y (/ (float (max 1 (width context)) 0f0) (max 1 (height context))))))
+            (flet ((seen-at (py)
+                     (and (sphere-in-view-p (- x (vx eye)) (- py (vy eye)) (- z (vz eye)) r cy sy cp sp tan-x tan-y)
+                          (player-sight-clear-p x py z))))
+              (or (seen-at y) (seen-at top))))))))
 
 (defun escape-liquid (creature)
   "Set CREATURE, standing in lava or afloat in deep water, walking to the nearest dry cell.
@@ -691,7 +840,7 @@ and a moment's brace, unless it's in the middle of an attack."
   (unless (eq (brain creature) :attacking)
     (setf (brace creature) *block-time*)
     (stop-walking creature *block-time*))
-  (hit-stop *block-hit-stop*))
+  (hit-stop *block-hit-stop* creature))
 
 (defun push-creature (creature direction speed &key heft)
   "Knock CREATURE along DIRECTION (only its horizontal part counts) at SPEED m/s, scaled
@@ -739,6 +888,14 @@ friction: on ice by the footing's, and while it walks there it climbs steps as i
         (when (or (not walking)
                   (< (walk-top-speed creature footing) (sqrt (+ (* hit-x hit-x) (* hit-z hit-z)))))
           (hit-across creature hit-x hit-z dt))))
+    ;; A wind's push (a blizzard's), before friction: on a floor the friction takes it, on ice it
+    ;; builds up.
+    (multiple-value-bind (ax az) (wind-push-on creature)
+      (setf (vx kb) (+ (vx kb) (* ax dt))
+            (vz kb) (+ (vz kb) (* az dt)))
+      ;; Pushed, it doesn't come to a stop on ice: the push is under the stop speed a tick.
+      (when (or (/= ax 0.0) (/= az 0.0))
+        (setf walking T)))
     (if footing
         (footing-drag kb footing dt (not walking))
         (let* ((speed (sqrt (+ (expt (vx kb) 2) (expt (vz kb) 2))))
@@ -771,12 +928,19 @@ A flyer hovers over it.")
 
 (defvar *sink-offset* (vec3) "Scratch: how far an afloat creature is drawn below its location.")
 
-;; Afloat, drawn sunk: the water's surface, drawn after it, covers what is below. Before
-;; the sprite's own transform, so the offset is in world space.
+(defgeneric draw-sink (creature)
+  (:documentation "Metres CREATURE is drawn below its location: afloat, *FLOAT-SINK* of its height; an
+Archnecromancer sinking through the floor (necromancer.lisp).")
+  (:method ((creature creature))
+    (if (afloat-p creature) (* *float-sink* (sprite-height creature)) 0.0)))
+
+;; Afloat, drawn sunk: the water's surface, drawn after it, covers what is below; the floor, what sinks
+;; through it. Before the sprite's own transform, so the offset is in world space.
 (defmethod apply-transforms :around ((creature creature))
-  (when (afloat-p creature)
-    (setf (vy *sink-offset*) (float (- (* *float-sink* (sprite-height creature))) 0f0))
-    (translate *sink-offset*))
+  (let ((sink (draw-sink creature)))
+    (when (< 0 sink)
+      (setf (vy *sink-offset*) (float (- sink) 0f0))
+      (translate *sink-offset*)))
   (call-next-method))
 
 (defun flounder (creature dt)
@@ -1076,15 +1240,24 @@ watch (which goes by PROVOKED), fight them.")
 (defvar *spectating* NIL
   "Debug: true while nothing is hostile to the player, to watch fights (STAGE-FIGHT, level.lisp).")
 
+(defgeneric bound-p (creature)
+  (:documentation "True while CREATURE is held captive (encounters.lisp): no one fights it, though a blow kills it.")
+  (:method (creature) (declare (ignore creature)) NIL))
+
+(defgeneric rival-sides-p (x y)
+  (:documentation "True if sides X and Y, two factions, fight each other where no town keeps the peace (encounters.lisp).")
+  (:method (x y) (declare (ignore x y)) NIL))
+
 (defun hostile-p (a b)
   "True if A and B, actors both alive, fight each other."
   (and a b (not (eq a b)) (target-live-p a) (target-live-p b)
        (not (and *spectating* (or (typep a 'player) (typep b 'player))))
+       (not (bound-p a)) (not (bound-p b))
        (cond ((typep b 'creature)
               (if (typep a 'creature)
                   (or (eq (grudge a) b) (eq (grudge b) a)
                       (let ((x (allegiance a)) (y (allegiance b)))
-                        (and (not (eq x y)) (or (eq x :monsters) (eq y :monsters)))))
+                        (and (not (eq x y)) (or (eq x :monsters) (eq y :monsters) (rival-sides-p x y)))))
                   (hostile-to-player-p b)))
              ((typep a 'creature) (hostile-to-player-p a)))))
 
@@ -1397,6 +1570,63 @@ another; with none, it waits off."
                          (T (return (path-to (body-feet (hunt-target creature)))))))
               finally (return (wait-path)))))))
 
+(defgeneric starting-move (creature)
+  (:documentation "The name of the move CREATURE is starting as its attack starts: a boss's power, a
+leap, a dive, an ability (omens.lisp asks it, to announce the moves it has a tell for); or NIL.")
+  (:method ((creature creature)) NIL))
+
+(defgeneric note-move-start (creature &optional name)
+  (:documentation "CREATURE has just started an attack, or NAME (the votary's recoil, which isn't one).
+A boss announces it (omens.lisp).")
+  (:method ((creature creature) &optional name) (declare (ignore name)) NIL))
+
+(defgeneric note-move-release (creature)
+  (:documentation "CREATURE's move has just struck or left: its blow or cast, a leap's take-off, a
+dive's or a charge's start, a recoil's burst.")
+  (:method ((creature creature)) NIL))
+
+(defgeneric move-in-progress-p (creature)
+  (:documentation "True while CREATURE's move is under way: attacking, or in a leap's flight or a
+recoil's beat, which aren't attacks.")
+  (:method ((creature creature)) (eq (brain creature) :attacking)))
+
+(defgeneric move-windup (creature name)
+  (:documentation "Nominal seconds from the start of CREATURE's move NAME to its release, at speed 1.")
+  (:method ((creature creature) name) (declare (ignore name)) (attack-hit-time creature)))
+
+(defgeneric move-progress (creature name)
+  (:documentation "How far CREATURE's move NAME is through its wind-up, 0 to 1.")
+  (:method ((creature creature) name)
+    (min 1.0 (/ (or (attack-time creature) 0.0) (max 1f-3 (move-windup creature name))))))
+
+(defgeneric special-ready-p (creature name)
+  (:documentation "True if nothing holds CREATURE back from starting its special NAME (an ability, a
+leap): not a minion while its boss winds up, and for a boss, not in its window and within its hazard
+budget (omens.lisp). The cooldown is asked apart.")
+  (:method ((creature creature) name)
+    (declare (ignore name))
+    (let ((summoner (summoner creature)))
+      (not (and summoner (holds-minions-p summoner))))))
+
+(defgeneric budget-allows-p (creature name)
+  (:documentation "True if CREATURE may start move NAME within its hazard budget: a boss's one pending
+area strike and one standing field (omens.lisp). Always true for anything else.")
+  (:method ((creature creature) name) (declare (ignore name)) T))
+
+(defgeneric holds-minions-p (summoner)
+  (:documentation "True while SUMMONER's minions should hold their specials: a boss winding up.")
+  (:method ((summoner T)) NIL))
+
+(defgeneric standing-field-p (creature)
+  (:documentation "True while CREATURE has a standing field up: its own tornado, a burning storm, a
+blizzard, a held beam. A boss holds one at a time (omens.lisp).")
+  (:method ((creature creature)) NIL))
+
+(defgeneric cast-pace (caster)
+  (:documentation "How fast CASTER's cast runs against real time: what a sign drawn through it ages at,
+so it is drawn in as the cast's release comes (a boss's wind-up is paced, omens.lisp).")
+  (:method ((caster T)) 1.0))
+
 (defun start-attack (creature)
   ;; It attacks from where it got within reach, which needn't be the spot it claimed:
   ;; that is its spot now (ATTACK-SLOT), the one to come back to if shoved off it, unless
@@ -1413,6 +1643,7 @@ another; with none, it waits off."
         (path creature) ()
         (attack-time creature) 0.0
         (attack-pending creature) T)
+  (note-move-start creature)
   (creature-noise creature :windup))
 
 (defun chase (creature)
@@ -1448,7 +1679,26 @@ allows a straight walk. Returns NIL if every way back is blocked."
               do (setf (path creature) (list to)
                        (brain creature) :walking
                        (replan-timer creature) *chase-replan*)
+                 (incf (retreat-count creature))
                  (return T)))))
+
+(defun backs-off-p (creature distance)
+  "True if CREATURE, a caster hunting, should back off (RETREAT) from its target DISTANCE away rather
+than cast: while the target is inside its KEEP-AWAY, but after *RETREAT-STEPS* steps back running with
+it still that close, it stands its ground for *HOLD-GROUND-TIME* and casts at point-blank. A caster
+boss never backs off: it answers a player on top of it with its powers, as a boss answers position."
+  (cond ((<= (keep-away creature) distance)
+         (setf (retreat-count creature) 0)
+         NIL)
+        ((and (typep creature 'boss)
+              (member :caster (monster-boss-traits (creature-template creature))))
+         NIL)
+        ((< 0.0 (hold-ground creature)) NIL)
+        ((<= *retreat-steps* (retreat-count creature))
+         (setf (hold-ground creature) *hold-ground-time*
+               (retreat-count creature) 0)
+         NIL)
+        (T T)))
 
 (defgeneric hunt-from-range (creature)
   (:documentation "Hunt as a caster does: back off from a target too close, attack one in
@@ -1456,7 +1706,7 @@ range and in sight, else close in."))
 
 (defmethod hunt-from-range ((creature creature))
   (let ((distance (target-distance creature)))
-    (cond ((and (< distance (keep-away creature)) (retreat creature)))
+    (cond ((and (backs-off-p creature distance) (retreat creature)))
           ((and (< distance (attack-range creature))
                 (clear-path-p (location creature) (body-feet (hunt-target creature)) (cast-height creature)))
            (start-attack creature))
@@ -1709,6 +1959,7 @@ It only sinks while its body has room below, so it never sinks into a ledge it o
   (setf (alert creature) 0.0
         (bleeding creature) 0f0
         (gibbed creature) NIL
+        (slain-by-player creature) NIL
         (rising creature) 0.0
         (stirring creature) 0.0)
   (stop-walking creature)
@@ -1741,7 +1992,7 @@ lying knocked down, which squashes its own pose instead.")
 ;; The block strip only has the views the shield covers: a deflected spell comes from
 ;; one of them. Seen from elsewhere, it braces in the standing pose.
 (defun creature-blocking-p (creature)
-  (and (< 0 (brace creature)) (not (dead creature)) (block-animation creature)
+  (and (< 0 (brace creature)) (not (dead creature)) (block-animation creature) (shield-views creature)
        (<= (view-index creature) (shield-views creature))))
 
 (defun creature-attacking-p (creature)
@@ -1926,6 +2177,7 @@ frozen too.")
             (brace creature) (max 0.0 (- (brace creature) dt))
             (reel creature) (max 0.0 (- (reel creature) dt))
             (bash-poise creature) (max 0.0 (- (bash-poise creature) dt))
+            (hold-ground creature) (max 0.0 (- (hold-ground creature) dt))
             (flank-timer creature) (max 0.0 (- (flank-timer creature) dt))
             (slot-ban-timer creature) (max 0.0 (- (slot-ban-timer creature) dt))
             (stirring creature) (max 0.0 (- (stirring creature) dt))

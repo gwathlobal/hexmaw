@@ -1,0 +1,19 @@
+{
+  "prompt": "A huge monster gathering force to smash the ground: a deep rumble of grinding stone and a low shuddering groan rising from the floor. It starts almost silent and swells steadily louder for the whole second, loudest at the very end, cut off at its peak: a crescendo, no impact, no decay. Weight in the low end. Retro 1990s first-person fantasy game sound effect, dry, no words, no music.",
+  "prompt_file": "audio/prompts/sfx-boss-gather-move.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 2,
+  "created": 1795386360,
+  "request_ids": [
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0
+  ]
+}

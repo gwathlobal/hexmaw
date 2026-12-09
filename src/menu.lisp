@@ -521,8 +521,8 @@ new one only by then.")
         ((eq killed-by :impact) "being thrown")
         ((eq killed-by :own-fire) "your own fire")
         ((null killed-by) "something")
-        ;; The boss's title (PLAYER-DIES).
-        ((stringp killed-by) (format NIL "the ~a" killed-by))
+        ;; A creature, named as it died (KILLER-PHRASE, player.lisp).
+        ((stringp killed-by) killed-by)
         (T (let ((name (substitute #\Space #\- (string-downcase killed-by))))
              (format NIL "~:[a~;an~] ~a" (find (char name 0) "aeiou") name)))))
 
@@ -533,17 +533,29 @@ new one only by then.")
           (format NIL "~d:~2,'0d:~2,'0d" hours m s)
           (format NIL "~d:~2,'0d" m s)))))
 
+(defun standing-stat-lines ()
+  "A row for each faction the player stood with this run, and what they did for or against it,
+wrapped as the dialogue's text is: the deeds' account (DEED-SUMMARY, settlement.lisp)."
+  (loop for (faction n) on (reputation *player*) by #'cddr
+        append (cons (list (faction-title faction) (standing-word n))
+                     (let ((summary (deed-summary *player* faction)))
+                       (unless (string= summary "")
+                         ;; The death screen's column, 440 wide, holds about 36 of the menu font's.
+                         (loop for row in (wrap-text (format NIL "You ~a." summary) 34)
+                               collect (list row "")))))))
+
 (defun run-stat-lines (time-label)
   "How the run went, as PANEL-LINES rows, the time under TIME-LABEL: what the death and
 victory screens share."
   (let ((totals (run-totals *player*)))
-    (list (list time-label (play-time-text (run-time *player*)))
+    (list* (list time-label (play-time-text (run-time *player*)))
           (list "Monsters slain" (format NIL "~d of ~d" (getf totals :slain) (getf totals :monsters)))
           (list "Areas explored" (format NIL "~d of ~d" (getf totals :explored) (getf totals :blocks)))
           (list "Damage taken" (format NIL "~d" (round (damage-taken *player*))))
-          (list "Run seed" (format NIL "~d" (current-run-seed)))
-          ;; A seed builds the same levels only on the same version.
-          (list "Version" (game-version)))))
+          (append (standing-stat-lines)
+                  ;; A seed builds the same levels only on the same version.
+                  (list (list "Run seed" (format NIL "~d" (current-run-seed)))
+                        (list "Version" (game-version)))))))
 
 (defun death-stats ()
   "The run as the death screen tells it, as PANEL-LINES rows."
@@ -562,7 +574,10 @@ victory screens share."
 way out. Death ends the run: its save is gone by then (PLAYER-DIES)."))
 (defmethod panel-title ((panel death-screen)) "YOU DIED")
 (defmethod panel-splash ((panel death-screen)) "death")
-(defmethod panel-width ((panel death-screen)) 440)
+;; Wide enough for the longest killer or boss beside its label: "Threngorn, Archnecromancer" needs
+;; about 520 (measured over every name, kind and elite).
+(defparameter *run-screen-width* 560 "How wide the death and victory screens' column is.")
+(defmethod panel-width ((panel death-screen)) *run-screen-width*)
 (defmethod panel-lines ((panel death-screen)) (death-stats))
 (defmethod panel-buttons ((panel death-screen)) '(("Return to main menu" exit-to-title)))
 
@@ -570,7 +585,7 @@ way out. Death ends the run: its save is gone by then (PLAYER-DIES)."))
   (:documentation "Up once the boss is dead (:VICTORY, boss.lisp): the run is won. How it went, and the way out."))
 (defmethod panel-title ((panel victory-screen)) "VICTORY")
 (defmethod panel-splash ((panel victory-screen)) "victory")
-(defmethod panel-width ((panel victory-screen)) 440)
+(defmethod panel-width ((panel victory-screen)) *run-screen-width*)
 (defmethod panel-lines ((panel victory-screen)) (victory-stats))
 (defmethod panel-buttons ((panel victory-screen)) '(("Return to main menu" exit-to-title)))
 
@@ -593,6 +608,7 @@ way out. Death ends the run: its save is gone by then (PLAYER-DIES)."))
     ("Music volume" :slider *music-volume*)
     ("Sound volume" :slider *sound-volume*)
     ("Screen shake" :toggle *screen-shake*)
+    ("Low health warning" :toggle *low-health-warning*)
     ("Show FPS" :toggle *show-fps*)
     ,@(when *debug-version* '(("Debug minimap" :toggle *map-debug*)))
     ("Controls" open-controls)
@@ -679,7 +695,8 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
     (:dead (when (<= *death-panel-delay* (death-time *player*)) 'death-screen))
     (:victory 'victory-screen)
     ;; Talking to one of the townsfolk (dialogue.lisp).
-    (:talk (when *talk-target* 'dialogue-panel))
+    ;; Off the settlement, only an encounter's people talk (encounters.lisp).
+    (:talk (when *talk-target* (if *settlement* 'dialogue-panel 'encounter-panel)))
     (:paused (cond (*controls-open* 'controls-menu)
                    (*settings-open* 'settings-menu)
                    (T 'pause-menu)))))
@@ -690,6 +707,7 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
   "PLAYER back at the spawn point, looking north, with full health, mana and stamina."
   (end-channel player)
   (respawn player)
+  (clear-pain)
   (setf (health player) *player-max-health*
         (pain player) 0.0
         (restore-flash player) 0.0
@@ -721,12 +739,18 @@ about a save have as many lines, so Cancel is where the refusal's Delete save wa
         (killed-by player) NIL
         (death-time player) 0.0
         (reputation player) ()
+        (deeds player) ()
+        (letter player) NIL
         (max-health player) *player-max-health*
         (max-mana player) *max-mana*
         (max-stamina player) *max-stamina*
         (blessed player) 0.0
         (snare player) NIL
-        (snare-guard player) 0.0)
+        (snare-guard player) 0.0
+        (chill player) 0.0
+        (chill-hold player) 0.0
+        (frozen player) 0.0
+        (freeze-guard player) 0.0)
   ;; A fresh bag: the starting kit, bound to its keys.
   (give-starting-kit player)
   (let ((rot (rotation player))) (setf (vx rot) 0f0 (vy rot) 0f0 (vz rot) 0f0))
@@ -772,6 +796,8 @@ its own: other runs keep theirs."
 (defun descend ()
   "Leave for the next level of the run, for good: only what the player carries goes on."
   (when (and (eq *game-state* :playing) (< *run-depth* (run-length)))
+    (settle-departure *player*)
+    (settle-encounters *player*)
     (setf (level-records *player*) (cons (level-record) (level-records *player*))
           *carried-state* (carried-state *player*)
           *hit-stop* 0.0)
@@ -795,13 +821,14 @@ arena. *BOSS-OVERRIDE* (boss.lisp) picks the boss. It has no save, since its lev
 
 (defun stand-outside-arena (player)
   "Put PLAYER 2 m outside the arena's doorway, facing in, and take every monster but the
-boss out of the level: a test of the boss, not of the level's last rooms."
+boss and its own out of the level: a test of the boss, not of the level's last rooms."
   (when *arena*
     (let* ((door (arena-door *arena*))
            (p (connector-location door))
            (j 0))
       (loop for c across *creatures*
-            do (if (typep c 'boss)
+            ;; The boss and what it has laid in its arena (DRESS-ARENA) stay.
+            do (if (or (typep c 'boss) (typep (summoner c) 'boss))
                    (progn (setf (aref *creatures* j) c) (incf j))
                    (despawn c)))
       (setf (fill-pointer *creatures*) j)

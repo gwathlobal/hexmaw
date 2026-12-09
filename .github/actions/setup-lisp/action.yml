@@ -1,7 +1,8 @@
 name: Set up SBCL and the game's libraries
 description: >
   Installs SBCL and the project's own Quicklisp in .ql/ with the two pinned dists
-  (tools/setup-ql), then compiles the game's libraries once, so a later compile's warnings
+  (tools/setup-ql: every download over HTTPS and checked against tools/ql-lock.txt, and a
+  cached .ql/ checked against it too), then compiles the game's libraries once, so a later compile's warnings
   are the game's own. Every Lisp session goes through boot.lisp with --no-userinit, as on
   the author's machine (CLAUDE.md, "Running"). The native libraries the game ships (GLFW,
   libmixed, the Vorbis decoder, evdev) come prebuilt with their Lisp libraries, so nothing
@@ -65,7 +66,7 @@ runs:
           .ql
           ~/.cache/common-lisp
           ~/AppData/Local/cache/common-lisp
-        key: lisp-${{ runner.os }}-${{ runner.arch }}-sbcl${{ inputs.sbcl-version }}-${{ hashFiles('tools/setup-ql', 'hexmaw.asd', 'hexmaw-blueprints.asd') }}
+        key: lisp-${{ runner.os }}-${{ runner.arch }}-sbcl${{ inputs.sbcl-version }}-${{ hashFiles('tools/setup-ql', 'tools/ql-lock.txt', 'tools/ql-https.lisp', 'hexmaw.asd', 'hexmaw-blueprints.asd') }}
         restore-keys: |
           lisp-${{ runner.os }}-${{ runner.arch }}-sbcl${{ inputs.sbcl-version }}-
 

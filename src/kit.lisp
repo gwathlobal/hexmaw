@@ -170,7 +170,8 @@ at all, so that counts too. Walks go both ways, so one search from FROM per size
 walker's chase wades when there is no dry way (CHASE-PATH), so these walks may too, and they
 cross deep water: no creature swims, but one beyond a flooded run waits there for the
 player, who can. A boss (boss.lisp) is left out: it stays in its arena; so is a rooted creature
-(the bloodroot), which never walks (ROOTED-BLOCKS asks whether one stands in the way instead)."
+(the bloodroot), which never walks (ROOTED-BLOCKS asks whether one stands in the way instead); and so is one
+walled in behind a window on purpose (BEHIND-GLASS-P, glass.lisp: an imp in a niche, which pounces out)."
   (let ((searches (make-hash-table :test 'equal)) (stranded ()) (*nav-hazards* :swim))
     (when *nav-grid*
       (loop for creature across (remove-if (lambda (c) (or (typep c 'boss) (rooted-p c))) *creatures*)
@@ -189,7 +190,8 @@ player, who can. A boss (boss.lisp) is left out: it stays in its arena; so is a 
                                             (multiple-value-bind (i j k) (nav-nearest-fitting p r h :search 0 :reach 1.0)
                                               (and i (= 1 (sbit seen (nav-index i j k))))))))
                  (push creature stranded))))
-    (nreverse stranded)))
+    ;; A creature walled in behind a window by design (an imp in a niche) isn't stranded.
+    (nreverse (remove-if #'behind-glass-p stranded))))
 
 (defun rooted-bodies ()
   "A *NAV-BODIES* vector of the creatures that never leave their spot (ROOTED-P: a bloodroot), or NIL."

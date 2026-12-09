@@ -23,6 +23,530 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   2.3 before, and under software rendering 34 ms against 49. New: `src/firestorm-look.lisp`, the debris strip
   (`art/firestorm/debris-1.png`), `tools/turn_frames.py` (a strip's frames turned a quarter at a
   time).
+
+- A rift pull landing while the Rift Lord turned at half health (no target then) raised an error each time;
+  it now only turns to face its target when it has one.
+- The Imp Overlord's roar no longer shows its tail standing straight up behind its head like an antenna: cleared from the roar strip's two roaring frames, the head's top given its outline back (`data/sprites/imp/roar.png`; the command is under "Monster sprites").
+
+- A boss's entrance and end (the boss plan's slice 4, src/entrance.lisp). It sleeps in the dark, its arena's
+  torches out (a torch can now be put out and lit again, with an unlit sprite of its own) and its glow dimmed;
+  as the gate drops a composed sting strikes, the torches kindle one by one from the door, each flaring as it
+  catches, it rises out of its sleep roaring and its name crosses the view, and nothing hurts either side until
+  it is awake (3.4 s). Its death has a beat: a moment of slow motion (the world runs 0.3 of its ticks for 1.1 s),
+  its glow bursting into sparks, embers and a curtain of its colour, a camera kick, and the torches flaring and
+  settling, lit again if its turn guttered them; then silence and the victory screen. Its theme is one of three,
+  picked once a fight from the run's seed and held through it: the first half from the seal, the enraged half from
+  its turn at half health, crossfading. Each half is a whole generated piece of about two minutes, a run
+  of short sections that each do something else over the whole orchestra, a development and a climax, ending
+  on a chord that dies into silence (audio/prompts/music-boss-plan-9.json, -9-rage.json); the game loops it whole
+  (tools/whole_loop.py, new), since every loop cut out of a piece left a join that could be heard. It plays
+  at 1.4 times the other tracks' volume (`*boss-music-gain*`): levelled alike, it sounded quieter. A composed theme (tools/compose_boss.py) came first and sounded pseudo-epic; only
+  its sting ships. New sounds: boss-sting (composed), torch-kindle, boss-wake, boss-fall.
+- A boss's break (its stagger meter full, or the Winter Crone's effigy pool emptied) hit-stops only when the
+  player sees the boss, as every other hit-stop with a source now does.
+
+- A burrowing root passing under lava or water stirs the surface over it, sparks and embers or droplets with a sizzle or splash (`stir-surface`): it showed nothing there, and seemed to stop at a pit's edge.
+
+- The Mother Root takes fire as anything else, not half again as an ordinary bloodroot does, and its burrowing root aims half the player's velocity over its run ahead of them. Three fights were won with the free Fire Bolt alone from range in under a minute, the burrow landing 0 to 7 damage a fight on a player who kept moving.
+
+- Fire Bolts thrown at the Mother Root no longer hold its root snake's head where it lies: each bolt bursting on the bulb beside the head stalled it 1.5 s, every half second. Only fire landing on the head stalls it now (within 0.2 m of its reach, not 0.6), and not again for 4 s after (`*head-stall-guard*`).
+
+- The Mother Root's root snake and burrowing root reach a player behind a lava pit. The head judged its footing by the exact point and refused the corner of a pit its planned way cut across, so it was boxed in and dived back to the bulb again and again; it now judges it by the nav grid's cells, as its plan does. The burrowing root took a pit's 45-degree edge, a stone wedge up to the floor round it, for a wall; both now look for a wall over a step (0.5 m) above the higher of the two floors.
+
+- The Mother Root's root snake runs at 1.5 m/s (lured 10 m off, it is back in 6.9 s) and follows a way planned on the nav grid round lava pits and walls; it had stopped at a pit between it and the player. A bloodroot's burrowing root runs on under lava and water rather than stopping at their edge, so a pit is no cover from it.
+
+- The Mother Root's root snake runs at 2 m/s, not 2.5 (lured 8 to 12 m off, it is back in 6 to 8.5 s), and in phase two its second head keeps off the first (steering away within 3.5 m) and comes at the player from the side, 3 m off the first's line, until it is close (`head-aim`, `head-want`): the two had run one over the other.
+
+- The Mother Root's roots no longer spread over its arena. A root snake lays them: its head comes up at the bulb and runs after the player at 2.5 m/s (1.5 times that in Glut), turning at most 1.5 rad/s, so it never backs up, leaving a trail 1.5 m wide whose roots die 5.5 s after it passed; reaching the player it snares them at once. Lure it off and strike the bulb while it comes back (5 to 5.7 s from 8 to 12 m). Fire stalls it, frost holds it, the earthshake sends it back under the bulb, blood draws it; in phase two a second snake comes up. Its burrow's patches last 6 s, not 12, and Bloom no longer grows its roots. The bare ring round it is gone (`root-head`, bloodroot.lisp).
+
+- The Mother Root can be fought up close. Its roots leave a bare ring 2.5 m out from its body (`root-bare`, `*mother-root-bare*`: the carpet grows through it but holds no roots there), and its burrowing root comes only at a target 6 m off or more (`burrow-min`; at 2 m from its middle it erupted under a player at sword reach). Melee was under the drain, the snare and the burrow at once: two fights lost in 18 and 24 s with 207 and 252 dealt of its 575. Held at 3 m for 25 s it now deals 70, all Shockwave and Bloom.
+
+- The Mother Root's lair (`arena-hearth`) is a rock cave: rock walls and roof cut off at 45 degrees in the corners, a spur off each side wall, two diamonds of rock hanging from the roof and a cave floor, round the same five fire pits. Its walls were the pale `dressed-stone` tile, made for benches and slabs, which over 9 m walls read as flat wallpaper.
+
+- The Imp Overlord blinks behind the player at any range (`blink-band`, a generic in boss.lisp). A melee boss's Blink waits for its target 9 m off or more, and its pounce covers 3 to 7 m in a 16 m arena, so it never came: 0 blinks in the grammar's trials, now 3 or 4.
+
+- The Imp Overlord's fire volley comes at any range in sight, point blank too (it was 4 to 14 m only), as the High Acolyte's and the Storm Wraith's do (`volley-band`).
+
+- The Ogre Warlord answers a player at either range. Up close a player stood at its back: it turns at 2.4 rad/s (was 1.6; 3.2 was too much), never starts a slam it can't turn onto in the wind-up (begun at its back, the slam struck air), and a target kept 5 s at its back within 2.5 m makes it roar and wheel round at 6 rad/s for 1.5 s (`warlord-mixin`, ogre.lisp). At range it was kited with Fire Bolts: its leap's quake is now the boss's (15 to 27, whole within 2 m, out to 4.5 m; it did 10 to 18, less than its slam), it aims again as it takes off, half the player's velocity over the flight ahead (`leap-lead`, `plan-leap :lead`), and a leap that lands with the target still 4 to 12 m off bounds once, at once (`bounding`). A player in the lair's corner pockets (1.5 m behind a pillar, where its body doesn't fit) threw Fire Bolts while it stood at its spawn: with no path it now walks to the cell it fits nearest them (`approach-pocket`), its leap looks 4 m round them for a landing (`leap-search`), and kept near it out of its slam's reach while it stands for 2.5 s it pounds the ground (Move), a quake through walls out to 8 m, whole within 6.5 m (`count-pound`). Its volley is boulders, lobbed in arcs (three, 2.8 m apart ahead of the player, flying 0.75 to 1.7 s, 12 to 18 over 1.3 m and a throw, 4 to 22 m off; 2.6 m apart over 1.5 m, led 0.6 and flying from 0.7 s, it was too hard to get out of, and 3 to 3.4 m apart over 1.2 to 1.35 m, led less, too easy), which a shield takes and Absorb can't (`release-volley`, a generic in boss.lisp; src/warlord.lisp; art/boulder).
+
+- The Harpy Queen has a dive flurry, a Move of her own every 15 s: one announced hang, then three dives back to back (four enraged), 0.3 s apart, each that strikes veering off to a clear side so the next comes from another angle. Breaking off one of its dives (the spear's counter) ends it.
+- The Harpy Queen's downdraft holds the player low for 7 s, not 3.5, and stops their running as well as their jumping: run slowed by its 45%, they still went as fast as a walk.
+- A boss's announced Move or Guard holds through pain in its wind-up: only a Strike can be interrupted by a hit (`holds-through-pain-p`), so a killing blow or a break ends the rest. The Harpy Queen no longer falls to every hit in her dive: a hit, the spear's counter included, breaks the dive off (its damage and stagger still count) and she pulls up; a break floors her for its length. She hovers level with a target standing on a ledge within 12 m. Before, the spear won every fight with her in under a minute: each dive met by a thrust downed her, and thrusts at her rise kept her under a ledge for good.
+- A hunting flyer with no way on the nav grid to its target flies straight at it, up to 3 m at a time where the air is clear (`fly-straight`, flyer.lisp): the Harpy Queen landed on a cover block's top, an island since no cell beside the block fits her body, and stood there doing nothing while the player stood out of her dive's reach.
+- A flyer knocked down or killed over a ledge's edge no longer falls into it and stays there (the Harpy Queen, downed by a Fire Bolt over the aerie's cover blocks, was stuck in one for good): its fall stops on whatever its body comes down on, as a walker's settling does, and one caught in a solid climbs straight out (`fall`, `lift-flyer`, `keep-height` in flyer.lisp).
+- Boss fight (the debug menu's) puts a spear in the bag on key 4 besides the starting kit (`setup-scene`, main.lisp).
+- The Black Knight's Rune circle no longer leaves a melee player an easy spot: a step aside from the circle under their feet kept them in sword reach. With its target within 4 m as it lands, it lays the circle round itself instead, 4 m out, striking 1.8 s later, and stands planted in it until then, so they must get out of reach as from its Shockwave (`rune-plant`, `lay-boss-circle` in boss.lisp, a ground circle a kind may lay its own way).
+- The Black Knight's charge reads "Relentless charge" on the boss bar once its shield is cast aside, not "Shield charge" (`tell-label`, omens.lisp: a kind may rename its own move by phase).
+- The Black Knight is no longer one build's walkover in each phase. In phase one a melee player stood at its back and jumped the Shockwave; now a target kept at its back within 2.5 m for 1.2 s makes it wheel round with the mace, a Move that strikes all round it (its turning blow, its own move, so every run's Black Knight has it whatever second power it drew). In phase two a ranged player had nothing to fear once its shield was gone; now its charge is relentless: always taken at a target 3.5 to 10 m off (no 30% roll), every 4 s, a run that misses wheels round and runs once more, and a wall no longer stuns it. Its charge stopped short of every lava groove after its turn, so it fights in a lair of its own, `arena-lists`, the chargers' pit with no grooves (its kit's `:room` NIL).
+
+- The bosses' Shockwave strikes whole within three quarters of its ring (`*boss-quake-full*`, boss.lisp), fading only over the last 1.25 m. It faded from the boss's body out, so a player 3 to 4 m off, where its band starts it, took 5 to 9 of its 12 to 20: the Black Knight's dealt 21 over four waves and 53 over six in two fights. A raised shield never changed it (it is `:unblockable`); a jump still clears it.
+
+- The Black Knight walks with longer steps in phase two, not quicker ones. Hasted and enraged it chased at 3.7 m/s on its 0.48 m stride, 7.7 walk frames a second: a sprint's cadence on a walking pose that seemed to get nowhere. Its stride now takes its walk's whole speed-up (`stride-scale`, a generic on `stride-length`, creature.lisp; `*knight-boss-stride-haste*` 1: its square root, 5.1 frames a second, was still too busy), and its walk without the shield its own strip's step (`*bare-knight-stride*`, 0.35 m, set by `apply-knight-look`): 3.9 frames a second, against 4.6 in phase one.
+
+- The Arc Hierophant is no pushover up close or behind cover. Its static recoil blinks it away as the votary's does (6 to 9 m, kept to its side of the arena's walls; `recoil-spot` now tries more ways and distances, so one backed against a wall gets out), every 8 s at most (`*boss-recoil-cooldown*`, `recoil-cooldown`); it turns at 3 rad/s (was 2), so a walk no longer keeps behind it. A beam stopped on a pillar standing in water runs into the pool and strikes everyone in that water within 2.5 m of the pillar, behind it too (`stone-strike`, any votary). Its phase two, renamed Stone conduit (`:stone-conduit`, was Stone carries, which never struck anyone behind a pillar: its floor strike skipped bodies in water and needed a line the pillar blocked), strikes everyone within 2.5 m of the struck pillar's sides, wet or dry.
+
+- The Rift Lord's Rift flurry comes from the start of its fight, two blinks, three enraged and 0.5 s apart rather than 0.6 (`flurry-blinks`, `flurry-beat`): its phase one at range was trivial, its rifts sidestepped. The lingering rifts are taken out again: they changed nothing.
+
+- The Rift Lord's rifts that miss linger: one bursting on a wall or floor, striking no one, opens on the floor nearest where it burst for 6 s, a rift over a low curtain in its colour, and the player stepping into it is pulled, swapped or pushed as it would have done (`lingering-rift`, riftwalker.lisp; saved). Sidestepping still answers a rift, but every miss mines the floor. The three rifts' moves are functions now (`rift-pull-move`, `rift-swap-move`, `rift-push-move`).
+
+- The Rift Lord's second power is Summon or the Rift volley (Shockwave dropped: it moved nobody, and pushed away a player its push already sends off): five rifts fanned, each a pull, swap or push drawn as it leaves (`boss-volley` giving `cast-fan` a function). From its phase two it also has the Rift flurry (Strike): the rift held up with a sign behind the player, then three blinks round them, a stab after each, the next spot's sign showing ahead (riftwalker.lisp; saved: `flurry-step`, `flurry-clock`, `flurry-spot`).
+
+- A rift never puts anyone where their body touches a solid (`free-spot`, `spot-away`, `rift-spot-ok-p`): the nav grid ignores a step's height, so a summoned riftwalker's push put the player in an arena groove overlapping its rim, inside the floor slab, and collision pushed them out through it past the arena's walls into the void. Nor where the nav grid has no floor, or across a sealed arena's walls; a refused move is logged with a backtrace.
+
+- The Archnecromancer's new moves have sounds of their own: the corpse burst's swell and burst, the bone prison closing and crumbling (the whole cage at once, `crumble-prison`), the grave-walk's sink and surfacing, and a necromantic summon sigil and burst (`summon-look`'s fourth and fifth values). Take 1 of each for now.
+
+- The Archnecromancer's summoning sigils, their light and the flame bursting from them are green (`summon-look`, `tools/draw_summon_sigil.py --look grave`).
+
+- The Archnecromancer doubles down on summoning: its second power is Summon, always, calling up skeletons
+  (`minion-class`, `max-minions`: a boss's Summon may call something other than its own kind, and the
+  Archnecromancer's cap, 5, counts every skeleton it stood up), no longer Skull barrage or Blink. Its phase
+  two is two moves, replacing the grave rise: the **bone prison** (its phase-two power, Move), a ring under
+  the player then a cage of 20 bone bars bursting up on it that stands 7 s, a bar broken in a blow or two
+  opening a way out (`bone-bar`, new art from `art/prompts/bone-bar.txt`); and the **corpse burst** (its
+  own move, Move), corpses round the player filling with green light, motes streaming into them at eye
+  height so the tell shows looking straight ahead, then bursting for 14 to 20.
+- Fixed: a fresh build of the game failed to load: the grave-walk's `walk-circle` subclassed `spell-circle`
+  before spells.lisp defined it. It is in spells.lisp now.
+- The Archnecromancer fights in a crypt of its own (`arena-crypt`, 5 × 5 cells): five biers 0.4 m high,
+  sarcophagi and a middle pillar, two corpses laid by each bier (ten in all, against four before). And it
+  grave-walks (Strike): a player within 4 m of it for 2.5 s, it sinks into the floor through a 1 s
+  wind-up and comes up on the bier furthest from them, so a melee player no longer pins it to one spot. Its
+  grave circle draws itself in round it through the cast and strikes as it goes; broken by a flinch, it
+  stays and the circle fades out.
+  Over run seeds 1 to 160, all 8 of its last levels placed the crypt on the first seed.
+- Fixed: after any level build the weapons in hand, the hands and the hotbar's icons were gone. An effect
+  sprite now faces the camera as it is made, and the HUD's sprites (effect sprites too) were turned edge-on
+  with it; HUD pieces are left flat (`faces-camera-p`, fx.lisp and hud.lisp).
+- The Archnecromancer exhumes (Move): while fewer than 5 corpses lie round it, every 16 s, three graves
+  are ringed round the player through a 1.2 s wind-up (one under them, two either side; four in phase
+  two), then bone spikes burst up out of each, 10 to 16 with no shield and the player held 1 s (the
+  snare's hold, its root the boss), and each grave leaves a corpse for its raise. A boss power's mark may
+  now be `(:points radius)`, a ring at each of its `mark-points` (omens.lisp); the snare's status bar
+  takes a hold's own length (`:hold`).
+
+- The Archnecromancer: its Skull barrage is cast at any range in sight, point blank too, as the other
+  casters' volleys are (`barrage-band`, boss.lisp; the Harpy Queen's keeps its 16 m); its raise channels
+  1 s, half its kind's 2 s (`*boss-raise-frame-times*`); and in phase two each raise stands two skeletons
+  up at once (`raise-count`, `*phase-two-raises*`; the corpses beside the first are its `raise-extras`,
+  saved, each with its own lamp).
+
+- The Mother Root's ground circle is the Upheaval, not the Blood Ring: no glow, curtain or lamp, its roots
+  churning under the floor instead, the earth cracking in a whirlpool at the rim and clouds of dust
+  whirling round inside it, growing and rising as it winds up, then its roots erupting in a burst of dust.
+  Its red look, then a green one, were lost on its own red carpet or out of place. New sounds: the
+  churning loop and the eruption. A circle's spell may now have no aurora or lamp (`:none`).
+
+- The bosses' grave circle is now a ground circle in each kind's look, as the volley is: the Black
+  Knight's Rune Circle (its shield's runes, a cold blue curtain, black iron blades bursting up, a raised
+  guard knocked down 1 s), the Storm Wraith's Thunder Ring (no sign, lightning crawling round it under a
+  yellow curtain, a bolt down onto the middle and bolts racing out, shock, the player thrown up and out)
+  and the Mother Root's Blood Ring (since replaced by the Upheaval, above; green ichor veins in a pale ring of root under a green curtain, since red was
+  lost on its own red carpet; its snare roots bursting up, a drain
+  that heals it, the blood torn out flowing over the floor to the bulb). Same size, wind-up, damage and
+  no shield as before. `boss-circle`, and per-spell `circle-charge`, `circle-struck` and `circle-victim`
+  hooks and `:aurora-colors` and `:circle-light` (spells.lisp); new signs (`tools/draw_boss_circles.py`),
+  the blades' strip and three strike sounds. The augury shrines' window for it is now a neutral rune
+  circle, so it gives away no kind.
+
+- Every tornado now bends projectiles passing within about 4 m of its funnel, less further out, dust
+  swirling round it as far: the player's Tempest, the gale wraith's and the Harpy Queen's too, not
+  only the Storm Wraith's. Before, only a projectile through the funnel itself was bent.
+
+- Storm Wraith, harder from range: its tornadoes bend projectiles passing within about 4 m of the
+  funnel (less further out), dust swirling round them as far; it slips 2.5 m aside from a third of the
+  player's shots fired from over 7 m off; and in phase two, against a player over 5 m off, catch and
+  return (Guard): a 3 s shell of wind catches every projectile of the player's that reaches it, circling
+  it, then throws them all back at the player. It raises the shell only with room round it, gliding to
+  open floor first: against a wall the projectiles it caught burst on the rock. The gale front's wind
+  pushes projectiles along its way, harder as its cast goes on (a Fire Bolt across it bends 13 to 33
+  degrees halfway through) and hardest in the gust.
+
+- Storm Wraith: a gale front, its own announced move (Move), cast while none of its tornadoes is up.
+  Through a 2.5 s cast a wind rises across its arena, dust flowing on it round and over the lair's four
+  blocks, leaving each block's lee empty, and a rising wind sound; then the gust lifts and throws the
+  player downwind into the far wall or a block (about 18 damage across the arena) unless they stand in
+  a lee. The galleries shelter nothing. It blows toward the doorway; in phase two from any side. The
+  wraith rises out of the gust's way. Two new sounds, `gale-rise` and `gale-gust`. The aerie's blocks
+  are 1.35 m high, over a jump. Flakes may be lifted by their wind (`wind-carry`'s fourth value), and
+  `liquid-at` reads a flat array of the liquids' boxes: on a level of 83 liquids it took 2 µs a point,
+  asked by every particle in flight each tick (1.7 ms a tick for 800 dust motes; now under 0.1 µs).
+
+- Imps behind glass: each niche of the treasury and of the augury shrines (behind a lancet) holds an
+  imp 30% of the time, its pack with it when it rolls one. It sees nothing through whole glass; once
+  the lancet breaks it pounces out at the player, who can jump in to it. `behind-glass-p` keeps them
+  out of the stranded creatures, so the kit check and the strict sweep pass. (A first try, a cultist
+  behind a power window that smashed it, was reverted: it could never come out.)
+
+- Storm Wraith: harder for a player who pokes it and runs. Its tornadoes move at 2.6 m/s and climb
+  ledges up to 2.3 m, so the aerie's gallery is no refuge; its spark volley fires at any range in
+  sight, point blank too (a boss's volley wants 4 to 14 m); and in phase two its twin
+  tornado cuts off the way they run (ahead of them, else across from the first) instead of standing
+  square to their side.
+- Quicklisp's downloads are checked: the client, both dists' indexes and every library go over
+  HTTPS through curl and are kept only if their SHA-256 matches `tools/ql-lock.txt`
+  (`tools/ql-https.lisp`, loaded by `tools/setup-ql` and boot.lisp). Quicklisp alone fetched all of
+  it over plain HTTP, checking archives only by size, so anyone on the network path could have
+  swapped in code that building the game would run. `setup-ql` no longer uses the quickstart,
+  checks `.ql/` against the lock each run and refetches one set up before; `setup-ql --lock` writes
+  the lock afresh, for a dist bump or a new dependency.
+- The Storm Wraith's twin tempest makes two tornadoes again: the second (`twin-tempest`) flanks the player
+  5 m off instead of chasing them, so the two no longer run together within two seconds of rising
+  (`flank-point`, vortex.lisp). The twin rises aslant or behind the player, or 3.5 m off, where a wall
+  shuts out the spot to their side, which in a corner left it one tornado; and the wraith casts only with
+  none of its own up, so a pair never comes three at a time.
+- The High Acolyte's moves have sounds of their own: `backdraft`, `ash-step` and the loop `fire-ring`.
+  The backdraft, ash step and ring all played the storm's ignite, and the ring burned in silence. Its fire
+  beam keeps the player's beam sounds, first-person: placed sounds of its own were too indistinct.
+  The backdraft and ash step are 12 and 10 dB up and full out to 10 m, as the ogre's landing is: at the
+  level of the storm's ignite they were lost in a fight.
+
+- The High Acolyte has a **fire beam**, kindled by the damage it takes (a spell's point counts 2, a
+  blow's 0.5): at about four starter Fire Bolts' worth (five sword blows) it winds up (a Move) and holds a beam of fire up to 3 s, slow to turn,
+  which Absorb can't take and a pillar or a raised shield can. Its phase two is now a **ring of fire**,
+  not the grave circle: a 5 m ring of tall flames (the torch's flame strip) round where the player stood, 7 s, burning whoever crosses or
+  stands in it.
+- The nav grid no longer has cells with no headroom where a 45-degree wall or pit edge runs through a
+  cell's centre (`solid-over-p`): the floor and ceiling questions counted a wedge touching the centre,
+  `fits-at-p` didn't, so the floor under it got the wedge's bottom as a ceiling at its own height (480
+  cells on one generated level). Flyers keeping under ceilings and the firestorm's fire column, which
+  shrank to 1 m over a dry groove's diagonal end, read those as a ceiling at the floor. Over run seeds 1
+  to 15 every level builds as before (layouts, creatures, pickups, warnings).
+- The High Acolyte answers a player who keeps off: 5 s past 4.5 m (counted again only once they come
+  within 3.2 m) and it winds up an **ash step** (a Move, the backdraft's ring round where it lands),
+  bursts into ash, comes up 1.2 m from them and 0.6 s later bursts its backdraft in the same move, every
+  12 s. A mage stood off pelting it with Fire Bolts and absorbing its volleys; at 9 m and with the
+  backdraft left to its own trigger after a window, the step rarely came and the burst never.
+- The High Acolyte's firestorm burns its whole 8 s once lit while the boss fights on (it held its
+  hand out the whole time, throwing nothing), and nothing breaks it once lit (its wind-up still can): the +20 pain chance
+  while holding a storm is the plain acolyte's only. A mage stood off holding Absorb and broke each storm.
+- The High Acolyte answers a player who keeps close: 1.5 s within 3.2 m of it, on any side (behind it
+  only, it never fired in play: it turns after a player at its back), and it bursts
+  a **backdraft** (a Move, 0.8 s wind-up), a fire nova 3.5 m round it, 10 to 15 and a shove, every 8 s
+  at most. It turns at 2.6 rad/s, not 2.2. Its back had been safe to poke with a sword all fight.
+
+- The High Acolyte's fire volley has no range: it throws it at a player anywhere in its sight, point
+  blank too (`volley-band`, boss.lisp, NIL for it; every other boss keeps 4 to 14 m). Up close it had
+  skipped the volley every time and fought with cinders and storms alone.
+
+- The High Acolyte has a lair of its own, `arena-pyre` (its kit's `:arena`), in place of the casters'
+  sanctum, whose eight pillars left it no room to walk out of its firestorm: four pillars pushed out to
+  the corners, each in a moat of grooves, and a broken ring of grooves in the middle, its sun wheel.
+  At its turn they all fill with lava, about 45 m² against the sanctum's 11.
+
+- The boss bar's row of powers no longer changes while a move winds up (it turned the power being
+  cast to its omen's colour and moved the gold to the next): the cast line under it says what is
+  coming. It changes again at the release.
+
+- Sounds for the Winter Crone's new moves: `squall-rise` as her squall rises, `whiteout` (round the
+  player, so it gives nothing away) as the whiteout closes in, `effigy-shatter` as a copy bursts apart.
+
+- Every boss waits 1.5 s, not 2, after its window before its next power, and its window makes no sound
+  (`boss-spent` is gone).
+
+- Every boss has 15% more health (575) and deals 15% more to the player, whatever it hits with
+  (`*boss-harm-scale*`, in `hurt-player`), and its window after a move is a quarter shorter (at least
+  0.9 s, `*boss-window-scale*`), so a player it froze or threw has something coming.
+- The Winter Crone's copies burst apart in ice as they die: frost bursts down the body, three times the
+  chips and glints, a flash and a camera kick. Through the whiteout her rim and lamp go dark with it: they
+  showed through the fog, and where she went.
+
+- The Winter Crone's squall: from the start, at a player over 8 m off, a 0.8 s cast and a ring where they
+  stand, then a whirl of wind and snow 4.5 m across for 8 s that follows them at 3 m/s. Its eye is calm;
+  its wind pushes them round and swerves every projectile but hers crossing it once, 21° to 48°
+  (`wind-kick`, a new generic in spells.lisp's winds). In her phase two being in it builds chill.
+- The Winter Crone's effigies, in her phase two, first straight after her turn, then every 30 s: a whiteout
+  closes in over 1.2 s (`*whiteout*`, the fog turning white and closing to nothing), she steps unseen to a
+  spot round the player and three pale copies of her stand at others. All throw shards; the copies' only
+  chill, and every shard gives Absorb its mana. She casts only shards, icicles and squall meanwhile, the
+  copies showing her casts with her. A copy breaks to 24; her harm comes off a hidden pool of 60
+  (`soak-damage`, a new generic `hurt` and `burn` ask); all copies broken, it ends; her pool emptied, they
+  shatter and she breaks for 1.5 s. Her stagger meter stands still while they stand.
+- The icicles' atlas is preloaded (`preload-hag`): a fresh game had every frame's render fail once they
+  rose (Trial binds a creature's textures whatever its render does).
+
+- The Winter Crone's icicles are a 3D mesh instead of a flat sprite: a field of faceted ice crystals,
+  a 2.6 m core and twelve smaller clusters round it, in the ice caves' ice, lit by the lamps with a faint
+  cold glow and lighter edges, growing out of the floor and going pale below half health (`icicle-mesh`,
+  hag.lisp; three shapes made once and staged by `preload-hag`). The sprite's eruption and cracked strips
+  are gone. Below half health it cracks, lines a texel wide a shade lighter than the ice, more and finer
+  as it nears breaking. It stands 12 s (was 7). Broken, its crystals blast apart, tumbling and falling
+  to the floor, with a flash of light. Its wind-up ring rises 2.6 m, twice as bright (a
+  boss power's `:point` mark may now give its own `:height` and `:boost`, omens.lisp). Touching it now
+  hurts anywhere along its body: the touch was a circle, the body a square, so a player stopped at a
+  corner was out of reach; its body is 1.3 m to a side (was 1.5).
+- The Winter Crone's phase two, Hoarfrost, freezes: her shards (12, 8 through a shield or swallowed),
+  nova (35, 25), icicles (30, a touch 8) and blizzard (4 a second) build the player's chill (`add-chill`,
+  player.lisp), 0 to 100, which slows the walk by up to 45% and full freezes the player solid for 1.5 s
+  (no walk, look, blow, cast or drink; Absorb and beams dropped), then 2.5 s of guard; it drains at 20 a
+  second after 6 s with no gain. A frost veil creeps in from every edge as it builds and glasses over
+  while frozen (`:frost` veil, `tools/draw_status_veils.py`), and a chill icon leads the status row.
+- The Winter Crone's new signature, the icicles: a ring and creeping rime under the player through a
+  1.8 s wind-up, then a cluster of ice spires erupts (14 to 20, no shield, a throw out of the ring) and
+  stands 7 s as a wall that hurts what touches it (6) and breaks to a full maul blow, three sword or spear
+  blows or two Fire Bolts (fire does it double, `element-resistance`, magic.lisp). Her second power is
+  now Shard Volley or Blink (Grave Circle was too like the icicles). New art: `art/icicles/sheet-2.png`.
+- The Winter Crone's shards (`crone-shard`, her own and her Shard Volley's, aimed at the shins through
+  the new `volley-aim-height`) knock back 5 m/s, and her nova's knockback is 6 (was 4): on her rime a
+  hit slides you to its edge.
+- The rime hag's rime field is merged into her rime shard: every shard is aimed at the shins, so one
+  that misses a mover bursts on the floor where they stood, and from level 2 of a run every shard lays
+  a rime patch where it bursts (2.5 m for 6 s; the Winter Crone's 3.5 m for 8 s), under the player
+  too when Absorb swallows it. The field's ability, tell and aim are gone; `rime-field` names the shard
+  for old saves.
+- The rime hag's blizzard pushes everyone in it but rime hags round her the way it turns (`wind-push`):
+  1.5 m/s², the Winter Crone's 2.5. A floor's grip takes it all; on ice, her rime among it, it slides the
+  player and creatures round her, toward 1.5 m/s standing (the Crone's 2.6).
+- Casters no longer back away from a melee player for good: after two steps back with the player still
+  close, a caster stands its ground for 4 s and casts at point-blank (`backs-off-p`), and a caster boss
+  never backs off. The Archnecromancer and the Winter Crone had spent a fight walking away, attacking only
+  when an ability's timer came round, while the Imp Overlord, which never retreats, was the deadliest.
+
+- Augury shrines (`src/augury.lisp`): an evil cult's shrines whose stained glass foretells the run's
+  boss, with a lie. Each shows two bosses in lancets, the true one and a false one, and three second
+  powers (the true boss's, the false boss's and a decoy) in an order of its own; every shrine of a run
+  shows the same five, drawn from the run seed beside `boss-for-run`, the false boss as a run would draw
+  one and decoys allowed to both, so the draw is symmetric and narrows the boss to two. Three blocks,
+  `augury-nave`, `augury-sanctum` and `augury-gallery` (the windows in sealed niches or a gallery lit by
+  torches, the room dark but for lava pits, cultists at the altar), placed by the generator after the
+  altar room on levels 1 and 2 (`:augury-chance` 0.6 each, at least one a run; `:augury` in the level's
+  entry, so saves from before keep loading). 18 new glass designs, one per boss kind and one per second
+  power, and two slot designs a blueprint draws them with. `make-boss`'s draw is `planned-boss` now;
+  shard pools are made only for the designs on the level. `tools/levelcheck` reports the augury, the
+  shrines' windows and the boss built, and `--strict` fails a mismatch.
+
+- A boss's enrage roar is new and as long as its turn (2.8 s: the hit-stop and the 2.5 s turn): a breath,
+  then a roar of fury held through it, 6 dB up like its other cues. Every take of the old roar clipped,
+  and so did seven of eight new ones; take 12 is take 6 with its ten clipped runs (3 samples at most)
+  rebuilt by cubic fits and the whole take put 1 dB under full scale.
+
+- The room's turn at half health has its sound, `arena-turn`: a grinding rumble, a gust and a low boom
+  (take 1 of 3, cut under 120 Hz, since every take was nearly all sub-bass, and 12 dB up), one for every kind.
+
+- A boss's enrage roar (and the room's turn, when its sound is made) carries at full volume to 16 m, as its
+  omen cues do, so it isn't lost under the combat music across the arena.
+
+- The death screen names a boss without "the" in front of its name ("Killed by Miredam, Mother Root";
+  "the Winter Crone" when it has none), and any other creature by its kind's title, elite or not
+  ("an elite gale wraith", where it said "an elite wraith"): `killer-phrase`. The death and victory
+  screens are 560 wide, not 440: measured over all 396 boss names and every kind, 143 overran their row.
+
+- Bosses roar with poses of their own: each of the eleven has a generated front-only roar strip
+  (gathering, then two roaring frames that take turns), played through its turn at half health in place
+  of a borrowed attack frame (kit `:roar (STRIP :front)`, `roar-frame`).
+
+- Bosses: three kinds' own lairs, by their kits' `:arena`: the Arc Hierophant's `arena-shallows` (pillars
+  standing in shallow pools, where its beam strikes harder), the Winter Crone's `arena-ice` (an ice cave
+  with frozen ponds and ice columns) and the Mother Root's `arena-hearth` (bare stone and fire pits of
+  lava its roots and burrow stop at). Fixed `run.lisp`'s docstring, which the slice 7 commit broke with
+  an unescaped quote. Over run seeds 1 to 100 at depth 4 every arena still fits and is reached first time.
+
+- Bosses, slice 7: a lair by trait. Three new arenas, as big as `arena` with the same doorway:
+  `arena-pit` for the leapers and chargers (Ogre Warlord, Imp Overlord, Black Knight; a new `:charger`
+  trait), `arena-sanctum` for the casters (High Acolyte, Archnecromancer, Winter Crone, Arc Hierophant,
+  Mother Root) and `arena-aerie` for the flyers (Harpy Queen, Storm Wraith); the Rift Lord keeps `arena`.
+  `boss-arena` picks by kit `:arena`, then traits (`*trait-arenas*`); the run's last level and the debug
+  level draw the boss before placing its arena (`level-boss`). The last level of every run changes, so a
+  save made there before this is refused as changed. Over run seeds 1 to 100 at depth 4 every arena fit on
+  the first seed and could be reached.
+
+- A guttered arena (the Archnecromancer's, Storm Wraith's, Rift Lord's, Harpy Queen's phase two) is
+  much darker: its torches fall to a tenth of their light, and the ambient light to 0.35 of itself
+  (`*ambient-scale*`, lights.lisp), which was what kept it bright before.
+
+- Save and exit's sound is the quill's scratch alone: the bell after it sounded like a system error.
+  A clip's pick takes `end=` (tools/make_sfx.py, kept by the picker), cutting its take there.
+
+- A boss's turn at half health shows: it holds a roar pose of its own (a frame of its attack or cast
+  strip, its kit's `:roar`), swells and shakes, a crimson curtain rises round its feet and bursts out
+  across the arena as the room turns, with dust and a full camera kick (the view rumbling through
+  the roar), and the message line says it is
+  enraged. Before, it stood idle for 2.5 s with only its rim changing colour.
+
+- The arena's grooves are shallower (0.25 m, 0.15 m of lava) and less rectangular: west and east a
+  channel with 45° ends that bends toward the middle, north and south a pointed diamond. And a leap
+  ignores a step's worth over its feet near either end (`arc-lift`, ogre.lisp), as a walk does: an imp
+  standing in a groove, as wide as its body, had every pounce refused at its first point in the air.
+  For players: *imps no longer get stuck in a boss arena's grooves; leapers take off from pits and
+  ledges' feet as they should.*
+
+- Slice 5 of the boss plan: phase two turns the room. At half health the boss stops for 2.5 s: it
+  roars, can't be hurt, and takes a crimson rim for the rest of the fight; then its phase-two power
+  comes first, slow as a first use. The arena turns by its kit's `:room`: the ogre's, imp's,
+  acolyte's and knight's arenas fill the four new dry grooves with lava (the nav grid marks them, so
+  walkers keep out), the necromancer's, wraith's, riftwalker's and harpy's torches gutter to a fifth
+  of their light, and the Crone's hoarfrost is her rime. Enraged, a shown power may chain straight into
+  the next shown one (rare: their cooldowns). Saved (`:arena :turned`), turned back by a reset. New:
+  `src/turn.lisp`, a blueprint's `groove` action (`groove_` meshes, `*grooves*`), `remove-liquid`, and
+  `add-liquid` and `add-map-piece` return what they made. The `arena-turn` sound isn't made yet. For
+  players: *at half health a boss stops to roar, untouchable for a moment, and its arena turns against
+  you: lava floods the channels in the floor, or the torches gutter low.*
+
+- Three boss bugs from the grammar's review. The Rift Lord's call keeps to its side of the
+  arena's walls, so it no longer pulls a monster from outside into the sealed arena. Summon counts
+  only the minions it made: the Archnecromancer's raised skeletons no longer fill its cap, and only
+  a boss's own summons die with it. And bosses answer where the player stands, never a press
+  (rule 5): the Rift Lord pushes a player on top of it whatever they hold, the Black Knight's charge
+  isn't drawn by a raised shield, the High Acolyte's firestorm and the Winter Crone's wariness aren't
+  set off by Absorb held at them (cinders and shards swallowed still count). Ordinary monsters keep
+  all of it. For players: *the Rift Lord no longer brings monsters in from outside the arena; the
+  Archnecromancer's raised dead no longer stop it summoning; and no boss reacts to your shield or
+  Absorb merely being held up.*
+
+- The Black Knight has art for its phase two. For players: *when the Black Knight throws down its
+  shield it really does: it fights on with its mace in both hands, charges horns first, and its
+  shield lies on the floor where it fell.* A shieldless turnaround and walk, attack, flinch, charge and
+  death strips (`data/sprites/knight-bare/`), swapped in by `sync-boss-look` from its powers, so a load
+  puts the right look back.
+
+- Each boss kind is one boss with a kit (slice 3 of the boss plan). For players: *every boss has a
+  name and its own fight: a signature move, a second power that changes from run to run, and at half
+  health a power of its own: the Ogre Warlord sends a line of quakes at you, the Black Knight throws
+  down its shield and speeds up, the Harpy Queen pins you low with a downdraft between her dives, the
+  Archnecromancer raises the dead lying in its arena (warded while they stand) and later sinks into the
+  floor to rise under you, the Storm Wraith raises two tornadoes at once, the Rift Lord trades places
+  with its minions, the Winter Crone freezes the whole floor, the Arc Hierophant's beam electrifies the
+  floor at the foot of whatever stone stops it, and the Mother Root grows for good and burrows three
+  roots abreast. Volleys come in the boss's element, and blows from behind hurt most bosses more.*
+  - Kits are template data (`:boss :kit`, `:names`); `pick-boss-powers` is gone. Kind, second power
+    and name come from the run's seed (`boss-for-run`), so the last level's layout no longer depends on
+    the boss's draws: run seeds' last levels change once (depths 1 to 3 are unchanged), and a save made
+    on a last level by an older build is refused as changed.
+  - The Black Knight no longer leaps; a load skips saved slots whose accessor no longer applies.
+  - Summon keeps at most three minions alive; each slain drops a mana shard, four a fight. Every boss
+    turns at its kit's speed; walkers take 1.25× from behind.
+  - New mark kinds (`power-mark`: a ring at a point, a line of rings, rift signs), `power-tick`,
+    `boss-enraged`, `hasted-p`, `holds-powers-p`, `boss-warded-p`, `dress-arena`, `draw-sink`; the
+    player's `pinned`; the bloodroot's `side-burrows`; `tools/boss_grammar.sh` sweeps kits.
+
+- A boss can be broken (src/stagger.lisp; slice 2 of the boss plan). For players: *a thin gold bar
+  under a boss's health fills as you answer its moves well: a shield bash or spear sweep as it winds
+  up, the spear against its leap or charge, a full maul blow or overcharged spell, Absorb taking its
+  projectiles, blows while it stands spent after a move; filled, it reels for a few seconds, its guard
+  and ward down, taking half again as much damage.* Each break makes the next harder, and it can't be
+  frozen or broken again for 2 s after one. The fight log records the breaks; the new `boss-break`
+  sound; saves keep the meter (older saves load with it empty).
+
+- A boss's Blink flashes a rift where it leaves and where it arrives, not the Fire Bolt's burst, matching the rift sign that marks where it will appear.
+
+- The boss's omen cues carry across the arena: full volume to 16 m, 6 dB louder, and generated again as magical whooshes, loud at once and bright (1 to 6 kHz, where the combat music is 10 dB quieter than below), since the low swells were lost under it.
+
+- Bosses fight by a grammar (src/omens.lisp; slice 1 of the boss plan). For players: *every boss move
+  now warns the same way: its glow turns red (move away), blue (block or dodge) or green (interrupt
+  it), a rising sound plays, the bar names it, and ground strikes are marked; the first time each
+  move comes it is slower, and after each the boss stands spent for a moment. Its powers come in a
+  fixed order, shown on its bar, the next in gold, and its bar shows from the arena's doorway.*
+  - An announced move is a boss power or one of its kind's own its template's new `:tells` names.
+    Its wind-up runs at a fixed pace, at least 0.8 s, 1.5× the first time, whatever Haste and enrage
+    do (they made 0.8 s 0.52). After it, a window of at least 1.2 s (`spent`), then 2 s before the
+    next power (3 s after any first use). Moves are latched at their start and release and ended in
+    the tick, so a dive that ends as it aims and a leap in flight are seen.
+  - Powers come in the order drawn (a rotation), each waiting up to 3 s for the player to stand in its
+    band (near or far), then skipped. The kind's own moves wait only for the window: with the gap
+    they would never have fired. One area strike pending and one standing field at a time; minions
+    hold their specials while the boss winds up.
+  - Fixed on the way: a power took the kind's last ability's predicates (a Crone's volley after her
+    nova showed the nova's gather, with its pain bonus); enrage cancelled the move in progress and
+    zeroed the gap, and now waits for the move to end; the Rift Lord no longer blinks on a hit or
+    evades projectiles, nor blinks in a window; the Rift Lord's undrawable Leap is left out of its
+    rotation; the votary's recoil bursts only outside a wind-up and window.
+  - New sounds: `boss-gather-move`, `-guard`, `-strike` (each a generated take reversed, since the
+    generator gave only falling takes for a 1 s swell) and `boss-spent`.
+  - A fight log, `boss-fights.txt` in the user directory, one record a fight: seeds, kind, powers,
+    time, damage dealt by weapon and spell, damage taken by source, moves, enrage time, result.
+    `*damage-source*` carries what dealt damage; statuses keep their `origin` (saved, optional).
+  - `tools/boss_grammar.sh`: every allowed power of every kind alone, in pairs and enraged, run
+    faster than real time in the game, checking pace, windows and overlaps.
+- Encounters before the town: on a level before the settlement, at most one meeting with a faction's
+  people. A captive held by monsters (free them for their faction's thanks and a gift in town, or
+  kill them for their purse); a captive held by a rival faction's camp (pay the ransom, fight the
+  camp, or walk away, which the camp's faction likes and the captive's doesn't); a dead courier's
+  letter (deliver it sealed, read it to find a cache of the addressee's on a later level, or sell it
+  to a rival); a faction's cache; and two rival patrols fighting, whose survivors thank whoever helped
+  them win. Factions know their dead: killing their people anywhere costs standing. New art: the
+  captive (generated, recoloured per faction), the letter's icons and pickup.
+
+- The factions follow the player down. On each level below the town, a faction that hates the
+  player (or whose people they murdered, or whose quarter they plundered) sends three guards to
+  hunt them; one that trusts them leaves a waystone cache of supplies; one that honours them leaves
+  two guards holding a room, and killing a monster beside them earns their standing. At the boss,
+  the faction that stands highest with the player sends a champion to wait inside the arena's
+  door, and every faction that hates them stands two guards with the boss; both wake as the gate
+  drops. What came is said on arriving, a line at a time. Waystone caches have sprites of their
+  own (`tools/draw_loot.py`).
+
+- **Saves from earlier builds won't load** (`*save-version*` 6): the town has new townsfolk and
+  pickups, and saves keep both by index. The release with this is a minor version.
+- Forks in the town. Each quarter has a guard in its faction's tabard, who takes up a crime against
+  the quarter. Each keeper has a job that harms its faction's rival (lift the Temple's offering,
+  take the Company's ledger, find the Company's contraband in the wing), and a theft the watch sees
+  is a crime. The council's reliquary can be claimed, given to a quarter not holding the watch, or
+  kept and opened for a full restore. Raids go at the quarters in turn, and holding a quarter
+  through the siege earns its faction's standing; a quarter whose keeper and guards the player kills
+  is plundered: its faction hates them, its rivals thank them, and the keeper's purse drops.
+  New item icons and pickup sprites for the offering, the ledger and the contraband
+  (`tools/draw_item_icons.py`, `tools/draw_loot.py`).
+
+- The contested town: every town has all three factions. The priest keeps the Ashen Temple's
+  temple, the trainer the Deepwardens' yard, the shopkeeper the Free Company's market; the faction
+  drawn holds the watch (the quest-giver, the guards, the commoners) and its rule. A keeper's prices,
+  refusals and boons go by the player's standing with its own faction, shown in the talk panel and
+  the E prompt. A blow at a quarter's people costs with that faction as well as being the watch's
+  crime. Rivals: every standing gained costs half as much with each rival (the Free Company against
+  the Temple and the Deepwardens).
+
+- Reputation moves only through deeds (`*deeds*`, `do-deed`, settlement.lisp), a ledger carried down
+  the stairs and saved (the player's `deeds`; an older save has none). New deeds: a raid beaten off
+  with the player's help (+3 each), the siege broken by the player (+15), and on leaving the town,
+  the rule kept (+5), a held gate abandoned (−15) or a job left undone (−5); a murder costs −10 more
+  even where no watch counts it. Standing has steps: hated townsfolk refuse all but the shop, at
+  ×1.5; distrusted gets no warning before a fine and no blessing; trusted gets the faction's boon
+  (a free blessing, the Company's back-room item, the Wardens marking the next level's stairs on the
+  automap); honoured gets its best service free once. Each change is said on the message line, the
+  inventory panel shows the standings, and the death and victory screens tell the deeds.
+- A necromancer's raised skeletons no longer raid a besieged town: raised from the same bones again
+  and again, they kept the siege from ever breaking.
+
+- Fixed the weapons, shield and hotbar icons vanishing after a new run, a load or a reset with
+  the player facing anywhere but north. They are effect sprites, which since the flask's merge face
+  the camera as they are made, so they were turned edge-on to the screen. A HUD element is now put
+  back flat as it is made.
+- A sword or spear blow that lands kicks the weapon's sprite back against the blow (the slash 7
+  art pixels right and 3 up, against the cut; the thrust 8 down the shaft), held through the hit-stop and
+  eased back over 0.08 s, so a hit no longer looks like a miss in the hand. The view doesn't move.
+  Half as much on a wall, half again off a knight's shield; the spear's counter keeps its jolt frame
+  alone. Data on the blow (`:sprite-recoil`), so another weapon opts in with a line. A sword blow
+  that strikes something also skips its follow-through frame, holding the frame where it struck
+  instead (`:stopped-frames`), so a hit stops dead and a miss sweeps through; a spear
+  thrust that strikes holds full extension through its pull back; the swing's timing
+  doesn't change.
+- The HP, MP, SP and AIR bars show what was lost: the span lost stays in a pale tone of the bar's
+  colour for 0.4 s, then drains to the value a whole art pixel at a time (`update-bar-trail`,
+  hud.lisp; a second loss holds it again, a gain cuts it back, steady spending such as running shows
+  none). An action refused for want of mana or stamina blinks what is left of its bar three times,
+  at least one art pixel so an empty bar blinks too (`refuse-for-want`, player.lisp): a fizzled
+  cast, a beam or Absorb run dry, an overcharge or maul charge that can't grow, a jump, the maul's
+  press, a sweep or earthshake (with the `refused` sound), and the shield giving way for want of
+  stamina. Two uniforms more in the `hud-bar` shader.
+- Damage shows where it came from: a blow lays a band of blood red on the screen's edge facing its
+  source, along a rounded oval, ahead at the top and behind at the bottom, sliding round as the
+  player turns, deeper and stronger with the damage and never faint for a source out of view; up to
+  four at once (`pain-veil`, hud.lisp, a pain tile added to the veils' strip). The full-screen pain flash is
+  fainter for such a blow, 0.12 at 8 damage or less (it was 0.4 for every hit), whole at 25; the
+  killing blow and harm with no direction (lava, drowning, burns, crashes) flash as before. The
+  firestorm and the wildfire patch now pass the player's feet as where their harm comes from, since
+  it is underfoot.
+- A low-health warning (`src/low-health.lisp`): at a quarter of the player's most health or less, a
+  heartbeat (the new `heartbeat` clip, one-shots timed by the code) quickens from about 78 to 125 a
+  minute as health falls, an oval of clotted blood darkens the view's edges and swells on each
+  beat, thin at the middle of each side and deepest in the corners (a tile of its own, `tools/draw_heart_veil.py`), and the music dips to 0.7.
+  It goes off over 30%, so it doesn't flicker at the line, and only shows in play. Settings has a Low
+  health warning toggle for it.
+- Hit-stop freezes the world only when the player sees what caused it (`hit-stop`'s source,
+  `player-sees-p`: in view and in a clear line): an ogre landing behind the player, a blow from
+  behind, a knight crashing out of sight no longer freeze it. A killing melee blow by the player holds
+  it `*kill-hit-stop*` (0.10 s, against a hit's 0.06; 0.14 for a creature of 100 health or more).
+  A first-person kill thud was tried and dropped: the classic games confirm a kill with the death
+  itself.
 - Sound plays straight through ALSA on Linux with no sound server (GitHub issue 3). It was meant
   to already, but cl-mixed's ALSA output took a memory fault whenever ALSA's default device opened,
   and the game fell back to silence. `src/audio.lisp` chooses the output on Linux (PipeWire,

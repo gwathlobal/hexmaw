@@ -103,6 +103,7 @@ screen.")
     (:music-volume *music-volume* :fraction)
     (:sound-volume *sound-volume* :fraction)
     (:screen-shake *screen-shake* :boolean)
+    (:low-health-warning *low-health-warning* :boolean)
     (:show-fps *show-fps* :boolean))
   "What the settings file keeps besides the bindings: its key, the variable and the kind of
 value, :BOOLEAN or :FRACTION (a number from 0 to 1).")

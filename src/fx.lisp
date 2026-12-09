@@ -14,6 +14,11 @@
    (age :initform 0.0 :accessor age)
    (frame-uv :initform (vec4 0 0 1 1) :reader frame-uv)))
 
+(defgeneric faces-camera-p (sprite)
+  (:documentation "Whether SPRITE turns to face the camera as it is made: not a HUD piece (hud.lisp),
+drawn flat on the screen, which turned so showed edge-on or from behind, and so not at all.")
+  (:method ((sprite T)) T))
+
 (defmethod initialize-instance :after ((sprite fx-sprite) &key)
   (let* ((animation (sprite-animation sprite))
          (atlas (animation-atlas animation))
@@ -25,7 +30,7 @@
     ;; second, as vertical stripes).
     (strip-uv (frame-uv sprite) atlas 0 (getf atlas :frames))
     (let ((camera (and +main+ (scene +main+) (camera (scene +main+)))))
-      (when (typep camera 'fps-camera)
+      (when (and (typep camera 'fps-camera) (faces-camera-p sprite))
         (face-camera sprite camera)))))
 
 (defun swap-animation (sprite animation)

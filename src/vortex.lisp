@@ -240,6 +240,7 @@ void main(){
    (replan :initform 0.0 :accessor vortex-replan :documentation "Seconds until it looks for a fresh path.")
    (ceiling :initform 1000.0 :accessor vortex-ceiling :documentation "The lowest ceiling around it.")
    (puff-timer :initform 0.0 :accessor puff-timer)
+   (field-debt :initform 0.0 :accessor field-debt :documentation "Dust owed to the pool for its field.")
    (funnel :initform NIL :accessor vortex-funnel)
    (sound :initform NIL :accessor vortex-sound :documentation "Its roar, a loop, as loud as it is strong.")))
 
@@ -259,8 +260,25 @@ void main(){
         (min 1.0 (/ age *vortex-form-time*))
         (max 0.0 (- 1.0 (/ (- age lifetime) *vortex-fade-time*))))))
 
+(defgeneric caster-vortex-speed (caster)
+  (:documentation "Metres per second a vortex CASTER raised moves (the Storm Wraith's faster, wraith.lisp).")
+  (:method (caster) (if (eq caster *player*) *vortex-player-speed* *vortex-speed*)))
+
+(defgeneric caster-vortex-climb (caster)
+  (:documentation "Tallest ledge, in metres, a vortex CASTER raised passes over (the Storm Wraith's
+climb a gallery, wraith.lisp).")
+  (:method (caster) *vortex-step*))
+
 (defun vortex-speed (vortex)
-  (if (eq (caster vortex) *player*) *vortex-player-speed* *vortex-speed*))
+  (caster-vortex-speed (caster vortex)))
+
+(defun vortex-climb (vortex)
+  (caster-vortex-climb (caster vortex)))
+
+(defun vortex-probe (vortex)
+  "Height over VORTEX's centre to look for the floor under it at: a point is on floors up to
+*NAV-LAYER-ABOVE* over it, so this is what lets it see the top of a ledge it can climb."
+  (+ (vy (centre vortex)) (max 0.5 (- (vortex-climb vortex) 0.8))))
 
 (defun vortex-target (vortex)
   "Where VORTEX makes for: a creature's goes after what its caster hunts (the player, if
@@ -278,17 +296,65 @@ once its quarry is inside it."
           best)
         (let ((target (or (and (typep (caster vortex) 'creature) (hunt-target (caster vortex)))
                           *player*)))
-          (when (and target (target-live-p target) (not (whirl target)))
-            (body-feet target))))))
+          (when (and target (target-live-p target))
+            (or (flank-point vortex target)
+                (and (not (whirl target)) (body-feet target))))))))
+
+(defparameter *vortex-flank* 5.0
+  "Metres from its target that a flanking vortex keeps (the Storm Wraith's twin), so it hems the
+target in beside its caster's other vortex rather than running into it.")
+(defparameter *flanking-spells* '(twin-tempest)
+  "The vortex spells whose vortex flanks its target while another of its caster's is up (FLANK-POINT).")
+(defparameter *flank-clear-angle* 60
+  "Least degrees round the target between a flanking vortex's spot and its caster's other vortex.")
+(defparameter *escape-speed* 1.5
+  "Metres per second a player must move for a flanking vortex to read it as their way out.")
+
+(defun escape-bearing (target feet from)
+  "The bearing TARGET at FEET is getting away on: the player's run, while they move; else
+straight away from FROM (the other vortex)."
+  (let ((v (and (typep target 'player) (velocity target))))
+    (if (and v (< (expt *escape-speed* 2) (+ (expt (vx v) 2) (expt (vz v) 2))))
+        (atan (vz v) (vx v))
+        (atan (- (vz feet) (vz from)) (- (vx feet) (vx from))))))
+
+(defun flank-point (vortex target)
+  "Where VORTEX keeps to cut TARGET off, or NIL if it doesn't: a vortex of *FLANKING-SPELLS* while
+another vortex of its caster is up. A spot *VORTEX-FLANK* from the target with floor in sight of
+it, on its way out (ESCAPE-BEARING: ahead of a player who runs, else across from the other), else
+further round on VORTEX's side, never within *FLANK-CLEAR-ANGLE* of the other; while the other sits
+on it (holding it), on VORTEX's own bearing from it or near it. With none, where VORTEX is: it holds
+off rather than join the other."
+  (when (member (spell-name (spell vortex)) *flanking-spells*)
+    (let ((other (loop for v across *vortices*
+                       when (and (not (eq v vortex)) (eq (caster v) (caster vortex))) return v)))
+      (when other
+        (let* ((feet (body-feet target)) (o (centre other)) (c (centre vortex))
+               (to-other (atan (- (vz o) (vz feet)) (- (vx o) (vx feet))))
+               (to-self (atan (- (vz c) (vz feet)) (- (vx c) (vx feet))))
+               (held (< (+ (expt (- (vx o) (vx feet)) 2) (expt (- (vz o) (vz feet)) 2)) (expt 1.5 2)))
+               (side (if (<= 0 (sin (- to-self to-other))) 1.0 -1.0))
+               (base (if held to-self (escape-bearing target feet o))))
+          (flet ((apart (a) (let ((d (abs (- (mod (+ (- a to-other) pi) (* 2 pi)) pi))))
+                              (or held (<= (* *flank-clear-angle* (/ pi 180)) d)))))
+            (or (loop for turn in '(0 30 -30 60 -60 90 -90)
+                      for a = (+ base (* side turn (/ pi 180)))
+                      for x = (+ (vx feet) (* *vortex-flank* (cos a)))
+                      for z = (+ (vz feet) (* *vortex-flank* (sin a)))
+                      for floor = (and *nav-grid* (nav-floor-at x (+ (vy feet) 0.5) z))
+                      when (and (apart a) floor (< (abs (- floor (vy feet))) (vortex-climb vortex))
+                                (clear-path-p feet (vec x floor z) 1.0))
+                        return (vec x floor z))
+                (vcopy c))))))))
 
 (defun plan-vortex (vortex)
   (let ((c (centre vortex))
         (target (vortex-target vortex)))
     (setf (vortex-route vortex)
           (when (and target *nav-grid*)
-            (if (nav-line-clear-p c target 0.4 1.5 *vortex-step*)
+            (if (nav-line-clear-p c target 0.4 1.5 (vortex-climb vortex))
                 (list (vcopy target))
-                (nav-path-to c target 0.4 1.5 *vortex-step* :max-walk *vortex-max-walk*))))))
+                (nav-path-to c target 0.4 1.5 (vortex-climb vortex) :max-walk *vortex-max-walk*))))))
 
 (defun move-vortex (vortex dt)
   "Move VORTEX DT seconds along its route, or on its heading, over any floor. Blocked, it
@@ -308,9 +374,9 @@ turns aside. It settles to the floor and notes the ceiling."
                   (vz heading) (float (/ dz d) 0f0)))))
     (let* ((x (+ (vx c) (* step (vx heading))))
            (z (+ (vz c) (* step (vz heading))))
-           (floor (nav-floor-at x (+ (vy c) 0.5) z)))
+           (floor (nav-floor-at x (vortex-probe vortex) z)))
       (cond ((and floor
-                  (< (abs (- floor (vy c))) *vortex-step*)
+                  (< (abs (- floor (vy c))) (vortex-climb vortex))
                   (fits-at-p x (+ floor 0.5) z 0.3 1.0))
              (setf (vx c) (float x 0f0)
                    (vz c) (float z 0f0)))
@@ -321,7 +387,7 @@ turns aside. It settles to the floor and notes the ceiling."
                      (vx heading) (float (- (* hx (cos turn)) (* hz (sin turn))) 0f0)
                      (vz heading) (float (+ (* hx (sin turn)) (* hz (cos turn))) 0f0))))))
     (multiple-value-bind (floor ceiling)
-        (nav-room-around (vx c) (+ (vy c) 0.5) (vz c) *vortex-look* *vortex-step*)
+        (nav-room-around (vx c) (vortex-probe vortex) (vz c) *vortex-look* (vortex-climb vortex))
       (when floor
         (let ((most (* *settle-speed* dt)))
           (setf (vy c) (float (+ (vy c) (max (- most) (min most (- floor (vy c))))) 0f0)
@@ -362,6 +428,7 @@ turns aside. It settles to the floor and notes the ceiling."
     (when (and (vortex-live-p spell-vortex) (<= (decf (puff-timer spell-vortex) dt) 0))
       (setf (puff-timer spell-vortex) *vortex-puff-time*)
       (puff-dust spell-vortex))
+    (blow-field-dust spell-vortex dt)
     (when (< (+ (vortex-lifetime spell-vortex) *vortex-fade-time*) (age spell-vortex))
       (despawn spell-vortex)))
   (let ((c (centre spell-vortex))
@@ -376,7 +443,37 @@ turns aside. It settles to the floor and notes the ceiling."
 (defparameter *vortex-deflect* 9.0
   "Radians a second its wind turns a projectile passing through its funnel, at full strength: about
 45 degrees for the Fire Bolt crossing it, more for a slow one. Every projectile, its caster's too.")
-(defparameter *vortex-deflect-margin* 0.4 "Metres outside its funnel's wall that its wind still turns a projectile.")
+(defparameter *vortex-deflect-margin* 0.4 "Metres outside its funnel's wall that its wind turns a projectile in full.")
+(defparameter *vortex-deflect-reach* 4.0
+  "Metres outside its funnel's wall that its wind still turns a projectile, less and less past the margin.")
+(defparameter *field-dust* 160.0 "Dust a second swirling in a tornado's field, at full strength.")
+
+(defgeneric vortex-deflect-reach (caster)
+  (:documentation "Metres outside its funnel's wall that the wind of CASTER's tornado turns a projectile, the
+turn falling off past *VORTEX-DEFLECT-MARGIN* to nothing at the reach, its dust swirling round it as far
+(WIND-CARRY, BLOW-FIELD-DUST): *VORTEX-DEFLECT-REACH* for every caster.")
+  (:method (caster) (declare (ignore caster)) *vortex-deflect-reach*))
+
+(defun blow-field-dust (vortex dt)
+  "Throw up the dust VORTEX's field owes the pool for DT seconds, round its funnel out to its reach."
+  (when *spark-pool*
+    (let ((reach (vortex-deflect-reach (caster vortex)))
+          (strength (vortex-strength vortex)))
+      (when (and (< *vortex-deflect-margin* reach) (< 0.0 strength))
+        (let ((c (centre vortex))
+              (ramp (spark-ramp-index :gale))
+              (rises (pool-rises *spark-pool*)))
+          (incf (field-debt vortex) (* dt *field-dust* strength))
+          (loop while (<= 1.0 (field-debt vortex))
+                do (decf (field-debt vortex))
+                   (let* ((r (+ 0.6 (* (+ *funnel-foot* reach) (sqrt (random 1.0)))))
+                          (a (random (float (* 2 pi) 0f0)))
+                          (x (+ (vx c) (* r (cos a))))
+                          (y (+ (vy c) 0.1 (* 3.0 (expt (random 1.0) 1.5))))
+                          (z (+ (vz c) (* r (sin a)))))
+                     (unless (solid-at x y z)
+                       (let ((i (spawn-spark 7 ramp x y z 0.0 0.0 0.0 (range-random '(0.8 1.6)) :ambient T)))
+                         (when i (setf (aref rises i) (range-random '(0.75 1.25)))))))))))))
 
 ;; Its wind bends what flies through the funnel, the way it turns.
 (defmethod wind-turn ((vortex spell-vortex) projectile)
@@ -385,13 +482,38 @@ turns aside. It settles to the floor and notes the ceiling."
          (at (location projectile))
          (h (- (vy at) (vy c))))
     (if (and (< 0.0 strength) (< -0.3 h (- (vortex-ceiling vortex) (vy c))))
-        (let ((dx (- (vx at) (vx c)))
-              (dz (- (vz at) (vz c)))
-              (r (+ *funnel-foot* (* *funnel-flare* (max 0.0 h)) *vortex-deflect-margin*)))
-          (if (< (+ (* dx dx) (* dz dz)) (* r r))
-              (* *vortex-deflect* strength)
-              0.0))
+        (let* ((dx (- (vx at) (vx c)))
+               (dz (- (vz at) (vz c)))
+               (wall (+ *funnel-foot* (* *funnel-flare* (max 0.0 h))))
+               (margin *vortex-deflect-margin*)
+               (reach (max margin (vortex-deflect-reach (caster vortex))))
+               (d (sqrt (+ (* dx dx) (* dz dz)))))
+          (cond ((< d (+ wall margin)) (* *vortex-deflect* strength))
+                ((< d (+ wall reach))
+                 (* *vortex-deflect* strength (- 1.0 (/ (- d wall margin) (- reach margin)))))
+                (T 0.0)))
         0.0)))
+
+(defparameter *vortex-dust-spin* 2.5 "Radians a second the dust in a wide field turns round its funnel, at its wall.")
+
+;; A wide field shows: the dust in it swirls round the funnel, slower further out.
+(defmethod wind-carry ((vortex spell-vortex) x y z speed dt)
+  (let ((reach (vortex-deflect-reach (caster vortex)))
+        (strength (vortex-strength vortex)))
+    (when (and (< *vortex-deflect-margin* reach) (< 0.0 strength))
+      (let* ((c (centre vortex))
+             (h (- y (vy c))))
+        (when (< -0.3 h (- (vortex-ceiling vortex) (vy c)))
+          (let* ((rx (- x (vx c)))
+                 (rz (- z (vz c)))
+                 (r (sqrt (+ (* rx rx) (* rz rz))))
+                 (wall (+ *funnel-foot* (* *funnel-flare* (max 0.0 h)))))
+            (when (< r (+ wall reach))
+              (let* ((a (/ (* strength *vortex-dust-spin* speed dt wall) (max wall r)))
+                     (ca (cos a)) (sa (sin a)))
+                (values (- (- (* ca rx) (* sa rz)) rx)
+                        (- (+ (* sa rx) (* ca rz)) rz)
+                        T)))))))))
 
 (defun caught (vortex)
   "Everything VORTEX holds, which is how a save remembers it."
@@ -639,7 +761,8 @@ SCALE of the full speed."
   (multiple-value-bind (timer due) (burn-due (burn-timer creature) dt (whirl-damage creature))
     (setf (burn-timer creature) timer)
     (when (< 0 due)
-      (burn creature due :by (caster (whirl creature)))
+      (let ((*damage-source* (spell (whirl creature))))
+        (burn creature due :by (caster (whirl creature))))
       ;; The wind tears at it: a cry, though BURN makes none, every *WHIRL-CRY-GAP*.
       (when (and (not (dead creature)) (<= (cry-timer creature) 0))
         (setf (cry-timer creature) *whirl-cry-gap*)

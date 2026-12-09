@@ -1,0 +1,67 @@
+; A kind's own lair (boss.lisp, BOSS-ARENA, the kit's :ARENA): the Winter Crone's, an ice cave.
+; Ice-rock walls cut off at 45 degrees in the corners, a floor of snow, three frozen ponds (slippery
+; ice sunk 0.2 m, 45-degree shores) and four diamond columns of ice, cover from her shards; icicles
+; hang over the middle pond. No liquid, so her rime lies everywhere; at half health it spreads over
+; the whole floor (her hoarfrost). As arena.txt: 4 x 4 cells, 9 m tall, one doorway from the south,
+; the boss at the north end and a pickup on a block of ice in each corner by the door.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 4 4
+storeys 2
+tags arena
+remap wall ice-rock
+remap ceiling ice-rock
+remap floor snow
+legend
+  B spawn boss south
+  R box 0 0.8 ice-rock, pickup reward
+  _ pit 0.2, floor ice              ; a frozen pond, a short step down
+  a diagonal / floor -0.2 0 nw, pit 0.2, floor ice
+  b diagonal / floor -0.2 0 se, pit 0.2, floor ice
+  c diagonal \ floor -0.2 0 ne, pit 0.2, floor ice
+  d diagonal \ floor -0.2 0 sw, pit 0.2, floor ice
+  1 diagonal / se                   ; a diamond column, its four quarters
+  2 diagonal \ sw
+  3 diagonal \ ne
+  4 diagonal / nw
+  5 diagonal / ice-rock 2 top se    ; icicles, hanging from 9 m to 7 m
+  6 diagonal \ ice-rock 2 top sw
+  7 diagonal \ ice-rock 2 top ne
+  8 diagonal / ice-rock 2 top nw
+
+plan 0
+################################
+#####//..................\\#####
+###//..........BB..........\\###
+#//..........................\\#
+#......1122..........1122......#
+T......3344..........3344......T
+#.aa__cc...aa______cc...aa__cc.#
+#.______...__________...______.#
+T.______...__________...______.T
+#.dd__bb...dd______bb...dd__bb.#
+#......1122..........1122......#
+T......3344..........3344......T
+#..............................#
+#..............................#
+#.RR........................RR.#
+#\\..........................//#
+#########ssssss#################
+
+plan 1
+################################
+#####//                  \\#####
+###//                      \\###
+#//                          \\#
+T      1122          1122      T
+#      3344          3344      #
+#                              #
+#             5566             #
+#             7788             #
+#                              #
+#      1122          1122      #
+#      3344          3344      #
+#                              #
+T                              T
+#                              #
+#\\                          //#
+################################

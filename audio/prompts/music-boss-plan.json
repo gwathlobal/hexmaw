@@ -1,0 +1,255 @@
+{
+  "model_id": "music_v2_5",
+  "composition_plan": {
+    "chunks": [
+      {
+        "text": "[The foe] {from the very first beat the whole orchestra plays, loud and full: a driving string ostinato in eighths, war drums and snare on every beat}\n{a bold, menacing brass melody on top: the boss's theme, short and memorable, that keeps coming back}\n{a duel with a monstrous lord in a sealed arena}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "driving, daring, menacing",
+          "string ostinato, bold brass melody, war drums"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[The foe circles] {the same drive goes on without a break: low strings galloping in fast repeated notes}\n{the theme answered by horns an octave lower, sharp brass and cymbal stabs like blows landing}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "driving, daring, menacing",
+          "galloping low strings, horns, brass stabs, war drums"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[The foe strikes] {swooping strings rising and falling, timpani rolls}\n{the theme in fragments traded between trumpets and horns, a tense rising sequence}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "driving, daring, menacing",
+          "swooping strings, trumpets and horns, timpani"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[The foe again] {the theme returns whole on bold brass over the string ostinato and war drums}\n{it tightens and climbs, and runs straight on into the next section without stopping}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "driving, daring, menacing",
+          "string ostinato, bold brass melody, war drums"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Enraged] {one huge hit of the whole orchestra, then the same theme driven harder: double-time war drums, snare rolls, strings racing in sixteenths}\n{the monster is wounded and berserk}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "frantic, furious, relentless",
+          "racing strings, double-time war drums, brass theme"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Enraged, burning] {the theme on full brass in octaves over an organ, fierce brass stabs, a cymbal crash every bar}\n{the arena is on fire}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "frantic, furious, relentless",
+          "brass in octaves, organ, cymbals, war drums"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Enraged, desperate] {galloping low strings and pounding timpani, the theme answered high in the strings, tension climbing}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "frantic, furious, relentless",
+          "galloping strings, timpani, high strings, brass"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Enraged, again] {the theme whole and furious on brass and strings together, never letting up}\n{it runs straight on without stopping, as if starting over}",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "instrumental",
+          "dark fantasy orchestral game music",
+          "1990s General MIDI orchestral soundtrack through a wavetable sound card",
+          "120 BPM",
+          "full orchestra, loud",
+          "D minor",
+          "frantic, furious, relentless",
+          "brass and strings, war drums, cymbals"
+        ],
+        "negative_styles": [
+          "vocals",
+          "lyrics",
+          "choir",
+          "modern cinematic trailer sound",
+          "epic trailer music",
+          "electric guitar",
+          "synth pads",
+          "dubstep",
+          "quiet",
+          "sparse",
+          "solo instrument",
+          "calm",
+          "intro",
+          "ending",
+          "fade out"
+        ]
+      }
+    ]
+  }
+}

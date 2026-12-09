@@ -1,0 +1,66 @@
+; The Archnecromancer's lair (necromancer.lisp; its kit's :arena): a crypt 5 x 5 cells, 9 m tall, one
+; doorway from the south as every arena's. Five biers 0.4 m high, under a step, across it: it stands on
+; the north one, and its grave-walk takes it, sunk into the floor, to the one furthest from a player who
+; crowds it (each bier a zone `bier`, *LEVEL-ZONES*). Its dead lie round each bier (DRESS-ARENA).
+; Sarcophagi 0.8 m high and a pillar in the middle are cover from its skulls; a pickup on a block in each
+; corner by the door.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 5 5
+storeys 2
+tags arena
+material pillar 0.62 0.36 0.30
+material dais 0.58 0.47 0.30
+material sarcophagus 0.40 0.40 0.42
+legend
+  o box 0 top pillar
+  P wall pillar                     ; the pillar over storey 1, with no slab under it
+  B box 0 0.4 dais, spawn boss south, zone bier
+  U box 0 0.4 dais, zone bier
+  S box 0 0.8 sarcophagus
+  R box 0 0.8 dais, pickup reward
+
+plan 0
+########T######################T########
+#......................................#
+#................BBBBBB................#
+T................BBBBBB................T
+#......................................#
+#......................................#
+#...........SSSS........SSSS...........#
+#......................................#
+#......................................#
+#...UUUU.........oooooo.........UUUU...#
+T...UUUU.........oooooo.........UUUU...T
+#...UUUU.........oooooo.........UUUU...#
+#......................................#
+#......................................#
+#...........SSSS........SSSS...........#
+#......................................#
+#....UUUUUU..................UUUUUU....#
+T....UUUUUU..................UUUUUU....T
+#......................................#
+#RR..................................RR#
+#################ssssss#################
+
+plan 1
+########################################
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                PPPPPP                #
+#                PPPPPP                #
+#                PPPPPP                #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+########################################

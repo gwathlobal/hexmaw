@@ -1,0 +1,26 @@
+Pixel-art sprite sheet of a spell effect for a Doom/Hexen-style first-person dark-fantasy game, where effects are drawn as flat sprites standing upright on the floor: IRON BLADES, a palisade of long, straight, black iron sword blades that bursts up point first out of the dungeon floor to impale whoever stands there, then sinks back into the ground. They are the Black Knight's: blackened, forged steel with a thin line of pale cyan rune light running up each blade's fuller, like the glowing runes carved in his tower shield. Several of these clusters erupt together across a ring of runes on the floor.
+
+REFERENCE IMAGES, in the order attached:
+1. The house style sheet of the same game (art/style/anchor.png). Use it ONLY for the art style: pixel size, outline weight and shading. Do not copy its designs.
+2. The Black Knight's turnaround sheet: take the blackened steel of his armour and the pale cyan glow of the runes on his shield.
+3. The sheet of another spell effect from the same game, bone spikes bursting from the floor. Use it for how the effect animation is laid out, how it grows and how it breaks up.
+
+THE FRAMES (seen from the side, at eye level; the floor is a horizontal ground line at the bottom of each cell, the same line in every cell, and nothing is drawn below it):
+- Frame 1: the floor cracks: a few small blade tips punch up, sparks and a puff of dark dust.
+- Frame 2: the blades shoot up halfway: four or five straight blades of different heights, points up, leaning outward a little from a common base, like a fan of swords driven up through the floor.
+- Frame 3: FULL HEIGHT: the tallest blade about as tall as a man, the others shorter around it, all straight, narrow and sharp, double-edged, blackened steel with grey highlights on their upper-left edges, the pale cyan rune line glowing up each one; steel sparks flying.
+- Frame 4: the same blades at full height, held, the rune light fading.
+- Frame 5: the blades sinking back down, the rune light out.
+- Frame 6: only the upper halves of the blades still above the floor.
+- Frame 7: only the tips left, a little dust.
+- Frame 8: the cracked floor and a few sparks, almost gone.
+
+COLOURS: blackened steel and dark iron greys, grey highlights, grey dust, and a thin pale cyan only as the rune light along the blades and a few sparks. No red, orange, green or gold.
+
+LAYOUT
+- The image is 1536 x 1024 pixels: a grid of 2 rows of 4 equal cells, frames 1 to 4 in the top row and 5 to 8 in the bottom row, each read left to right.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor surface.
+- The cells are separated by thin lines of pure cyan (#00FFFF): vertical lines between the columns, each running the full height of the image, and one horizontal line between the rows, running the full width.
+- In every cell the blades grow from the same spot on the same ground line near the bottom, at the same scale. The full-height blades fit inside their cell with a clear magenta margin; nothing touches a cell edge or a cyan line, and nothing is cropped.
+- No text, labels, numbers, frame borders, blood or figures.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no glow bleeding into the background.

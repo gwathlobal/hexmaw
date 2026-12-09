@@ -171,6 +171,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
       ;; Come down from the level above (DESCEND): what the player carries comes along.
       (when *carried-state*
         (restore-state new *carried-state*)
+        (mark-way-down new)
         (migrate-bindings new)
         (migrate-weapon-items new)
         (migrate-enchantments new)
@@ -186,7 +187,9 @@ RGBA-ICON would put them. An icon that won't load only logs."
         (announce-settlement))
       (when *boss-fight-start*
         (setf *boss-fight-start* NIL)
-        (stand-outside-arena new))
+        (stand-outside-arena new)
+        ;; A spear besides the starting kit, on the next free key, to try the boss against it.
+        (give-stack new (make-weapon-stack :spear)))
       (capture-mouse new)))
   ;; The arena's gate, outside the block batches so it can move (boss.lisp).
   (add-arena-gate scene)
@@ -195,7 +198,19 @@ RGBA-ICON would put them. An icon that won't load only logs."
     (when boss
       (preload (make-instance (monster-name (creature-template boss))) scene)
       ;; And the sigils they rise from.
-      (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation 'summon-sigil)) scene)))
+      (preload (make-instance 'summon-sigil :centre (vec 0 0 0) :animation (find-fx-animation (summon-look boss)))
+               scene)
+      ;; And its moves' marks on the floor (omens.lisp), and the lava its turn may pour (turn.lisp).
+      (preload-boss-marks scene)
+      (preload-turn scene)
+      ;; And its arena's torches put out while it sleeps (entrance.lisp).
+      (preload (make-instance 'fx-sprite :animation (find-fx-animation 'torch-unlit)) scene)
+      ;; And the Black Knight's look without its shield.
+      (when (typep boss 'knight-boss)
+        (preload-bare-knight scene))
+      ;; And the Ogre Warlord's boulders.
+      (when (typep boss 'ogre-boss)
+        (preload-warlord scene))))
   (add-blood-pool scene)
   ;; Blood for the debug level's bloodroot to drink (bloodroot.lisp).
   (when (and (eq *level* :test) (not *pending-load*))
@@ -206,6 +221,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (add-shard-pools scene)
   (add-bolt-lines scene)
   (add-settlement-director scene)
+  (add-heart-veil scene)
   (add-hud scene)
   (add-inventory-view scene)
   (add-status-icons scene)
@@ -225,6 +241,12 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (preload-bloodroot scene)
   ;; So are raised skeletons.
   (preload (make-instance 'skeleton-warrior) scene)
+  ;; And the bars of an Archnecromancer's bone prison.
+  (preload (make-instance 'bone-bar) scene)
+  ;; And the circle an Archnecromancer's grave-walk draws.
+  (preload (make-instance 'walk-circle :spell (find-spell 'grave-walk-circle) :centre (vec 0 0 0)
+                                      :animation (find-fx-animation 'grave-circle))
+           scene)
   ;; And on the test level the guards STAGE-FIGHT (level.lisp) sets against monsters.
   (when (eq *level* :test)
     (preload (make-npc "guard" (vec 0 0 0) 0.0) scene))
@@ -417,6 +439,8 @@ frame rate.")
   (when (< *frame-ticks* *max-ticks-per-frame*)
     (incf *frame-ticks*)
     (let ((start (get-internal-real-time)))
+      ;; A boss's death slows the world for a moment (entrance.lisp).
+      (step-slow-motion dt)
       (handler-bind ((error (lambda (e) (guard-runtime-error e :update))))
         (call-next-method))
       (incf (aref *frame-timing* 0) (- (get-internal-real-time) start))
@@ -458,7 +482,18 @@ frame rate.")
                       (loop for (at) across *level-exits*
                             append (list (vx at) (vy at) (vz at))))
               (format NIL "level ~(~a~)" *level*))
-          (or (arena-status) (settlement-status))))
+          (let ((parts (remove NIL (list (arena-status) (settlement-status) (augury-status)))))
+            (and parts (format NIL "~{~a~^; ~}" parts)))))
+
+(defun augury-status ()
+  "The level's augury shrines and what they foretell (augury.lisp), for STATUS, or NIL without one."
+  (when (plusp (length *augury-shrines*))
+    (format NIL "~d augury shrine~:p (~{~a~^, ~}) foretelling ~a"
+            (length *augury-shrines*)
+            (loop for (block) across *augury-shrines*
+                  collect (let ((c (v* (v+ (map-block-low block) (map-block-high block)) 0.5)))
+                            (format NIL "~a at (~,1f ~,1f)" (map-block-name block) (vx c) (vz c))))
+            (augury-summary))))
 
 (defun arena-status ()
   "The arena and its boss, for STATUS, or NIL without one."
@@ -468,9 +503,17 @@ frame rate.")
       (let ((door (connector-location (arena-door arena))))
         (format NIL "arena door at (~,2f ~,2f ~,2f) ~:[open~;sealed~]~@[, boss ~a~]"
                 (vx door) (vy door) (vz door) (sealed arena)
-                (and boss (format NIL "~(~a~) ~a ~d/~d hp~:[~; dormant~]~:[~; enraged~] powers ~(~{~a~^ ~}~)~@[ using ~(~a~)~]"
+                (and boss (format NIL "~(~a~) ~a ~d/~d hp~:[~; dormant~]~:[~; enraged~] powers ~(~{~a~^ ~}~)~@[ using ~(~a~)~]~
+                                       ~@[, move ~(~a~)~]~:[~; released~]~:[~; first~] spent ~,2f gap ~,2f area ~,2f~
+                                       , next ~(~a~) #~d waited ~,1f, seen ~(~{~a~^ ~}~), stagger ~,1f/~,1f~
+                                       ~:[~;~:*, broken ~,2f~]~:[~;~:*, guard ~,2f~]"
                                   (boss-kind boss) (boss-title boss) (max 0 (health boss)) (max-health boss)
-                                  (dormant boss) (enraged boss) (boss-powers boss) (boss-power boss))))))))
+                                  (dormant boss) (enraged boss) (boss-powers boss) (boss-power boss)
+                                  (move boss) (move-released boss) (move-first boss) (spent boss) (power-gap boss)
+                                  (area-left boss) (next-power boss) (rotation-index boss) (rotation-wait boss)
+                                  (seen-powers boss) (break-meter boss) (break-threshold boss)
+                                  (and (< 0 (broken boss)) (broken boss))
+                                  (and (< 0 (stagger-guard boss)) (stagger-guard boss)))))))))
 
 (defgeneric brain-label (creature)
   (:documentation "What STATUS shows CREATURE doing: its BRAIN, and a knight's charge.")
@@ -591,3 +634,7 @@ Quits the process when the window closes."
   (unwind-protect (launch)
     (stop-eval-server)
     (uiop:quit 0)))
+
+;; Every kind's kit, now that every power is defined (the kinds' own load after boss.lisp).
+(dolist (problem (kit-problems))
+  (warn "Boss kit: ~a." problem))

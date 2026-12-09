@@ -31,18 +31,24 @@
   ;; Further than the sword and staggering more often, but slower and in a narrow arc: it hits
   ;; only what the player looks at. It lands on frame 4, full extension.
   :swing (thrust :name :spear :frame-times (0.05 0.08 0.06 0.05 0.12 0.10 0.12 0.10) :hit-frame 4
-                 :reach 3.5 :arc 0.3 :damage (8 14) :knockback 2.5 :pain-bonus 35
+                 :reach 3.5 :arc 0.3 :damage (8 14) :knockback 2.5 :pain-bonus 35 :stagger 6.0
+                 :counter-stagger 35.0 :brace-stagger 50.0
                  :sound :spear-thrust :verb "thrust"
                  :counter-damage (18 26) :counter-sparks 12 :counter-knockback 5.0
                  :counter-pain-bonus 100 :jolt-time 0.25 :brace-recoil 2.5 :brace-hit-stop 0.08
                  :wall (:sparks 8 :grit 3 :speed (3.0 7.5) :spread 0.5
                         :sound :blade-hit-stone :wood-sound :blade-hit-wood)
+                 ;; Back down the shaft, toward the player: it runs nearly straight down from the point.
+                 :sprite-recoil (0 8)
+                 ;; The pull back: on a hit the point stays in what it struck a moment longer.
+                 :stopped-frames (5)
                  ;; The point at full extension, strip frame 8.
                  :tip (:spear 165 18))
   ;; The haft's sweep: wound up to the right, the sweep (where it lands), the follow-through,
   ;; back. A flanker's side is in its arc too.
   :alternate (sweep :name :haft :frame-times (0.1 0.08 0.12 0.12) :hit-frame 1
                     :reach 1.8 :arc 1.4 :damage (2 4) :knockback 6.0 :stamina 15.0 :sound :haft-sweep
+                    :stagger 3.0 :windup-stagger 30.0
                     :wall (:sparks 0 :grit 5 :speed (1.5 4.0) :spread 1.0
                            :sound :bone-hit :wood-sound :bone-hit)
                     ;; The spearhead leading the sweep, strip frame 14, its rightmost pixel.
@@ -65,6 +71,7 @@ stops dead, the knight reeling with its guard down (knight.lisp). No harm to it.
   (play-sound :maul-guard-break (location knight))
   (shield-sparks knight 16)
   (reel-from-charge knight :spear)
+  (add-stagger knight (blow-brace-stagger thrust))
   (shove-player player (location knight) (blow-brace-recoil thrust))
   (hit-stop (blow-brace-hit-stop thrust)))
 
@@ -77,6 +84,7 @@ broken (IMPALE)."
     (strike-sparks target feet (blow-counter-sparks thrust))
     (impale target)
     (hurt target (roll (blow-counter-damage thrust)) :from feet :by player
+                                                     :stagger (blow-counter-stagger thrust)
                                                      :pain-bonus (blow-counter-pain-bonus thrust)
                                                      :force-pain (not (typep target 'boss)))
     (push-creature target (v- (location target) feet) (float (blow-counter-knockback thrust) 0f0))
@@ -104,10 +112,11 @@ and the player reels back once. With no one in it, it strikes the wall."
                      (block-hit c)
                      (setf glanced c))
                    (let* ((poised (< 0.0 (bash-poise c)))
-                          (bonus (if (and (not poised) (winding-up-p c)) *bash-pain-bonus* -100)))
+                          (bonus (if (and (not poised) (winding-up-p c)) *bash-pain-bonus* -100))
+                          (stagger (if poised (blow-stagger sweep) (blow-stagger-on sweep c))))
                      (setf (bash-poise c) *bash-poise-time*)
                      (play-sound :bash-hit (location c))
-                     (hurt c (roll (blow-damage sweep)) :from feet :pain-bonus bonus :by player)
+                     (hurt c (roll (blow-damage sweep)) :from feet :pain-bonus bonus :by player :stagger stagger)
                      (push-creature c (v- (location c) feet)
                                     (float (* (blow-knockback sweep) (if poised *poised-bash-knockback* 1.0)) 0f0)))))
     (when glanced

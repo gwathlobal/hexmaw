@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art sprite for a Doom/Hexen-style first-person dark-fantasy dungeon game: a CAPTIVE, a guard of a town's watch taken prisoner by monsters in the dungeon below, seen from the FRONT.\n\nREFERENCE IMAGES, in the order attached:\n1. The guard, seen from the front. It is the character design: the same weathered man with a short dark beard, the same mail shirt and the same plain sleeveless tabard of BRIGHT PURE GREEN (#00C000). Copy his face, clothes and colours.\n2. The house style reference (art/style/anchor.png): use it ONLY for the art style: pixel size, outline weight, shading, palette. Do not copy anything of its designs.\n\nTHE CAPTIVE\n- The same guard, KNEELING on both knees, facing the viewer, his head a little bowed but his face visible.\n- His helmet, spear and shield are gone: bare-headed, dark hair, a bruise on one cheek.\n- His wrists are bound in front of him with iron manacles joined by a short chain, the hands resting on his thighs.\n- A second chain runs from the manacles down to an iron ring and stake in the ground in front of his knees.\n- The mail shirt and the bright pure green tabard as on reference 1, the tabard torn and dirty at its hem but still flat bright green (it is recoloured in the game).\n- Brown trousers and boots, the boot soles showing behind him.\n\nLAYOUT\n- One single figure, front view, centred, kneeling on a ground line near the bottom.\n- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.\n- The whole figure fits inside the image with a clear magenta margin. Nothing touches an edge, nothing is cropped.\n- No text, labels, numbers, frame borders or effects.\n- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/guard/design.png",
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1796793203,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art sprite for a Doom/Hexen-style first-person dark-fantasy dungeon game: a CAPTIVE, a guard of a town's watch taken prisoner by monsters in the dungeon below, seen from the FRONT.\n\nREFERENCE IMAGES, in the order attached:\n1. The guard, seen from the front. It is the character design: the same weathered man with a short dark beard, the same mail shirt and the same plain sleeveless tabard of BRIGHT PURE GREEN (#00C000). Copy his face, clothes and colours.\n2. The house style reference (art/style/anchor.png): use it ONLY for the art style: pixel size, outline weight, shading, palette. Do not copy anything of its designs.\n\nTHE CAPTIVE\n- The same guard, KNEELING on both knees, facing the viewer, his head a little bowed but his face visible.\n- His helmet, spear and shield are gone: bare-headed, dark hair, a bruise on one cheek.\n- His wrists are bound in front of him with iron manacles joined by a short chain, the hands resting on his thighs.\n- A second chain runs from the manacles down to an iron ring and stake in the ground in front of his knees.\n- The mail shirt and the bright pure green tabard as on reference 1, the tabard torn and dirty at its hem but still flat bright green (it is recoloured in the game).\n- Brown trousers and boots, the boot soles showing behind him.\n\nLAYOUT\n- One single figure, front view, centred, kneeling on a ground line near the bottom.\n- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.\n- The whole figure fits inside the image with a clear magenta margin. Nothing touches an edge, nothing is cropped.\n- No text, labels, numbers, frame borders or effects.\n- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a25936-ee6d-7e01-8c05-6bd69ae46de7",
+    "01a25937-b4f4-7533-b980-04907e1cd712"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

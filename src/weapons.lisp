@@ -33,6 +33,11 @@
                :documentation "Percent the blow adds to the creature's PAIN-CHANCE.")
    (stamina :initarg :stamina :initform 0.0 :reader blow-stamina
             :documentation "Stamina the blow costs to start; with less, it doesn't.")
+   (stagger :initarg :stagger :initform 0.0 :reader blow-stagger
+            :documentation "What the blow landing is worth toward breaking a boss (stagger.lisp).")
+   (windup-stagger :initarg :windup-stagger :initform NIL :reader blow-windup-stagger
+                   :documentation "What it is worth instead on a creature winding up an attack (a bash, a
+sweep: the timed answer), or NIL for the same.")
    (sound :initarg :sound :initform NIL :reader blow-sound :documentation "The clip played as it starts.")
    (speed :initarg :speed :initform NIL :reader blow-speed
           :documentation "Fraction of a walk the player keeps while it runs, with no run or jump, or NIL.")
@@ -42,6 +47,14 @@
 WALL-SPARKS' :SPARKS, :GRIT, :SPEED and :SPREAD before the surface's share, the :SOUND on stone or ice
 and the :WOOD-SOUND on wood, and its feel, a :CAMERA kick, :HIT-STOP and a :RECOIL in m/s. A value
 (:CHARGE least full) runs between the two by a charged blow's charge. NIL: it strikes no wall.")
+   (sprite-recoil :initarg :sprite-recoil :initform NIL :reader blow-sprite-recoil
+                  :documentation "(X Y): art pixels right and down (negative: left and up) its weapon's
+sprite kicks back when the blow strikes something (LAND-BLOW, sword.lisp), against the blow's motion: a
+thrust's down its shaft, a cut's back the way it came. NIL for none. The view doesn't move.")
+   (stopped-frames :initarg :stopped-frames :initform () :reader blow-stopped-frames
+                   :documentation "Frames of the blow, counted from 0, that show its hit frame instead once
+it has struck something (a creature or a wall, LAND-BLOW): its follow-through, which would say nothing
+stopped it. A miss plays them.")
    (tip :initarg :tip :initform NIL :reader blow-tip
         :documentation "(SPRITE X Y): the sprite (a key of *WEAPON-SPRITES*) and the art pixel of its
 strip's cell, from the cell's top-left corner, where the weapon strikes in the blow's hit frame, which
@@ -52,6 +65,12 @@ WALL-STRIKE's line goes through; measured as that frame's topmost (or leading) o
   (declare (ignore slots))
   (setf (slot-value blow 'hit-time)
         (reduce #'+ (subseq (blow-frame-times blow) 0 (blow-hit-frame blow)))))
+
+(defun blow-stagger-on (blow target)
+  "What BLOW landing on TARGET is worth toward breaking it. Ask before the blow lands: it breaks off
+the wind-up it finds."
+  (let ((windup (blow-windup-stagger blow)))
+    (if (and windup (winding-up-p target)) windup (blow-stagger blow))))
 
 (defun blow-duration (blow)
   "Seconds the whole of BLOW takes."
@@ -70,12 +89,18 @@ WALL-STRIKE's line goes through; measured as that frame's topmost (or leading) o
               :documentation "Seconds the weapon shows the jolt of a counter or a brace.")
    (brace-recoil :initarg :brace-recoil :initform 0.0 :reader blow-brace-recoil
                  :documentation "Speed in m/s the point set against a shield charge pushes the player back.")
-   (brace-hit-stop :initarg :brace-hit-stop :initform 0.0 :reader blow-brace-hit-stop))
+   (brace-hit-stop :initarg :brace-hit-stop :initform 0.0 :reader blow-brace-hit-stop)
+   (counter-stagger :initarg :counter-stagger :initform 0.0 :reader blow-counter-stagger
+                    :documentation "Toward breaking a boss, a counter.")
+   (brace-stagger :initarg :brace-stagger :initform 0.0 :reader blow-brace-stagger
+                  :documentation "Toward breaking a boss, the point set against its shield charge."))
   (:documentation "A thrust: a blow that lands on a creature charging through the air is a counter, and
 one set against a knight's shield charge stops it (spear.lisp)."))
 
 (defclass charged-blow (blow)
-  ((min-charge :initarg :min-charge :initform 0.0 :reader blow-min-charge
+  ((full-stagger :initarg :full-stagger :initform 0.0 :reader blow-full-stagger
+                 :documentation "Toward breaking a boss, a full blow's; the least charge's is its STAGGER.")
+   (min-charge :initarg :min-charge :initform 0.0 :reader blow-min-charge
                :documentation "Seconds the weapon takes to rise: the least charge a blow has.")
    (full-charge :initarg :full-charge :initform 1.0 :reader blow-full-charge
                 :documentation "Seconds from the press to a full charge.")

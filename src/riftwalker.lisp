@@ -71,7 +71,13 @@
            :documentation "Seconds until it blinks in behind the player after a swap; 0 for none.")
    (call-target :initform NIL :accessor call-target :documentation "The ally it is calling.")
    (call-point :initform (vec 0 0 0) :reader call-point
-               :documentation "Where on the floor the ally it is calling will step out.")))
+               :documentation "Where on the floor the ally it is calling will step out.")
+   (flurry-step :initform -1 :accessor flurry-step
+                :documentation "The Rift Lord's flurry: the next of its blinks and stabs (-1 for none running).")
+   (flurry-clock :initform 0.0 :accessor flurry-clock :documentation "Seconds since the flurry's release.")
+   (flurry-spot :initform (vec 0 0 0) :accessor flurry-spot
+                :documentation "Where the flurry's next blink comes out; marked by a rift sign.")
+   (flurry-sign :initform NIL :accessor flurry-sign :documentation "That sign.")))
 
 (define-monster riftwalker
   ;; Sliced at 115 px tall, so its art pixels are the imp's size (96 px for 1.5 m).
@@ -90,6 +96,8 @@
                      ;; cells are 126 px tall to fit the rift held over the hood.
                      (NIL "cast" :cell 126)
                      ;; The flinch: jolt, then stagger, two frames per view over *STAGGER-TIME*.
+                     ;; Its boss's roar as it turns at half health (turn.lisp): front view only.
+                     (NIL "roar" :cell 126)
                      (hurt-animation "hurt" :cell 120)
                      ;; The mask cracks, the dagger falls, and it folds to the floor face down: the
                      ;; corpse. Front view only; its cells are 120 px tall, the jolted riftwalker in
@@ -119,11 +127,21 @@
                      :frame-times '(0.25 0.25 0.2 0.3) :hit-frame 2 :pause 0.6 :cooldown 12.0 :first 0.0)
               (:call :animation 'riftwalker-cast
                      :frame-times (list 0.3 (- *call-cast-time* 0.3) 0.25 0.35)
-                     :hit-frame 2 :pause 0.6 :cooldown 14.0 :first 0.0))
+                     :hit-frame 2 :pause 0.6 :cooldown 14.0 :first 0.0)
+              ;; The Rift Lord's alone, from its phase two: the rift held up through the wind-up, then
+              ;; the blinks and stabs run on their own clock (the flurry, below), so the frames after
+              ;; the release are a moment.
+              (:flurry :animation 'riftwalker-cast
+                       :frame-times '(0.3 0.5 0.01 0.01) :hit-frame 2 :pause 0.0 :cooldown 9.0 :first 0.0))
   :sounds (:alert :riftwalker-alert :pain :riftwalker-pain :death :riftwalker-death :step :step-light)
   :gold 12
   :elite elite-riftwalker
-  :boss (riftwalker-boss :title "Rift Lord" :scale 1.6 :strip riftwalker-cast :gold 120))
+  ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
+  :tells ((:pull "Rift pull" :guard) (:swap "Rift swap" :guard) (:push "Rift push" :guard)
+          (:call "Call" :strike) (:flurry "Rift flurry" :strike))
+  :boss (riftwalker-boss :title "Rift Lord" :scale 1.6 :strip riftwalker-cast :gold 120
+                         :kit (:roar (riftwalker-roar :front) :second (:summon :fire-volley) :phase-two :minion-swap :room :gutter :turn 3.0 :rear 1.25)
+                         :names (("Ves" "Ny" "Ix" "Sol" "Quel" "Thae") ("per" "ane" "ith" "oss" "aris" "ol"))))
 
 ;; A melee hunter, but its casts turn after the player until they leave, as a caster's do.
 (defmethod ranged-p ((riftwalker riftwalker))
@@ -169,6 +187,7 @@ arena's walls. Or NIL."
                                      :within *rift-away-within* :min-distance least :max-walk most
                                      :test (lambda (p)
                                              (and (same-arena-side-p from p (+ r 0.5))
+                                                  (fits-at-p (vx p) (+ (vy p) 0.01) (vz p) r h)
                                                   (not (body-overlapping (vx p) (+ (vy p) 0.05) (vz p) (float r 0f0)
                                                                          (- (float h 0f0) 0.05) actor))))))))))
 
@@ -196,13 +215,32 @@ for the player, whose view flashes instead: the burst would stand in front of th
       (attach-glow (spawn-fx 'rift-flash (vec (vx feet) (+ (vy feet) (* 0.5 (body-height actor))) (vz feet)) container)
                    *rift-light-color* *rift-light-radius*))))
 
+(defun rift-spot-ok-p (actor to)
+  "True if a rift may put ACTOR at TO: a floor of the nav grid under it, within a step, its body
+touching no solid, and on ACTOR's side of the arena's walls. A push once put the player in an
+arena's groove overlapping its rim, inside the floor slab, and collision pushed them out through
+it past the walls, and they fell out of the world."
+  (let ((floor (and *nav-grid* (nav-floor-at (vx to) (+ (vy to) 0.2) (vz to)))))
+    (and floor
+         (< (abs (- floor (vy to))) 0.5)
+         (fits-at-p (vx to) (+ (vy to) 0.01) (vz to) (body-radius actor) (body-height actor))
+         (same-arena-side-p (body-feet actor) to 0.0))))
+
 (defun rift-move (actor to &key yaw (container (and *player* (container *player*))))
-  "Step ACTOR through a rift to TO, a flash where it leaves and where it arrives."
-  (rift-flash actor container)
-  (play-sound :rift-blink (vcopy (body-feet actor)))
-  (teleport-actor actor to :yaw yaw)
-  (rift-flash actor container)
-  (play-sound :rift-blink (vcopy (body-feet actor))))
+  "Step ACTOR through a rift to TO, a flash where it leaves and where it arrives. True if it went;
+a TO that RIFT-SPOT-OK-P refuses is logged with a backtrace, and nothing moves."
+  (cond ((rift-spot-ok-p actor to)
+         (rift-flash actor container)
+         (play-sound :rift-blink (vcopy (body-feet actor)))
+         (teleport-actor actor to :yaw yaw)
+         (rift-flash actor container)
+         (play-sound :rift-blink (vcopy (body-feet actor)))
+         T)
+        (T
+         (v:warn :hexmaw "A rift refused to move ~a from ~a to ~a: no floor there, or across the arena's walls.~%~a"
+                 (type-of actor) (body-feet actor) to
+                 (with-output-to-string (s) (sb-debug:print-backtrace :count 15 :stream s)))
+         NIL)))
 
 ;;; The rifts' effects, on the player, and on a creature one strikes once a knight's shield has
 ;;; sent it back as the knight's own.
@@ -218,44 +256,62 @@ is a creature that nothing moves (a sleeping boss)."
   (let ((caster (caster source)))
     (and (typep caster 'creature) (not (dead caster)) caster)))
 
+;; What each rift does to what it strikes.
+
+(defun rift-pull-move (caster target)
+  "Put TARGET in front of CASTER, turned to it. True if it went."
+  (let* ((at (location caster))
+         (to (spot-around at (bearing at (body-feet target))
+                          (+ (body-radius caster) (body-radius target) *rift-pull-gap*) target
+                          :sight-of at :from (body-feet target))))
+    (when (and to (rift-move target to :yaw (bearing to at)))
+      ;; It has no target while it sleeps or turns (a pull landing as it enrages).
+      (when (and (typep caster 'riftwalker) (hunt-target caster))
+        (face-target caster))
+      T)))
+
+(defun rift-push-move (target)
+  "Send TARGET off to a spot a walk away (SPOT-AWAY). True if it went."
+  (let ((to (spot-away target)))
+    (and to (rift-move target to))))
+
+(defun rift-swap-move (caster target)
+  "Trade CASTER's and TARGET's places, TARGET keeping its facing; a riftwalker then blinks in
+behind it (POUNCE). True if they went."
+  (let* ((here (vcopy (body-feet target)))
+         (there (vcopy (location caster)))
+         (to-there (free-spot there (body-radius target) (body-height target) :search 1 :ignore caster
+                                                                               :from here))
+         (to-here (free-spot here (body-radius caster) (body-height caster) :search 1 :ignore target
+                                                                             :from there)))
+    (when (and to-there to-here (rift-spot-ok-p target to-there) (rift-spot-ok-p caster to-here))
+      ;; The target keeps its facing, so the caster ends up behind it.
+      (rift-move target to-there)
+      (rift-move caster to-here :yaw (bearing to-here to-there))
+      (when (and (typep caster 'riftwalker) (eq target (hunt-target caster)))
+        (setf (pounce caster) *pounce-delay*))
+      T)))
+
 (defmethod apply-effect ((kind (eql :teleport-to)) effect target source)
   (let ((caster (live-caster source)))
     (unless (or (null caster) (rift-stopped-p target source))
-      (let* ((at (location caster))
-             (to (spot-around at (bearing at (body-feet target))
-                              (+ (body-radius caster) (body-radius target) *rift-pull-gap*) target
-                              :sight-of at :from (body-feet target))))
-        (when to
-          (rift-move target to :yaw (bearing to at))
-          (when (typep caster 'riftwalker)
-            (face-target caster)))))))
+      (rift-pull-move caster target))))
 
 (defmethod apply-effect ((kind (eql :teleport-away)) effect target source)
   (unless (rift-stopped-p target source)
-    (let ((to (spot-away target)))
-      (when to
-        (rift-move target to)))))
+    (rift-push-move target)))
 
 (defmethod apply-effect ((kind (eql :swap)) effect target source)
   (let ((caster (live-caster source)))
     (unless (or (null caster) (rift-stopped-p target source))
-      (let* ((here (vcopy (body-feet target)))
-             (there (vcopy (location caster)))
-             (to-there (free-spot there (body-radius target) (body-height target) :search 1 :ignore caster
-                                                                                   :from here))
-             (to-here (free-spot here (body-radius caster) (body-height caster) :search 1 :ignore target
-                                                                                 :from there)))
-        (when (and to-there to-here)
-          ;; The target keeps its facing, so the caster ends up behind it.
-          (rift-move target to-there)
-          (rift-move caster to-here :yaw (bearing to-here to-there))
-          (when (and (typep caster 'riftwalker) (eq target (hunt-target caster)))
-            (setf (pounce caster) *pounce-delay*)))))))
+      (rift-swap-move caster target))))
 
 ;;; The blink.
 
 (defun can-blink-p (riftwalker)
   (and (not (dead riftwalker))
+       ;; Not out of a boss's window after a move (omens.lisp).
+       (not (and (typep riftwalker 'boss) (< 0 (spent riftwalker))))
        (not (dormant-p riftwalker))
        (<= (blink-cooldown riftwalker) 0)
        (not (whirl riftwalker))
@@ -313,6 +369,297 @@ whatever it was doing. True if it went."
     (setf (alert riftwalker) (max (alert riftwalker) (alert-time)))
     (blink riftwalker)))
 
+;; As a boss, the Rift Lord reacts to where the player stands, never to a press (omens.lisp): no
+;; blink when hit, no evading a projectile.
+(defmethod react-to-hit ((boss riftwalker-boss)) NIL)
+(defmethod evade-projectile ((boss riftwalker-boss) projectile)
+  (declare (ignore projectile))
+  NIL)
+
+;;; The Rift Lord's signature marks: through the wind-up of its pull, swap or push, a rift sign at
+;;; each end of the move (omens.lisp's :RIFTS), the player's feet and where they would be put (the pull's
+;;; spot in front of it, the swap's its own feet; a push's end is found only as it strikes). Its phase
+;;; two: it swaps places with one of its minions (a Strike: hit it in the wind-up), and with none
+;;; standing it calls them instead.
+
+(defmethod power-mark ((boss riftwalker-boss) name)
+  (case name
+    ((:pull :swap :push :minion-swap) (list :rifts))
+    (T (call-next-method))))
+
+;;; Its second power may be the Rift volley: the boss's volley (boss.lisp's :FIRE-VOLLEY) as five
+;;; rifts, each a pull, swap or push drawn as it leaves, so which one comes at the player can't be
+;;; known. A sidestep through the fan or a raised shield is the answer; one that strikes moves them,
+;;; and the rest fly past.
+
+(defparameter *rift-volley-spells* '(rift-pull rift-swap rift-push))
+
+(defmethod boss-volley ((boss riftwalker-boss))
+  (values (lambda (i)
+            (declare (ignore i))
+            (nth (random (length *rift-volley-spells*) *roll-random*) *rift-volley-spells*))
+          "Rift volley"))
+
+;;; The Rift flurry, a move of its kind's own (a Strike: a good blow in the wind-up breaks it): the
+;;; rift held up, a sign where it will come out behind the player; then it blinks there and stabs,
+;;; and once more to a side, each next spot's sign showing before it comes out; enraged, a third time
+;;; to the other side and faster. It starts from anywhere within *FLURRY-RANGE*, so it is also its
+;;; answer to a player who keeps off. Keep moving, or turn the raised shield to the sign.
+
+(defparameter *flurry-blinks* '(2 3) "Blinks, each followed by a stab, in a flurry: calm, and enraged.")
+(defparameter *flurry-beat* '(0.6 0.5) "Seconds from one of the flurry's blinks to the next: calm, and enraged.")
+(defparameter *flurry-strike-delay* 0.2 "Seconds from a blink to its stab.")
+(defparameter *flurry-range* 12.0 "Most metres off the player may be for a flurry to start.")
+(defparameter *flurry-gap* 0.3 "Metres between its body and the player's where it comes out.")
+(defparameter *flurry-damage-scale* 0.7 "Each of the flurry's stabs against its plain stab.")
+
+(defun flurry-running-p (riftwalker)
+  (and (typep riftwalker 'riftwalker) (<= 0 (flurry-step riftwalker))))
+
+(defun flurry-winding-p (riftwalker)
+  (and (typep riftwalker 'riftwalker)
+       (eq (brain riftwalker) :attacking)
+       (eq :flurry (ability-name (current-ability riftwalker)))
+       (winding-up-p riftwalker)))
+
+(defun flurry-active-p (riftwalker)
+  "True while RIFTWALKER's flurry winds up or runs: how long its sign stays."
+  (and (not (dead riftwalker))
+       (or (flurry-winding-p riftwalker) (flurry-running-p riftwalker))))
+
+(defun flurry-enraged-p (riftwalker)
+  (and (typep riftwalker 'boss) (enraged riftwalker)))
+
+(defun flurry-blinks (riftwalker)
+  (if (flurry-enraged-p riftwalker) (second *flurry-blinks*) (first *flurry-blinks*)))
+
+(defun flurry-beat (riftwalker)
+  (if (flurry-enraged-p riftwalker) (second *flurry-beat*) (first *flurry-beat*)))
+
+(defun flurry-blink-time (riftwalker k) (* k (flurry-beat riftwalker)))
+(defun flurry-stab-time (riftwalker k) (+ (* k (flurry-beat riftwalker)) *flurry-strike-delay*))
+
+(defun choose-flurry-spot (riftwalker k)
+  "Where RIFTWALKER's Kth blink of a flurry comes out, round what it hunts: the first behind it, the
+second to a side at random, the third to the other side from where it stands then. Or NIL."
+  (let* ((target (hunt-target riftwalker))
+         (feet (and target (body-feet target))))
+    (when feet
+      (let* ((facing (target-facing target))
+             (side (if (= k 1)
+                       (if (zerop (random 2 *roll-random*)) 1.0 -1.0)
+                       ;; Away from the side it is on now, measured round the player's facing.
+                       (let ((rel (- (bearing feet (location riftwalker)) facing)))
+                         (if (< 0 (sin rel)) -1.0 1.0))))
+             (yaw (+ facing (if (= k 0) pi (* side (/ pi 2))))))
+        (spot-around feet yaw (+ (body-radius riftwalker) (body-radius target) *flurry-gap*) riftwalker
+                     :sight-of feet :from feet)))))
+
+(defun begin-flurry (riftwalker)
+  "Start RIFTWALKER's flurry if there is somewhere for its first blink. True if it started."
+  (let ((spot (choose-flurry-spot riftwalker 0)))
+    (when spot
+      (v<- (flurry-spot riftwalker) spot)
+      (setf (flurry-step riftwalker) -1)
+      (start-ability riftwalker :flurry)
+      T)))
+
+(defun release-flurry (riftwalker)
+  (setf (flurry-step riftwalker) 0
+        (flurry-clock riftwalker) 0.0)
+  (run-flurry riftwalker 0.0))
+
+(defun flurry-blink (riftwalker)
+  (let* ((target (hunt-target riftwalker))
+         (to (flurry-spot riftwalker)))
+    (unless (and target (rift-spot-ok-p riftwalker to))
+      ;; Something stands there now, or the player has gone: the nearest spot round them that will do.
+      (setf to (and target (spot-around (body-feet target) (bearing (body-feet target) to)
+                                        (+ (body-radius riftwalker) (body-radius target) *flurry-gap*) riftwalker
+                                        :sight-of (body-feet target) :from (body-feet target)))))
+    (when to
+      (rift-move riftwalker to :yaw (and target (bearing to (body-feet target))) :container (container riftwalker)))))
+
+(defun flurry-stab (riftwalker)
+  (let ((target (hunt-target riftwalker)))
+    (play-sound :riftwalker-stab (vcopy (location riftwalker)))
+    (when (and target (target-live-p target)
+               (target-within-p riftwalker (attack-reach riftwalker) target)
+               (< (target-angle riftwalker target) (attack-arc riftwalker))
+               (clear-path-p (location riftwalker) (body-feet target) 1.0))
+      (strike-target target (max 1 (round (* *flurry-damage-scale* (roll (attack-damage riftwalker)))))
+                     (location riftwalker) :guard-break (guard-break riftwalker) :by riftwalker))))
+
+(defun run-flurry (riftwalker dt)
+  "Run RIFTWALKER's flurry DT seconds on: its blinks and stabs as their times come. Broken off by a
+flinch, a reel, sleep or death."
+  (cond ((or (dead riftwalker) (creature-hurting-p riftwalker) (dormant-p riftwalker))
+         (setf (flurry-step riftwalker) -1))
+        (T
+         (incf (flurry-clock riftwalker) (* dt (if (typep riftwalker 'boss) (attack-speed riftwalker) 1.0)))
+         (loop for step = (flurry-step riftwalker)
+               while (<= 0 step)
+               for k = (floor step 2)
+               do (cond ((<= (* 2 (flurry-blinks riftwalker)) step)
+                         (setf (flurry-step riftwalker) -1))
+                        ((< (flurry-clock riftwalker) (if (evenp step) (flurry-blink-time riftwalker k) (flurry-stab-time riftwalker k)))
+                         (return))
+                        (T
+                         (if (evenp step)
+                             (flurry-blink riftwalker)
+                             (progn
+                               (flurry-stab riftwalker)
+                               (when (< (1+ k) (flurry-blinks riftwalker))
+                                 (let ((next (choose-flurry-spot riftwalker (1+ k))))
+                                   (when next (v<- (flurry-spot riftwalker) next))))))
+                         (incf (flurry-step riftwalker)))))
+         ;; It stands while the flurry runs: no walking, no blow of its own between.
+         (when (flurry-running-p riftwalker)
+           (if (eq (brain riftwalker) :idle)
+               (setf (idle-timer riftwalker) (max (idle-timer riftwalker) 0.1))
+               (stop-walking riftwalker 0.1))))))
+
+(defun flurry-sign-progress (riftwalker)
+  "How far the flurry's next blink is drawn in, 0 to 1."
+  (if (flurry-running-p riftwalker)
+      (let* ((step (flurry-step riftwalker))
+             (k (floor step 2)))
+        (if (and (evenp step) (< 0 k))
+            (min 1.0 (max 0.0 (/ (- (flurry-clock riftwalker) (flurry-stab-time riftwalker (1- k)))
+                                 (- (flurry-beat riftwalker) *flurry-strike-delay*))))
+            1.0))
+      (if (and (typep riftwalker 'boss) (move riftwalker))
+          (move-progress riftwalker (move riftwalker))
+          1.0)))
+
+(defun flurry-sign-shown-p (riftwalker)
+  "True while the next blink is yet to come: through the wind-up, and from each stab to the blink after."
+  (or (flurry-winding-p riftwalker)
+      (and (flurry-running-p riftwalker) (evenp (flurry-step riftwalker)) (< 0 (flurry-step riftwalker)))))
+
+;; Its stab's frames through the flurry: the lunge out of the rift, the strike, the recovery.
+(defmethod show-own-pose ((riftwalker riftwalker) squash)
+  (if (flurry-running-p riftwalker)
+      (let* ((step (flurry-step riftwalker))
+             (k (max 0 (floor (1- step) 2)))
+             (e (- (flurry-clock riftwalker) (flurry-blink-time riftwalker k))))
+        (show-view-frame riftwalker 'riftwalker-stab
+                         (cond ((< e *flurry-strike-delay*) 1) ((< e (+ *flurry-strike-delay* 0.15)) 2) (T 3))
+                         squash)
+        T)
+      (call-next-method)))
+
+(defmethod move-in-progress-p ((riftwalker riftwalker))
+  (or (flurry-running-p riftwalker) (call-next-method)))
+
+;; Where the flurry comes out next: the rift sign, lying on the floor, drawn in as its blink nears.
+(define-shader-entity flurry-sign (blink-sign)
+  ((lamp :initform NIL :accessor sign-lamp)))
+
+(defmethod leave :after ((sign flurry-sign) container)
+  (when (sign-lamp sign)
+    (remove-lamp (sign-lamp sign))
+    (setf (sign-lamp sign) NIL)))
+
+;; One sign a blink, made as its lead begins where the blink will come out, gone once it has come.
+(define-handler (flurry-sign tick) ()
+  (let* ((boss (caster flurry-sign))
+         (atlas (animation-atlas (sprite-animation flurry-sign)))
+         (count (getf atlas :frames)))
+    (cond ((not (and boss (container boss) (flurry-active-p boss) (flurry-sign-shown-p boss)
+                     ;; Its blink's: a lead moved on within a tick leaves it at the spot before.
+                     (< (vdistance (centre flurry-sign) (flurry-spot boss)) 0.01)))
+           (despawn flurry-sign))
+          (T
+           (let ((k (flurry-sign-progress boss))
+                 (c (centre flurry-sign)))
+             (when (and (null (sign-lamp flurry-sign)) (container flurry-sign))
+               (setf (sign-lamp flurry-sign)
+                     (add-lamp (vec (vx c) (+ (vy c) 0.6) (vz c)) (vec 0 0 0) *call-light-radius* :flicker 0.2)))
+             (let ((lamp (sign-lamp flurry-sign)))
+               (when lamp
+                 (let ((color (color lamp)))
+                   (setf (vx color) (* k (vx *call-light-color*)) (vy color) (* k (vy *call-light-color*))
+                         (vz color) (* k (vz *call-light-color*))))))
+             (strip-uv (frame-uv flurry-sign) atlas (min (1- count) (floor (* k count))) count))))))
+
+(defun update-flurry-sign (riftwalker)
+  "Make RIFTWALKER's flurry sign while its next blink is yet to come and it has none."
+  (when (and (flurry-active-p riftwalker) (flurry-sign-shown-p riftwalker) (container riftwalker)
+             (not (and (flurry-sign riftwalker) (container (flurry-sign riftwalker))
+                       (< (vdistance (centre (flurry-sign riftwalker)) (flurry-spot riftwalker)) 0.01))))
+    (let ((spot (flurry-spot riftwalker)))
+      (setf (flurry-sign riftwalker)
+            (make-instance 'flurry-sign :caster riftwalker :centre (vcopy spot) :location (vcopy spot)
+                                        :animation (find-fx-animation 'rift-sign)))
+      (enter (flurry-sign riftwalker) (container riftwalker)))))
+
+(defun rift-end (boss i)
+  "The Ith end of BOSS's rift move marked now: (values X Y Z), or NIL if there is none."
+  (let ((target (hunt-target boss))
+        (move (move boss))
+        (point NIL))
+    (cond ((eq move :minion-swap)
+           (let ((minion (call-target boss)))
+             (setf point (if (= i 0)
+                             (location boss)
+                             (and minion (not (dead minion)) (location minion))))))
+          ((null target))
+          ((= i 0) (setf point (body-feet target)))
+          ((eq move :swap) (setf point (location boss)))
+          ((eq move :pull)
+           (let* ((loc (location boss))
+                  (yaw (bearing loc (body-feet target)))
+                  (d (+ (body-radius boss) (body-radius target) *rift-pull-gap*)))
+             (return-from rift-end
+               (values (+ (vx loc) (* d (sin yaw))) (vy loc) (- (vz loc) (* d (cos yaw))))))))
+    (and point (values (vx point) (vy point) (vz point)))))
+
+(defun rift-end-count (boss)
+  (if (eq (move boss) :push) 1 2))
+
+(defparameter *minion-swap-reach* 5.0 "Metres from the Rift Lord the player must be for it to swap with a minion.")
+
+(defun swap-minion (boss)
+  "The minion of BOSS's furthest from what it hunts, on its side of the arena, or NIL."
+  (let ((target (hunt-target boss))
+        (best NIL) (far -1.0))
+    (loop for c across *creatures*
+          do (when (and (summoned c) (eq (summoner c) boss) (not (dead c)) (not (whirl c)) (not (flung c))
+                        (same-arena-side-p (location boss) (location c) 0.5))
+               (let ((d (if target (vdistance (location c) (body-feet target)) 0.0)))
+                 (when (< far d)
+                   (setf far d best c)))))
+    best))
+
+(define-boss-power :minion-swap
+  :label "Rift swap" :cooldown 9.0 :frame-times '(0.35 0.75 0.15 0.35) :pause 0.8 :omen :strike
+  :deny '(:rooted)
+  :band (constantly (list :near 0.0 *minion-swap-reach*))
+  :usable (lambda (boss) (or (swap-minion boss) (< (live-minions boss) *boss-max-minions*)))
+  :start (lambda (boss)
+           (let ((minion (swap-minion boss)))
+             (cond (minion
+                    (setf (call-target boss) minion)
+                    (start-power-attack boss :minion-swap)
+                    (play-sound :rift-call (location minion))
+                    T)
+                   ;; None to trade places with: it calls them.
+                   (T (begin-summon boss)))))
+  :release (lambda (boss) (swap-with-minion boss)))
+
+(defun swap-with-minion (boss)
+  "The rift swap's release: BOSS and the minion it chose trade places."
+  (let ((minion (call-target boss)))
+    (setf (call-target boss) NIL)
+    (when (and minion (not (dead minion)))
+      (let* ((here (vcopy (location boss)))
+             (there (vcopy (location minion)))
+             (target (hunt-target boss)))
+        (rift-move minion here :yaw (and target (bearing here (body-feet target))) :container (container boss))
+        (rift-move boss there :yaw (and target (bearing there (body-feet target))) :container (container boss))
+        (setf (path boss) ())))))
+
 ;;; The call.
 
 (defun callable-p (riftwalker c)
@@ -329,6 +676,8 @@ whatever it was doing. True if it went."
        (not (flung c))
        (not (afloat-p c))
        (< *call-min-distance* (target-distance c (hunt-target riftwalker)))
+       ;; Never through the arena's walls: a sealed arena keeps out who isn't in it.
+       (same-arena-side-p (location riftwalker) (location c) 0.5)
        ;; Not one another riftwalker is calling already.
        (loop for other across *creatures*
              never (and (typep other 'riftwalker) (not (eq other riftwalker)) (eq c (call-target other))))))
@@ -403,7 +752,11 @@ shield; or throw a pull or a swap at one in range. True if it started one."
   (let* ((target (hunt-target riftwalker))
          (distance (target-distance riftwalker target))
          (seen (clear-path-p (location riftwalker) (body-feet target) (cast-height riftwalker))))
-    (or (and (ready-p riftwalker :call)
+    (or (and (typep riftwalker 'boss) seen
+             (< distance *flurry-range*)
+             (ready-p riftwalker :flurry)
+             (begin-flurry riftwalker))
+        (and (ready-p riftwalker :call)
              (multiple-value-bind (ally spot) (ally-to-call riftwalker)
                (when ally
                  (begin-call riftwalker ally spot)
@@ -411,7 +764,10 @@ shield; or throw a pull or a swap at one in range. True if it started one."
         (and seen
              (ready-p riftwalker :push)
              (< distance (+ (body-radius riftwalker) (body-radius target) *rift-push-reach*))
-             (or (< (health riftwalker) (* 0.5 (max-health riftwalker)))
+             ;; The Rift Lord pushes whoever stands on top of it: a boss answers where the
+             ;; player is, never what they hold up (rule 5).
+             (or (typep riftwalker 'boss)
+                 (< (health riftwalker) (* 0.5 (max-health riftwalker)))
                  ;; Raised at all, whichever way it faces.
                  (target-guarding-p target (location riftwalker) pi))
              (progn (start-ability riftwalker :push) T))
@@ -428,6 +784,7 @@ shield; or throw a pull or a swap at one in range. True if it started one."
     (case (ability-name ability)
       (:stab (call-next-method))
       (:call (release-call riftwalker))
+      (:flurry (release-flurry riftwalker))
       (T (release-attack-spell riftwalker)))
     (when (< 0 (ability-cooldown ability))
       (setf (getf (cooldowns riftwalker) (ability-name ability))
@@ -436,6 +793,9 @@ shield; or throw a pull or a swap at one in range. True if it started one."
 (define-handler (riftwalker tick :after) (dt)
   (unless (frozen-p)
     (run-cooldowns riftwalker dt)
+    (when (flurry-running-p riftwalker)
+      (run-flurry riftwalker dt))
+    (update-flurry-sign riftwalker)
     (setf (blink-cooldown riftwalker) (max 0.0 (- (blink-cooldown riftwalker) dt)))
     ;; Back to the stab once an ability is over, so the next blow in reach is one.
     (unless (eq (brain riftwalker) :attacking)
@@ -476,7 +836,7 @@ shield; or throw a pull or a swap at one in range. True if it started one."
       (setf (sign-lamp rift-sign)
             (add-lamp (vec (vx c) (+ (vy c) 0.6) (vz c)) (vec 0 0 0) *call-light-radius* :flicker 0.2))))
   (unless (frozen-p)
-    (incf (age rift-sign) dt)
+    (incf (age rift-sign) (* dt (cast-pace (caster rift-sign))))
     (unless (calling-p (caster rift-sign))
       (despawn rift-sign)))
   (let* ((atlas (animation-atlas (sprite-animation rift-sign)))
@@ -493,4 +853,5 @@ shield; or throw a pull or a swap at one in range. True if it started one."
 (defun preload-riftwalker (scene)
   "Load what a riftwalker spawns mid-game: the flash of a rift and the call's sign."
   (preload (make-instance 'fx-sprite :animation (find-fx-animation 'rift-flash)) scene)
-  (preload (make-instance 'rift-sign :centre (vec 0 0 0) :animation (find-fx-animation 'rift-sign)) scene))
+  (preload (make-instance 'rift-sign :centre (vec 0 0 0) :animation (find-fx-animation 'rift-sign)) scene)
+  (preload (make-instance 'flurry-sign :centre (vec 0 0 0) :animation (find-fx-animation 'rift-sign)) scene))

@@ -1,0 +1,21 @@
+{
+  "prompt": "A deep booming impact: a stone floor bursting apart from below with a heavy low thump and rumble, then a short low grinding of thick iron blades shoving up through rubble. Mostly bass and low midrange: deep boom, crunch of stone, dull heavy iron. No high ringing, no clang, no chime, no swish, no sparkle. Retro 1990s first-person fantasy game sound effect, dry, punchy, no music.",
+  "prompt_file": "audio/prompts/sfx-rune-circle-strike.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "loop": false,
+  "duration_seconds": 1.2,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1795810193,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.2,
+    1.2,
+    1.2
+  ]
+}

@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-156 clips; tier 1: 96 clips, 341 s of takes, tier 2: 34 clips, 94 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 506 s, about 5,060 credits for everything.
+174 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 587.3 s, about 5,873 credits for everything.
 
 ## Player: weapons and shield
 
@@ -102,6 +102,7 @@ First-person unless marked.
 | surface-gasp | 3 | 1P | 0.8 | 2 | `update-breath` player.lisp:413, surfacing with breath low |
 | drowning | 3 | 1P | 0.8 | 2 | drown damage, player.lisp:424 |
 | lava-step | 2 | 1P | 0.6 | 2 | `wading` becomes `:lava`, player.lisp:503 |
+| heartbeat | 2 | 1P | 1.0 | 7 | `heart-veil` tick low-health.lisp, every beat below a quarter of `max-health`, faster as it falls |
 
 ## Creatures
 
@@ -122,6 +123,9 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | firestorm-sign | 1 | P L | 4 | 2 | `light-firestorm` acolyte.lisp, the sign's draw-in until the storm comes down |
 | firestorm-ignite | 1 | P | 1.2 | 3 | `ignite-firestorm` acolyte.lisp, the storm coming down |
 | firestorm-roar | 1 | P L | 6 | 4 | `ignite-firestorm` acolyte.lisp, while it burns; its falling cinders play `cinder-impact` |
+| backdraft | 1 | P | 1.2 | 3 | `burst-backdraft` acolyte.lisp, the High Acolyte's fire nova (its backdraft, and the ash step's burst) |
+| ash-step | 1 | P | 0.8 | 3 | `ash-puff` acolyte.lisp, the High Acolyte vanishing and coming up again |
+| fire-ring | 1 | P L | 5 | 2 | `update-fire-ring` acolyte.lisp, at the ring's middle while it burns |
 | knight-alert | 1 | P | 1.2 | 3 | alert: knight |
 | knight-pain | 1 | P | 0.6 | 3 | pain: knight |
 | knight-death | 1 | P | 2 | 3 | death: knight (kneels, topples, crashes) |
@@ -145,6 +149,11 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | grave-cast | 1 | P | 1.5 | 3 | `cast-grave-circle` necromancer.lisp:254 |
 | grave-circle | 1 | P L | 4 | 3 | `place-circle` spells.lisp:604 until it strikes |
 | grave-spikes | 1 | P | 1 | 3 | `strike-circle` spells.lisp:523 |
+| rune-circle-hum | 1 | P L | 4 | 3 | `place-circle` spells.lisp, the Black Knight's Rune Circle (`rune-circle`, knight.lisp), until it strikes: a low steady hum, most of it 90 to 300 Hz |
+| rune-circle-strike | 1 | P | 1.2 | 3 | `strike-circle` spells.lisp, the Black Knight's Rune Circle (`rune-circle`, knight.lisp): iron blades burst up |
+| thunder-ring-strike | 1 | P | 5 | 4 | `strike-circle` spells.lisp, the Storm Wraith's Thunder Ring (`thunder-ring`, wraith.lisp): a bolt down and a thunderclap; its wind-up loops `votary-beam` |
+| upheaval-churn | 1 | P L | 4 | 3 | `place-circle` spells.lisp, the Mother Root's Upheaval (`upheaval`, bloodroot.lisp), until it strikes: its roots churning under the floor |
+| upheaval-strike | 1 | P | 1.5 | 3 | `strike-circle` spells.lisp, the Mother Root's Upheaval: its roots erupt through the floor |
 | skeleton-alert | 1 | P | 0.8 | 3 | alert: skeleton |
 | skeleton-pain | 1 | P | 0.5 | 3 | pain: skeleton |
 | skeleton-collapse | 1 | P | 1.2 | 3 | death: skeleton (falls into a pile of bones) |
@@ -162,6 +171,8 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | tempest-sign | 1 | P L | 1.5 | 2 | gale-sign tick wraith.lisp:174-197 (also the boss's tornado cast) |
 | gust-cast | 1 | P | 0.8 | 3 | release: the wraith's gust |
 | gust-hit | 2 | P | 0.6 | 2 | `apply-effect :gust` wraith.lisp:204 |
+| gale-rise | 1 | 1P L | 4 | 3 | `update-gale` wraith.lisp, the Storm Wraith's gale front winding up, its volume rising with the cast |
+| gale-gust | 1 | 1P L | 4 | 3 | `update-gale` wraith.lisp, held while the gale front's gust blows and faded after, as loud as the tornado; quieter in a lee |
 | riftwalker-alert | 1 | P | 1.2 | 3 | alert: riftwalker |
 | riftwalker-pain | 1 | P | 0.5 | 3 | pain: riftwalker |
 | riftwalker-death | 1 | P | 1.5 | 3 | death: riftwalker |
@@ -181,6 +192,9 @@ All positional. Generic hooks, one per event with a sound slot per class: **aler
 | shard-flight | 1 | P L | 1.5 | 3 | `launch-projectile` spells.lisp, `rime-shard` and `rime-field` |
 | shard-impact | 1 | P | 0.6 | 3 | `impact` spells.lisp, `rime-shard` |
 | blizzard | 1 | P L | 4 | 2 | `light-blizzard` hag.lisp, the rime hag's blizzard, until it dies down; volume by `blizzard-strength` |
+| squall-rise | 1 | P | 1.5 | 3 | `raise-squall` hag.lisp, the Winter Crone's squall rising round the player (its loop is `blizzard`) |
+| whiteout | 1 | 1P | 2.5 | 3 | `begin-effigies` hag.lisp, the whiteout closing in through her effigies' wind-up |
+| effigy-shatter | 1 | P | 1.5 | 3 | `creature-died` hag.lisp, one of the Winter Crone's copies bursting apart |
 | votary-alert | 1 | P | 1.2 | 3 | alert: arc votary |
 | votary-pain | 1 | P | 0.5 | 3 | pain: arc votary |
 | votary-death | 1 | P | 1.8 | 3 | death: arc votary |
@@ -231,12 +245,29 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 |---|---|---|---|---|---|
 | gate-drop | 1 | P | 1.5 | 3 | `seal-arena` boss.lisp:150 (silent with `:instant`) |
 | gate-rise | 2 | P | 2 | 2 | `unseal-arena` boss.lisp:165, after the boss dies (not on a reset) |
-| boss-enrage | 1 | P | 1.8 | 3 | `enrage` boss.lisp:694 |
+| boss-enrage | 1 | P | 2.8 | 4 | `enrage` boss.lisp, the whole turn at half health (0.3 s hit-stop and the 2.5 s turn): a breath, then a roar of fury held through it |
+| arena-turn | 2 | P | 2 | 3 | `turn-room` turn.lisp, the room turns at half health (lava fills the grooves, the torches gutter, or nothing changes): a rumble, a gust and a boom, one sound for every kind |
+| boss-gather-move | 1 | P | 1 | 3 | `note-move-start` omens.lisp, a wind-up whose omen is Move (cut if the move breaks); magical whooshes from take 10, loud at once with a bright fizz (the swells, 1 to 6, were lost under the music; 7 to 9, a clang and a whistle, sounded strange) |
+| boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; magical whooshes from take 10, loud at once (7 to 9 are chimes) |
+| boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; magical whooshes from take 13, loud at once (7 to 12 are buzzes) |
+| boss-break | 2 | P | 1.5 | 3 | `break-boss` stagger.lisp, its stagger meter full: it breaks |
+| boss-sting | 1 | 1P | 5 | 1 | `begin-wake` entrance.lisp, the gate dropping behind the player as the boss wakes: composed, not generated (`tools/compose_boss.py sting audio/sfx/boss-sting-1.wav`), the boss theme's opening hit |
+| torch-kindle | 2 | P | 1 | 3 | `update-wake` entrance.lisp, each of the arena's torches catching as the boss wakes, door to far end |
+| boss-wake | 1 | P | 2.5 | 3 | `update-wake` entrance.lisp, the boss rising from its sleep, roaring as it rises |
+| boss-fall | 1 | P | 3 | 3 | `begin-death-beat` entrance.lisp, the boss's killing blow: its death's beat of slow motion, its glow bursting outward |
 | summon-sigil | 2 | P L | 1.5 | 2 | sigil tick boss.lisp:400-404 (stops when the cast breaks, 416) |
 | summon-burst | 2 | P | 1 | 3 | `summon-minions` boss.lisp:335 |
 | blink-out | 2 | P | 1.2 | 2 | `blink` boss.lisp:464 |
 | blink-in | 2 | P | 1.2 | 2 | `blink` boss.lisp:469 |
 | ward-hum | 3 | P L | 2 | 2 | the ward's glow, boss.lisp:733 |
+| corpse-swell | 1 | P L | 2 | 3 | `update-corpse-burst` necromancer.lisp, the Archnecromancer's corpse burst winding up, at the first corpse (wet and swelling: never the raise's whisper, which says to interrupt) |
+| corpse-burst | 1 | P | 1.2 | 3 | `burst-corpses-now` necromancer.lisp, each corpse bursting, with `gib-burst` |
+| prison-close | 1 | P | 1.5 | 3 | `close-prison` necromancer.lisp, the bone prison's bars bursting up round the player |
+| prison-crumble | 2 | P | 2 | 3 | `crumble-prison` necromancer.lisp, the whole cage falling apart at once (a bar broken alone plays `bone-shatter`) |
+| grave-sink | 2 | P | 1.2 | 3 | `begin-grave-walk` necromancer.lisp, the Archnecromancer sinking into the floor |
+| grave-surface | 2 | P | 1.2 | 3 | `grave-walk` necromancer.lisp, it comes up at its bier |
+| necro-sigil | 2 | P L | 1.5 | 2 | the summon sigil's loop for the Archnecromancer (`summon-look`), in place of `summon-sigil` |
+| necro-summon-burst | 2 | P | 1 | 3 | `summon-minions` boss.lisp for the Archnecromancer (`summon-look`), in place of `summon-burst` |
 
 ## World ambience
 
@@ -276,7 +307,7 @@ Death and victory screens have their music; F12 needs nothing.
 | menu-back | 3 | 1P | 0.5 | 2 | `close-settings`, `close-load-menu`, `keep-save`, `cancel-delete`, `resume-game` (menu.lisp) |
 | menu-slider | 3 | 1P | 0.5 | 2 | slider setter menu.lisp:330 |
 | game-saved | 3 | 1P | 1 | 2 | `save-and-exit` menu.lisp, saved (the autosaves are silent) |
-| refused | 3 | 1P | 0.5 | 2 | a refused save, load, delete or quickslot |
+| refused | 3 | 1P | 0.5 | 2 | a refused save, load, delete or quickslot; a jump, maul blow, sweep or earthshake refused for want of stamina (`refuse-for-want`) |
 | map-open | 3 | 1P | 0.8 | 2 | `open-map` map-view.lisp:253 |
 | map-close | 3 | 1P | 0.6 | 2 | `close-map` map-view.lisp:259 |
 | map-storey | 3 | 1P | 0.5 | 2 | `step-map-storey` map-view.lisp:243, the storey changes |

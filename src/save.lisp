@@ -26,7 +26,7 @@ checkout's; in a release version saves/ in the user directory."
 
 (defparameter *save-directory* (default-save-directory)
   "Where saves live. A standalone build finds it again as it starts (dist.lisp).")
-(defparameter *save-version* 5 "Bumped when old saves can no longer be read.")
+(defparameter *save-version* 6 "Bumped when old saves can no longer be read.")
 (defparameter *autosave* T "Whether a new run gets a save. The self-test (dist.lisp) turns it off.")
 (defparameter *saved-generator-settings*
   '(*generator-rooms* *generator-attempts* *corridor-run* *generator-storeys* *generator-blocks* *spawn-pool*
@@ -86,9 +86,9 @@ settlement's), else their values."
     pending-spell weapon wanted-weapon weapon-lower swing-time swing-pending
     charge-time blow-charge
     block-raise bash-time bash-pending weapon-jolt guard-broken run-time damage-taken level-records
-    reputation max-health max-mana max-stamina blessed
+    reputation deeds letter max-health max-mana max-stamina blessed
     known-effects hotbar-cells offhand-cells wanted-slot held-rune enchantments cast-hand cast-held overcharge
-    snare snare-guard))
+    snare snare-guard pinned chill chill-hold frozen freeze-guard))
 
 ;; Preserve the spell on screen independently of a queued switch. A forged spell in
 ;; the bag must remain the very same object for WEAPON-IN-HAND-P after loading.
@@ -110,7 +110,7 @@ settlement's), else their values."
     idle-timer path stuck walk-distance momentum flight stagger flash brace burn-timer dead bleeding
     drip-timer gibbed rising stirring thaw reel bash-poise flanking flank-timer
     sidestep sidestep-side sidestep-flipped slot-yaw slot-bans slot-ban-timer quarry sent summoner
-    grudge grudge-from grudge-count grudge-time))
+    grudge grudge-from grudge-count grudge-time retreat-count hold-ground slain-by-player))
 
 (defmethod saved-slots append ((flyer flyer))
   '(dive-direction dive-left downed landed launching landed-dead fall-speed bob-phase))
@@ -121,14 +121,15 @@ settlement's), else their values."
 ;; Its roots are ROOT-STATE, an accessor that turns its carpets into plain data and back
 ;; (bloodroot.lisp).
 (defmethod saved-slots append ((bloodroot bloodroot))
-  '(root-state glut drain-carry drain-timer stand heal-carry last-bloom drinks gulp burrow))
+  '(root-state glut drain-carry drain-timer stand heal-carry last-bloom drinks gulp burrow side-burrows
+    head-state))
 
 
 (defmethod saved-slots append ((knight knight))
-  '(charge charge-yaw charge-left charge-stall charge-bowled crash-pose))
+  '(charge charge-yaw charge-left charge-stall charge-bowled crash-pose charge-again rear-crowd planted))
 
 (defmethod saved-slots append ((necromancer necromancer))
-  '(raise-target))
+  '(raise-target raise-extras exhume-points crowding grave-walk-to burst-corpses burst-points))
 
 (defmethod saved-slots append ((hag rime-hag))
   '(wary blizzard blizzard-sense))
@@ -137,7 +138,7 @@ settlement's), else their values."
   '(tempest-point))
 
 (defmethod saved-slots append ((riftwalker riftwalker))
-  '(blink-cooldown blink-timer pounce call-target call-point))
+  '(blink-cooldown blink-timer pounce call-target call-point flurry-step flurry-clock flurry-spot))
 
 (defmethod saved-slots append ((votary arc-votary))
   '(pulse-timer lost-timer static-charge recoil charge-idle))
@@ -149,7 +150,10 @@ settlement's), else their values."
   '(caster centre burst))
 
 (defmethod saved-slots append ((boss boss))
-  '(powers dormant enraged boss-power power-cooldowns power-gap power-point roar))
+  '(powers dormant enraged boss-power power-cooldowns power-gap power-point power-from power-run roar
+    rotation-index rotation-wait seen-powers move move-released move-first move-window spent area-left
+    break-meter break-threshold broken stagger-guard stagger-idle given-name minion-shards chain-count power-step
+    turning chained))
 
 (defmethod saved-slots append ((imp imp))
   '(downed knocked pounce-struck flank-leaping shriek shrieked fleeing cornered stolen stolen-count))
@@ -167,11 +171,17 @@ settlement's), else their values."
 (defmethod saved-slots append ((circle spell-circle))
   '(spell caster centre struck rings-left))
 
+(defmethod saved-slots append ((circle walk-circle))
+  '(fading))
+
+(defmethod saved-slots append ((bar bone-bar))
+  '(warden bar-age))
+
 (defmethod saved-slots append ((storm firestorm))
   '(target burning fading pulse-timer))
 
 (defmethod saved-slots append ((acolyte acolyte))
-  '(swallowed))
+  '(swallowed crowded distant ash-burst pyre pyre-pulse pyre-lost ring-left ring-centre ring-timer))
 
 (defmethod saved-slots append ((nova spell-nova))
   '(spell caster centre floor-y reach victims))
@@ -184,10 +194,14 @@ settlement's), else their values."
   '(caster centre))
 
 (defmethod saved-slots append ((settlement settlement))
-  '(condition strikes fine fine-left hostile sacked-by stock trained quest raid-timer raids-held raid-on siege-broken rule-grace))
+  '(condition strikes fine fine-left hostile sacked-by stock trained quest raid-timer raids-held raid-on siege-broken rule-grace
+    crimes raid-party raid-quarter raids-started quarters-fought jobs))
 
 (defmethod saved-slots append ((townsfolk townsfolk))
-  '(provoked last-assault))
+  '(provoked last-assault waiting))
+
+(defmethod saved-slots append ((captive captive))
+  '(bound freed met))
 
 (defun settlement-record (settlement)
   "What a save keeps of SETTLEMENT: what it was built as, and what has changed since."
@@ -215,7 +229,7 @@ settlement's), else their values."
                (list :forged (spell-spec value))))
     (status (list :status (status-kind value) (status-element value) (status-magnitude value)
                   (status-left value) (status-timer value) (status-owed value)
-                  (encode-value (status-caster value)) (status-duration value)))
+                  (encode-value (status-caster value)) (status-duration value) (status-origin value)))
     (ability (list :ability (ability-name value)))
     ;; A weapon the player owns (weapons.lisp), by its template's name.
     (weapon-item (list :weapon-item (weapon-item-kind value) (encode-value (weapon-item-enchantment value))))
@@ -234,9 +248,9 @@ references that are relative to it (an ability)."
         (:spell (find-spell (second data)))
         (:forged (spec-spell (second data)))
         ;; A save from before statuses kept their duration has none: LEFT stands in.
-        (:status (destructuring-bind (kind element magnitude left timer owed caster &optional duration) (rest data)
+        (:status (destructuring-bind (kind element magnitude left timer owed caster &optional duration origin) (rest data)
                    (make-instance 'status :kind kind :element element :magnitude magnitude :left left
-                                          :duration (or duration left)
+                                          :duration (or duration left) :origin origin
                                           :timer timer :owed owed :caster (decode-value caster owner))))
         ;; One its template has lost since (an edit, a newer version): the kind's first.
         (:ability (or (find-ability owner (second data)) (first (abilities owner))))
@@ -270,7 +284,13 @@ older save used is read as its new one (*RENAMED-SAVED-SLOTS*). A vector is writ
 some slots have only a reader."
   (loop for (saved . data) in state
         for name = (or (cdr (assoc saved *renamed-saved-slots*)) saved)
-        when (or (slot-exists-p object name) (fboundp name))
+        ;; An accessor counts only if it applies to OBJECT: a slot of a superclass it no longer has
+        ;; (the Black Knight was once a leaper) is skipped too.
+        when (or (slot-exists-p object name)
+                 (and (fboundp name)
+                      (let ((f (fdefinition name)))
+                        (or (not (typep f 'generic-function))
+                            (compute-applicable-methods f (list object))))))
           do (let ((value (decode-value data object))
                    (old (saved-value object name)))
                (if (and (typep old '(or vec2 vec3 vec4)) (eq (class-of old) (class-of value)))
@@ -304,8 +324,9 @@ altars' sigils, which the level is built with, or status auras, which come back 
     (when (and +main+ (scene +main+))
       (for:for ((entity over (scene +main+)))
         (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup altar-sigil status-aura
-                                                                       carried-loot storm-flame falling-cinder storm-debris
-                                                                       snare-sprite burrow-root ground-flame)))
+                                                                       carried-loot storm-flame ring-flame falling-cinder storm-debris
+                                                                       snare-sprite burrow-root blink-sign fallen-shield upheaval-dust
+                                                                       ground-flame)))
                    (container entity))
           (push entity effects))))
     (nreverse effects)))
@@ -375,7 +396,8 @@ altars' sigils, which the level is built with, or status auras, which come back 
         ;; What imps dropped (imp.lisp), which the seed doesn't place.
         :drops (dropped-pickups)
         ;; Whether the gate has dropped behind the player (boss.lisp).
-        :arena (when *arena* (list :sealed (sealed *arena*)))
+        :arena (when *arena* (list :sealed (sealed *arena*) :fight (encode-value (arena-fight *arena*))
+                                   :turned (turned *arena*)))
         ;; What the settlement was built as, so the load places the same townsfolk, and what
         ;; has happened to it since (settlement.lisp).
         :settlement (when *settlement* (settlement-record *settlement*))))
@@ -832,7 +854,16 @@ REFUSE-LOAD or RESTART-KEPT-RUN."
   (let ((save *pending-load*))
     (handler-case (progn (restore-saved-objects save scene)
                          (when (getf (getf save :arena) :sealed)
-                           (seal-arena :instant T)))
+                           (seal-arena :instant T)
+                           ;; Its fight's tally (fight-log.lisp); a save made before tallies a fresh one.
+                           (let ((fight (getf (getf save :arena) :fight)))
+                             (if fight
+                                 (setf (arena-fight *arena*) (decode-value fight NIL))
+                                 (start-fight-log *arena* :resumed T)))
+                           ;; The room its boss's turn made of it (turn.lisp).
+                           (let ((turned (getf (getf save :arena) :turned)))
+                             (when turned
+                               (turn-room *arena* turned :instant T)))))
       ((or error storage-condition) (e)
         (setf *kept-run-note* (format NIL "the level started over, since the run couldn't be restored: ~a" e))
         (v:warn :hexmaw "Restoring the save failed: ~a" e)

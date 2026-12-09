@@ -1,0 +1,23 @@
+{
+  "prompt": "A huge monster driven into a killing fury: a sharp ragged intake of breath, then a furious, savage roar that swells and holds, guttural and snarling, shaking with rage, its throat tearing, rising to a shrieking peak and breaking off. Terrifying and furious, one enormous creature, in a stone hall with a short echo. Retro 1990s first-person fantasy game monster sound effect, clean and not distorted, dry, no words, no music.",
+  "prompt_file": "audio/prompts/sfx-boss-enrage.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 2.8,
+  "output_format": "pcm_44100",
+  "n": 4,
+  "created": 1795485048,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    2.76,
+    2.76,
+    2.76,
+    2.76
+  ]
+}

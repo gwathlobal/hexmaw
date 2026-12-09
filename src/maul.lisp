@@ -37,6 +37,7 @@
   :swing (charged-blow :name :maul :frame-times (0.19 0.12 0.12 0.16) :hit-frame 1
                        :reach 2.2 :arc 0.6 :damage (18 24) :full-damage (34 44)
                        :knockback 8.0 :full-knockback 15.0 :pain-bonus 10 :full-pain-bonus 60
+                       :stagger 10.0 :full-stagger 30.0
                        :hit-stop (0.06 0.12) :sparks (6 26)
                        :camera-shake (0.45 0.8) :full-camera-shake 1.0 :gib-overkill 0.1
                        :stamina 15.0 :sound :maul-swing :verb "blow"
@@ -51,7 +52,7 @@
   ;; The earthshake: lifted, coming over, the slam (where it lands), held, recovery. It reaches 3 m
   ;; across from the feet to a body, feet within 0.4 m of the player's floor.
   :alternate (earthshake :name :shake :frame-times (0.22 0.08 0.12 0.18 0.2) :hit-frame 2
-                         :reach 3.0 :reach-height 0.4 :damage (3 6) :knockback 5.0
+                         :reach 3.0 :reach-height 0.4 :damage (3 6) :knockback 5.0 :stagger 15.0
                          :boss-pain-bonus 50 :poise-time 2.0 :stamina 30.0 :speed 0.3 :sound :maul-swing
                          :hit-stop 0.08 :camera-shake 0.7 :dust-radius 1.5 :dust-puffs 8 :spark-reach 0.9))
 
@@ -69,10 +70,11 @@
 ;; The left button raises it, for its STAMINA; with less, it isn't raised.
 (defmethod start-blow ((blow charged-blow) player)
   (let ((cost (blow-stamina blow)))
-    (unless (or (swing-time player) (charge-time player) (bash-time player)
-                (< (stamina player) cost))
-      (decf (stamina player) cost)
-      (setf (charge-time player) 0.0))))
+    (unless (or (swing-time player) (charge-time player) (bash-time player))
+      (if (< (stamina player) cost)
+          (refuse-for-want player :stamina :refused)
+          (progn (decf (stamina player) cost)
+                 (setf (charge-time player) 0.0))))))
 
 (defun update-blow-charge (player dt)
   "Wind the charge of the weapon in hand up while the left button is held (stamina buys it past the
@@ -89,7 +91,10 @@ once the button has been held its CRY-DELAY, and the blow cuts it off."
                (setf (charge-time player) (min least (+ time dt)))
                (when (and (attack-held player) (< time cry) (<= cry (charge-time player)))
                  (setf (charge-voice player) (play-sound :maul-charge))))
-              ((and (attack-held player) (< time full) (< 0.0 (stamina player)))
+              ((and (attack-held player) (< time full) (<= (stamina player) 0.0))
+               ;; Held with nothing left to wind it on: the charge stops where it is.
+               (refuse-for-want player :stamina))
+              ((and (attack-held player) (< time full))
                (let ((grow (min dt (- full time) (/ (stamina player) rate))))
                  (decf (stamina player) (* grow rate))
                  (setf (charge-time player) (+ time grow))
@@ -130,6 +135,7 @@ once the button has been held its CRY-DELAY, and the blow cuts it off."
       (shield-sparks target)
       (knock-guard-aside target))
     (hurt target (charged-damage blow charge) :from feet :by player
+                                              :stagger (charge-lerp charge (blow-stagger blow) (blow-full-stagger blow))
                                               :pain-bonus (round (charge-lerp charge (blow-pain-bonus blow) (blow-full-pain-bonus blow)))
                                               :force-pain (and full (not boss))
                                               :gib-overkill (if (undead target) 0.0 (blow-gib-overkill blow)))
@@ -204,7 +210,7 @@ unless poised (a boss only rolls), and is shoved out."
             do (let ((poised (< 0.0 (bash-poise c)))
                      (boss (typep c 'boss)))
                  (setf (bash-poise c) (max (bash-poise c) (blow-poise-time shake)))
-                 (hurt c (roll (blow-damage shake)) :from feet :by player
+                 (hurt c (roll (blow-damage shake)) :from feet :by player :stagger (blow-stagger shake)
                                                     :pain-bonus (cond (poised -100) (boss (blow-boss-pain-bonus shake)) (T 0))
                                                     :force-pain (not (or poised boss)))
                  (push-creature c (v- (location c) feet)

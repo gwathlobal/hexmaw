@@ -50,6 +50,12 @@ otherwise a burst where the spell strikes.")
 
    (strike-animation :initarg :strike-animation :initform NIL :reader strike-animation
                      :documentation "What bursts up out of a :CIRCLE's floor when it strikes, played many times over it.")
+   (aurora-colors :initarg :aurora-colors :initform NIL :reader circle-aurora-colors
+                  :documentation "A :CIRCLE's aurora's colours (AURORA's COLORS); NIL for *GRAVE-AURORA-COLORS*,
+:NONE for no aurora.")
+   (circle-light :initarg :circle-light :initform NIL :reader circle-light
+                 :documentation "A :CIRCLE's lamp's colour at full strength; NIL for *CIRCLE-LIGHT-COLOR*, :NONE
+for no lamp.")
    (nova-radius :initarg :nova-radius :initform NIL :reader nova-radius-of
                 :documentation "Metres a :NOVA delivery reaches round its caster, besides its effects'
 area; NIL for *NOVA-RADIUS* (SPELL-NOVA-RADIUS).")
@@ -242,6 +248,14 @@ is held, its power a second."
   (:documentation "Apply EFFECT, whose kind is KIND, to TARGET. SOURCE is what delivered
 it (a SPELL-PROJECTILE for projectile spells, a SPELL-CIRCLE for circles)."))
 
+;; What deals the damage, for a boss fight's log (fight-log.lisp): the spell, unless a blow's
+;; enchantment already says so.
+(defmethod apply-effect :around (kind effect target source)
+  (let ((*damage-source* (or *damage-source*
+                             (and source (not (typep source 'player)) (slot-exists-p source 'spell)
+                                  (slot-boundp source 'spell) (slot-value source 'spell)))))
+    (call-next-method)))
+
 (defmethod apply-effect (kind effect target source)
   (v:warn :hexmaw "No ~s effect for ~a; ignored." kind target))
 
@@ -407,13 +421,20 @@ projectile about to reach it, so each is asked once.")
     wildfire (:flight :flask-flight :impact :flask-shatter)
     grave-skull (:cast :skull-cast :flight :skull-flight :impact :skull-impact)
     grave-spikes (:circle :grave-circle :strike :grave-spikes)
+    exhume-grave (:strike :grave-spikes)
+    grave-walk-circle (:circle :grave-circle :strike :grave-spikes)
+    corpse-burst (:impact :gib-burst)
+    rune-circle (:circle :rune-circle-hum :strike :rune-circle-strike)
+    rune-plant (:circle :rune-circle-hum :strike :rune-circle-strike)
+    thunder-ring (:circle :votary-beam :strike :thunder-ring-strike)
+    upheaval (:circle :upheaval-churn :strike :upheaval-strike)
     firestorm (:circle :firestorm-sign :ignite :firestorm-ignite :storm :firestorm-roar)
     gust (:cast :gust-cast)
     rift-pull (:cast :rift-cast :flight :rift-flight :impact :rift-impact)
     rift-swap (:cast :rift-cast :flight :rift-flight :impact :rift-impact)
     rift-push (:cast :rift-cast :flight :rift-flight :impact :rift-impact)
     rime-shard (:flight :shard-flight :impact :shard-impact)
-    rime-field (:flight :shard-flight :impact :rime-form)
+    crone-shard (:flight :shard-flight :impact :shard-impact)
     hag-nova (:impact :frost-nova)
     hag-nova-boss (:impact :frost-nova)
     static-recoil (:impact :votary-recoil)
@@ -557,6 +578,7 @@ WATER it hisses out; QUIET, it makes no sound (a held beam's, which has its own)
 ;;; makes its target flinch.
 
 (defparameter *overcharge-strength* 0.6 "How much stronger a full overcharge makes a spell's magnitudes.")
+(defparameter *overcharge-stagger* 30.0 "Toward breaking a boss (stagger.lisp), a full overcharge's damage striking it.")
 (defparameter *overcharge-pain-bonus* 60 "Percent a full overcharge adds to a boss's pain roll; the rest always flinch.")
 
 (defun full-overcharge-p (spell) (and spell (<= 1.0 (spell-overcharge spell))))
@@ -658,6 +680,28 @@ way round); 0 where it doesn't reach it.")
 it doesn't reach it.")
   (:method (wind actor) (declare (ignore wind actor)) 1.0))
 
+(defgeneric wind-push (wind actor)
+  (:documentation "The push WIND gives ACTOR (the player or a creature), in m/s² along X and Z, as two
+values; 0 0 where it doesn't reach it. Small enough that a grip on the floor takes it (the walk, or a
+creature's knockback friction): it shows on ice (a blizzard's).")
+  (:method (wind actor) (declare (ignore wind actor)) (values 0.0 0.0)))
+
+(defgeneric wind-kick (wind projectile)
+  (:documentation "Radians WIND turns PROJECTILE's flight about +Y at once, the first time it may (the
+Winter Crone's squall, hag.lisp, swerves a projectile leaving it, wherever in it it was fired from);
+0 otherwise. WIND keeps track of what it has kicked.")
+  (:method (wind projectile) (declare (ignore wind projectile)) 0.0))
+
+(defun wind-push-on (actor)
+  "The push the winds give ACTOR, in m/s² along X and Z (two values)."
+  (let ((ax 0.0) (az 0.0))
+    (declare (type single-float ax az))
+    (loop for wind across *winds*
+          do (multiple-value-bind (x z) (wind-push wind actor)
+               (incf ax (float x 0f0))
+               (incf az (float z 0f0))))
+    (values ax az)))
+
 (defun add-wind (wind)
   (unless (find wind *winds*) (vector-push-extend wind *winds*)))
 
@@ -673,13 +717,25 @@ it doesn't reach it.")
     (loop for wind across *winds* do (setf k (* k (wind-slow wind actor))))
     k))
 
+(defgeneric wind-drift (wind projectile)
+  (:documentation "The push WIND gives PROJECTILE, in m/s² along X and Z (two values): the Storm Wraith's gale
+pushes what flies in it along its way (wraith.lisp). 0 0 where it doesn't reach it.")
+  (:method (wind projectile) (declare (ignore wind projectile)) (values 0.0 0.0)))
+
 (defun blow-projectile (projectile dt)
-  "Turn PROJECTILE's flight by the winds it is in, for DT seconds."
+  "Turn PROJECTILE's flight by the winds it is in, and push it, for DT seconds."
   (when (< 0 (fill-pointer *winds*))
     (let ((turn 0.0))
-      (loop for wind across *winds* do (incf turn (wind-turn wind projectile)))
+      (loop for wind across *winds*
+            do (incf turn (+ (* (wind-turn wind projectile) dt) (wind-kick wind projectile)))
+               (multiple-value-bind (ax az) (wind-drift wind projectile)
+                 (unless (and (= ax 0.0) (= az 0.0))
+                   (let ((v (projectile-velocity projectile))
+                         (k (* dt (gust projectile))))
+                     (setf (vx v) (float (+ (vx v) (* k ax)) 0f0)
+                           (vz v) (float (+ (vz v) (* k az)) 0f0))))))
       (unless (= turn 0.0)
-        (let* ((a (* turn (gust projectile) dt))
+        (let* ((a (* turn (gust projectile)))
                (c (cos a)) (s (sin a))
                (v (projectile-velocity projectile))
                (x (vx v)) (z (vz v)))
@@ -873,7 +929,7 @@ least: so the plain Fire Bolt melts rime.")
 
 (define-shader-entity aurora (renderable listener)
   ((centre :initarg :centre :reader centre)
-   (radius :initarg :radius :reader aurora-radius)
+   (radius :initarg :radius :accessor aurora-radius)
    (colors :initarg :colors :initform *grave-aurora-colors* :reader aurora-colors)
    (spin :initarg :spin :initform 0.0 :reader aurora-spin :documentation "Turns a second its streaks run round the ring.")
    (twist :initarg :twist :initform 0.0 :reader aurora-twist :documentation "Whole turns its streaks lean, foot to top.")
@@ -1487,9 +1543,33 @@ at what it struck."
    (centre :initarg :centre :reader centre :documentation "The point on the floor it is drawn round.")
    (aurora :initform NIL :accessor circle-aurora)
    (lamp :initform NIL :accessor circle-lamp)
+   (lit :initform NIL :accessor circle-lit :documentation "True once its aurora, lamp and loop are up (LIGHT-CIRCLE).")
    (struck :initform NIL :accessor struck :documentation "Seconds since it struck, or NIL.")
    (rings-left :initform () :accessor rings-left :documentation "Rings of the strike yet to burst.")
    (sound :initform NIL :accessor circle-sound :documentation "Its loop through the wind-up.")))
+
+;; The Archnecromancer's grave-walk's circle (necromancer.lisp).
+(define-shader-entity walk-circle (spell-circle)
+  ((fading :initform NIL :accessor fading
+           :documentation "Once its grave-walk broke, the age it had then, which it draws out from."))
+  (:documentation "The grave-walk's grave circle: drawn in as its caster winds up (its age that wind-up's
+share of its spell's long one), struck by the release (GRAVE-WALK); if the wind-up breaks, it draws
+itself out over *WALK-CIRCLE-FADE* and is gone."))
+
+(define-handler (walk-circle tick :before) (dt)
+  (unless (or (frozen-p) (struck walk-circle))
+    (let ((boss (caster walk-circle))
+          (whole (spell-windup (spell walk-circle))))
+      (cond ((and (not (fading walk-circle)) boss (not (dead boss))
+                  (eq (move boss) :grave-walk) (winding-p boss))
+             ;; Short of the whole, so it never strikes itself: the release strikes it.
+             (setf (age walk-circle) (* 0.99 whole (move-progress boss :grave-walk))))
+            (T
+             (unless (fading walk-circle)
+               (setf (fading walk-circle) (max 1.0 (age walk-circle))))
+             (when (<= (decf (age walk-circle) (* dt (/ (fading walk-circle) *walk-circle-fade*))) 0)
+               (setf (age walk-circle) 0.0)
+               (despawn walk-circle)))))))
 
 (defun circle-radius (spell)
   (reduce #'max (spell-effects spell) :key #'effect-area :initial-value 0))
@@ -1519,15 +1599,55 @@ then fading."
         (* (+ 1 *circle-flash*) (max 0.0 (- 1 (/ struck *circle-linger*))))
         (expt (min 1.0 (/ (age circle) (spell-windup (spell circle)))) 1.5))))
 
+(defun circle-light-of (spell)
+  "SPELL's circle's lamp colour at full strength, or NIL for none."
+  (let ((light (circle-light spell)))
+    (case light
+      (:none NIL)
+      ((NIL) *circle-light-color*)
+      (T light))))
+
 (defun light-circle (circle)
   "Raise CIRCLE's aurora and lamp, the first time it ticks in the scene."
-  (let ((c (centre circle)))
-    (setf (circle-sound circle) (start-loop (spell-sound (spell circle) :circle) c))
-    (setf (circle-aurora circle) (make-instance 'aurora :centre c :radius (circle-radius (spell circle))))
-    (enter (circle-aurora circle) (container circle))
-    (setf (circle-lamp circle)
-          (add-lamp (vec (vx c) (+ (vy c) 0.8) (vz c)) *circle-light-color* *circle-light-radius*
-                    :flicker 0.15))))
+  (let ((c (centre circle))
+        (spell (spell circle)))
+    (setf (circle-lit circle) T
+          (circle-sound circle) (start-loop (spell-sound spell :circle) c))
+    (unless (eq :none (circle-aurora-colors spell))
+      (setf (circle-aurora circle) (make-instance 'aurora :centre c :radius (circle-radius spell)
+                                                          :colors (or (circle-aurora-colors spell) *grave-aurora-colors*)))
+      (enter (circle-aurora circle) (container circle)))
+    (let ((light (circle-light-of spell)))
+      (when light
+        (setf (circle-lamp circle)
+              (add-lamp (vec (vx c) (+ (vy c) 0.8) (vz c)) (vcopy light) *circle-light-radius* :flicker 0.15))))))
+
+;;; A circle's own touches, by its spell's name: the bosses' ground circles (BOSS-CIRCLE) are the
+;;; grave circle in another look, and these give each what it does besides.
+
+(defgeneric circle-charge (name circle dt)
+  (:documentation "What CIRCLE of spell NAME does each tick of its wind-up, besides its sign, aurora
+and lamp (the Thunder Ring's crawling lightning).")
+  (:method (name circle dt) (declare (ignore name circle dt))))
+
+(defgeneric circle-struck (name circle)
+  (:documentation "What CIRCLE of spell NAME does as it strikes, besides striking what stands in it.")
+  (:method (name circle) (declare (ignore name circle))))
+
+(defgeneric circle-victim (name circle target)
+  (:documentation "What CIRCLE of spell NAME does to TARGET, a creature or the player standing in it,
+as it strikes, before its spell is applied: by default it wrenches blood up out of it (HARVEST).")
+  (:method (name circle target)
+    (declare (ignore name circle))
+    (if (typep target 'creature)
+        (when (bleeds target) (harvest (location target) (sprite-height target)))
+        (harvest (feet target) *player-height*))))
+
+;; A circle with no sign (CIRCLE-ANIMATION NIL: the Thunder Ring) keeps the grave circle's strip for
+;; its frames and draws nothing.
+(defmethod render :around ((circle spell-circle) (program shader-program))
+  (when (circle-animation (spell circle))
+    (call-next-method)))
 
 (defun drop-aurora (circle)
   (when (circle-aurora circle)
@@ -1568,16 +1688,21 @@ then fading."
           (circle-sound circle) (stop-loop (circle-sound circle)))
     (play-sound (spell-sound spell :strike) (centre circle))
     (drop-aurora circle)
+    (circle-struck (spell-name spell) circle)
     (loop for c across *creatures*
           when (and (not (dead c)) (not (undead c)) (not (eq c caster))
                     (in-circle-p circle (location c) (body-radius c)))
-            do (when (bleeds c) (harvest (location c) (sprite-height c)))
+            do (circle-victim (spell-name spell) circle c)
                (apply-spell spell c circle))
     (when (and *player* (< 0 (health *player*)) (in-circle-p circle (feet *player*) *player-radius*))
-      (harvest (feet *player*) *player-height*)
+      (circle-victim (spell-name spell) circle *player*)
       (apply-spell spell *player* circle))))
 
 (defun burst-ring (circle ring)
+  (when (strike-animation (spell circle))
+    (burst-ring-of circle ring)))
+
+(defun burst-ring-of (circle ring)
   (destructuring-bind (fraction count) ring
     (let* ((c (centre circle))
            (r (* fraction (circle-radius (spell circle))))
@@ -1604,10 +1729,12 @@ show AGE seconds into a wind-up of WINDUP."
          (windup (spell-windup spell))
          (atlas (animation-atlas (sprite-animation spell-circle)))
          (count (getf atlas :frames)))
-    (when (and (null (circle-lamp spell-circle)) (null (struck spell-circle)) (container spell-circle))
+    (when (and (not (circle-lit spell-circle)) (null (struck spell-circle)) (container spell-circle))
       (light-circle spell-circle))
     (unless (frozen-p)
       (incf (age spell-circle) dt)
+      (unless (struck spell-circle)
+        (circle-charge (spell-name spell) spell-circle dt))
       (let ((struck (struck spell-circle)))
         (cond (struck
                (setf struck (+ struck dt)
@@ -1631,10 +1758,11 @@ show AGE seconds into a wind-up of WINDUP."
       (when aurora
         (raise-aurora aurora (age spell-circle) windup k))
       (when lamp
-        (let ((color (color lamp)))
-          (setf (vx color) (* k (vx *circle-light-color*))
-                (vy color) (* k (vy *circle-light-color*))
-                (vz color) (* k (vz *circle-light-color*))))))))
+        (let ((color (color lamp))
+              (full (or (circle-light-of spell) *circle-light-color*)))
+          (setf (vx color) (* k (vx full))
+                (vy color) (* k (vy full))
+                (vz color) (* k (vz full))))))))
 
 (defun raise-aurora (aurora age windup k)
   "Bring AURORA up, AGE seconds into a wind-up of WINDUP, as bright as a lamp at K of its full."
@@ -1646,7 +1774,7 @@ show AGE seconds into a wind-up of WINDUP."
   "Draw SPELL's circle on the floor round point CENTRE for CASTER."
   (let ((circle (make-instance 'spell-circle :spell spell :caster caster :centre (vcopy centre)
                                              :location (vcopy centre)
-                                             :animation (find-fx-animation (circle-animation spell)))))
+                                             :animation (find-fx-animation (or (circle-animation spell) 'grave-circle)))))
     (enter circle container)
     circle))
 
@@ -2040,6 +2168,26 @@ first effect's kind."
 ;; over it, the tallest 1.8 m.
 (define-fx-animation grave-circle "sprites/grave/circle" :loop T :size (/ 328 64.0))
 (define-fx-animation grave-spikes "sprites/grave/spikes" :fps 12 :size (/ 115 64.0))
+
+;; The Archnecromancer's corpse burst (necromancer.lisp): a corpse full of its green light bursts,
+;; bone shrapnel striking all round it; burst by hand (BURST-SPELL), its look the grave skull's burst.
+(define-spell corpse-burst (:delivery :touch :title "Corpse Burst" :impact-animation 'grave-skull-burst
+                            :light-color (vec 0.4 1.8 0.5) :light-radius 5.0)
+  (:damage :magnitude '(14 20) :area 2.5)
+  (:knockback :magnitude '(7 7) :area 2.5))
+
+;; The Archnecromancer's exhume (necromancer.lisp): a grave tears open, bone spikes bursting up out of it,
+;; holding what stands in it, and leaves a corpse lying there.
+(define-spell exhume-grave (:delivery :circle :windup 0.05 :title "Exhume"
+                            :circle-animation 'grave-circle :strike-animation 'grave-spikes)
+  (:damage :magnitude '(10 16) :area 0.9))
+
+;; The Archnecromancer's grave-walk's (necromancer.lisp): the grave circle, its wind-up its caster's,
+;; struck as it sinks away (WALK-CIRCLE), so its own never runs out.
+(define-spell grave-walk-circle (:delivery :circle :windup 100.0 :title "Grave-walk"
+                                 :circle-animation 'grave-circle :strike-animation 'grave-spikes)
+  (:damage :magnitude '(14 22) :area 2.5)
+  (:knockback :magnitude '(3 3) :area 2.5))
 
 (define-spell grave-spikes (:delivery :circle :windup 2.5
                             :circle-animation 'grave-circle

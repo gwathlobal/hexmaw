@@ -27,7 +27,26 @@
     ("lancet-warden" :texture glass-lancet-warden :ramps (:glass-blue :glass-blue :glass-teal :glass-gold)
      :light (0.35 0.55 1.0))
     ("company" :texture glass-company :ramps (:glass-green :glass-green :glass-red :glass-gold)
-     :light (0.9 0.55 0.3)))
+     :light (0.9 0.55 0.3))
+    ;; The augury shrines' (augury.lisp): each boss kind's, then each second power's.
+    ("augury-imp" :texture glass-augury-imp :ramps (:glass-red :glass-red :glass-violet :glass-gold) :light (1.0 0.3 0.2))
+    ("augury-acolyte" :texture glass-augury-acolyte :ramps (:glass-red :glass-gold :glass-violet :glass-red) :light (1.0 0.45 0.2))
+    ("augury-knight" :texture glass-augury-knight :ramps (:glass-blue :glass-violet :glass-red :glass-blue) :light (0.45 0.4 1.0))
+    ("augury-harpy" :texture glass-augury-harpy :ramps (:glass-gold :glass-red :glass-violet :glass-gold) :light (0.95 0.6 0.3))
+    ("augury-necromancer" :texture glass-augury-necromancer :ramps (:glass-green :glass-violet :glass-red :glass-green) :light (0.4 0.9 0.4))
+    ("augury-ogre" :texture glass-augury-ogre :ramps (:glass-gold :glass-gold :glass-green :glass-red) :light (0.8 0.75 0.3))
+    ("augury-gale-wraith" :texture glass-augury-gale-wraith :ramps (:glass-violet :glass-blue :glass-red :glass-violet) :light (0.65 0.45 1.0))
+    ("augury-riftwalker" :texture glass-augury-riftwalker :ramps (:glass-blue :glass-violet :glass-teal :glass-red) :light (0.45 0.6 1.0))
+    ("augury-rime-hag" :texture glass-augury-rime-hag :ramps (:glass-blue :glass-teal :glass-violet :glass-red) :light (0.4 0.75 1.0))
+    ("augury-arc-votary" :texture glass-augury-arc-votary :ramps (:glass-teal :glass-gold :glass-violet :glass-red) :light (0.3 0.9 0.85))
+    ("augury-bloodroot" :texture glass-augury-bloodroot :ramps (:glass-red :glass-red :glass-gold :glass-violet) :light (1.0 0.25 0.2))
+    ("augury-fire-volley" :texture glass-augury-fire-volley :ramps (:glass-gold :glass-red :glass-violet) :light (1.0 0.75 0.35))
+    ("augury-skull-barrage" :texture glass-augury-skull-barrage :ramps (:glass-green :glass-red :glass-violet) :light (0.4 0.95 0.45))
+    ("augury-grave-circle" :texture glass-augury-grave-circle :ramps (:glass-gold :glass-red :glass-violet) :light (1.0 0.85 0.5))
+    ("augury-shockwave" :texture glass-augury-shockwave :ramps (:glass-gold :glass-red :glass-violet) :light (1.0 0.6 0.25))
+    ("augury-tornado" :texture glass-augury-tornado :ramps (:glass-violet :glass-blue :glass-red) :light (0.65 0.55 1.0))
+    ("augury-summon" :texture glass-augury-summon :ramps (:glass-red :glass-gold :glass-violet) :light (1.0 0.45 0.2))
+    ("augury-blink" :texture glass-augury-blink :ramps (:glass-teal :glass-blue :glass-violet) :light (0.5 0.85 1.0)))
   "Per stained-glass design (its size is HEXMAW.BLUEPRINT:*GLASS-DESIGNS*'): its texture, the
 spark ramps its shards are, drawn from at random, and its lamp's colour.")
 
@@ -62,6 +81,24 @@ spark ramps its shards are, drawn from at random, and its lamp's colour.")
   :min-filter :nearest :mag-filter :nearest :wrapping :clamp-to-edge)
 (define-asset (hexmaw glass-company-pieces) image #p"textures/glass/glass-company-pieces.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :clamp-to-edge)
+
+(defmacro define-glass-assets (&rest designs)
+  "A design's texture, GLASS-<DESIGN>, and its piece map, GLASS-<DESIGN>-PIECES, for each of DESIGNS."
+  `(progn
+     ,@(loop for design in designs
+             for name = (format NIL "GLASS-~:@(~a~)" design)
+             collect `(define-asset (hexmaw ,(intern name '#:hexmaw)) image
+                          ,(pathname (format NIL "textures/glass-~(~a~).png" design))
+                        :min-filter :nearest :mag-filter :nearest :wrapping :clamp-to-edge)
+             collect `(define-asset (hexmaw ,(intern (format NIL "~a-PIECES" name) '#:hexmaw)) image
+                          ,(pathname (format NIL "textures/glass/glass-~(~a~)-pieces.png" design))
+                        :min-filter :nearest :mag-filter :nearest :wrapping :clamp-to-edge))))
+
+;; The augury shrines' (augury.lisp).
+(define-glass-assets augury-imp augury-acolyte augury-knight augury-harpy augury-necromancer augury-ogre
+                     augury-gale-wraith augury-riftwalker augury-rime-hag augury-arc-votary augury-bloodroot
+                     augury-fire-volley augury-skull-barrage augury-grave-circle augury-shockwave augury-tornado
+                     augury-summon augury-blink)
 
 (defparameter *glass-tint* 0.85 "How strongly a pane colours what is seen through it, 0 to 1.")
 (defparameter *glass-filter* 0.75 "How much of the light behind a pane comes through its glass.")
@@ -119,6 +156,19 @@ empties it.")
 (defun pane-normal (pane)
   "Its face's normal, one way: +Z for a pane along x, +X for one along z."
   (if (pane-along-x pane) (vec 0 0 1) (vec 1 0 0)))
+
+(defparameter *behind-glass-reach* 3.0
+  "Metres across from a window's middle a creature walled in behind it may live (BEHIND-GLASS-P).")
+
+(defun behind-glass-p (creature)
+  "True if CREATURE lives behind a window, on a floor at its sill: a niche's, the treasury's or an
+augury shrine's, whose imps come out only by a pounce through the broken glass. STRANDED-CREATURES
+(kit.lisp) doesn't count it."
+  (let ((home (home creature)))
+    (loop for pane across *panes*
+          for c = (pane-centre pane)
+          thereis (and (< (abs (- (vy home) (vy (pane-low pane)))) 0.6)
+                       (< (sqrt (+ (expt (- (vx home) (vx c)) 2) (expt (- (vz home) (vz c)) 2))) *behind-glass-reach*)))))
 
 (defun pane-of-solid (s)
   "The pane whose solid S is, or NIL."
@@ -490,9 +540,11 @@ the panes it was flung into."
   (bind (piece-map pool) :texture1))
 
 (defun add-shard-pools (scene)
-  "A shard pool for each design, entered into SCENE (SETUP-SCENE)."
+  "A shard pool for each design the level's panes have, entered into SCENE (SETUP-SCENE), once the
+level is built: a pool for each of the 25 designs would be drawn every frame and stage every texture."
   (setf *shard-pools*
         (loop for (design . look) in *glass-looks*
+              when (find design *panes* :key #'pane-design :test #'string=)
               collect (let ((pool (make-instance 'shard-pool
                                                  :design design
                                                  :texture (// 'hexmaw (getf look :texture))

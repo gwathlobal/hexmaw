@@ -103,12 +103,19 @@ grudge. Returns them."
 
 (defun clear-level ()
   "Forget the level last built, ahead of the next."
+  (setf *ambient-scale* 1.0
+        *whiteout* 0.0
+        *drawn-boss* NIL
+        *augury* NIL
+        (fill-pointer *augury-shrines*) 0)
   (setf (fill-pointer *solids*) 0
         (fill-pointer *creatures*) 0
         (fill-pointer *lamps*) 0
         (fill-pointer *skin-patches*) 0
         *skins* ()
         (fill-pointer *torch-points*) 0
+        (fill-pointer *torches*) 0
+        *unlit-torch-points* ()
         (fill-pointer *ember-sources*) 0
         (fill-pointer *vortices*) 0
         (fill-pointer *winds*) 0
@@ -123,12 +130,15 @@ grudge. Returns them."
         (fill-pointer *level-exits*) 0
         (fill-pointer *level-zones*) 0
         (fill-pointer *level-altars*) 0
+        (fill-pointer *grooves*) 0
         (fill-pointer *panes*) 0
         *level-doorways* ()
         *arena* NIL
         *settlement* NIL
         *level-entry* NIL
         *level-generator-settings* NIL
+        ;; The last level's encounter (encounters.lisp).
+        *encounter-group* (make-hash-table :test 'eq)
         ;; A nova in flight when the scene was dropped never left it: its sweep would stay painted.
         *newest-nova* NIL
         *nova-sweep-radius* 0.0
@@ -146,21 +156,43 @@ keeps ENTRY and SETTINGS (*LEVEL-ENTRY*, *LEVEL-GENERATOR-SETTINGS*) for its rul
     (let ((core (getf entry :core)))
       (when core
         (setf *settlement* (apply #'make-settlement seed depth settlement)))
-      (generate-level container :seed seed :core core :exit (getf entry :exit)
-                                :altar-chance (getf entry :altar-chance)))))
+      (generate-level container :seed seed :core core :exit (level-exit (getf entry :exit))
+                                :altar-chance (getf entry :altar-chance) :augury (getf entry :augury)))))
 
 (defun build-generated-level (container attempt)
   "The level of the run at *RUN-DEPTH*, or the saved one being loaded."
   (if *pending-load*
       (generate-saved-level container *pending-load*)
       (let ((entry (nth (1- *run-depth*) (run-levels))))
+        ;; A level RUN-AUGURY-DEPTHS picks has an augury shrine, and its entry says so, so a save
+        ;; builds it again whatever the chances become (augury.lisp).
+        (when (and (not (getf entry :augury)) (member *run-depth* (run-augury-depths)))
+          (setf entry (list* :augury T entry)))
+        ;; Below the town, the factions' people as the player's standing was on arriving
+        ;; (FACTION-PRESENCE): carried in the entry, which a save keeps.
+        (when *carried-state*
+          (let ((presence (carried-presence entry)))
+            (when presence
+              (setf entry (append entry (list :presence presence))))))
         (generate-run-level container *run-depth* (level-seed (current-run-seed) *run-depth* attempt)
                             (level-settings entry) :entry entry))))
+
+(defun carried-presence (entry)
+  "The factions' people for the level of ENTRY at *RUN-DEPTH*, from what the player carries down
+\(*CARRIED-STATE*): below the town, FACTION-PRESENCE from their standing; anywhere, the caches a
+read letter told of (LETTER-CACHES, encounters.lisp)."
+  (let ((deeds (cdr (assoc 'deeds *carried-state*))))
+    (append (when (< (settlement-depth (current-run-seed)) *run-depth*)
+              (faction-presence (cdr (assoc 'reputation *carried-state*)) deeds
+                                (member "arena" (let ((exit (getf entry :exit))) (if (listp exit) exit (list exit)))
+                                        :test #'equal)))
+            (letter-caches deeds *run-depth*))))
 
 (defun level-needs-rebuilding-p ()
   "Why the level just built won't do, or NIL: it must have a way off it, or the boss's arena,
 and the player can't get to one; it is the settlement's and its wing came out too small; or it
-must have an altar (:ALTAR-CHANCE 1) and has none the player can get to."
+must have an altar (:ALTAR-CHANCE 1) and has none the player can get to; or it must have an augury
+shrine (:AUGURY, augury.lisp) and has none the player can get to."
   (when (and (eq *level* :generated) (not *pending-load*))
     (let* ((entry (current-level-entry))
            (wing (getf entry :min-wing))
@@ -170,7 +202,9 @@ must have an altar (:ALTAR-CHANCE 1) and has none the player can get to."
             ((and wing (< *last-wing-rooms* wing))
              "has too small a wing")
             ((and altar (<= 1 altar) (not (altar-reached-p)))
-             "has no altar the player can reach")))))
+             "has no altar the player can reach")
+            ((and (getf entry :augury) (or (zerop (length *augury-shrines*)) (not (augury-reached-p))))
+             "has no augury shrine the player can reach")))))
 
 (defvar *last-level-checks* ()
   "What BUILD-LEVEL found about the level it built last, as a plist: :ATTEMPTS (seeds tried),
@@ -213,12 +247,20 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
                                       :unreachable lost :stranded stranded :blocked-by-rooted blocked
                                       :ice-joins (when (eq *level* :generated) (check-ice-joins))))
       (place-pickups container :guards (remove-if-not #'hoard-guard-p stranded)
-                               :budget-health (getf *pending-load* :monster-health)))
-    (setf *built-pickups* (length *pickups*))))
+                               :budget-health (getf *pending-load* :monster-health))
+      ;; Last of all, so the level's own creatures and pickups keep their places (townsfolk.lisp).
+      (when (eq *level* :generated)
+        (place-faction-presence container)
+        (place-faction-encounters container)))
+    (setf *built-pickups* (length *pickups*))
+    ;; What a boss's kind wants lying in its arena (boss.lisp): last, so neither the checks nor the
+    ;; pickups' budget count it.
+    (dress-arenas container)))
 
 (defun build-boss-wing (container)
-  "South of the hall, a corridor to the arena (arena.txt) and a boss in it, of a random kind
-with random powers each time the level is built (*BOSS-OVERRIDE* picks them, boss.lisp).
+  "South of the hall, a corridor to the boss's arena (BOSS-ARENA: arena.txt and the lairs) and a boss
+in it, of a random kind with random powers each time the level is built (*BOSS-OVERRIDE* picks them,
+boss.lisp).
 Killed, it stays dead and the gate goes up again; a reset brings another."
   (let ((w 0.5) (z0 (+ 10 0.5)) (z1 22))
     ;; Corridor, 3 m wide, 3 m tall, the floor running under the hall's doorway for the nav grid.
@@ -229,7 +271,7 @@ Killed, it stays dead and the gate goes up again; a reset brings another."
     (add-box container 1.5 0 z0  (+ 1.5 w) 3 z1 :surface :wall)
     (add-torch container 1.0 2.2 16)
     ;; Its one doorway faces back up the corridor; nothing else to plug.
-    (attach-block 'arena container "connector_south" :at (vec 0 0 z1) :facing :north
+    (attach-block (boss-arena (level-boss-kind)) container "connector_south" :at (vec 0 0 z1) :facing :north
                                      :spawns (null *debug-level-monsters*))))
 
 (defun build-test-level (container)

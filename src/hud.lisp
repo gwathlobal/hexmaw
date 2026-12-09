@@ -20,6 +20,12 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
 (defparameter *mana-bar-color* (vec4 0.20 0.28 0.56 1))
 (defparameter *stamina-bar-color* (vec4 0.26 0.44 0.17 1))
 (defparameter *breath-bar-color* (vec4 0.42 0.58 0.66 1))
+;; What a bar lost shows as a trail in its ramp's palest tone (art/style/palette.txt), flat, and
+;; what is left blinks in it when an action is refused for want of the resource.
+(defparameter *health-trail-color* (vec4 (/ #xf9 255.0) (/ #x84 255.0) (/ #x97 255.0) 1))
+(defparameter *mana-trail-color* (vec4 (/ #x94 255.0) (/ #xbd 255.0) (/ #xfe 255.0) 1))
+(defparameter *stamina-trail-color* (vec4 (/ #xb4 255.0) (/ #xee 255.0) (/ #x93 255.0) 1))
+(defparameter *breath-trail-color* (vec4 (/ #xde 255.0) (/ #xeb 255.0) (/ #xfd 255.0) 1))
 (defparameter *hud-bar-back-color* (vec4 0.17 0.13 0.11 0.9))
 (defparameter *hud-frame-color* (vec4 0.07 0.05 0.04 1) "The dark frame round bars and slots.")
 
@@ -31,6 +37,8 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
   "Pixels a line of HUD text stands, its shadow included: the HUD font's row (data/fonts/hud-font).")
 
 (define-shader-entity hud-element () ())
+
+(defmethod faces-camera-p ((element hud-element)) NIL)
 
 (defgeneric hud-shown-p (element)
   (:documentation "Whether ELEMENT draws this frame."))
@@ -62,7 +70,52 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
    (fill-fraction :initform 1.0 :accessor fill-fraction)
    (fill-color :initarg :fill-color :initform (vec4 1 1 1 1) :accessor fill-color)
    (art-size :initform (vec2 *hud-bar-width* *hud-bar-height*) :reader art-size
-             :documentation "Art pixels across and up, the frame included.")))
+             :documentation "Art pixels across and up, the frame included.")
+   ;; The trail (UPDATE-BAR-TRAIL): only the player's bars set one; the others draw none.
+   (trail-color :initarg :trail-color :initform (vec4 0 0 0 1) :accessor trail-color)
+   (trail-fraction :initform 0.0 :accessor trail-fraction
+                   :documentation "Where the trail of what was lost ends, as the fill's fraction.")
+   (trail :initform NIL :accessor trail
+          :documentation "Where the trail ends in points of the value, NIL before the first tick.")
+   (last-value :initform 0.0 :accessor last-value :documentation "The value at the last tick.")
+   (trail-hold :initform 0.0 :accessor trail-hold :documentation "Seconds before the trail drains.")
+   (blink-lit :initform 0.0 :accessor blink-lit :documentation "1.0 while what is left shows lit, else 0.0.")))
+
+;;; The trail: a loss leaves the span lost drawn in TRAIL-COLOR for *BAR-TRAIL-HOLD*, then it
+;;; drains to the value at *BAR-TRAIL-DRAIN*, a whole art pixel at a time as the shader rounds its
+;;; end. Kept in points, so the trainer raising the maximum (and the value with it) is no loss.
+;;; Only a drop of *BAR-TRAIL-LEAST* in one tick holds it: a run, the maul's charge, an
+;;; overcharge or an Absorb spend less than that a tick, and the drain keeps up with them, so steady
+;;; spending shows no trail. A gain draws none and cuts the trail back to the value.
+
+(defparameter *bar-trail-hold* 0.4 "Seconds the span lost stays before it drains.")
+(defparameter *bar-trail-drain* 0.6 "How fast the trail drains, in bars a second.")
+(defparameter *bar-trail-least* 1.0
+  "Points lost in one tick that hold the trail: more than any steady spending loses a tick.")
+(defparameter *bar-blink-step* 0.08 "Seconds what is left shows lit, and then as it is, in a blink.")
+
+(defun update-bar-trail (bar value max dt playing)
+  "Move BAR's trail after its VALUE out of MAX, DT seconds on; only while PLAYING does it hold or
+drain. No allocation."
+  (let ((value (float value 0f0))
+        (max (float (max max 1) 0f0))
+        (trail (trail bar)))
+    (cond ((or (null trail) (<= trail value))
+           (setf (trail bar) value (trail-hold bar) 0.0))
+          ((<= *bar-trail-least* (- (last-value bar) value))
+           ;; Another blow lengthens the span from where it is now and holds it afresh.
+           (setf (trail-hold bar) *bar-trail-hold*))
+          ((not playing))
+          ((< 0.0 (trail-hold bar))
+           (setf (trail-hold bar) (max 0.0 (- (trail-hold bar) dt))))
+          (T
+           (setf (trail bar) (max value (- trail (* *bar-trail-drain* max dt))))))
+    (setf (last-value bar) value
+          (trail-fraction bar) (min 1.0 (/ (trail bar) max)))))
+
+(defun bar-blink (left)
+  "1.0 while a blink with LEFT seconds to go shows what is left lit, else 0.0."
+  (if (and (< 0.0 left) (oddp (floor left *bar-blink-step*))) 1.0 0.0))
 
 (defun size-bar (bar width height)
   "Make BAR WIDTH by HEIGHT art pixels, drawn at HUD-PIXEL-SCALE."
@@ -76,7 +129,10 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
   (setf (uniform program "fill_color") (fill-color bar))
   (setf (uniform program "back_color") *hud-bar-back-color*)
   (setf (uniform program "frame_color") *hud-frame-color*)
-  (setf (uniform program "art_size") (art-size bar)))
+  (setf (uniform program "art_size") (art-size bar))
+  (setf (uniform program "trail_fraction") (float (trail-fraction bar) 0f0))
+  (setf (uniform program "trail_color") (trail-color bar))
+  (setf (uniform program "blink") (float (blink-lit bar) 0f0)))
 
 (define-class-shader (hud-bar :vertex-shader)
   "layout (location = TRIAL_V_UV) in vec2 in_uv;
@@ -94,6 +150,9 @@ uniform vec4 fill_color;
 uniform vec4 back_color;
 uniform vec4 frame_color;
 uniform vec2 art_size;
+uniform float trail_fraction;
+uniform vec4 trail_color;
+uniform float blink;
 out vec4 color;
 
 void main(){
@@ -101,10 +160,15 @@ void main(){
   vec2 px = min(floor(bar_uv * art_size), art_size - 1.0);
   bool frame = px.x < 1.0 || px.y < 1.0 || art_size.x - 1.0 <= px.x || art_size.y - 1.0 <= px.y;
   bool filled = px.x - 1.0 < floor(fill_fraction * (art_size.x - 2.0) + 0.5);
-  color = filled ? fill_color : back_color;
+  // What was lost, rounded as the fill is.
+  bool trail = px.x - 1.0 < floor(trail_fraction * (art_size.x - 2.0) + 0.5);
+  // A refusal blinks what is left, flat in the trail's tone; at least the first art pixel, so an
+  // empty bar blinks too.
+  bool lit = 0.5 < blink && (filled || px.x < 2.0);
+  color = lit ? trail_color : filled ? fill_color : trail ? trail_color : back_color;
   // Three tones of the fill's ramp, so it reads as a solid bar lit from above.
-  if(filled && art_size.y - 2.0 <= px.y) color.rgb = min(color.rgb * 1.32, 1.0);
-  if(filled && px.y < 2.0) color.rgb *= 0.68;
+  if(filled && !lit && art_size.y - 2.0 <= px.y) color.rgb = min(color.rgb * 1.32, 1.0);
+  if(filled && !lit && px.y < 2.0) color.rgb *= 0.68;
   if(frame) color = frame_color;
 }")
 
@@ -276,9 +340,18 @@ machine shows whether the frame goes to drawing or to the fixed step catching up
       (setf (frames display) 0
             (since display) now))))
 
-;;; Pain: the whole view flashes red when the player is hurt.
+;;; Pain: the whole view flashes red when the player is hurt. A blow from somewhere (NOTE-PAIN) also
+;;; lays a band on the edge facing it (PAIN-VEIL, below), so its flash is fainter: a share of
+;;; *PAIN-COLOR*'s opacity by its damage. Harm with no direction (lava, drowning, a burn, a crash)
+;;; and the killing blow flash in full.
 
 (defparameter *pain-color* (vec4 0.75 0.0 0.0 0.4) "RGB and peak opacity of the pain flash.")
+(defparameter *pain-flash-least* 0.3
+  "The share of *PAIN-COLOR*'s opacity a blow with a direction flashes at *PAIN-FLASH-DAMAGE*'s first
+number or less, rising to the whole at its second.")
+(defparameter *pain-flash-damage* '(8 25) "Damage from which a blow's flash grows, and at which it is whole.")
+(defvar *pain-peak* 1.0 "The pain flash's peak now, a share of *PAIN-COLOR*'s opacity.")
+(defvar *pain-flash-color* (vec4 0 0 0 0) "The flash's colour as drawn, kept to allocate nothing.")
 
 (define-shader-entity pain-flash (hud-element vertex-entity transformed-entity)
   ((vertex-array :initform (// 'hexmaw 'hud-quad))
@@ -292,7 +365,11 @@ machine shows whether the frame goes to drawing or to the fixed step catching up
 
 (defgeneric flash-color (flash))
 
-(defmethod flash-color ((flash pain-flash)) *pain-color*)
+(defmethod flash-color ((flash pain-flash))
+  (let ((c *pain-color*) (out *pain-flash-color*))
+    (setf (vx out) (vx c) (vy out) (vy c) (vz out) (vz c)
+          (vw out) (* (vw c) *pain-peak*))
+    out))
 
 (defmethod render :before ((flash pain-flash) (program shader-program))
   (let ((c (flash-color flash)))
@@ -352,10 +429,10 @@ void main(){
 (define-asset (hexmaw veils) image #p"sprites/veils/veils.png"
   :min-filter :nearest :mag-filter :nearest)
 
-(defparameter *veil-kinds* '(:ward :bless :heal) "The veils, in the strip's order, two tiles each.")
+(defparameter *veil-kinds* '(:ward :bless :heal :frost) "The veils, in the strip's order, two tiles each.")
 (defparameter *veil-tile* 32 "HUD art pixels across a veil's tile.")
 (defparameter *veil-gap* 2 "Pixels between the strip's tiles.")
-(defparameter *veil-band* '(:ward 48 :bless 80 :heal 40)
+(defparameter *veil-band* '(:ward 48 :bless 80 :heal 40 :frost 56)
   "HUD art pixels in from its edge or corner a veil reaches, fading in four steps.")
 (defparameter *veil-alpha* 0.45 "A resting veil's opacity at the edge.")
 (defparameter *veil-flare-alpha* 0.85 "A flared veil's opacity at the edge.")
@@ -363,7 +440,7 @@ void main(){
 (defparameter *veil-warn-time* 3.0 "Seconds of the blessing left from which its veil blinks.")
 (defparameter *veil-rise* 10.0 "HUD art pixels a second healing's motes rise.")
 
-(defvar *veil-flares* (list :ward 0.0 :bless 0.0 :heal 0.0) "Seconds each veil still shows flared.")
+(defvar *veil-flares* (list :ward 0.0 :bless 0.0 :heal 0.0 :frost 0.0) "Seconds each veil still shows flared.")
 
 (defun flare-veil (kind)
   "KIND's effect just acted on the player: its veil flares."
@@ -398,9 +475,9 @@ void main(){
           (uniform program "tile") *veil-tile*
           (uniform program "gap") *veil-gap*
           (uniform program "rise") (float (* *veil-rise* (veil-clock veil)) 0f0)
-          (uniform program "flared") (if (< 0 (getf *veil-flares* kind)) 1 0)
+          (uniform program "flared") (if (< 0 (getf *veil-flares* kind 0.0)) 1 0)
           (uniform program "alpha") (float (* (strength veil)
-                                              (if (< 0 (getf *veil-flares* kind)) *veil-flare-alpha* *veil-alpha*))
+                                              (if (< 0 (getf *veil-flares* kind 0.0)) *veil-flare-alpha* *veil-alpha*))
                                            0f0))))
 
 (define-class-shader (status-veil :fragment-shader)
@@ -425,6 +502,7 @@ void main(){
   vec2 t = a;
   if(kind == 0) d = edge.x;                       // the left and right edges
   else if(kind == 1) d = length(edge);            // the corners
+  else if(kind == 3) d = min(edge.x, edge.y);     // all four edges
   else { d = a.y; t.y = a.y - floor(rise); }      // the bottom edge, rising
   if(band <= d) discard;
   float fade = 1.0 - floor(4.0 * d / band) / 4.0;
@@ -434,6 +512,242 @@ void main(){
   vec4 c = texelFetch(veils, texel, 0);
   if(c.a < 0.5) discard;
   color = vec4(c.rgb, alpha * fade);
+}")
+
+;;; Pain bands: a blow on the player from somewhere lays a band of the veils' pain tile on the
+;;; screen's edge facing it, drawn as the veils are but along a rounded oval (*PAIN-OVAL*: it touches
+;;; the middle of each side and reaches a little further in at the corners): up to +PAIN-HIT-SLOTS+ at
+;;; once, one a source. The screen's edge is a compass, ahead up and behind down as on the automap: each edge art pixel's angle
+;;; round the middle (the corners at 45 degrees) is set against the blow's bearing from where the
+;;; player faces now, so the band slides up as they turn toward it. Full within *PAIN-ARC* of the
+;;; bearing, it tapers to nothing at *PAIN-ARC-END*; its depth and opacity grow with the damage, it
+;;; flares while fresh and fades out over *PAIN-BAND-TIME* of the world running. A blow from within
+;;; *PAIN-NEAR* across of the player's feet (a burn, lava, drowning, a crash, what is underfoot) has
+;;; no band.
+
+(defparameter *pain-near* 0.5 "Metres across within which a blow's source has no direction.")
+(defparameter *pain-merge* 0.5 "Radians apart within which a blow renews the band already there.")
+(defparameter *pain-band-time* 0.9 "Seconds of the world running a band shows.")
+(defparameter *pain-band-flare* 0.2 "Seconds of it the band shows flared, at full opacity.")
+(defparameter *pain-band-damage* '(3 25) "Damage at which a band is weakest and strongest.")
+(defparameter *pain-band-alpha* '(0.45 0.75) "A band's opacity at the edge, weakest and strongest.")
+(defparameter *pain-band* '(16 28)
+  "HUD art pixels in from its oval a band reaches, weakest and strongest: so at the middle of each side
+of the screen, and further in toward the corners, which lie outside the oval.")
+(defparameter *pain-arc* 0.45 "Radians either side of a blow's bearing its band is full.")
+(defparameter *pain-arc-end* 1.0 "Radians either side of it where the band has tapered to nothing.")
+(defparameter *pain-unseen* 1.0
+  "Radians from ahead past which a blow's source is out of view: its band is at least
+*PAIN-UNSEEN-STRENGTH*, since nothing else on screen says where it is.")
+(defparameter *pain-unseen-strength* 0.5 "The least strength, 0 to 1, of a band toward a source out of view.")
+(defparameter *pain-oval* 3.0
+  "The bands' shape, an exponent: 2 an oval touching the middle of each side (the corners, outside
+it, fill where a band reaches them: on a 16:9 screen big wedges), higher toward a rectangle with
+rounded corners. 3 keeps the curve with the corners' wedges small.")
+(defparameter *pain-tile* 8 "The pain tile's frame in the veils' strip; the flared one follows it.")
+
+(defconstant +pain-hit-slots+ 4 "How many bands at once: the shader's vec4s.")
+(defvar *pain-hits* (make-array (* 4 +pain-hit-slots+) :element-type 'single-float :initial-element 0.0)
+  "Each band's source x and z, its strength (0 to 1) and the seconds left of it.")
+
+(defun clear-pain ()
+  "No bands and the flash's peak back to whole: a new player, a new scene."
+  (fill *pain-hits* 0.0)
+  (setf *pain-peak* 1.0))
+
+(defun pain-bearing (player x z)
+  "Radians from where PLAYER faces round to the point X, Z: 0 ahead, pi/2 right, -pi/2 left, pi behind."
+  ;; Typed: the generic SIN, COS and ATAN box a double each, and this runs every tick for every band.
+  (let* ((feet (feet player))
+         (dx (- (the single-float x) (the single-float (vx feet))))
+         (dz (- (the single-float z) (the single-float (vz feet))))
+         (yaw (the single-float (vy (rotation player))))
+         (s (sin yaw))
+         (c (cos yaw)))
+    (declare (type single-float dx dz yaw s c))
+    (atan (+ (* dx c) (* dz s)) (- (* dx s) (* dz c)))))
+
+(defun angle-gap (a b)
+  "Radians between the bearings A and B, 0 to pi."
+  (abs (- (mod (+ (- a b) 3.1415927) 6.2831855) 3.1415927)))
+
+(defun damage-share (amount range)
+  "Where AMOUNT falls in RANGE, (least most), 0 to 1."
+  (destructuring-bind (least most) range
+    (max 0.0 (min 1.0 (/ (- amount least) (float (- most least)))))))
+
+(defun add-pain-hit (player x z k)
+  "A band of strength K toward the point X, Z: renewing a band within *PAIN-MERGE* of it, else in a
+free slot, else in the one with the least left to show."
+  (let ((hits *pain-hits*)
+        (bearing (pain-bearing player x z))
+        (slot NIL))
+    (dotimes (i +pain-hit-slots+)
+      (let ((o (* 4 i)))
+        (when (and (< 0.0 (aref hits (+ o 3)))
+                   (< (angle-gap bearing (pain-bearing player (aref hits o) (aref hits (+ o 1)))) *pain-merge*))
+          (setf slot i k (max k (aref hits (+ o 2))))
+          (return))))
+    (unless slot
+      (let ((least NIL))
+        (dotimes (i +pain-hit-slots+)
+          (let* ((o (* 4 i))
+                 (left (aref hits (+ o 3)))
+                 (worth (if (<= left 0.0) -1.0 (* left (aref hits (+ o 2))))))
+            (when (or (null least) (< worth least))
+              (setf least worth slot i))))))
+    (let ((o (* 4 slot)))
+      (setf (aref hits o) (float x 0f0)
+            (aref hits (+ o 1)) (float z 0f0)
+            (aref hits (+ o 2)) (float k 0f0)
+            (aref hits (+ o 3)) (float *pain-band-time* 0f0)))))
+
+(defun note-pain (player from amount)
+  "PLAYER takes AMOUNT harm from point FROM, before the pain flash starts again (HURT-PLAYER): the
+flash's peak, and a band toward FROM unless it lies within *PAIN-NEAR* across of their feet."
+  (let* ((feet (feet player))
+         (directed (and from
+                        (< (* *pain-near* *pain-near*)
+                           (+ (expt (- (vx from) (vx feet)) 2) (expt (- (vz from) (vz feet)) 2)))))
+         (peak (if (and directed (< 0 (health player)))
+                   (+ *pain-flash-least* (* (- 1.0 *pain-flash-least*) (damage-share amount *pain-flash-damage*)))
+                   1.0))
+         (shown (* *pain-peak* (/ (pain player) *pain-time*))))
+    (setf *pain-peak* (max shown peak))
+    (when directed
+      (add-pain-hit player (vx from) (vz from) (damage-share amount *pain-band-damage*)))))
+
+(define-shader-entity pain-veil (hud-element vertex-entity transformed-entity)
+  ((vertex-array :initform (// 'hexmaw 'hud-quad))
+   (shown :initform NIL :accessor shown :documentation "Whether any band shows.")
+   (screen :initform (vec2 0 0) :reader veil-screen)
+   (bearings :initform (vec4 0 0 0 0) :reader bearings)
+   (alphas :initform (vec4 0 0 0 0) :reader alphas)
+   (depths :initform (vec4 0 0 0 0) :reader depths)
+   (flares :initform (vec4 0 0 0 0) :reader flares)))
+
+(defmethod stage :after ((veil pain-veil) (area staging-area))
+  (stage (// 'hexmaw 'veils) area))
+
+(defmethod bind-textures :after ((veil pain-veil))
+  (bind (// 'hexmaw 'veils) :texture0))
+
+(defmethod hud-shown-p ((veil pain-veil))
+  ;; On death too: the killing blow's band holds through the fall, as the flash does.
+  (and (call-next-method) (shown veil) (member *game-state* '(:playing :inventory :paused :dead))))
+
+(defun set-component (v i value)
+  (case i (0 (setf (vx v) value)) (1 (setf (vy v) value)) (2 (setf (vz v) value)) (T (setf (vw v) value))))
+
+(defun update-pain-veil (veil dt)
+  "Count the bands down while the world runs (they hold through hit-stop, as the flash does) and work
+out what each shows now, toward its source from where the player faces."
+  (let ((hits *pain-hits*)
+        (playing (not (frozen-p)))
+        (any NIL))
+    (dotimes (i +pain-hit-slots+)
+      (let* ((o (* 4 i))
+             (left (aref hits (+ o 3))))
+        (when playing
+          (setf left (max 0.0 (- left dt))
+                (aref hits (+ o 3)) left))
+        (cond ((<= left 0.0)
+               (set-component (alphas veil) i 0.0)
+               (set-component (depths veil) i 0.0))
+              (T
+               (let* ((bearing (pain-bearing *player* (aref hits o) (aref hits (+ o 1))))
+                      (k (if (< *pain-unseen* (abs bearing))
+                             (max (aref hits (+ o 2)) *pain-unseen-strength*)
+                             (aref hits (+ o 2))))
+                      (fresh (< (- *pain-band-time* left) *pain-band-flare*)))
+                 (setf any T)
+                 (set-component (bearings veil) i bearing)
+                 (set-component (alphas veil) i
+                                (* (min 1.0 (/ left (max 0.01 (- *pain-band-time* *pain-band-flare*))))
+                                   (destructuring-bind (least most) *pain-band-alpha*
+                                     (+ least (* k (- most least))))))
+                 (set-component (depths veil) i
+                                (destructuring-bind (least most) *pain-band*
+                                  (float (round (+ least (* k (- most least)))) 0f0)))
+                 (set-component (flares veil) i (if fresh 1.0 0.0)))))))
+    (setf (shown veil) any)))
+
+(defmethod render :around ((veil pain-veil) (program shader-program))
+  (with-depth-mask NIL
+    (call-next-method)))
+
+(defmethod render :before ((veil pain-veil) (program shader-program))
+  (let ((screen (veil-screen veil)))
+    (setf (vx screen) (float (width *context*) 0f0)
+          (vy screen) (float (height *context*) 0f0))
+    (setf (uniform program "veils") 0
+          (uniform program "scale") (float (hud-pixel-scale) 0f0)
+          (uniform program "screen") screen
+          (uniform program "tile") *veil-tile*
+          (uniform program "gap") *veil-gap*
+          (uniform program "first") *pain-tile*
+          (uniform program "arc") (float *pain-arc* 0f0)
+          (uniform program "arc_end") (float *pain-arc-end* 0f0)
+          (uniform program "oval") (float *pain-oval* 0f0)
+          (uniform program "bearings") (bearings veil)
+          (uniform program "alphas") (alphas veil)
+          (uniform program "depths") (depths veil)
+          (uniform program "flares") (flares veil))))
+
+(define-class-shader (pain-veil :fragment-shader)
+  "uniform sampler2D veils;
+uniform float scale;
+uniform vec2 screen;
+uniform int tile;
+uniform int gap;
+uniform int first;
+uniform float arc;
+uniform float arc_end;
+uniform float oval;
+uniform vec4 bearings;
+uniform vec4 alphas;
+uniform vec4 depths;
+uniform vec4 flares;
+out vec4 color;
+const float PI = 3.14159265;
+
+void main(){
+  // Whole HUD art pixels, counted from the bottom left, and from the middle.
+  vec2 size = floor(screen / scale);
+  vec2 a = floor(gl_FragCoord.xy / scale);
+  vec2 half_size = 0.5 * size;
+  vec2 q = a + 0.5 - half_size;
+  // A rounded oval: R is 1 on it, touching the middle of each side (at the corners 1.41 for an oval,
+  // OVAL 2, as the low-health vignette's; a higher OVAL draws the corners in). D is how many art pixels in from it this one is, along the line from the
+  // middle, so a band is as deep everywhere; past the oval, out to the corners, it is 0.
+  vec2 p = q / half_size;
+  vec2 m = pow(abs(p), vec2(oval));
+  float r = pow(m.x + m.y, 1.0 / oval);
+  float d = max(0.0, length(q) * (1.0 / max(r, 0.0001) - 1.0));
+  // Most of the screen is further in than any band: out before the angle's ATAN.
+  if(max(max(depths.x, depths.y), max(depths.z, depths.w)) <= d) discard;
+  // Its angle round the middle: 0 up the screen, pi/2 to the right, the corners at 45 degrees.
+  float at = atan(p.x, p.y);
+  float alpha = 0.0;
+  float flared = 0.0;
+  for(int i = 0; i < 4; i++){
+    if(alphas[i] <= 0.0) continue;
+    float off = abs(mod(at - bearings[i] + PI, 2.0 * PI) - PI);
+    // Toward its ends it thins and fades, in steps, so a corner past the oval fills only for a blow
+    // from that corner.
+    float taper = ceil(4.0 * clamp((arc_end - off) / (arc_end - arc), 0.0, 1.0)) / 4.0;
+    float reach = depths[i] * taper;
+    if(reach <= d) continue;
+    float shown = alphas[i] * taper * (1.0 - floor(4.0 * d / reach) / 4.0);
+    if(alpha < shown){ alpha = shown; flared = flares[i]; }
+  }
+  if(alpha <= 0.0) discard;
+  // The texture's rows run up from the image's bottom, as the screen's do.
+  ivec2 texel = ivec2(int(mod(a.x, float(tile))), int(mod(a.y, float(tile))));
+  texel.x += (first + int(flared)) * (tile + gap);
+  vec4 c = texelFetch(veils, texel, 0);
+  if(c.a < 0.5) discard;
+  color = vec4(c.rgb, alpha);
 }")
 
 ;;; Under water: the whole view, the hands with it, turned blue. The colour multiplies what
@@ -537,6 +851,17 @@ void main(){
 
 (define-shader-entity level-banner (hud-text) ())
 
+;;; A boss's name and title across the view as it wakes (entrance.lisp), in the gold of its bar's
+;;; next power, where the level's banner stands.
+
+(defvar *boss-banner* "" "What the boss banner says: the boss's name and title.")
+(defvar *boss-banner-left* 0.0 "Seconds of play left of it.")
+
+(define-shader-entity boss-banner (hud-text) ())
+
+(defmethod hud-shown-p ((banner boss-banner))
+  (and (eq *game-state* :playing) (< 0.0 *boss-banner-left*)))
+
 ;;; A message across the middle of the view for a few seconds of play: what a glyph taught, kill
 ;;; gold the bag had no room for, what the watch warns of (SHOW-MESSAGE, or HUD-SAY to format it).
 
@@ -552,6 +877,31 @@ void main(){
 (defun show-message (text)
   (setf *message* text
         *message-left* *message-time*))
+
+(defvar *message-queue* () "Lines waiting for the message line, each shown in turn (QUEUE-MESSAGES).")
+(defparameter *queued-message-time* 4.0 "Seconds of play each queued line stays up.")
+
+(defun queue-messages (lines)
+  "Show LINES on the message line one after another, *QUEUED-MESSAGE-TIME* each: what one line
+can't hold (arriving below the town)."
+  (when lines
+    (setf *message-queue* (rest lines))
+    (show-message (first lines))
+    (setf *message-left* *queued-message-time*)))
+
+(defun current-message ()
+  "The message line's text, which a new message replaces (a new string): to tell whether one came."
+  *message*)
+
+(defun note-standing (before said)
+  "Say how the player's standing moved from BEFORE, a copy of their REPUTATION: after the message
+put up since SAID was the message, as \"(the Deepwardens -8, the Ashen Temple -8)\", or on its own
+line if none was."
+  (let ((changes (standing-changes *player* before)))
+    (when changes
+      (if (eq said *message*)
+          (show-message (standing-changes-text *player* changes))
+          (show-message (format NIL "~a ~a" *message* (standing-changes-brief changes)))))))
 
 ;;; What a pickup of a counted item gave (dust's pile, coins), just above the crosshair for a
 ;;; moment: "+25 arcane dust". Pickups of one kind in quick succession add up.
@@ -606,7 +956,9 @@ if that was KIND and is still up. The name is the item's :NOTE, else its :NAME."
   "On arriving at a level, put the watch's rule, or that there is no watch, on the message line
 for *ARRIVAL-MESSAGE-TIME*; on any other level, clear what the level before left there."
   (let ((s *settlement*))
-    (cond ((null s) (setf *message-left* 0.0))
+    (cond ((and (null s) (or *arrival-note* (presence-note)))
+           (queue-messages (append (shiftf *arrival-note* NIL) (presence-note))))
+          ((null s) (setf *message-left* 0.0))
           (T (if (eq (settlement-condition s) :sacked)
                  (hud-say "The watch of ~a is dead. The undercroft holds the streets." (faction-property :name s))
                  (hud-say "The watch of ~a: ~a" (faction-property :name s) (faction-property :rule-text s)))
@@ -618,7 +970,10 @@ for *ARRIVAL-MESSAGE-TIME*; on any other level, clear what the level before left
   (and (eq *game-state* :playing) *interact-prompt* T))
 
 ;;; The boss bar: the boss's title, its health and its powers, across the top of the screen
-;;; from the moment the arena's gate drops until it dies (boss.lisp). An elite the player aims at
+;;; from the moment the arena's gate drops until it dies (boss.lisp), and before, while the player
+;;; stands at the arena's doorway. Its powers are a row in the order they come (omens.lisp), the
+;;; next in gold with its band, one winding up in its omen's colour; a line under them names the
+;;; announced move winding up, over a bar that fills to its release. An elite the player aims at
 ;;; (AIMED-ELITE, elite.lisp) takes its place while aimed at and *ELITE-BAR-LINGER* after: its
 ;;; name over a bar half as wide, and its trait's name under it in its glow's colour.
 
@@ -626,7 +981,22 @@ for *ARRIVAL-MESSAGE-TIME*; on any other level, clear what the level before left
 (defparameter *boss-bar-height* 6 "Art pixels up it.")
 (defparameter *boss-bar-color* (vec4 0.62 0.10 0.06 1))
 (defparameter *boss-bar-top* 28 "Pixels from the top of the screen to the top of the title.")
+(defparameter *stagger-bar-height* 4
+  "Art pixels up the stagger bar under the boss's health (stagger.lisp), its frame included; its top
+frame is the health bar's bottom one.")
+(defparameter *stagger-bar-color* (vec4 0.95 0.78 0.32 1) "The stagger bar filling.")
+(defparameter *broken-bar-color* (vec4 1.0 0.97 0.85 1) "The stagger bar while the boss is broken, counting down.")
 (defparameter *elite-bar-width* 80 "Art pixels across an aimed elite's bar: half the boss's.")
+(defparameter *boss-next-color* (vec4 0.95 0.78 0.3 1) "The next power's colour on the bar.")
+(defparameter *boss-cast-bar-width* 60 "Art pixels across the bar under a move winding up.")
+(defparameter *boss-cast-bar-height* 3)
+(defparameter *boss-foretell-reach* 6.0
+  "Metres outside the arena's doorway within which the sleeping boss's bar shows.")
+(defparameter *band-words* '(:near "near" :far "far"))
+(defparameter *omen-hud-colors*
+  (loop for (omen c) on *omen-colors* by #'cddr
+        append (list omen (vec4 (vx c) (vy c) (vz c) 1)))
+  "Each omen's colour, for HUD text (omens.lisp's *OMEN-COLORS*).")
 (defparameter *elite-aim-step* 0.1 "Seconds between looks for the elite under the aim.")
 (defparameter *elite-bar-linger* 0.25
   "Seconds an elite's bar stays after the crosshair leaves it, so a glance off its edge doesn't
@@ -655,9 +1025,25 @@ make it flicker.")
 
 (define-shader-entity boss-element () ())
 
+(defun foretold-p (arena)
+  "True while the player stands just outside ARENA's doorway, facing in or not, its boss asleep."
+  (let ((boss (arena-boss arena)))
+    (and boss *player* (dormant boss)
+         (let* ((door (arena-door arena))
+                (p (connector-location door))
+                (feet (feet *player*))
+                (dx (- (vx feet) (vx p)))
+                (dz (- (vz feet) (vz p))))
+           (multiple-value-bind (ox oz) (direction-step (connector-direction door))
+             (and (< (abs (- (vy feet) (vy p))) 2.0)
+                  (< (+ (* dx dx) (* dz dz)) (expt *boss-foretell-reach* 2))
+                  ;; Out through the doorway, not beside it in the arena.
+                  (<= 0.0 (+ (* dx ox) (* dz oz)))))))))
+
 (defun shown-boss ()
   "The boss the bar is for, or NIL when the bar is down."
-  (let ((boss (and *arena* (sealed *arena*) (arena-boss *arena*))))
+  (let* ((arena *arena*)
+         (boss (and arena (or (sealed arena) (foretold-p arena)) (arena-boss arena))))
     (and boss (not (dead boss)) boss)))
 
 (defun shown-foe ()
@@ -676,32 +1062,56 @@ make it flicker.")
 (define-shader-entity boss-bar (boss-element hud-bar) ())
 (define-shader-entity boss-text (boss-element hud-text) ())
 (define-shader-entity boss-half-mark (boss-only-element hud-bar) ())
+(define-shader-entity boss-row-text (boss-only-element hud-text) ()
+  (:documentation "One of the boss's powers on its bar."))
+(define-shader-entity boss-cast-text (boss-only-element hud-text) ()
+  (:documentation "The announced move the boss is winding up, under its powers."))
+(define-shader-entity boss-stagger-bar (boss-only-element hud-bar) ()
+  (:documentation "The boss's stagger meter, under its health; while it is broken, the break counting down."))
+(define-shader-entity boss-cast-bar (boss-only-element hud-bar) ()
+  (:documentation "How far the boss's announced move is through its wind-up."))
+
+(defmethod hud-shown-p ((element boss-cast-bar))
+  (and (call-next-method) (shown-boss) (winding-p (shown-boss))))
 
 (defun boss-powers-text (boss)
-  (format NIL "~{~a~^  ~}" (mapcar (lambda (name) (power-label (find-power name))) (active-powers boss))))
+  (format NIL "~{~a~^  ~}" (mapcar (lambda (name) (boss-power-label boss name)) (active-powers boss))))
+
+(defun boss-row-entry (boss name)
+  "What BOSS's bar says of its power NAME, and its colour: the next to come in gold with its band.
+The move winding up is the cast line's, under the row (UPDATE-BOSS-ROW keeps the row as it was)."
+  (let ((label (boss-power-label boss name)))
+    (cond ((eq name (next-power boss))
+           (let ((band (power-band-of boss name)))
+             (values (if band (format NIL "~a (~a)" label (getf *band-words* (first band))) label)
+                     *boss-next-color*)))
+          (T (values label *hud-text-color*)))))
 
 ;;; The HUD: owns the elements, keeps them in place and in sync with the player.
 
 (defclass hud (entity listener)
   ((name :initform :hud)
    (level-banner :initform (make-hud-text (level-banner-text) 'level-banner) :reader level-banner)
+   (boss-banner :initform (make-hud-text "" 'boss-banner) :reader boss-banner)
+   (shown-boss-banner :initform NIL :accessor shown-boss-banner)
    (message-banner :initform (make-hud-text "" 'message-banner) :reader message-banner)
    (pickup-banner :initform (make-hud-text "" 'pickup-banner) :reader pickup-banner)
    (shown-pickup-note :initform NIL :accessor shown-pickup-note)
    (shown-message :initform NIL :accessor shown-message)
    (prompt-line :initform (make-hud-text "" 'interact-prompt) :reader prompt-line)
    (health-label :initform (make-hud-text "HP") :reader health-label)
-   (health-bar :initform (make-instance 'hud-bar :fill-color *health-bar-color*) :reader health-bar)
+   (health-bar :initform (make-instance 'hud-bar :fill-color *health-bar-color* :trail-color *health-trail-color*) :reader health-bar)
    (health-text :initform (make-hud-text) :reader health-text)
    (mana-label :initform (make-hud-text "MP") :reader mana-label)
-   (mana-bar :initform (make-instance 'hud-bar :fill-color *mana-bar-color*) :reader mana-bar)
+   (mana-bar :initform (make-instance 'hud-bar :fill-color *mana-bar-color* :trail-color *mana-trail-color*) :reader mana-bar)
    (mana-text :initform (make-hud-text) :reader mana-text)
    (stamina-label :initform (make-hud-text "SP") :reader stamina-label)
-   (stamina-bar :initform (make-instance 'hud-bar :fill-color *stamina-bar-color*) :reader stamina-bar)
+   (stamina-bar :initform (make-instance 'hud-bar :fill-color *stamina-bar-color* :trail-color *stamina-trail-color*) :reader stamina-bar)
    (stamina-text :initform (make-hud-text) :reader stamina-text)
    (breath-label :initform (make-hud-text "AIR" 'breath-text) :reader breath-label)
-   (breath-bar :initform (make-instance 'breath-bar :fill-color *breath-bar-color*) :reader breath-bar)
+   (breath-bar :initform (make-instance 'breath-bar :fill-color *breath-bar-color* :trail-color *breath-trail-color*) :reader breath-bar)
    (pain-flash :initform (make-instance 'pain-flash) :reader pain-flash)
+   (pain-veil :initform (make-instance 'pain-veil) :reader pain-veil)
    (restore-flash :initform (make-instance 'restore-flash) :reader restore-flash)
    (underwater-tint :initform (make-instance 'underwater-tint) :reader underwater-tint)
    (veils :initform (mapcar (lambda (kind) (make-instance 'status-veil :kind kind)) *veil-kinds*) :reader veils)
@@ -711,7 +1121,14 @@ make it flicker.")
    (boss-bar :initform (make-instance 'boss-bar :fill-color *boss-bar-color*) :reader boss-bar)
    (boss-half :initform (make-instance 'boss-half-mark :fill-color (vec4 0 0 0 1)) :reader boss-half
               :documentation "A mark on the bar at half health, where the boss enrages.")
-   (boss-powers :initform (make-hud-text "" 'boss-text) :reader boss-powers-line)
+   (boss-powers :initform (make-hud-text "" 'boss-text) :reader boss-powers-line
+                :documentation "An aimed elite's trait; the boss's powers are its row.")
+   (boss-row :initform (loop repeat 3 collect (make-hud-text "" 'boss-row-text)) :reader boss-row)
+   (boss-stagger :initform (make-instance 'boss-stagger-bar :fill-color (vcopy *stagger-bar-color*)) :reader boss-stagger)
+   (boss-cast :initform (make-hud-text "" 'boss-cast-text) :reader boss-cast)
+   (boss-cast-bar :initform (make-instance 'boss-cast-bar :fill-color (vec4 1 1 1 1)) :reader boss-cast-bar)
+   (shown-row-state :initform (list NIL NIL NIL NIL) :reader shown-row-state
+                    :documentation "The boss, its rotation's place, its move and whether released, as the row shows them.")
    (shown-boss-text :initform NIL :accessor shown-boss-text :documentation "The foe the bar's text is for.")
    (shown-foe-state :initform NIL :accessor shown-foe-state
                     :documentation "Whether that boss is enraged, or that elite's trait, as the text shows it.")
@@ -721,18 +1138,21 @@ make it flicker.")
 
 (defun hud-elements (hud)
   ;; The flash first, so the bars draw over it.
-  (list* (pain-flash hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud)
+  (list* (pain-flash hud) (pain-veil hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud)
          (append (veils hud) (list
         (health-label hud) (health-bar hud) (health-text hud)
         (mana-label hud) (mana-bar hud) (mana-text hud)
         (stamina-label hud) (stamina-bar hud) (stamina-text hud)
         (breath-label hud) (breath-bar hud)
-        (level-banner hud) (message-banner hud) (pickup-banner hud) (prompt-line hud)
-        (boss-bar hud) (boss-half hud) (boss-name hud) (boss-powers-line hud)
-        (fps-display hud)))))
+        (level-banner hud) (boss-banner hud) (message-banner hud) (pickup-banner hud) (prompt-line hud)
+        (boss-bar hud) (boss-half hud) (boss-stagger hud) (boss-name hud) (boss-powers-line hud)
+        (boss-cast hud) (boss-cast-bar hud)
+        (fps-display hud))
+                 (boss-row hud))))
 
 (defun add-hud (container)
   (setf *aimed-elite* NIL *aimed-left* 0.0)
+  (clear-pain)
   (let ((hud (make-instance 'hud)))
     (enter hud container)
     (dolist (element (hud-elements hud) hud)
@@ -774,6 +1194,9 @@ numbers; breath has none."
   (place (level-banner hud)
          (round (- (/ (width *context*) 2) (/ (text-width (text (level-banner hud))) 2)))
          (round (* 0.75 (height *context*))))
+  (place (boss-banner hud)
+         (round (- (/ (width *context*) 2) (/ (text-width (text (boss-banner hud))) 2)))
+         (round (* 0.66 (height *context*))))
   (place (prompt-line hud)
          (round (- (/ (width *context*) 2) (/ (text-width (text (prompt-line hud))) 2)))
          (round (* 0.4 (height *context*))))
@@ -785,13 +1208,37 @@ numbers; breath has none."
          (bar-w (* k width))
          (bar-h (* k *boss-bar-height*))
          (bar-y (- title-y 4 bar-h))
-         (bar-x (round (- (/ w 2) (/ bar-w 2)))))
+         (bar-x (round (- (/ w 2) (/ bar-w 2))))
+         ;; The stagger bar under it, their frames sharing a row; what is under the bar goes under it.
+         (stagger-y (- bar-y (* k (1- *stagger-bar-height*))))
+         (under-y stagger-y))
     (flet ((centre (text y)
              (place text (round (- (/ w 2) (/ (text-width (text text)) 2))) y)))
       (centre (boss-name hud) title-y)
-      (centre (boss-powers-line hud) (- bar-y 4 *glyph-height*)))
+      (centre (boss-powers-line hud) (- under-y 4 *glyph-height*))
+      ;; The row of powers in the line under the bar, centred as one, two spaces apart.
+      (let* ((gap (text-width "  "))
+             (row (boss-row hud))
+             (total (- (loop for text in row
+                             for w = (text-width (text text))
+                             when (< 0 w) sum (+ w gap))
+                       gap))
+             (x (round (- (/ w 2) (/ total 2))))
+             (y (- under-y 4 *glyph-height*)))
+        (dolist (text row)
+          (let ((tw (text-width (text text))))
+            (when (< 0 tw)
+              (place text x y)
+              (incf x (+ tw gap))))))
+      (centre (boss-cast hud) (- under-y 8 (* 2 *glyph-height*))))
+    (let ((cast-w (* k *boss-cast-bar-width*)))
+      (place (boss-cast-bar hud) (round (- (/ w 2) (/ cast-w 2)))
+             (- under-y 12 (* 2 *glyph-height*) (* k *boss-cast-bar-height*)) -0.1)
+      (size-bar (boss-cast-bar hud) *boss-cast-bar-width* *boss-cast-bar-height*))
     (place (boss-bar hud) bar-x bar-y -0.1)
     (size-bar (boss-bar hud) width *boss-bar-height*)
+    (place (boss-stagger hud) bar-x stagger-y -0.11)
+    (size-bar (boss-stagger hud) *boss-bar-width* *stagger-bar-height*)
     ;; In front of the bar, at the middle: one art pixel of the frame's colour.
     (place (boss-half hud) (+ bar-x (* k (floor *boss-bar-width* 2))) bar-y)
     (vsetf (art-size (boss-half hud)) 1 *boss-bar-height*)
@@ -799,7 +1246,7 @@ numbers; breath has none."
           (vy (scaling (boss-half hud))) (float bar-h 0f0)))
   ;; Behind every HUD element, in front of the world: anything nearer than -0.5 would
   ;; be within the near plane's 5 cm.
-  (dolist (cover (list* (pain-flash hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud) (veils hud)))
+  (dolist (cover (list* (pain-flash hud) (pain-veil hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud) (veils hud)))
     (place cover 0 0 -0.5)
     (setf (vx (scaling cover)) (float (width *context*) 0f0)
           (vy (scaling cover)) (float (height *context*) 0f0))))
@@ -819,16 +1266,71 @@ heals."
                       (cond ((<= left 0.0) 0.0)
                             ((< left *veil-warn-time*) (if (evenp (floor left 0.25)) 1.0 0.3))
                             (T 1.0))))
-            (:heal (if (status-of *player* :heal) 1.0 0.0))))))
+            (:heal (if (status-of *player* :heal) 1.0 0.0))
+            ;; Chill creeps in as it builds; frozen, the rime glasses over (its flared tile).
+            (:frost (cond ((player-frozen-p *player*) (flare-veil :frost) 1.0)
+                          (T (min 1.0 (/ (chill *player*) 70.0)))))))))
+
+(defun update-boss-row (hud)
+  "Keep the boss's row of powers and its winding move in step with it: the texts change only when
+what they say does (another boss, the next power, a move starting or released, enraged). Through a
+wind-up the row stays as it was, the next power still in gold, though starting it moved the rotation
+on: the cast line under it says what is coming."
+  (let ((boss (shown-boss))
+        (state (shown-row-state hud)))
+    (when boss
+      (let ((index (rotation-index boss))
+            (move (move boss))
+            (released (or (move-released boss) (and (enraged boss) :enraged))))
+        (unless (and (eq boss (first state)) (eql index (second state)) (eq move (third state))
+                     (eq released (fourth state)))
+          (when (or (not (eq boss (first state))) (not (winding-p boss)))
+            (let ((names (active-powers boss)))
+              (loop for text in (boss-row hud)
+                    for i from 0
+                    for name = (nth i names)
+                    do (if name
+                           (multiple-value-bind (label color) (boss-row-entry boss name)
+                             (setf (text text) label (foreground text) color))
+                           (setf (text text) "")))))
+          (setf (first state) boss (second state) index (third state) move (fourth state) released)
+          (let ((cast (boss-cast hud)))
+            (if (winding-p boss)
+                (let ((omen (move-omen boss move)))
+                  (setf (text cast) (format NIL "~a~@[: ~a~]" (move-label boss move) (getf *omen-labels* omen))
+                        (foreground cast) (getf *omen-hud-colors* omen *hud-text-color*))
+                  (let ((c (getf *omen-colors* omen *boss-glow-color*))
+                        (fill (fill-color (boss-cast-bar hud))))
+                    (setf (vx fill) (vx c) (vy fill) (vy c) (vz fill) (vz c))))
+                (setf (text cast) ""))))
+        (when (winding-p boss)
+          (setf (fill-fraction (boss-cast-bar hud)) (float (move-progress boss move) 0f0)))
+        ;; The meter, or while broken the break counting down, pale and flickering.
+        (let ((bar (boss-stagger hud)))
+          (setf (fill-fraction bar) (float (stagger-fraction boss) 0f0))
+          (let ((c (fill-color bar))
+                (from (if (< 0 (broken boss)) *broken-bar-color* *stagger-bar-color*))
+                (k (if (and (< 0 (broken boss)) (evenp (floor (broken boss) 0.1))) 0.75 1.0)))
+            (setf (vx c) (* k (vx from)) (vy c) (* k (vy from)) (vz c) (* k (vz from)))))))))
 
 (define-handler (hud tick) (dt)
   (when (eq *game-state* :playing)
     (setf *level-banner-left* (max 0.0 (- *level-banner-left* dt))
+          *boss-banner-left* (max 0.0 (- *boss-banner-left* dt))
           *message-left* (max 0.0 (- *message-left* dt))
+          *message-queue* (if (and (<= *message-left* 0.0) *message-queue*)
+                              (progn (show-message (first *message-queue*))
+                                     (setf *message-left* *queued-message-time*)
+                                     (rest *message-queue*))
+                              *message-queue*)
           *pickup-note-left* (max 0.0 (- *pickup-note-left* dt))))
   (unless (eq *pickup-note* (shown-pickup-note hud))
     (setf (shown-pickup-note hud) *pickup-note*
           (text (pickup-banner hud)) *pickup-note*))
+  (unless (eq *boss-banner* (shown-boss-banner hud))
+    (setf (shown-boss-banner hud) *boss-banner*
+          (text (boss-banner hud)) *boss-banner*
+          (foreground (boss-banner hud)) *boss-next-color*))
   (unless (eq *message* (shown-message hud))
     (setf (shown-message hud) *message*
           (text (message-banner hud)) *message*))
@@ -847,18 +1349,20 @@ heals."
                 (shown-foe-state hud) state)
           (cond ((typep foe 'boss)
                  (setf (text (boss-name hud)) (boss-title foe)
-                       (text (boss-powers-line hud)) (boss-powers-text foe)
+                       (text (boss-powers-line hud)) ""
                        (foreground (boss-powers-line hud)) *hud-text-color*))
                 (T
                  (let ((c (getf *elite-glow-colors* (elite-trait foe))))
                    (setf (text (boss-name hud)) (elite-title foe)
                          (text (boss-powers-line hud)) (elite-trait-label foe)
                          (foreground (boss-powers-line hud)) (vec4 (vx c) (vy c) (vz c) 1)))))))))
+  (update-boss-row hud)
   (when (eq *game-state* :playing)
     (loop for (kind left) on *veil-flares* by #'cddr
           do (setf (getf *veil-flares* kind) (max 0.0 (- left dt)))))
   (when *player*
     (update-veils hud dt)
+    (update-pain-veil (pain-veil hud) dt)
     (let ((hp (max 0 (health *player*)))
           (mp (floor (mana *player*)))
           (sp (floor (stamina *player*))))
@@ -868,6 +1372,14 @@ heals."
             (fill-fraction (mana-bar hud)) (/ (mana *player*) (max-mana *player*))
             (fill-fraction (stamina-bar hud)) (/ (stamina *player*) (max-stamina *player*))
             (fill-fraction (breath-bar hud)) (/ (breath *player*) *breath-time*))
+      ;; What each bar lost (a trail) and a refusal's blink (REFUSE-FOR-WANT, player.lisp).
+      (let ((playing (eq *game-state* :playing)))
+        (update-bar-trail (health-bar hud) hp (max-health *player*) dt playing)
+        (update-bar-trail (mana-bar hud) (mana *player*) (max-mana *player*) dt playing)
+        (update-bar-trail (stamina-bar hud) (stamina *player*) (max-stamina *player*) dt playing)
+        (update-bar-trail (breath-bar hud) (breath *player*) *breath-time* dt playing))
+      (setf (blink-lit (mana-bar hud)) (bar-blink (mana-blink *player*))
+            (blink-lit (stamina-bar hud)) (bar-blink (stamina-blink *player*)))
       ;; Re-uploading text costs a buffer update, so only when a number changes: each is
       ;; kept with its maximum (the trainer raises them) as one integer.
       (let ((max-hp (max-health *player*)) (max-mp (floor (max-mana *player*))) (max-sp (floor (max-stamina *player*))))

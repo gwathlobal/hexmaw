@@ -8,7 +8,8 @@
 ;;;    is whole 4 m cells across and whole 5 m storeys tall.
 ;;;  - Every mesh object is drawn and its bounding box is a solid, unless its name
 ;;;    starts with "deco_" (drawn, no collision), "plug_" (see below), or "lava_",
-;;;    "water_" or "shallows_" (not drawn: a liquid's volume, liquids.lisp). One named
+;;;    "water_" or "shallows_" (not drawn: a liquid's volume, liquids.lisp), or "groove_"
+;;;    (not drawn: a dry pit's volume that lava may fill in play, *GROOVES*). One named
 ;;;    "wedge_<n>_..." is that box with a vertical corner cut away along the diagonal
 ;;;    (n: 1 north-east, 2 north-west, 3 south-west, 4 south-east, as the block lies),
 ;;;    a 45° wall when the box is square; the mesh must be that shape.
@@ -51,6 +52,7 @@
 (defun liquid-name-kind (name)
   "The liquid kind a piece named NAME is the volume of, or NIL."
   (cond ((prefixp "lava_" name) :lava)
+        ((prefixp "groove_" name) :groove)
         ((prefixp "water_" name) :water)
         ((prefixp "shallows_" name) :shallows)))
 
@@ -535,6 +537,10 @@ so a seed builds the same level whatever the condition."
               (let ((entry (assoc now conditions :test #'string-equal)))
                 (or (null entry) (<= (second entry) roll)))))))
 
+(defvar *grooves* (make-array 0 :adjustable T :fill-pointer T)
+  "Dry pits lava may fill in play, each a solid's box from the pit's floor to the surface the lava
+would have (a blueprint's groove; turn.lisp fills an arena's). BUILD-LEVEL empties it.")
+
 (defvar *level-altars* (make-array 0 :adjustable T :fill-pointer T)
   "The spellforge's altars (forge.lisp): each the point on top of it. BUILD-LEVEL empties it.")
 
@@ -628,8 +634,11 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
         (dolist (liquid (getf def :liquids))
           (destructuring-bind (lo hi) (getf liquid :bounds)
             (let ((a (world lo)) (b (world hi)))
-              (add-liquid container (getf liquid :kind)
-                          (vx a) (vy a) (vz a) (vx b) (vy b) (vz b)))))
+              (if (eq (getf liquid :kind) :groove)
+                  ;; Dry until something fills it (FILL-GROOVES, turn.lisp).
+                  (vector-push-extend (make-solid (vx a) (vy a) (vz a) (vx b) (vy b) (vz b)) *grooves*)
+                  (add-liquid container (getf liquid :kind)
+                              (vx a) (vy a) (vz a) (vx b) (vy b) (vz b))))))
         (dolist (falls (getf def :falls))
           (destructuring-bind (lo hi) falls
             (let ((a (world lo)) (b (world hi)))
@@ -639,10 +648,12 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
           (let ((w (world p)))
             (add-torch container (vx w) (vy w) (vz w))))
         ;; After the torches: no torch stands off glass, and a pane's lamp knows where they are.
-        (dolist (pane (getf def :panes))
-          (destructuring-bind (lo hi) (getf pane :bounds)
-            (let ((a (world lo)) (b (world hi)))
-              (add-pane container (getf pane :design) (vmin a b) (vmax a b)))))
+        ;; An augury shrine's slots are given their designs here (augury.lisp).
+        (loop for pane in (getf def :panes)
+              for design in (augury-designs (mapcar (lambda (p) (getf p :design)) (getf def :panes)) map-block)
+              do (destructuring-bind (lo hi) (getf pane :bounds)
+                   (let ((a (world lo)) (b (world hi)))
+                     (add-pane container design (vmin a b) (vmax a b)))))
         (dolist (spot (getf def :pickups))
           (vector-push-extend (list :tier (getf spot :tier) :position (world (getf spot :position)) :block map-block)
                               *pickup-spots*))
