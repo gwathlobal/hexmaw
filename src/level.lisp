@@ -154,8 +154,19 @@ keeps ENTRY and SETTINGS (*LEVEL-ENTRY*, *LEVEL-GENERATOR-SETTINGS*) for its rul
   (if *pending-load*
       (generate-saved-level container *pending-load*)
       (let ((entry (nth (1- *run-depth*) (run-levels))))
+        ;; Below the town, the factions' people as the player's standing was on arriving
+        ;; (FACTION-PRESENCE): carried in the entry, which a save keeps.
+        (when (and *carried-state* (< (settlement-depth (current-run-seed)) *run-depth*))
+          (setf entry (append entry (list :presence (carried-presence entry)))))
         (generate-run-level container *run-depth* (level-seed (current-run-seed) *run-depth* attempt)
                             (level-settings entry) :entry entry))))
+
+(defun carried-presence (entry)
+  "FACTION-PRESENCE for the level of ENTRY, from the standing the player carries down (*CARRIED-STATE*)."
+  (faction-presence (cdr (assoc 'reputation *carried-state*))
+                    (cdr (assoc 'deeds *carried-state*))
+                    (member "arena" (let ((exit (getf entry :exit))) (if (listp exit) exit (list exit)))
+                            :test #'equal)))
 
 (defun level-needs-rebuilding-p ()
   "Why the level just built won't do, or NIL: it must have a way off it, or the boss's arena,
@@ -213,7 +224,10 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
                                       :unreachable lost :stranded stranded :blocked-by-rooted blocked
                                       :ice-joins (when (eq *level* :generated) (check-ice-joins))))
       (place-pickups container :guards (remove-if-not #'hoard-guard-p stranded)
-                               :budget-health (getf *pending-load* :monster-health)))
+                               :budget-health (getf *pending-load* :monster-health))
+      ;; Last of all, so the level's own creatures and pickups keep their places (townsfolk.lisp).
+      (when (eq *level* :generated)
+        (place-faction-presence container)))
     (setf *built-pickups* (length *pickups*))))
 
 (defun build-boss-wing (container)

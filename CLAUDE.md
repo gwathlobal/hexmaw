@@ -5144,9 +5144,36 @@ or two:
   (`check-plunder`): `:plundered` (−100 that faction) and `:plunder-favour` (+10 each rival); a keeper
   the player kills drops its purse (`*keeper-purse*`).
 
+**The factions follow the player down.** On every generated level below the town, each faction
+sends what the player's standing with it was on arriving (`faction-presence`, settlement.lisp: from
+the carried reputation and ledger, worked out once as the level is first built,
+`build-generated-level`, and kept in the level's entry as `:presence`, which a save keeps as
+`:level`, so a load builds the same people; level sweeps carry nothing, so they have none). A
+faction that hunts the player (`wanted-by-p`: hated, or a murder or plunder of theirs in the
+ledger) sends `*hunters*` guards in its tabard from a block mid-level, provoked and `sent` at the
+player (a sent townsperson goes as far as it must, `keeps-target-p`); one that trusts them leaves a
+waystone cache (`faction-cache`, pickups.lisp, a reward spot first: `*cache-goods*`, the Temple's
+potions, the Wardens' potion and scroll, the Company's gold and flask; taken by one it no longer
+trusts it is `:robbed-cache`); one that honours them also leaves `*allies*` guards holding a block,
+who fight any monster near their post, and a monster the player kills within
+`*fought-beside-reach*` of one is `:fought-beside` (+5 once a faction, `note-fought-beside`). On the
+boss's level a hunting faction's `*boss-guards*` stand with the boss instead (`with-boss`: the
+monsters' side), and the faction standing highest with the player, if it trusts them, sends its
+champion (`*champion-health*`, `*champion-damage*`) to wait inside the arena's doorway; both sleep
+as the boss does (`waiting`, `dormant-p`) until the arena is sealed (`wake-arena-guests`, from
+`seal-arena`; `unseal-arena` puts them back to sleep). Guards stand at `block-points` (each block's
+middle the player can walk to, by distance from the spawn), placed last of all from a random state
+of the level's (`place-faction-presence`, from `build-level`), so the level's own creatures and
+pickups keep their places. What came is said on arriving, a line at a time with the departure's
+deeds (`presence-note`, `queue-messages`, hud.lisp). Factions' people aren't hostile to each other,
+only to the monsters, so the champion fights the boss's guards.
+
 To try them: `(do-deed *player* :quest-claimed)`, `(deeds *player*)`, `(game (descend))` from the town,
 `(hurt <priest> 3 :by *player*)` for a crime with two sides, `(accept-job :free-company)` and
-`(job-pickup-of :free-company)` for a job, `(start-raid)` for a raid on a quarter.
+`(job-pickup-of :free-company)` for a job, `(start-raid)` for a raid on a quarter; for the levels
+below, `(setf *settlement-override* (list :depth 1))`, New game, `(setf (reputation *player*) (list
+:deepwardens 60 :ashen-temple -60))` in the town and `(game (descend))`, then `(getf
+(current-level-entry) :presence)`.
 
 **The watch** (`report-crime`): `hurt` and `burn` take `:by` (who struck, through `harmed` and
 `creature-died`), so a blow by the player at one of the townsfolk is an assault and a killing a

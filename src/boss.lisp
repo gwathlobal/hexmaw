@@ -163,7 +163,9 @@ it once the level is built."
       (let ((boss (arena-boss arena)))
         (when boss
           (setf (dormant boss) NIL
-                (alert boss) *alert-time*))))))
+                (alert boss) *alert-time*)))
+      ;; The factions' people waiting in it (townsfolk.lisp).
+      (wake-arena-guests))))
 
 (defun unseal-arena ()
   "Raise the gate and put the boss back to sleep, as the level was built."
@@ -179,7 +181,8 @@ it once the level is built."
             (gate-drop arena) 0.0)
       (place-gate arena)
       (let ((boss (arena-boss arena)))
-        (when boss (reset-boss boss))))))
+        (when boss (reset-boss boss)))
+      (wake-arena-guests NIL))))
 
 (defun player-in-arena-p (arena depth)
   "True if the player stands in ARENA's block, at least DEPTH metres in from its doorway."

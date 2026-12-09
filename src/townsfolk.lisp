@@ -79,7 +79,7 @@ asset), :ATLAS (its index) and the animations, :WALK, :HURT, :DEATH and :ATTACK.
     (quest-giver "There's work, if you've the stomach for the undercroft." "The undercroft's been noisy. I pay for quiet.")
     (commoner "Mind the gates." "They say the stairs go down forever." "Spare a coin?")
     (guard "The watch of ~a. Keep the peace and we'll keep you." "Move along. This town answers to ~a.")
-    (:retainer "This quarter is ~a's. Mind yourself in it." "~a keeps this quarter, whoever keeps the watch."))
+    (:retainer "This quarter belongs to ~a. Behave yourself." "The watch has the streets. This quarter belongs to ~a."))
   "What a townsperson of each role may say first. A guard's names its faction, as ~A; a quarter's
 own guard's, :RETAINER, the quarter's.")
 
@@ -90,6 +90,12 @@ own guard's, :RETAINER, the quarter's.")
             :documentation "The faction it belongs to: its quarter's (*QUARTERS*), else the watch's.")
    (quarter :initarg :quarter :initform NIL :reader townsfolk-quarter
             :documentation "The quarter it keeps or guards (*QUARTERS*), or NIL for the watch's people.")
+   (with-boss :initarg :with-boss :initform NIL :reader with-boss
+              :documentation "True for a faction's guard standing with the boss (PLACE-FACTION-PRESENCE): the monsters' side.")
+   (arena-guest :initarg :arena-guest :initform NIL :reader arena-guest
+                :documentation "True for one waiting in the boss's arena, asleep until it is sealed.")
+   (waiting :initarg :waiting :initform NIL :accessor waiting
+            :documentation "True while it sleeps as the boss does (DORMANT-P), until the arena is sealed.")
    (greeting :initarg :greeting :initform "" :reader greeting)
    (provoked :initform NIL :accessor provoked
              :documentation "True while it is set against the player: it hunts like a monster if it can fight.")
@@ -145,7 +151,12 @@ own guard's, :RETAINER, the quarter's.")
 (defmethod townsfolk-p ((townsfolk townsfolk)) T)
 (defmethod calm-p ((townsfolk townsfolk)) (not (provoked townsfolk)))
 (defmethod allegiance ((townsfolk townsfolk))
-  (or (townsfolk-faction townsfolk) (and *settlement* (settlement-faction *settlement*)) :free-company))
+  (if (with-boss townsfolk)
+      :monsters
+      (or (townsfolk-faction townsfolk) (and *settlement* (settlement-faction *settlement*)) :free-company)))
+
+(defmethod dormant-p ((townsfolk townsfolk))
+  (and (waiting townsfolk) (not (dead townsfolk))))
 
 (defun npc-faction (role)
   "The faction a townsperson of ROLE belongs to: its quarter's (a keeper's or a quarter's guard's),
@@ -171,7 +182,9 @@ else the watch's, or NIL with no settlement (the gallery's)."
 (defparameter *town-leash* 20.0 "Metres from its post a townsperson goes after what it fights.")
 
 (defmethod keeps-target-p ((townsfolk townsfolk) target)
-  (< (vdistance (home townsfolk) (body-feet target)) *town-leash*))
+  ;; One sent after its quarry (a faction's hunters) goes as far as it must.
+  (or (sent townsfolk)
+      (< (vdistance (home townsfolk) (body-feet target)) *town-leash*)))
 
 (defparameter *roles*
   '(("shopkeeper" shopkeeper "shopkeeper") ("priest" priest "priest") ("trainer" trainer "trainer")
@@ -194,13 +207,14 @@ its quarter's, the watch's its own.")
     (when npc
       (spawn-creature npc container))))
 
-(defun make-npc (role at yaw)
-  "A townsperson of ROLE standing at AT facing YAW, or NIL for a role there is none of."
+(defun make-npc (role at yaw &key faction)
+  "A townsperson of ROLE standing at AT facing YAW, or NIL for a role there is none of. FACTION,
+if given, is its faction (a faction's guard off the settlement), else its role's (NPC-FACTION)."
   (let ((entry (assoc role *roles* :test #'string-equal)))
     (if (null entry)
         (v:warn :hexmaw "No townsfolk role ~s; npc ignored." role)
         (destructuring-bind (class sprite) (rest entry)
-          (let* ((faction (npc-faction role))
+          (let* ((faction (or faction (npc-faction role)))
                  (quarter (role-quarter role))
                  (sprite (role-sprite sprite faction))
                  (set (gethash sprite *townsfolk-sets*))
@@ -356,7 +370,7 @@ patience: a trusted player gets one more warning, a distrusted one none (*STANDI
                    (T
                     (hud-say "The watch: ~a" (case kind
                                                (:rule (faction-property :rule-text s))
-                                               (:theft "Put that back where it was!")
+                                               (:theft "Put that back!")
                                                (T "Hands off the townsfolk!")))))))))
       (when victim
         (setf (provoked victim) (and (attacker-p victim) T))))))
@@ -406,11 +420,24 @@ their posts once they have lost the player: alert run out, and the faction not h
   "Seconds of play after the player's blow at one of the townsfolk in which more blows at it,
 or a burn's every tick (magic.lisp), are the same assault.")
 
+(defparameter *fought-beside-reach* 12.0 "Metres from a faction's ally within which a monster the player kills is fought beside it.")
+
 ;; What the player killed, for the deeds that count it (BROKE-SIEGE-P, RUN-SIEGE). Never a
 ;; summoned creature: a necromancer raises them again as long as it lives.
 (defmethod creature-died :after ((creature creature) (by player))
   (unless (summoned creature)
-    (setf (slain-by-player creature) T)))
+    (setf (slain-by-player creature) T))
+  (note-fought-beside creature))
+
+(defun note-fought-beside (creature)
+  "A monster the player killed beside a faction's people off the settlement (its allies, the
+champion; PLACE-FACTION-PRESENCE): the deed of fighting beside them, once a faction."
+  (when (and (monster-p creature) (not *settlement*) (eq *level* :generated))
+    (loop for c across *creatures*
+          when (and (typep c 'townsfolk) (not (dead c)) (not (provoked c)) (not (with-boss c))
+                    (< (vdistance (location c) (location creature)) *fought-beside-reach*))
+            do (let ((faction (townsfolk-faction c)))
+                 (noting-standing (lambda () (do-deed *player* :fought-beside :faction faction :key faction :quiet T)))))))
 
 (defmethod harmed ((townsfolk townsfolk) amount by)
   ;; The player's blow is a crime first, which may provoke it; then it fights back as anyone does.
@@ -460,7 +487,7 @@ or a burn's every tick (magic.lisp), are the same assault.")
     (when (and people (notany (lambda (c) (not (dead c))) people) (some #'slain-by-player people))
       (noting-standing
        (lambda ()
-         (hud-say "The ~a is plundered." (quarter-name quarter))
+         (hud-say "You have plundered the ~a." (quarter-name quarter))
          (do-deed *player* :plundered :faction faction :key faction :quiet T)
          (dolist (rival (faction-rivals faction))
            (do-deed *player* :plunder-favour :faction rival :key faction :quiet T)))))))
@@ -677,3 +704,160 @@ raid (RAID-POOL's kinds, outside the town), summoned ones never counted."
               (setf (provoked g) T (alert g) (max (alert g) *watch-alert*))))
           (cool-quarters)
           (run-siege dt))))))
+
+;;; The factions follow the player down: on each generated level below the town, what each sends
+;;; as the player's standing was on arriving (FACTION-PRESENCE, settlement.lisp, kept in the level's
+;;; entry). Guards in the faction's tabard, placed last of all from a random state of the level's,
+;;; so the level's own creatures and pickups keep their places:
+;;; - :HUNTERS, *HUNTERS* guards sent after the player from a spot mid-level (SENT: they go after
+;;;   them as far as they must), hostile as a provoked townsperson is;
+;;; - :ALLIES, *ALLIES* guards holding a spot, calm, fighting any monster near their post (monsters
+;;;   are hostile to every other side); a monster the player kills near one is the deed of fighting
+;;;   beside the faction (:FOUGHT-BESIDE, once a faction);
+;;; - :CACHE, the faction's waystone cache on a reward spot (FACTION-CACHE, pickups.lisp), free to
+;;;   one it trusts;
+;;; - on the boss's level, :CHAMPION, a stronger guard waiting inside the arena's doorway, and
+;;;   :BOSS-GUARDS, two guards waiting by the boss on its side (WITH-BOSS): both asleep until the
+;;;   arena is sealed (WAKE-ARENA-GUESTS).
+
+(defparameter *hunters* 3 "Guards a faction that hunts the player sends.")
+(defparameter *allies* 2 "Guards a faction that honours the player leaves holding a room.")
+(defparameter *boss-guards* 2 "Guards each faction that hunts the player stands with the boss.")
+(defparameter *champion-health* 140 "The champion's most health.")
+(defparameter *champion-damage* '(14 20) "The champion's blow.")
+
+(defun faction-guard (faction at yaw container &key hunting with-boss arena-guest)
+  "A guard of FACTION standing at AT facing YAW, off the settlement."
+  (let ((guard (make-npc "guard" at yaw :faction faction)))
+    (when guard
+      (when (or with-boss arena-guest)
+        (setf (slot-value guard 'with-boss) with-boss
+              (slot-value guard 'arena-guest) arena-guest
+              (waiting guard) T))
+      (when (or hunting with-boss)
+        (setf (provoked guard) T))
+      (spawn-creature guard container)
+      (when hunting
+        (set-target guard *player*)
+        (setf (sent guard) T (alert guard) (alert-time)))
+      guard)))
+
+(defun points-around (centre n radius height &optional (spacing 1.2))
+  "Up to N points round CENTRE, SPACING apart, where a body of RADIUS and HEIGHT fits, clear of
+the level's creatures and of each other."
+  (let ((points ()))
+    (loop for i from 0 below 16
+          while (< (length points) n)
+          for yaw = (* i (/ (* 2 pi) 8))
+          for d = (if (< i 8) spacing (* 2 spacing))
+          for at = (vec (+ (vx centre) (* d (sin yaw))) (+ (vy centre) 0.1) (- (vz centre) (* d (cos yaw))))
+          do (multiple-value-bind (ci cj ck) (nav-nearest-fitting at radius height :search 1 :reach 0.5)
+               (when ci
+                 (let ((spot (nav-point ci cj ck)))
+                   (when (and (< (abs (- (vy spot) (vy centre))) 1.0)
+                              (loop for c across *creatures*
+                                    never (< (vdistance (location c) spot) (+ radius (body-radius c) 0.1)))
+                              (loop for p in points never (< (vdistance p spot) (+ radius radius 0.1))))
+                     (push spot points))))))
+    (nreverse points)))
+
+(defun presence-spot (spots random low high)
+  "One of SPOTS (by distance from the spawn point) between LOW and HIGH of the way along them,
+drawn from RANDOM, or NIL."
+  (when spots
+    (let* ((n (length spots))
+           (from (floor (* low n)))
+           (to (max (1+ from) (ceiling (* high n)))))
+      (nth (min (1- n) (+ from (random (- to from) random))) spots))))
+
+(defun block-points (radius height)
+  "For each placed block but the start and the arena, the cell nearest its middle, on its lowest
+storey, that a body of RADIUS and HEIGHT fits and the player can walk to: where the factions'
+people stand. By distance from the spawn point."
+  (let ((seen (multiple-value-bind (i j k) (nav-nearest-fitting *spawn-point* *player-radius* *player-height*)
+                (and i (nav-reached i j k *player-radius* *player-height* *step-height*))))
+        (start (map-block-at (vx *spawn-point*) (+ (vy *spawn-point*) 0.1) (vz *spawn-point*)))
+        (points ()))
+    (when seen
+      (loop for block across *map-blocks*
+            for low = (map-block-low block) for high = (map-block-high block)
+            for at = (vec (* 0.5 (+ (vx low) (vx high))) (+ (vy low) 0.6) (* 0.5 (+ (vz low) (vz high))))
+            unless (or (eq block start) (and *arena* (eq block (arena-block *arena*))))
+              do (multiple-value-bind (i j k) (nav-nearest-fitting at radius height :search 6 :reach 1.0)
+                   (when (and i (= 1 (sbit seen (nav-index i j k))))
+                     (push (nav-point i j k) points)))))
+    (sort points #'< :key (lambda (p) (vdistance p *spawn-point*)))))
+
+(defun place-faction-presence (container)
+  "The factions' people on this level (FACTION-PRESENCE in its entry): see above."
+  (let ((presence (getf (current-level-entry) :presence)))
+    (when (and presence *nav-grid*)
+      (let* ((random (sb-ext:seed-random-state (logxor (or *last-level-seed* 0) #xFAC7)))
+             (*nav-hazards* :avoid)
+             (spots (sort (free-pickup-spots) #'<
+                          :key (lambda (spot) (vdistance (getf spot :position) *spawn-point*))))
+             (rewards (remove :floor spots :key (lambda (spot) (getf spot :tier))))
+             (r 0.35) (h *townsfolk-height*)
+             (floors (block-points r h)))
+        (loop for (faction what) in presence
+              do (ecase what
+                   (:hunters
+                    (let ((spot (presence-spot floors random 0.4 0.7)))
+                      (when spot
+                        (dolist (at (points-around spot *hunters* r h))
+                          (faction-guard faction at (random (* 2 pi) random) container :hunting T))
+                        (setf floors (remove spot floors)))))
+                   (:allies
+                    (let ((spot (presence-spot floors random 0.25 0.6)))
+                      (when spot
+                        (dolist (at (points-around spot *allies* r h))
+                          (faction-guard faction at (random (* 2 pi) random) container))
+                        (setf floors (remove spot floors)))))
+                   (:cache
+                    (let ((spot (presence-spot rewards random 0.2 0.9)))
+                      (if spot
+                          (progn (add-faction-cache container faction (getf spot :position))
+                                 (setf rewards (remove spot rewards)))
+                          (let ((point (presence-spot floors random 0.2 0.9)))
+                            (when point
+                              (add-faction-cache container faction point)
+                              (setf floors (remove point floors)))))))
+                   ((:champion :boss-guards)
+                    (when *arena*
+                      (let* ((door (arena-door *arena*))
+                             (boss (arena-boss *arena*))
+                             (champion (eq what :champion))
+                             (centre (if (or champion (null boss))
+                                         (multiple-value-bind (dx dz) (direction-step (connector-direction door))
+                                           (let ((p (connector-location door)))
+                                             (vec (- (vx p) (* 4 dx)) (vy p) (- (vz p) (* 4 dz)))))
+                                         (location boss))))
+                        (dolist (at (points-around centre (if champion 1 *boss-guards*) r h (if champion 0.6 2.5)))
+                          (let ((guard (faction-guard faction at 0.0 container :with-boss (not champion) :arena-guest T)))
+                            (when (and guard champion)
+                              (setf (max-health guard) *champion-health*
+                                    (health guard) *champion-health*
+                                    (slot-value guard 'attack-damage) *champion-damage*
+                                    (slot-value guard 'npc-name) (format NIL "the champion of ~a" (faction-name faction)))))))))))))))
+
+(defun wake-arena-guests (&optional (wake T))
+  "The arena is sealed (WAKE) or open again: those waiting in it wake, or sleep again as built."
+  (loop for c across *creatures*
+        when (and (typep c 'townsfolk) (arena-guest c) (not (dead c)))
+          do (setf (waiting c) (not wake))
+             (when (and wake (with-boss c))
+               (set-target c *player*)
+               (setf (alert c) (alert-time)))))
+
+(defun presence-note ()
+  "What the message line says on arriving at a level the factions follow the player down to: a
+list of lines, shown one after another."
+  (let ((lines (loop for (faction what) in (getf (current-level-entry) :presence)
+                     for line = (case what
+                                  (:hunters (format NIL "Guards of ~a are hunting you." (faction-name faction)))
+                                  (:allies (format NIL "Guards of ~a are holding a room on this level." (faction-name faction)))
+                                  (:cache (format NIL "~a left you a cache on this level." (faction-title faction)))
+                                  (:champion (format NIL "The champion of ~a is waiting inside the boss's arena." (faction-name faction)))
+                                  (:boss-guards (format NIL "Guards of ~a stand with the boss." (faction-name faction))))
+                     when line collect line)))
+    lines))

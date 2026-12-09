@@ -103,7 +103,7 @@ settlement's seed, so a load offers the same."
           ((spend (price :back-room :base *back-room-price*))
            (give-stack *player* stack)
            (use-boon :company-back-room :free-company)
-           (talk-note "Bought ~a. Don't say where you got it." (loot-title stack))))))
+           (talk-note "Bought ~a. You didn't get it from me." (loot-title stack))))))
 
 (defun goods-price (kind)
   "What KIND costs at the shop: nothing while the Company's honoured gift is the player's."
@@ -117,7 +117,7 @@ settlement's seed, so a load offers the same."
           ((not (spend (goods-price kind))) (take-item *player* kind 1))
           (T (decf (getf (settlement-stock *settlement*) kind))
              (when gift (use-boon :honoured-gift :free-company))
-             (talk-note "~:[Bought~;Given, with the Company's thanks:~] a ~(~a~)." gift (item-property kind :name))))))
+             (talk-note "~:[Bought~;On the house:~] a ~(~a~)." gift (item-property kind :name))))))
 
 (defun sell-item (kind)
   ;; Taken first, since its cell may be the room the coins need.
@@ -183,7 +183,7 @@ settlement's seed, so a load offers the same."
   (setf (health *player*) (max-health *player*)
         (mana *player*) (max-mana *player*))
   (flash-resource *player* :health)
-  (talk-note "The Temple's gift: your wounds close and your mind clears."))
+  (talk-note "Your wounds close and your mind clears. The Temple asks nothing for it."))
 
 (defun priest-bless ()
   (when (and (not (blessing-refused-p)) (spend (bless-price)))
@@ -268,9 +268,9 @@ settlement's seed, so a load offers the same."
         ((eq (sacked-by *settlement*) :player) "Murderer. Get away from me.")
         ((settlement-hostile *settlement*) "Not while the watch wants you.")
         ((eq (faction-standing (townsfolk-faction who)) :hated)
-         (if (typep who 'shopkeeper) "Your coin's as good as anyone's. Dearer, mind." "Get away from me."))
+         (if (typep who 'shopkeeper) "I'll take your coin. It'll cost you extra." "Get away from me."))
         ((and (typep who 'priest) (blessing-refused-p) (eq *talk-page* :main))
-         "I'll mend you, for coin. My blessing is for those who keep the peace.")
+         "I'll heal you if you pay. I don't bless troublemakers.")
         ((eq (settlement-condition *settlement*) :sacked)
          (if (typep who 'commoner) "They came up out of the undercroft. Few of us got away." "Few of us left. I'll sell what's left, if you've coin."))
         ((and (eq (settlement-condition *settlement*) :besieged) (typep who '(or guard commoner)))
@@ -366,7 +366,7 @@ settlement's seed, so a load offers the same."
                                     (row "Buy a ~(~a~): ~d gold (~d left)" (lambda () (buy-item kind))
                                          (item-property kind :name) (price kind) (getf (settlement-stock s) kind 0)))))
                 (when (back-room-p)
-                  (list (row "The back room: ~a, ~d gold" 'buy-back-room
+                  (list (row "From the back room: ~a, ~d gold" 'buy-back-room
                              (loot-title (back-room-item)) (price :back-room :base *back-room-price*))))
                 (when (some (lambda (kind) (< 0 (kind-total *player* kind))) *shop-goods*)
                   (list (row "Sell to them" (lambda () (show-talk-page :sell)))))
@@ -374,7 +374,7 @@ settlement's seed, so a load offers the same."
        ((typep who 'priest)
         (append (when (and (honoured-gift-p :ashen-temple)
                            (or (< (health *player*) (max-health *player*)) (< (mana *player*) (max-mana *player*))))
-                  (list (row "Restore body and mind: the Temple's gift" 'priest-restore-all)))
+                  (list (row "Heal me and restore my mana (free)" 'priest-restore-all)))
                 (when (< (health *player*) (max-health *player*))
                   (list (row "Heal my wounds: ~d gold" 'priest-heal (heal-price))))
                 (when (< (mana *player*) (max-mana *player*))
@@ -389,7 +389,7 @@ settlement's seed, so a load offers the same."
                       collect (let ((stat stat))
                                 (if (<= *training-limit* (getf (settlement-trained s) stat 0))
                                     (row "~:(~a~): fully trained" (lambda () (train stat)) stat)
-                                    (row "Train ~(~a~) (+~d): ~:[~d gold~;~*free, the Wardens' gift~]" (lambda () (train stat))
+                                    (row "Train ~(~a~) (+~d): ~:[~d gold~;~*free~]" (lambda () (train stat))
                                          stat amount (honoured-gift-p :deepwardens) (training-price stat)))))
                 (work-row who)))
        ((typep who 'quest-giver) (quest-buttons s)))
@@ -467,9 +467,9 @@ settlement's seed, so a load offers the same."
 
 (defun quest-summary (quest)
   (case (getf quest :state)
-    (:kept (return-from quest-summary "The reliquary: kept, and the council knows it."))
+    (:kept (return-from quest-summary "You kept the reliquary, and the council knows it."))
     (:given (return-from quest-summary
-              (format NIL "The reliquary: given to ~a." (faction-name (getf quest :given-to))))))
+              (format NIL "You sold the reliquary to ~a." (faction-name (getf quest :given-to))))))
   (let ((what (ecase (getf quest :kind)
                 (:relic "Bring back the reliquary lost in the undercroft")
                 (:bounty (format NIL "Kill ~d ~(~a~)~p in the undercroft" (getf quest :count)
@@ -527,8 +527,8 @@ settlement's seed, so a load offers the same."
     (when s
       (flet ((deed (id &optional (faction (settlement-faction s)) key)
                (when (do-deed player id :faction faction :key key :quiet T)
-                 (push (format NIL "~a: ~@d, as you ~a." (faction-title faction)
-                               (deed-property id :standing) (deed-property id :text))
+                 (push (format NIL "You ~a (~a ~@d)." (deed-property id :text) (faction-name faction)
+                               (deed-property id :standing))
                        lines))))
         (let ((quest (settlement-quest s))
               (watch (and (settlement-guards) (not (eq (settlement-condition s) :sacked)))))
@@ -547,7 +547,7 @@ settlement's seed, so a load offers the same."
           (when (at-least-trusted-p :deepwardens player)
             (do-deed player :wardens-map :key (1+ *run-depth*) :quiet T)
             (push "The Deepwardens have marked the way down on your map." lines)))))
-    (setf *arrival-note* (and lines (format NIL "~{~a~^ ~}" (nreverse lines))))))
+    (setf *arrival-note* (nreverse lines))))
 
 (defun mark-way-down (player)
   "Reveal the way down (the exit's block, or the arena's) on the automap, if the Deepwardens
@@ -594,10 +594,7 @@ promised PLAYER this level's (SETTLE-DEPARTURE)."
   "The keeper's main page's row to its work page, if there is work or a reliquary to talk of."
   (let ((faction (townsfolk-faction who)))
     (when (and (keeper-p who) (or (job-offered-p faction) (relic-giftable-p who)))
-      (list (row "Work: ~a" (lambda () (show-talk-page :work))
-                 (case (job-state faction)
-                   (:claimed "done")
-                   (T (if (job-offered-p faction) (getf (job faction) :title) "the reliquary"))))))))
+      (list (row "Ask about work" (lambda () (show-talk-page :work)))))))
 
 (defun work-greeting (who)
   (let* ((faction (townsfolk-faction who)) (job (job faction)))
@@ -608,11 +605,10 @@ promised PLAYER this level's (SETTLE-DEPARTURE)."
               ((NIL) (and (job-offered-p faction) (getf job :ask)))
               (:active (if (plusp (kind-total *player* (getf job :item)))
                            "You have it? Hand it over."
-                           (format NIL "~a. Come back when it's done." (getf job :title))))
-              (:claimed "That's settled. I won't forget it."))
+                           "Come back when it's done."))
+              (:claimed "Good work. I won't forget it."))
             (and (relic-giftable-p who)
-                 (format NIL "That's the council's reliquary you carry. ~a would pay for it, and the council need never know."
-                         (faction-title faction))))))))
+                 "Is that the council's reliquary? We'd pay for it. The council doesn't have to know."))))))
 
 (defun work-buttons (who)
   (let* ((faction (townsfolk-faction who)) (job (job faction)))
@@ -623,12 +619,12 @@ promised PLAYER this level's (SETTLE-DEPARTURE)."
                          (list (row "Hand over the ~(~a~) (~d gold)" (lambda () (claim-job faction))
                                     (item-property (getf job :item) :name) (job-reward))))))
             (when (relic-giftable-p who)
-              (list (row "Give them the reliquary (~d gold)" (lambda () (give-relic who)) (relic-gift-price))))
+              (list (row "Sell them the reliquary (~d gold)" (lambda () (give-relic who)) (relic-gift-price))))
             (list (row "Back" (lambda () (show-talk-page :main)))))))
 
 (defun accept-job (faction)
   (setf (getf (settlement-jobs *settlement*) faction) :active)
-  (talk-note "Good. Quietly, mind."))
+  (talk-note "Good. Don't get caught."))
 
 (defun witnesses (people)
   "Those of PEOPLE alive who see the player now (SEES-TARGET-P)."
@@ -673,7 +669,7 @@ watch sees it, the council's loss."
           (give-item *player* :gold paid)
           (do-deed *player* :relic-given :faction faction :quiet T)
           (when seen (do-deed *player* :relic-taken :quiet T))
-          (talk-note "~:[~;The watch saw that. ~]~a" seen
+          (talk-note "~:[~;The watch saw you. ~]~a" seen
                      (standing-changes-text *player* (standing-changes *player* before)))))))
 
 ;; The reliquary kept: used, it restores body and mind (its :USE, *ITEM-KINDS*), and the council
@@ -692,5 +688,5 @@ watch sees it, the council's loss."
   T)
 
 (defmethod consumable-lines ((use (eql :restore)))
-  (list "Opened, restores all your health and mana. Once."
-        "The council wants it back: keeping it costs their trust."))
+  (list "Open it to restore all your health and mana. It works once."
+        "The council wants it back. Keeping it will cost you their trust."))

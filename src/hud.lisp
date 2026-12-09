@@ -871,6 +871,17 @@ void main(){
   (setf *message* text
         *message-left* *message-time*))
 
+(defvar *message-queue* () "Lines waiting for the message line, each shown in turn (QUEUE-MESSAGES).")
+(defparameter *queued-message-time* 4.0 "Seconds of play each queued line stays up.")
+
+(defun queue-messages (lines)
+  "Show LINES on the message line one after another, *QUEUED-MESSAGE-TIME* each: what one line
+can't hold (arriving below the town)."
+  (when lines
+    (setf *message-queue* (rest lines))
+    (show-message (first lines))
+    (setf *message-left* *queued-message-time*)))
+
 (defun current-message ()
   "The message line's text, which a new message replaces (a new string): to tell whether one came."
   *message*)
@@ -938,9 +949,8 @@ if that was KIND and is still up. The name is the item's :NOTE, else its :NAME."
   "On arriving at a level, put the watch's rule, or that there is no watch, on the message line
 for *ARRIVAL-MESSAGE-TIME*; on any other level, clear what the level before left there."
   (let ((s *settlement*))
-    (cond ((and (null s) *arrival-note*)
-           (show-message (shiftf *arrival-note* NIL))
-           (setf *message-left* *arrival-message-time*))
+    (cond ((and (null s) (or *arrival-note* (presence-note)))
+           (queue-messages (append (shiftf *arrival-note* NIL) (presence-note))))
           ((null s) (setf *message-left* 0.0))
           (T (if (eq (settlement-condition s) :sacked)
                  (hud-say "The watch of ~a is dead. The undercroft holds the streets." (faction-property :name s))
@@ -1162,6 +1172,11 @@ heals."
   (when (eq *game-state* :playing)
     (setf *level-banner-left* (max 0.0 (- *level-banner-left* dt))
           *message-left* (max 0.0 (- *message-left* dt))
+          *message-queue* (if (and (<= *message-left* 0.0) *message-queue*)
+                              (progn (show-message (first *message-queue*))
+                                     (setf *message-left* *queued-message-time*)
+                                     (rest *message-queue*))
+                              *message-queue*)
           *pickup-note-left* (max 0.0 (- *pickup-note-left* dt))))
   (unless (eq *pickup-note* (shown-pickup-note hud))
     (setf (shown-pickup-note hud) *pickup-note*

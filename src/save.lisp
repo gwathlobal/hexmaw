@@ -188,7 +188,7 @@ settlement's), else their values."
     crimes raid-party raid-quarter raids-started quarters-fought jobs))
 
 (defmethod saved-slots append ((townsfolk townsfolk))
-  '(provoked last-assault))
+  '(provoked last-assault waiting))
 
 (defun settlement-record (settlement)
   "What a save keeps of SETTLEMENT: what it was built as, and what has changed since."

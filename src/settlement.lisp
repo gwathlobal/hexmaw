@@ -54,13 +54,13 @@ guards, the commoners) is the watch's.")
 (defparameter *jobs*
   '((:free-company :item :offering :spot :temple :target :ashen-temple :harm :stole-offering :when :take
      :title "Lift the Temple's offering"
-     :ask "The Temple keeps an offering on its dais, coin and all. Lift it and bring it here. Mind the watch.")
+     :ask "The Temple leaves its offering out on the dais. Bring it to me, and don't let the watch see you.")
     (:ashen-temple :item :contraband :spot :wing :target :free-company :harm :exposed-smuggling :when :deliver
      :title "Find the Company's contraband"
-     :ask "The Company smuggles through the undercroft. Find what they've hidden there and bring it to me.")
+     :ask "The Company smuggles goods through the undercroft. Find their stash and bring it to me.")
     (:deepwardens :item :ledger :spot :market :target :free-company :harm :stole-ledger :when :take
      :title "Take the Company's ledger"
-     :ask "The Company keeps a ledger on its counter: every deal it has made below. Bring it to me."))
+     :ask "The Company keeps its ledger on the shop counter. Bring it to me and we'll see what they've been up to."))
   "Each quarter's job, by its keeper's faction: the item it wants, where that waits (a quarter, or
 the wing), whose faction it harms (:TARGET, with deed :HARM, done as the item is taken or as it is
 delivered), what the work page calls it and what the keeper says.")
@@ -233,8 +233,8 @@ drawn from SEED, unless FACTION and CONDITION (a save's) or *SETTLEMENT-OVERRIDE
   '((:quest-claimed :standing 15 :once T :text "did the council's work")
     (:raid-held :standing 3 :keyed T :text "fought off a raid")
     (:siege-broken :standing 15 :once T :text "broke the siege")
-    (:kept-rule :standing 5 :once T :text "kept the rule")
-    (:abandoned-siege :standing -15 :once T :text "left the gates to the undercroft")
+    (:kept-rule :standing 5 :once T :text "obeyed the town's law")
+    (:abandoned-siege :standing -15 :once T :text "abandoned the town to the siege")
     (:job-undone :standing -5 :keyed T :text "left a job undone")
     (:crime :standing NIL :repeat T :text "broke the peace")
     (:murder :standing -10 :keyed T :text "murdered one of theirs")
@@ -243,12 +243,14 @@ drawn from SEED, unless FACTION and CONDITION (a save's) or *SETTLEMENT-OVERRIDE
     (:plunder-favour :standing 10 :keyed T :text "plundered a rival's quarter")
     (:quarter-held :standing 10 :keyed T :text "held their quarter through the siege")
     (:kept-relic :standing -10 :once T :text "kept the council's reliquary")
-    (:relic-given :standing 15 :once T :text "brought them the council's reliquary")
-    (:relic-taken :standing -10 :once T :text "gave the council's reliquary away")
+    (:relic-given :standing 15 :once T :text "sold them the council's reliquary")
+    (:relic-taken :standing -10 :once T :text "sold the council's reliquary to another faction")
     (:job-done :standing 15 :keyed T :text "did their work")
     (:stole-offering :standing -10 :once T :text "stole their offering")
     (:stole-ledger :standing -10 :once T :text "stole their ledger")
     (:exposed-smuggling :standing -10 :once T :text "exposed their smuggling")
+    (:fought-beside :standing 5 :keyed T :text "fought beside their people")
+    (:robbed-cache :standing -10 :keyed T :text "robbed their cache")
     ;; Boons used.
     (:temple-blessing :once T)
     (:company-back-room :once T)
@@ -258,7 +260,8 @@ drawn from SEED, unless FACTION and CONDITION (a save's) or *SETTLEMENT-OVERRIDE
 what the end screen says the player did.")
 
 (defvar *arrival-note* NIL
-  "What the message line says on arriving below the settlement (SETTLE-DEPARTURE, dialogue.lisp), or NIL.")
+  "What the message line says on arriving below the settlement (SETTLE-DEPARTURE, dialogue.lisp):
+a list of lines, shown one after another.")
 
 (defun deed-property (id key)
   (getf (rest (or (assoc id *deeds*) (error "No deed ~s." id))) key))
@@ -277,12 +280,12 @@ WAS), in *FACTIONS*' order."
         unless (zerop delta) collect (list faction delta was)))
 
 (defun standing-changes-text (player changes)
-  "CHANGES (STANDING-CHANGES) as a line: \"The Deepwardens: +15. They count you trusted. The Free
-Company: -8.\", a step named only when one was crossed."
+  "CHANGES (STANDING-CHANGES) as a line: \"The Deepwardens +15 (now trusted). The Free Company
+-8.\", a step named only when one was crossed."
   (format NIL "~{~a~^ ~}"
           (loop for (faction delta was) in changes
                 for now = (standing-step (faction-reputation player faction))
-                collect (format NIL "~a: ~@d.~:[~; They count you ~(~a~).~]" (faction-title faction) delta
+                collect (format NIL "~a ~@d~:[~; (now ~(~a~))~]." (faction-title faction) delta
                                 (not (eq now (standing-step was))) now))))
 
 (defun standing-changes-brief (changes)
@@ -353,3 +356,37 @@ by the player's standing with SELLER, the faction of the one selling (the keeper
       (format NIL "settlement ~a of ~a, ~(~a~)~:[ (built ~(~a~))~;~*~], wing of ~d room~:p"
               (settlement-name s) (faction-property :name s) (settlement-condition s)
               (eq (settlement-condition s) (built-condition s)) (built-condition s) *last-wing-rooms*))))
+
+;;; The factions follow the player down (townsfolk.lisp, PLACE-FACTION-PRESENCE): on every level
+;;; below the town, each faction's people, as the player's standing with it was on arriving. It is
+;;; worked out once, as the level is first built (BUILD-GENERATED-LEVEL), and kept in the level's
+;;; entry (:PRESENCE), which a save keeps, so a load builds the same people.
+
+(defun wanted-by-p (faction reputation deeds)
+  "True if FACTION hunts the player: it hates them, or they murdered one of its people or
+plundered its quarter (DEEDS, a ledger)."
+  (or (<= (getf reputation faction 0) *hostile-reputation*)
+      (find-if (lambda (entry) (and (member (first entry) '(:murder :plundered)) (eq (second entry) faction)))
+               deeds)))
+
+(defun faction-presence (reputation deeds boss-level)
+  "What each faction sends to a level below the town, from the player's REPUTATION and DEEDS as
+they arrive: a list of (FACTION WHAT). A faction that hunts them (WANTED-BY-P) sends :HUNTERS, or on
+the BOSS-LEVEL :BOSS-GUARDS to stand with the boss; one that trusts them leaves a :CACHE, one that
+honours them :ALLIES too (not on the boss level); and on the boss level the faction that stands
+highest with them, if it trusts them, sends its :CHAMPION."
+  (let ((presence ())
+        (champion NIL))
+    (loop for (faction) in *factions*
+          for rep = (getf reputation faction 0)
+          for step = (standing-step rep)
+          do (cond ((wanted-by-p faction reputation deeds)
+                    (push (list faction (if boss-level :boss-guards :hunters)) presence))
+                   ((member step '(:trusted :honoured))
+                    (push (list faction :cache) presence)
+                    (when (and (eq step :honoured) (not boss-level))
+                      (push (list faction :allies) presence))
+                    (when (and boss-level (or (null champion) (< (getf reputation champion 0) rep)))
+                      (setf champion faction)))))
+    (when champion (push (list champion :champion) presence))
+    (nreverse presence)))

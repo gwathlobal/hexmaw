@@ -7,6 +7,15 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The factions follow the player down. On each level below the town, a faction that hates the
+  player (or whose people they murdered, or whose quarter they plundered) sends three guards to
+  hunt them; one that trusts them leaves a waystone cache of supplies; one that honours them leaves
+  two guards holding a room, and killing a monster beside them earns their standing. At the boss,
+  the faction that stands highest with the player sends a champion to wait inside the arena's
+  door, and every faction that hates them stands two guards with the boss; both wake as the gate
+  drops. What came is said on arriving, a line at a time. Waystone caches have sprites of their
+  own (`tools/draw_loot.py`).
+
 - **Saves from earlier builds won't load** (`*save-version*` 6): the town has new townsfolk and
   pickups, and saves keep both by index. The release with this is a minor version.
 - Forks in the town. Each quarter has a guard in its faction's tabard, who takes up a crime against

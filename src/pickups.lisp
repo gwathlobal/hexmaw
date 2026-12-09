@@ -51,6 +51,8 @@
     (:offering :animation pickup-offering :item :offering :sound :pickup-shard)
     (:ledger :animation pickup-ledger :item :ledger :sound :pickup-shard)
     (:contraband :animation pickup-contraband :item :contraband :sound :pickup-shard)
+    ;; A faction's waystone cache (FACTION-CACHE): its sprite is its faction's.
+    (:cache :sound :pickup-potion)
     ;; Consumables for the quickslot (flask.lisp): a found scroll pickup holds two.
     (:tornado-scroll :animation pickup-scroll :item :tornado-scroll :count T :amount 2 :resource :scrolls
      :sound :pickup-shard)
@@ -688,7 +690,7 @@ glyphs are left as they are, so layouts and saves stay put."
              (quarter (faction-quarter target)))
         (noting-standing
          (lambda ()
-           (hud-say "~a. Take it to ~a." (item-property (pickup-kind pickup) :name) (faction-name faction))
+           (hud-say "You take the ~(~a~). Bring it to ~a." (item-property (pickup-kind pickup) :name) (faction-name faction))
            (when (eq (getf job :when) :take)
              ;; Lifted from its owner: theirs at once, and theft if anyone sees.
              (job-harm faction)
@@ -772,3 +774,50 @@ SCATTER-PICKUPS, so its pickups keep their places in *PICKUPS*."
                                        :count (gold-coins (pickup-property :gold :amount)))
                            (add-pickup container kind (vx p) (vy p) (vz p))))
                      (unless loot (return))))))))
+
+;;; A faction's waystone cache (PLACE-FACTION-PRESENCE, townsfolk.lisp): supplies it leaves on a
+;;; level below the town for a player it trusts, as it trusted them on arriving. Taken by a player
+;;; it no longer trusts, it is theft (:ROBBED-CACHE). What it holds is its faction's own trade.
+
+(define-fx-animation cache-ashen-temple "sprites/pickups/cache-ashen-temple" :fps 4 :loop T :size (/ 20 64.0))
+(define-fx-animation cache-deepwardens "sprites/pickups/cache-deepwardens" :fps 4 :loop T :size (/ 20 64.0))
+(define-fx-animation cache-free-company "sprites/pickups/cache-free-company" :fps 4 :loop T :size (/ 20 64.0))
+
+(defparameter *cache-goods*
+  '((:ashen-temple (:health-potion 1) (:mana-potion 1))
+    (:deepwardens (:health-potion 1) (:tornado-scroll 1))
+    (:free-company (:gold 60) (:wildfire-flask 1)))
+  "What each faction's cache holds: items and counts, gold at the first depth.")
+
+(define-shader-entity faction-cache (pickup)
+  ((faction :initarg :faction :reader cache-faction)))
+
+(defun cache-goods (faction)
+  (loop for (kind n) in (rest (assoc faction *cache-goods*))
+        collect (list kind (if (eq kind :gold) (gold-coins n) n))))
+
+(defun add-faction-cache (container faction at)
+  "FACTION's cache standing on the floor at AT."
+  (let* ((animation (find-fx-animation (intern (format NIL "CACHE-~:@(~a~)" faction) '#:hexmaw)))
+         (cache (make-instance 'faction-cache :animation animation :kind :cache :faction faction
+                                              :ground (float (vy at) 0f0)
+                                              :location (vec (vx at) (+ (vy at) *pickup-hover* (* 0.5 (animation-size animation))) (vz at)))))
+    (vector-push-extend cache *pickups*)
+    (enter cache container)
+    cache))
+
+(defmethod collect-pickup ((cache faction-cache) player)
+  ;; All of it or none: with the bag too full it stays.
+  (let ((goods (cache-goods (cache-faction cache)))
+        (faction (cache-faction cache)))
+    (when (every (lambda (good) (<= (second good) (item-room player (first good)))) goods)
+      (loop for (kind n) in goods do (give-item player kind n))
+      (flash-resource player :gold)
+      (noting-standing
+       (lambda ()
+         (hud-say "The cache of ~a holds ~{~a~^ and ~}." (faction-name faction)
+                  (loop for (kind n) in goods
+                        collect (format NIL "~d ~(~a~)" n (item-property kind :name))))
+         (unless (at-least-trusted-p faction player)
+           (do-deed player :robbed-cache :faction faction :key faction :quiet T))))
+      T)))

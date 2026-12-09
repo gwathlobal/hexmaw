@@ -10,7 +10,8 @@ stands planted point down, 0.75 m; the spear upright, 1.25 m; the maul upright o
 a palm, a sign cut into it glowing in its look's colours, apart from the glyphs' upright tablets.
 Also loot-scroll, the Scroll of Tornado (pickups.lisp): a parchment rolled at both ends, its
 storm-grey seal pulsing. And job-offering, job-ledger and job-contraband, the quarters' jobs' items
-(dialogue.lisp), from tools/draw_item_icons.py's pictures. 4 frames each: a glint runs down the weapons' steel, and a rune's sign pulses. Every frame goes
+(dialogue.lisp), from tools/draw_item_icons.py's pictures; and cache-<faction>, a faction's waystone
+cache (pickups.lisp), a chest under a cloth of its colour with its sign. 4 frames each: a glint runs down the weapons' steel, and a rune's sign pulses. Every frame goes
 through pixelart.house_finish (upper-left light, the sign a groove, grain, sel-out, the palette).
 """
 
@@ -247,6 +248,50 @@ def write(out, name, frames):
     print(out / f"{name}.png")
 
 
+CACHE_CLOTHS = {
+    # Light, mid, dark of each faction's cloth: the guards' tabards' hues (ember, deep blue, crimson).
+    "ashen-temple": ((236, 150, 80, 255), (196, 96, 40, 255), (128, 54, 24, 255)),
+    "deepwardens": ((110, 150, 220, 255), (60, 96, 176, 255), (32, 54, 112, 255)),
+    "free-company": ((214, 72, 70, 255), (164, 32, 38, 255), (100, 16, 22, 255)),
+}
+
+
+def cache(faction, step):
+    """A faction's waystone cache: an iron-bound chest under a cloth of the faction's colour, its
+    sign stitched in gold on the cloth's front (the Temple's flame, the Wardens' lantern, the
+    Company's coin), the sign glinting in turn. 24 x 20, about 0.37 m."""
+    w, h = 24, 20
+    light, mid, dark = CACHE_CLOTHS[faction]
+    px = {}
+    # The chest: a box of planks, its lid rounded.
+    for y in range(8, 19):
+        for x in range(2, 22):
+            px[(x, y)] = WOOD if x < 17 else WOOD_DARK
+    for x in range(3, 21):
+        px[(x, 7)] = WOOD
+    for y in range(8, 19):
+        for x in (4, 19):
+            px[(x, y)] = IRON_LIGHT if y < 12 else IRON_MID
+    for x in range(2, 22):
+        px[(x, 13)] = IRON_MID
+    # The cloth over the lid and down the front.
+    for y in range(5, 15):
+        for x in range(6 if y > 7 else 4, 18 if y > 7 else 20):
+            px[(x, y)] = light if (x < 9 and y < 10) else mid if x < 15 else dark
+    for x in range(6, 18, 2):
+        px[(x, 15)] = dark
+    # The sign, gold, a glint crossing it.
+    gold = (GOLD, GOLD, (255, 236, 150, 255), GOLD)[step]
+    sign = {
+        "ashen-temple": ((11, 8), (12, 8), (11, 9), (12, 9), (10, 10), (11, 10), (12, 10), (13, 10), (11, 11), (12, 11), (12, 7)),
+        "deepwardens": ((11, 7), (12, 7), (10, 8), (13, 8), (10, 9), (11, 9), (12, 9), (13, 9), (10, 10), (13, 10), (11, 11), (12, 11)),
+        "free-company": ((11, 8), (12, 8), (10, 9), (13, 9), (10, 10), (13, 10), (11, 11), (12, 11), (11, 9), (12, 10)),
+    }[faction]
+    for x, y in sign:
+        px[(x, y)] = gold if (x + y) % 2 else GOLD_DARK
+    return house_finish(from_pixels(outlined(px, w, h), w, h), seed=31, speckle=0.2)
+
+
 def job_item(draw, step, seed):
     """One of the quarters' jobs' items (tools/draw_item_icons.py's picture, 20 px, about 0.3 m)
     lying as a pickup, a glint crossing it."""
@@ -273,6 +318,8 @@ def main():
     write(out, "job-offering", [job_item(offering, s, 21) for s in range(FRAMES)])
     write(out, "job-ledger", [job_item(ledger, s, 22) for s in range(FRAMES)])
     write(out, "job-contraband", [job_item(contraband, s, 23) for s in range(FRAMES)])
+    for faction in CACHE_CLOTHS:
+        write(out, f"cache-{faction}", [cache(faction, s) for s in range(FRAMES)])
 
 
 if __name__ == "__main__":
