@@ -7,6 +7,18 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Reputation moves only through deeds (`*deeds*`, `do-deed`, settlement.lisp), a ledger carried down
+  the stairs and saved (the player's `deeds`; an older save has none). New deeds: a raid beaten off
+  with the player's help (+3 each), the siege broken by the player (+15), and on leaving the town,
+  the rule kept (+5), a held gate abandoned (−15) or a job left undone (−5); a murder costs −10 more
+  even where no watch counts it. Standing has steps: hated townsfolk refuse all but the shop, at
+  ×1.5; distrusted gets no warning before a fine and no blessing; trusted gets the faction's boon
+  (a free blessing, the Company's back-room item, the Wardens marking the next level's stairs on the
+  automap); honoured gets its best service free once. Each change is said on the message line, the
+  inventory panel shows the standings, and the death and victory screens tell the deeds.
+- A necromancer's raised skeletons no longer raid a besieged town: raised from the same bones again
+  and again, they kept the siege from ever breaking.
+
 - Fixed the weapons, shield and hotbar icons vanishing after a new run, a load or a reset with
   the player facing anywhere but north. They are effect sprites, which since the flask's merge face
   the camera as they are made, so they were turned edge-on to the screen. A HUD element is now put

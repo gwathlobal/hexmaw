@@ -42,7 +42,8 @@
 
 (defun spend (amount)
   "Take AMOUNT gold from the player's bag, or say they can't afford it. True if it was paid."
-  (cond ((take-item *player* :gold amount)
+  (cond ((<= amount 0) T)
+        ((take-item *player* :gold amount)
          (setf *menu-refresh* T)
          T)
         (T (talk-note "You can't afford that: ~d gold." amount)
@@ -50,17 +51,65 @@
 
 ;;; Services.
 
-(defun refusing-p ()
-  "True if the townsfolk offer the player nothing: the watch hunts them, or they sacked the town."
-  (and *settlement* (or (settlement-hostile *settlement*) (eq (sacked-by *settlement*) :player))))
+(defun refusing-p (&optional (who *talk-target*))
+  "True if WHO, one of the townsfolk, offers the player nothing: the watch hunts them, they sacked
+the town, or the faction hates them, when only the shop will still deal (at *HATED-MARKUP*)."
+  (and *settlement*
+       (or (settlement-hostile *settlement*) (eq (sacked-by *settlement*) :player)
+           (and (eq (town-standing) :hated) (not (typep who 'shopkeeper))))))
+
+;;; Boons: what standing buys beyond prices, each used once a run (deeds of no standing, so the
+;;; ledger keeps them). Trusted, each faction's own: the Temple blesses free once, the Company's
+;;; back room sells one found item, and the Deepwardens mark the way down on the next level's map
+;;; as the player leaves (SETTLE-DEPARTURE). Honoured, the faction's best service free once: the
+;;; Temple's full restore, the Wardens' training step, the Company's goods.
+
+(defun boon-ready-p (id &optional (faction (and *settlement* (settlement-faction *settlement*))))
+  "True if the town's faction is FACTION (any, for NIL) and boon ID is the player's to use: trusted,
+or honoured for :HONOURED-GIFT, and not used yet."
+  (and *settlement* *player*
+       (or (null faction) (eq faction (settlement-faction *settlement*)))
+       (if (eq id :honoured-gift) (eq (town-standing) :honoured) (at-least-trusted-p))
+       (not (deed-done-p *player* id))))
+
+(defun temple-blessing-p () (boon-ready-p :temple-blessing :ashen-temple))
+(defun back-room-p () (and (boon-ready-p :company-back-room :free-company) (back-room-item)))
+(defun honoured-gift-p (faction) (boon-ready-p :honoured-gift faction))
+
+(defun use-boon (id)
+  (do-deed *player* id :quiet T))
+
+(defparameter *back-room-price* 160 "Gold the Company's back-room item costs at the first depth.")
+
+(defun back-room-item ()
+  "The item in the Company's back room: a found one, never plain (MAKE-HOARD-LOOT), from the
+settlement's seed, so a load offers the same."
+  (let ((s *settlement*))
+    (or (back-room-cache s)
+        (setf (back-room-cache s)
+              (make-hoard-loot (sb-ext:seed-random-state (logxor (settlement-seed s) #xBAC4)))))))
+
+(defun buy-back-room ()
+  (let ((stack (copy-stack (back-room-item))))
+    (cond ((null (position NIL (inventory *player*))) (talk-note "You've no room for it."))
+          ((spend (price :back-room :base *back-room-price*))
+           (give-stack *player* stack)
+           (use-boon :company-back-room)
+           (talk-note "Bought ~a. Don't say where you got it." (loot-title stack))))))
+
+(defun goods-price (kind)
+  "What KIND costs at the shop: nothing while the Company's honoured gift is the player's."
+  (if (honoured-gift-p :free-company) 0 (price kind)))
 
 (defun buy-item (kind)
-  (let ((stock (settlement-stock *settlement*)))
+  (let ((stock (settlement-stock *settlement*))
+        (gift (honoured-gift-p :free-company)))
     (cond ((<= (getf stock kind 0) 0) (talk-note "Sold out."))
           ((zerop (give-item *player* kind)) (talk-note "You've no room for it."))
-          ((not (spend (price kind))) (take-item *player* kind 1))
+          ((not (spend (goods-price kind))) (take-item *player* kind 1))
           (T (decf (getf (settlement-stock *settlement*) kind))
-             (talk-note "Bought a ~(~a~)." (item-property kind :name))))))
+             (when gift (use-boon :honoured-gift))
+             (talk-note "~:[Bought~;Given, with the Company's thanks:~] a ~(~a~)." gift (item-property kind :name))))))
 
 (defun sell-item (kind)
   ;; Taken first, since its cell may be the room the coins need.
@@ -114,8 +163,23 @@
     (flash-resource *player* :mana)
     (talk-note "Your mind clears.")))
 
+(defun bless-price () (if (temple-blessing-p) 0 (price :bless)))
+
+(defun blessing-refused-p ()
+  "True if the priest won't bless the player: distrusted or worse."
+  (member (town-standing) '(:distrusted :hated)))
+
+(defun priest-restore-all ()
+  "The Temple's honoured gift: body and mind restored, free."
+  (use-boon :honoured-gift)
+  (setf (health *player*) (max-health *player*)
+        (mana *player*) (max-mana *player*))
+  (flash-resource *player* :health)
+  (talk-note "The Temple's gift: your wounds close and your mind clears."))
+
 (defun priest-bless ()
-  (when (spend (price :bless))
+  (when (and (not (blessing-refused-p)) (spend (bless-price)))
+    (when (temple-blessing-p) (use-boon :temple-blessing))
     (setf (blessed *player*) *bless-time*)
     (talk-note "Blessed: every blow does ~d% less to you for ~d minutes of play, down the stairs too."
                (round (* 100 (- 1 *bless-scale*))) (round *bless-time* 60))))
@@ -125,14 +189,18 @@
   (if (< 0 (blessed player)) *bless-scale* 1.0))
 
 (defun training-price (stat)
-  (let ((steps (getf (settlement-trained *settlement*) stat 0)))
-    (price :training :base (* (getf *base-prices* :training) (+ 1 (* *training-step-cost* steps))))))
+  "What the next step of STAT costs: nothing while the Wardens' honoured gift is the player's."
+  (if (honoured-gift-p :deepwardens)
+      0
+      (let ((steps (getf (settlement-trained *settlement*) stat 0)))
+        (price :training :base (* (getf *base-prices* :training) (+ 1 (* *training-step-cost* steps)))))))
 
 (defun train (stat)
   (let ((steps (getf (settlement-trained *settlement*) stat 0))
         (amount (getf *training-steps* stat)))
     (cond ((<= *training-limit* steps) (talk-note "That's all I can teach you of that."))
           ((spend (training-price stat))
+           (when (honoured-gift-p :deepwardens) (use-boon :honoured-gift))
            (incf (getf (settlement-trained *settlement*) stat 0))
            (ecase stat
              (:health (incf (max-health *player*) amount) (incf (health *player*) amount))
@@ -191,6 +259,10 @@
         ((and (typep who 'guard) (settlement-hostile *settlement*)) "You've a nerve.")
         ((eq (sacked-by *settlement*) :player) "Murderer. Get away from me.")
         ((settlement-hostile *settlement*) "Not while the watch wants you.")
+        ((eq (town-standing) :hated)
+         (if (typep who 'shopkeeper) "Your coin's as good as anyone's. Dearer, mind." "Get away from me."))
+        ((and (typep who 'priest) (blessing-refused-p) (eq *talk-page* :main))
+         "I'll mend you, for coin. My blessing is for those who keep the peace.")
         ((eq (settlement-condition *settlement*) :sacked)
          (if (typep who 'commoner) "They came up out of the undercroft. Few of us got away." "Few of us left. I'll sell what's left, if you've coin."))
         ((and (eq (settlement-condition *settlement*) :besieged) (typep who '(or guard commoner)))
@@ -230,12 +302,6 @@
               (list (list "Your gold" (princ-to-string (gold *player*)))
                     (list "Standing" (standing-word (faction-reputation *player* (settlement-faction *settlement*)))))))))
 
-(defun standing-word (reputation)
-  (cond ((<= 50 reputation) "honoured")
-        ((<= 15 reputation) "trusted")
-        ((< -15 reputation) "a stranger")
-        ((< -50 reputation) "distrusted")
-        (T "hated")))
 
 (defun row (label action &rest args)
   "A button: LABEL, formatted with ARGS, that calls ACTION, a function name or closure."
@@ -258,7 +324,7 @@
                          (list (row "Slip them something instead (~d gold)" 'pay-bribe (bribe-price))))
                        (list (row "Refuse" 'refuse-fine))))
               ((bribable-p who) (list (row "Buy them off (~d gold)" 'pay-bribe (bribe-price))))))
-       ((refusing-p) ())
+       ((refusing-p who) ())
        ((and (typep who 'shopkeeper) (eq *talk-page* :glyphs))
         (append (loop for kind in (shop-glyphs *player*)
                       collect (let ((kind kind))
@@ -281,24 +347,35 @@
                                (length glyphs)))))
                 (loop for kind in *shop-goods*
                       collect (let ((kind kind))
-                                (row "Buy a ~(~a~): ~d gold (~d left)" (lambda () (buy-item kind))
-                                     (item-property kind :name) (price kind) (getf (settlement-stock s) kind 0))))
+                                (if (honoured-gift-p :free-company)
+                                    (row "Take a ~(~a~) as a gift (~d left)" (lambda () (buy-item kind))
+                                         (item-property kind :name) (getf (settlement-stock s) kind 0))
+                                    (row "Buy a ~(~a~): ~d gold (~d left)" (lambda () (buy-item kind))
+                                         (item-property kind :name) (price kind) (getf (settlement-stock s) kind 0)))))
+                (when (back-room-p)
+                  (list (row "The back room: ~a, ~d gold" 'buy-back-room
+                             (loot-title (back-room-item)) (price :back-room :base *back-room-price*))))
                 (when (some (lambda (kind) (< 0 (kind-total *player* kind))) *shop-goods*)
                   (list (row "Sell to them" (lambda () (show-talk-page :sell)))))))
        ((typep who 'priest)
-        (append (when (< (health *player*) (max-health *player*))
+        (append (when (and (honoured-gift-p :ashen-temple)
+                           (or (< (health *player*) (max-health *player*)) (< (mana *player*) (max-mana *player*))))
+                  (list (row "Restore body and mind: the Temple's gift" 'priest-restore-all)))
+                (when (< (health *player*) (max-health *player*))
                   (list (row "Heal my wounds: ~d gold" 'priest-heal (heal-price))))
                 (when (< (mana *player*) (max-mana *player*))
                   (list (row "Restore my mana: ~d gold" 'priest-restore-mana (mana-price))))
-                (list (row "~:[Bless me~;Renew my blessing~] (~d% less harm, ~d min): ~d gold" 'priest-bless
-                           (plusp (blessed *player*)) (round (* 100 (- 1 *bless-scale*))) (round *bless-time* 60)
-                           (price :bless)))))
+                (unless (blessing-refused-p)
+                  (list (row "~:[Bless me~;Renew my blessing~] (~d% less harm, ~d min): ~:[~d gold~;free~]"
+                             'priest-bless (plusp (blessed *player*)) (round (* 100 (- 1 *bless-scale*)))
+                             (round *bless-time* 60) (temple-blessing-p) (price :bless))))))
        ((typep who 'trainer)
         (loop for (stat amount) on *training-steps* by #'cddr
               collect (let ((stat stat))
                         (if (<= *training-limit* (getf (settlement-trained s) stat 0))
                             (row "~:(~a~): fully trained" (lambda () (train stat)) stat)
-                            (row "Train ~(~a~) (+~d): ~d gold" (lambda () (train stat)) stat amount (training-price stat))))))
+                            (row "Train ~(~a~) (+~d): ~:[~d gold~;~*free, the Wardens' gift~]" (lambda () (train stat))
+                                 stat amount (honoured-gift-p :deepwardens) (training-price stat))))))
        ((typep who 'quest-giver) (quest-buttons s)))
      ;; A guard asking a fine has Refuse instead, and Esc refuses (ESCAPE-TALK).
      (unless (asking-fine-p who)
@@ -406,8 +483,8 @@
           (T (setf (getf quest :state) :claimed
                    (settlement-quest *settlement*) quest)
              (give-item *player* :gold reward)
-             (adjust-reputation *player* (settlement-faction *settlement*) *quest-reputation*)
-             (talk-note "As promised: ~d gold." reward)))))
+             (talk-note "As promised: ~d gold.~@[ ~a~]" reward
+                        (do-deed *player* :quest-claimed :amount *quest-reputation* :quiet T))))))
 
 (defun quest-buttons (settlement)
   (let ((quest (ensure-quest settlement)))
@@ -418,3 +495,36 @@
                    (list (row "It's done (~d gold)" 'claim-quest (getf quest :reward)))
                    ()))
       (T ()))))
+
+;;; Leaving the settlement: what the player leaves behind is a deed too, settled as they take the
+;;; stairs (DESCEND), before what they carry is taken down, and told on arriving below
+;;; (*ARRIVAL-NOTE*, ANNOUNCE-SETTLEMENT). Then the Deepwardens' boon: a player they trust finds the
+;;; way down marked on the next level's map (MARK-WAY-DOWN, on arrival).
+
+(defun settle-departure (player)
+  "PLAYER takes the settlement's stairs: the deeds of what they leave, and the Wardens' map."
+  (let ((s *settlement*) (lines ()))
+    (when s
+      (flet ((deed (id)
+               (when (do-deed player id :quiet T)
+                 (push (format NIL "~a: ~@d, as you ~a." (faction-title (settlement-faction s))
+                               (deed-property id :standing) (deed-property id :text))
+                       lines))))
+        (let ((quest (settlement-quest s))
+              (watch (and (settlement-guards) (not (eq (settlement-condition s) :sacked)))))
+          ;; The rule kept: a watch with a rule, which counted no crime of theirs.
+          (when (and watch (faction-property :rule s) (zerop (settlement-crimes s)))
+            (deed :kept-rule))
+          (when (and quest (eq (getf quest :state) :active) (not (quest-done-p quest)))
+            (deed (if (and (eq (getf quest :kind) :hold-gate) watch) :abandoned-siege :job-undone)))
+          (when (and (eq (settlement-faction s) :deepwardens) watch (at-least-trusted-p player s))
+            (do-deed player :wardens-map :key (1+ *run-depth*) :quiet T)
+            (push "The Deepwardens have marked the way down on your map." lines)))))
+    (setf *arrival-note* (and lines (format NIL "~{~a~^ ~}" (nreverse lines))))))
+
+(defun mark-way-down (player)
+  "Reveal the way down (the exit's block, or the arena's) on the automap, if the Deepwardens
+promised PLAYER this level's (SETTLE-DEPARTURE)."
+  (when (deed-done-p player :wardens-map *run-depth*)
+    (cond ((plusp (length *level-exits*)) (setf (revealed (cdr (aref *level-exits* 0))) T))
+          (*arena* (setf (revealed (arena-block *arena*)) T)))))

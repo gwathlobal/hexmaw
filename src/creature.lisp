@@ -391,6 +391,8 @@ times (NOTE-GRUDGE): the two are hostile until one dies or it gives up the hunt.
    (grudge-count :initform 0 :accessor grudge-count :documentation "How many times GRUDGE-FROM has struck it.")
    (grudge-time :initform 0.0 :accessor grudge-time
                 :documentation "Seconds left before it forgets GRUDGE-FROM's strikes: *GRUDGE-WINDOW* from the last.")
+   (slain-by-player :initform NIL :accessor slain-by-player
+                    :documentation "True once the player has killed it: what deeds count (townsfolk.lisp).")
 ))
 
 (defmethod initialize-instance :after ((creature creature) &key)
@@ -1777,6 +1779,7 @@ It only sinks while its body has room below, so it never sinks into a ledge it o
   (setf (alert creature) 0.0
         (bleeding creature) 0f0
         (gibbed creature) NIL
+        (slain-by-player creature) NIL
         (rising creature) 0.0
         (stirring creature) 0.0)
   (stop-walking creature)

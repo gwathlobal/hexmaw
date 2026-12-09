@@ -745,8 +745,8 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
               :reader off-cells)
    (back :initform (make-instance 'inventory-back) :reader panel-back)
    (title :initform (make-hud-text "Inventory" 'inventory-text) :reader panel-title-text)
-   (hints :initform (loop repeat 3 collect (make-hud-text "" 'inventory-text)) :reader panel-hints
-          :documentation "The hint's lines, up to three; the panel grows to hold those it has.")
+   (hints :initform (loop repeat 6 collect (make-hud-text "" 'inventory-text)) :reader panel-hints
+          :documentation "The hint's lines and the standings', up to six; the panel grows to hold those it has.")
    (shown-hint :initform :none :accessor shown-hint
                :documentation "The stack under the pointer the hint was last laid out for, NIL for none.")
    (cells :initform (loop for slot from 0 below *inventory-size*
@@ -844,14 +844,23 @@ OPEN, for every slot that holds one."
 (defvar *hint-lines* (cons NIL NIL)
   "The *BINDINGS-REVISION* and hint size HINT-LINES last wrapped the hint for, and its lines.")
 
+(defun standing-text (player)
+  "PLAYER's standing with each faction they have one with, for the panel: \"The Deepwardens:
+trusted (+18)\", or NIL for none."
+  (loop for (faction n) on (reputation player) by #'cddr
+        collect (format NIL "~a: ~a (~@d)" (faction-title faction) (standing-word n) n)))
+
 (defun hint-lines ()
-  "*INVENTORY-HINT* wrapped to the panel's width (WRAP-TEXT, hud.lisp): asked every tick, so
-wrapped again only when the bindings or the panel's width change."
-  (let ((key (+ *bindings-revision* (* 65536 (bag-panel-width)))))
-    (unless (eql key (car *hint-lines*))
+  "*INVENTORY-HINT* and the player's standings (STANDING-TEXT) wrapped to the panel's width
+\(WRAP-TEXT, hud.lisp): asked every tick, so wrapped again only when the bindings, the panel's
+width or the standings change."
+  (let ((key (list *bindings-revision* (bag-panel-width) (and *player* (copy-list (reputation *player*)))))
+        (chars (floor (- (bag-panel-width) *inventory-padding* *inventory-padding*) *glyph-width*)))
+    (unless (equal key (car *hint-lines*))
       (setf *hint-lines*
-            (cons key (wrap-text (format NIL *inventory-hint* (hotbar-keys-text) (action-key :drink))
-                                 (floor (- (bag-panel-width) *inventory-padding* *inventory-padding*) *glyph-width*)))))
+            (cons key (append (wrap-text (format NIL *inventory-hint* (hotbar-keys-text) (action-key :drink)) chars)
+                              (and *player* (loop for line in (standing-text *player*)
+                                                  append (wrap-text line chars)))))))
     (cdr *hint-lines*)))
 
 (defun panel-box ()

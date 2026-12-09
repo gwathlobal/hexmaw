@@ -56,6 +56,7 @@ shopkeeper teaches (dialogue.lisp).")
 (defparameter *price-depth-step* 0.25 "How much dearer everything is per depth past the first.")
 (defparameter *sell-share* 0.4 "What the shop pays for an item, as a share of its price.")
 (defparameter *patient-reputation* 25 "Standing from which the watch lets one more broken rule go with a warning.")
+(defparameter *hated-markup* 1.5 "How much dearer the shop is to a player the faction hates, the only one who still deals with them.")
 
 (defclass settlement ()
   ((name :initarg :name :reader settlement-name)
@@ -85,7 +86,12 @@ shopkeeper teaches (dialogue.lisp).")
    (siege-broken :initform NIL :accessor siege-broken-p
                  :documentation "True once the wing has no raiders left: no more raids, and holding the gate is done.")
    (rule-grace :initform NIL :accessor rule-grace
-               :documentation "Seconds left before a rule the player has been warned of counts as broken, or NIL."))
+               :documentation "Seconds left before a rule the player has been warned of counts as broken, or NIL.")
+   (crimes :initform 0 :accessor settlement-crimes
+           :documentation "Crimes the watch has counted this visit, never reset: the rule kept (SETTLE-DEPARTURE).")
+   (raid-party :initform () :accessor raid-party :documentation "The raid's monsters, while one is on (START-RAID).")
+   (back-room :initform NIL :accessor back-room-cache
+              :documentation "The Company's back-room item, made once from the seed (BACK-ROOM-ITEM, dialogue.lisp)."))
   (:documentation "The settlement of the level in play: what it is, drawn when the level is built,
 and what has happened to it since."))
 
@@ -136,6 +142,105 @@ drawn from SEED, unless FACTION and CONDITION (a save's) or *SETTLEMENT-OVERRIDE
   (setf (getf (reputation player) faction)
         (max -100 (min 100 (+ (faction-reputation player faction) amount)))))
 
+;;; Standing, in steps: what the panel calls it, and what each step changes (dialogue.lisp, the
+;;; watch's patience in townsfolk.lisp).
+
+(defparameter *standing-steps* '((50 :honoured) (15 :trusted) (-14 :stranger) (-49 :distrusted))
+  "The least standing of each step, highest first; under the last, :HATED.")
+
+(defun standing-step (reputation)
+  (or (loop for (least step) in *standing-steps* when (<= least reputation) return step) :hated))
+
+(defun standing-word (reputation)
+  (let ((step (standing-step reputation)))
+    (if (eq step :stranger) "a stranger" (string-downcase step))))
+
+(defun town-standing (&optional (player *player*) (settlement *settlement*))
+  "PLAYER's standing step with SETTLEMENT's faction: :STRANGER with no player or settlement."
+  (if (and player settlement)
+      (standing-step (faction-reputation player (settlement-faction settlement)))
+      :stranger))
+
+(defun at-least-trusted-p (&optional (player *player*) (settlement *settlement*))
+  (member (town-standing player settlement) '(:trusted :honoured)))
+
+(defun faction-name (faction)
+  "FACTION's name as *FACTIONS* has it: \"the Deepwardens\"."
+  (getf (rest (assoc faction *factions*)) :name))
+
+(defun faction-title (faction)
+  "FACTION's name to start a line with: \"The Deepwardens\"."
+  (let ((name (copy-seq (faction-name faction))))
+    (setf (char name 0) (char-upcase (char name 0)))
+    name))
+
+;;; Deeds: the one way standing moves. Each is a row of *DEEDS*: how much it moves the faction it
+;;; is done for, and whether it can be done once a run (:ONCE), once for each key (a raid's number,
+;;; a victim: :KEYED), or every time (:REPEAT, only for losses: a crime). The player's DEEDS is the
+;;; ledger of what was done, carried down the stairs and saved, which the end screens tell. Kills,
+;;; raids, purchases, sales, fines and gold give nothing by themselves: a deed is a choice made.
+;;; Rows with no standing are boons used (a free blessing, the Wardens' map): kept in the same
+;;; ledger so they are used once.
+
+(defparameter *deeds*
+  '((:quest-claimed :standing 15 :once T :text "did the council's work")
+    (:raid-held :standing 3 :keyed T :text "fought off a raid")
+    (:siege-broken :standing 15 :once T :text "broke the siege")
+    (:kept-rule :standing 5 :once T :text "kept the rule")
+    (:abandoned-siege :standing -15 :once T :text "left the gates to the undercroft")
+    (:job-undone :standing -5 :once T :text "left a job undone")
+    (:crime :standing NIL :repeat T :text "broke the peace")
+    (:murder :standing -10 :keyed T :text "murdered one of theirs")
+    (:sacked :standing -100 :once T :text "sacked their town")
+    ;; Boons used.
+    (:temple-blessing :once T)
+    (:company-back-room :once T)
+    (:honoured-gift :once T)
+    (:wardens-map :keyed T))
+  "Every deed: :STANDING (NIL when the caller says how much), :ONCE, :KEYED or :REPEAT, and :TEXT,
+what the end screen says the player did.")
+
+(defvar *arrival-note* NIL
+  "What the message line says on arriving below the settlement (SETTLE-DEPARTURE, dialogue.lisp), or NIL.")
+
+(defun deed-property (id key)
+  (getf (rest (or (assoc id *deeds*) (error "No deed ~s." id))) key))
+
+(defun deed-done-p (player id &optional key)
+  "True if PLAYER's ledger has deed ID (with KEY, for a keyed one)."
+  (find-if (lambda (entry) (and (eq (first entry) id) (or (null key) (equal (third entry) key))))
+           (deeds player)))
+
+(defun standing-change-text (faction delta before)
+  "\"The Deepwardens: +15. You are trusted.\", the step named only when DELTA crossed one."
+  (let ((now (standing-step (faction-reputation *player* faction))))
+    (format NIL "~a: ~@d.~:[~; They count you ~(~a~).~]" (faction-title faction) delta
+            (not (eq now (standing-step before))) now)))
+
+(defun do-deed (player id &key (faction (and *settlement* (settlement-faction *settlement*))) key amount quiet)
+  "PLAYER does deed ID for FACTION (by default the settlement's): unless it was done already (once,
+or for KEY), note it in the ledger and move their standing by its :STANDING (or AMOUNT). Says what
+changed on the message line unless QUIET. Returns the line, or NIL if nothing changed."
+  (when (and player faction
+             (not (and (deed-property id :once) (deed-done-p player id)))
+             (not (and (deed-property id :keyed) (deed-done-p player id key))))
+    (unless (deed-property id :repeat)
+      (push (list id faction key) (deeds player)))
+    (let ((delta (or amount (deed-property id :standing)))
+          (before (faction-reputation player faction)))
+      (when (and delta (/= 0 delta))
+        (adjust-reputation player faction delta)
+        (let ((line (standing-change-text faction delta before)))
+          (unless quiet (hud-say "~a" line))
+          line)))))
+
+(defun deed-summary (player faction)
+  "What PLAYER did for or against FACTION, for the end screens: \"broke the siege, kept the rule\"."
+  (let ((texts (loop for (id done-for) in (reverse (deeds player))
+                     for text = (deed-property id :text)
+                     when (and text (eq done-for faction)) collect text)))
+    (format NIL "~{~a~^, ~}" (remove-duplicates texts :test #'string= :from-end T))))
+
 (defun price (key &key (base (getf *base-prices* key)) (settlement *settlement*))
   "What KEY (an item, or a service of *BASE-PRICES*) costs here: dearer with depth, by the
 faction's multiplier, and cheaper or dearer by the player's standing with it."
@@ -144,7 +249,8 @@ faction's multiplier, and cheaper or dearer by the player's standing with it."
     (max 1 (round (* base
                      (+ 1 (* *price-depth-step* (1- (settlement-depth-of settlement))))
                      (getf (getf faction :prices) (getf *price-groups* key) 1.0)
-                     (- 1 (/ standing 400)))))))
+                     (- 1 (/ standing 400))
+                     (if (eq (standing-step standing) :hated) *hated-markup* 1))))))
 
 (defun faction-property (key &optional (settlement *settlement*))
   (getf (rest (assoc (settlement-faction settlement) *factions*)) key))

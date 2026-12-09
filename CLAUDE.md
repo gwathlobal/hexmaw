@@ -5067,6 +5067,33 @@ monster died (`drop-loot`, kept in a save's `:drops` with its count). An older s
 player slot of its own, comes back through `(setf gold)` into the bag. **Reputation** (`reputation`, a plist by faction,
 -100 to 100) moves prices, greetings and the watch's patience (`*patient-reputation*`).
 
+**Deeds** (`*deeds*`, `do-deed`, settlement.lisp) are the only way standing moves: each is a row
+with its standing and whether it is done once a run (`:once`), once per key (`:keyed`: a raid's
+number, a victim) or every time (`:repeat`, losses only: a crime, `*crime-standing*` 4 a point of its
+weight). The player's `deeds` is the ledger, `(id faction key)` newest first, carried down the
+stairs and saved; `deed-done-p` asks it, `deed-summary` tells it on the death and victory screens
+(`standing-stat-lines`, menu.lisp), and the inventory panel shows each standing (`standing-text`).
+**No kill, raid, purchase, sale, fine or bribe gains standing by itself**, and nothing summoned
+ever counts: a necromancer raises skeletons from the same bones for as long as it lives, so
+`raid-pool` leaves them out (they kept a siege from ever breaking) and `slain-by-player` (a
+creature slot, set by `creature-died` with the player as BY) is never set on one. The deeds now:
+the quest claimed (+15), a raid beaten off with one of its raiders the player's (+3 each), the siege
+broken with half the wing's dead raiders the player's (`broke-siege-p`, +15), and as the player
+takes the stairs (`settle-departure`, from `descend`, told on arriving, `*arrival-note*`): the rule
+kept, with a watch with a rule and no crime counted (`settlement-crimes`, +5), the gate quest left
+with the siege unbroken (−15) or another job left undone (−5). Losses: crimes, a murder (−10 more,
+per victim, whether the watch counts it or not) and sacking (−100). `noting-standing` says each
+change after the message it came with ("The watch: ... (the Deepwardens -4)"). **Steps**
+(`standing-step`, `*standing-steps*`): hated (−50 and under) gets only the shop, at
+`*hated-markup*` (`refusing-p`); distrusted (−49 to −15) no warning before a fine and no blessing
+(`blessing-refused-p`); trusted (15) the town's boon, once (`boon-ready-p`): the Ashen Temple
+blesses free, the Free Company's back room sells one found item (`back-room-item`, from the seed,
+`*back-room-price*`), and the Deepwardens mark the next level's way down on the automap
+(`:wardens-map` keyed by its depth, `mark-way-down` on arrival); honoured (50) the faction's best
+service free once (`:honoured-gift`: the Temple's full restore, the Wardens' training step, a good
+from the Company).
+To try them: `(do-deed *player* :quest-claimed)`, `(deeds *player*)`, `(game (descend))` from the town.
+
 **The watch** (`report-crime`): `hurt` and `burn` take `:by` (who struck, through `harmed` and
 `creature-died`), so a blow by the player at one of the townsfolk is an assault and a killing a
 murder (blows at one of them within `*assault-window*` of the last, a burn's ticks among them, are

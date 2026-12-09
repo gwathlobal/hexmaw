@@ -871,6 +871,19 @@ void main(){
   (setf *message* text
         *message-left* *message-time*))
 
+(defun current-message ()
+  "The message line's text, which a new message replaces (a new string): to tell whether one came."
+  *message*)
+
+(defun note-standing (faction before said)
+  "Say how the player's standing with FACTION moved from BEFORE: after the message put up since
+SAID was the message, as \"(the Deepwardens -8)\", or on its own line if none was."
+  (let ((delta (- (faction-reputation *player* faction) before)))
+    (unless (zerop delta)
+      (if (eq said *message*)
+          (show-message (standing-change-text faction delta before))
+          (show-message (format NIL "~a (~a ~@d)" *message* (faction-name faction) delta))))))
+
 ;;; What a pickup of a counted item gave (dust's pile, coins), just above the crosshair for a
 ;;; moment: "+25 arcane dust". Pickups of one kind in quick succession add up.
 
@@ -924,7 +937,10 @@ if that was KIND and is still up. The name is the item's :NOTE, else its :NAME."
   "On arriving at a level, put the watch's rule, or that there is no watch, on the message line
 for *ARRIVAL-MESSAGE-TIME*; on any other level, clear what the level before left there."
   (let ((s *settlement*))
-    (cond ((null s) (setf *message-left* 0.0))
+    (cond ((and (null s) *arrival-note*)
+           (show-message (shiftf *arrival-note* NIL))
+           (setf *message-left* *arrival-message-time*))
+          ((null s) (setf *message-left* 0.0))
           (T (if (eq (settlement-condition s) :sacked)
                  (hud-say "The watch of ~a is dead. The undercroft holds the streets." (faction-property :name s))
                  (hud-say "The watch of ~a: ~a" (faction-property :name s) (faction-property :rule-text s)))

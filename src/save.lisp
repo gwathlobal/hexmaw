@@ -86,7 +86,7 @@ settlement's), else their values."
     pending-spell weapon wanted-weapon weapon-lower swing-time swing-pending
     charge-time blow-charge
     block-raise bash-time bash-pending weapon-jolt guard-broken run-time damage-taken level-records
-    reputation max-health max-mana max-stamina blessed
+    reputation deeds max-health max-mana max-stamina blessed
     known-effects hotbar-cells offhand-cells wanted-slot held-rune enchantments cast-hand cast-held overcharge
     snare snare-guard))
 
@@ -110,7 +110,7 @@ settlement's), else their values."
     idle-timer path stuck walk-distance momentum flight stagger flash brace burn-timer dead bleeding
     drip-timer gibbed rising stirring thaw reel bash-poise flanking flank-timer
     sidestep sidestep-side sidestep-flipped slot-yaw slot-bans slot-ban-timer quarry sent summoner
-    grudge grudge-from grudge-count grudge-time))
+    grudge grudge-from grudge-count grudge-time slain-by-player))
 
 (defmethod saved-slots append ((flyer flyer))
   '(dive-direction dive-left downed landed launching landed-dead fall-speed bob-phase))
@@ -184,7 +184,8 @@ settlement's), else their values."
   '(caster centre))
 
 (defmethod saved-slots append ((settlement settlement))
-  '(condition strikes fine fine-left hostile sacked-by stock trained quest raid-timer raids-held raid-on siege-broken rule-grace))
+  '(condition strikes fine fine-left hostile sacked-by stock trained quest raid-timer raids-held raid-on siege-broken rule-grace
+    crimes raid-party))
 
 (defmethod saved-slots append ((townsfolk townsfolk))
   '(provoked last-assault))

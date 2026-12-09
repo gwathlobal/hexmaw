@@ -254,6 +254,8 @@ a beam stays on, a spell overcharges.")
                :documentation "Seconds since the player died (*GAME-STATE* :DEAD).")
    (reputation :initform () :accessor reputation
                :documentation "Standing with each faction (*FACTIONS*), a plist from -100 to 100.")
+   (deeds :initform () :accessor deeds
+          :documentation "The ledger of what moved it (DO-DEED, settlement.lisp): (ID FACTION KEY), newest first.")
    (max-health :initform *player-max-health* :accessor max-health :documentation "Raised by the trainer.")
    (max-mana :initform *max-mana* :accessor max-mana)
    (max-stamina :initform *max-stamina* :accessor max-stamina)

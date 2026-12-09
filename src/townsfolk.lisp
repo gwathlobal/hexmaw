@@ -262,27 +262,51 @@ forge.lisp; anywhere with *FORGE-ANYWHERE* in a debug version), else NIL."
 (defun fine-amount (&optional (settlement *settlement*))
   (round (* *fine-base* (max 1 (settlement-strikes settlement)) (gold-scale (settlement-depth-of settlement)))))
 
+(defparameter *crime-standing* 4 "Standing a crime costs with the faction, per point of its weight.")
+
+(defvar *noting-standing* NIL "True inside NOTING-STANDING, so one inside another says it once.")
+
+(defun noting-standing (faction function)
+  "Call FUNCTION, then say how it moved the player's standing with FACTION: after what it put on
+the message line, if it put something there (\"The watch: ... (the Deepwardens -8)\"), else alone."
+  (if *noting-standing*
+      (funcall function)
+      (let ((before (faction-reputation *player* faction))
+            (said (current-message))
+            (*noting-standing* T))
+        (multiple-value-prog1 (funcall function)
+          (note-standing faction before said)))))
+
 (defun report-crime (kind &optional victim)
   "The player has committed a crime of KIND (:RULE, :ASSAULT or :MURDER) in the settlement,
-against VICTIM (a townsperson) if anyone."
+against VICTIM (a townsperson) if anyone. How far the watch goes goes by the strikes, less its
+patience: a trusted player gets one more warning, a distrusted one none (*STANDING-STEPS*)."
   (let ((s *settlement*))
     (when (and s (not (eq (settlement-condition s) :sacked)) (settlement-guards)
                (member kind (faction-property :crimes s)))
-      (let ((weight (getf *crime-weights* kind))
-            (patience (if (<= *patient-reputation* (faction-reputation *player* (settlement-faction s))) 1 0)))
-        (incf (settlement-strikes s) weight)
-        (adjust-reputation *player* (settlement-faction s) (- (* 4 weight)))
-        (cond ((settlement-hostile s))
-              ((or (eq kind :murder) (<= 3 (- (settlement-strikes s) patience)))
-               (watch-turns-hostile (case kind (:murder "Murderer! Seize them!") (T "That's enough. Take them!"))))
-              ((<= 2 (- (settlement-strikes s) patience))
-               (demand-fine (case kind (:assault "Hold! You'll answer for that.") (T "You were warned."))))
-              (T
-               (hud-say "The watch: ~a" (case kind
-                                          (:rule (faction-property :rule-text s))
-                                          (T "Hands off the townsfolk!")))))
-        (when victim
-          (setf (provoked victim) (and (attacker-p victim) T)))))))
+      (noting-standing
+       (settlement-faction s)
+       (lambda ()
+         (let* ((weight (getf *crime-weights* kind))
+                (standing (faction-reputation *player* (settlement-faction s)))
+                (patience (if (<= *patient-reputation* standing) 1 0))
+                (warns (not (member (standing-step standing) '(:distrusted :hated)))))
+           (incf (settlement-strikes s) weight)
+           (incf (settlement-crimes s))
+           (do-deed *player* :crime :amount (- (* *crime-standing* weight)) :quiet T)
+           (let ((level (- (settlement-strikes s) patience)))
+             (cond ((settlement-hostile s))
+                   ((or (eq kind :murder) (<= 3 level))
+                    (watch-turns-hostile (case kind (:murder "Murderer! Seize them!") (T "That's enough. Take them!"))))
+                   ((or (<= 2 level) (not warns))
+                    (demand-fine (case kind (:assault "Hold! You'll answer for that.")
+                                   (T (if warns "You were warned." "We know your kind.")))))
+                   (T
+                    (hud-say "The watch: ~a" (case kind
+                                               (:rule (faction-property :rule-text s))
+                                               (T "Hands off the townsfolk!")))))))))
+      (when victim
+        (setf (provoked victim) (and (attacker-p victim) T))))))
 
 (defun demand-fine (shout)
   "Send the nearest guard to the player to collect a fine."
@@ -321,6 +345,12 @@ against VICTIM (a townsperson) if anyone."
   "Seconds of play after the player's blow at one of the townsfolk in which more blows at it,
 or a burn's every tick (magic.lisp), are the same assault.")
 
+;; What the player killed, for the deeds that count it (BROKE-SIEGE-P, RUN-SIEGE). Never a
+;; summoned creature: a necromancer raises them again as long as it lives.
+(defmethod creature-died :after ((creature creature) (by player))
+  (unless (summoned creature)
+    (setf (slain-by-player creature) T)))
+
 (defmethod harmed ((townsfolk townsfolk) amount by)
   ;; The player's blow is a crime first, which may provoke it; then it fights back as anyone does.
   (when (and (not (dead townsfolk)) by (eq by *player*))
@@ -332,8 +362,12 @@ or a burn's every tick (magic.lisp), are the same assault.")
     (call-next-method)))
 
 (defmethod creature-died :after ((townsfolk townsfolk) by)
-  (when (eq by *player*)
-    (report-crime :murder))
+  (when (and (eq by *player*) *settlement*)
+    ;; A murder costs with the faction whether the watch is there to count it or not.
+    (noting-standing (settlement-faction *settlement*)
+                     (lambda ()
+                       (do-deed *player* :murder :key (position townsfolk *creatures*) :quiet T)
+                       (report-crime :murder townsfolk))))
   (when (and *settlement* (typep townsfolk 'guard) (null (settlement-guards)))
     (sack-town (if (eq by *player*) :player :monsters))))
 
@@ -352,11 +386,13 @@ or a burn's every tick (magic.lisp), are the same assault.")
             (settlement-hostile s) NIL
             (settlement-fine s) NIL)
       (cond ((eq by :player)
-             (adjust-reputation *player* (settlement-faction s) (- *sack-reputation*))
              (loop for c across *creatures*
                    when (and (typep c 'trainer) (not (dead c)))
                      do (setf (provoked c) T (alert c) *watch-alert*))
-             (hud-say "The watch is dead. ~a is yours to plunder." (settlement-name s)))
+             (noting-standing (settlement-faction s)
+                              (lambda ()
+                                (do-deed *player* :sacked :amount (- *sack-reputation*) :quiet T)
+                                (hud-say "The watch is dead. ~a is yours to plunder." (settlement-name s)))))
             (T (hud-say "The watch has fallen!"))))))
 
 ;;; The settlement director: what the settlement does in play, ten times a second. On every
@@ -438,9 +474,11 @@ in the market or the temple."
   (loop for c across *creatures* when (and (monster-p c) (not (dead c)) (sent c) (typep (quarry c) 'townsfolk)) collect c))
 
 (defun raid-pool ()
-  "The wing's monsters that may yet raid: plain fighters outside the town and not raiding now."
+  "The wing's monsters that may yet raid: plain fighters outside the town and not raiding now.
+Never a summoned one: a necromancer raises skeletons from the same bones as long as it lives, and
+they would keep the siege from ever breaking."
   (loop for c across *creatures*
-        when (and (monster-p c) (not (dead c)) (not (sent c))
+        when (and (monster-p c) (not (dead c)) (not (sent c)) (not (summoned c))
                   (some (lambda (class) (typep c class)) *raid-classes*)
                   (not (in-settlement-p (location c))))
           collect c))
@@ -451,10 +489,12 @@ in the market or the temple."
          (centre (let ((b (settlement-block s))) (v* (v+ (map-block-low b) (map-block-high b)) 0.5)))
          (pool (sort (raid-pool) #'< :key (lambda (c) (vdistance (location c) centre))))
          (size (+ (first *raid-size*) (random (1+ (- (second *raid-size*) (first *raid-size*)))))))
+    (setf (raid-party s) ())
     (loop for c in pool repeat size
           do (let ((guard (nearest-guard (location c))))
                (when guard
                  (set-target c guard)
+                 (push c (raid-party s))
                  (setf (sent c) T (alert c) (max (alert c) (alert-time))))))
     (hud-say "The watch: To the gates! The undercroft is coming!")))
 
@@ -467,14 +507,40 @@ cleared it, or the raids used them up) the siege is broken for good, which holds
              (unless (raiders)
                (setf (raid-on-p s) NIL)
                (incf (raids-held s))
-               (hud-say "The watch: They're beaten back!")))
+               ;; The player's deed only if they fought it: one of its raiders is theirs.
+               (noting-standing (settlement-faction s)
+                                (lambda ()
+                                  (hud-say "The watch: They're beaten back!")
+                                  (when (some #'slain-by-player (raid-party s))
+                                    (do-deed *player* :raid-held :key (raids-held s) :quiet T))))
+               (setf (raid-party s) ())))
             ((null (raid-pool))
              (setf (siege-broken-p s) T)
-             (hud-say "The undercroft falls quiet. The siege is broken!"))
+             (noting-standing (settlement-faction s)
+                              (lambda ()
+                                (hud-say "The undercroft falls quiet. The siege is broken!")
+                                (when (broke-siege-p)
+                                  (do-deed *player* :siege-broken :quiet T)))))
             ((<= (decf (raid-timer s) dt) 0)
              (start-raid)
              (setf (raid-on-p s) T
                    (raid-timer s) *raid-interval*))))))
+
+(defparameter *siege-share* 0.5
+  "Of the wing's raiders dead when a siege breaks, the share the player must have killed for the
+siege's breaking to be their deed.")
+
+(defun broke-siege-p ()
+  "True if the player killed *SIEGE-SHARE* of the wing's raiders now dead: the monsters that could
+raid (RAID-POOL's kinds, outside the town), summoned ones never counted."
+  (let ((dead 0) (theirs 0))
+    (loop for c across *creatures*
+          when (and (monster-p c) (dead c) (not (summoned c))
+                    (some (lambda (class) (typep c class)) *raid-classes*)
+                    (not (in-settlement-p (home c))))
+            do (incf dead)
+               (when (slain-by-player c) (incf theirs)))
+    (and (< 0 theirs) (<= (* *siege-share* dead) theirs))))
 
 (define-handler (settlement-director tick) (dt)
   (when *player*
