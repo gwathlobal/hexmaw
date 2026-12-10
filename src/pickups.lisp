@@ -214,6 +214,10 @@ COUNT how many of its item (or, gold, coins) it gives."
                             (pickup-property kind :name) (pickup-property kind :about)))
       T)))
 
+(defgeneric taken-by-touch-p (pickup)
+  (:documentation "True if PICKUP is taken by walking into it; a faction's cache is taken with E.")
+  (:method (pickup) (declare (ignore pickup)) T))
+
 (defun touching-pickup-p (pickup player)
   (let* ((feet (feet player))
          (at (location pickup))
@@ -228,7 +232,7 @@ COUNT how many of its item (or, gold, coins) it gives."
     (setf (vy (location pickup))
           (+ (pickup-ground pickup) *pickup-hover* (* 0.5 (animation-size (sprite-animation pickup)))
              (* *pickup-bob* (sin (* *pickup-bob-rate* (age pickup))))))
-    (when (and *player* (< 0 (health *player*)) (touching-pickup-p pickup *player*)
+    (when (and *player* (< 0 (health *player*)) (taken-by-touch-p pickup) (touching-pickup-p pickup *player*)
                (collect-pickup pickup *player*))
       (play-sound (pickup-property (pickup-kind pickup) :sound))
       (setf (taken pickup) T))))
@@ -458,7 +462,8 @@ from a random state of their own, so the level and its monsters don't change."
             (max 0 (round mana-owed)))))
 
 (defun fill-pickup-spots (container)
-  "A pickup on every spot, alternating health and mana, to look them over in the gallery."
+  "A pickup on every spot, alternating health and mana, and a cache on every cache room's pedestal,
+to look them over in the gallery."
   (loop for spot across *pickup-spots*
         for p = (getf spot :position)
         for health-p = T then (not health-p)
@@ -466,7 +471,12 @@ from a random state of their own, so the level and its monsters don't change."
                        (if (eq :reward (getf spot :tier))
                            (if health-p :health-potion :mana-potion)
                            (if health-p :herbs :shard))
-                       (vx p) (vy p) (vz p))))
+                       (vx p) (vy p) (vz p)))
+  ;; And its faction's cache on each cache room's pedestal (encounters.lisp).
+  (loop for spot across *cache-spots*
+        for faction = (cache-spot-faction spot)
+        when faction
+          do (add-faction-cache container faction (shiftf (first spot) NIL))))
 
 (defun glyph-kinds ()
   (loop for (kind . properties) in *pickup-kinds*
@@ -816,8 +826,11 @@ SCATTER-PICKUPS, so its pickups keep their places in *PICKUPS*."
     (enter cache container)
     cache))
 
-(defmethod collect-pickup ((cache faction-cache) player)
-  ;; All of it or none: with the bag too full it stays.
+(defmethod taken-by-touch-p ((cache faction-cache)) NIL)
+
+(defun open-cache (cache player)
+  "PLAYER takes what CACHE holds, all of it or none: T, or NIL with the bag too full. Below
+trusted with its faction it is theft (:ROBBED-CACHE), once a faction."
   (let ((goods (cache-goods (cache-faction cache)))
         (faction (cache-faction cache)))
     (when (every (lambda (good) (<= (second good) (item-room player (first good)))) goods)
@@ -829,3 +842,51 @@ SCATTER-PICKUPS, so its pickups keep their places in *PICKUPS*."
          (unless (at-least-trusted-p faction player)
            (do-deed player :robbed-cache :faction faction :key faction :quiet T))))
       T)))
+
+(defun cache-theft-p (cache player)
+  "True if taking CACHE now would cost PLAYER standing (OPEN-CACHE)."
+  (let ((faction (cache-faction cache)))
+    (not (or (at-least-trusted-p faction player)
+             (deed-done-p player :robbed-cache faction)))))
+
+(defparameter *cache-reach* 2.5 "Metres across from the player's feet to a cache E reaches.")
+
+(defun looked-at-cache (player)
+  "The faction's cache not yet taken that PLAYER looks at within *CACHE-REACH* and
+*INTERACT-ARC* (townsfolk.lisp), not behind a wall, or NIL: E opens it."
+  (let ((feet (feet player))
+        (yaw (vy (rotation player)))
+        (best NIL) (best-distance 0.0))
+    (loop for pickup across *pickups*
+          when (and (typep pickup 'faction-cache) (not (taken pickup)))
+            do (let* ((at (location pickup))
+                      (dx (- (vx at) (vx feet)))
+                      (dz (- (vz at) (vz feet)))
+                      (distance (sqrt (+ (* dx dx) (* dz dz)))))
+                 (when (and (< distance *cache-reach*)
+                            (< (- (vy feet) 0.5) (vy at) (+ (vy feet) *player-height* 0.5))
+                            (or (< distance 0.4)
+                                (< (acos (max -1.0 (min 1.0 (/ (- (* dx (sin yaw)) (* dz (cos yaw))) distance))))
+                                   (+ *interact-arc* (atan 0.4 distance))))
+                            (clear-path-p feet at 1.0)
+                            (or (null best) (< distance best-distance)))
+                   (setf best pickup best-distance distance))))
+    best))
+
+(defun possessive (name)
+  "NAME owning something: \"the Ashen Temple's\", \"the Deepwardens'\"."
+  (if (char-equal #\s (char name (1- (length name))))
+      (format NIL "~a'" name)
+      (format NIL "~a's" name)))
+
+;; E on a cache (INTERACT-TARGET, townsfolk.lisp): "Take the Deepwardens' cache (theft)".
+(defmethod interactable-p ((cache faction-cache)) (not (taken cache)))
+(defmethod interact-label ((cache faction-cache))
+  (format NIL "Take ~a cache~:[~; (theft)~]" (possessive (faction-name (cache-faction cache)))
+          (cache-theft-p cache *player*)))
+(defmethod interact ((cache faction-cache) player)
+  (cond ((taken cache))
+        ((open-cache cache player)
+         (play-sound (pickup-property (pickup-kind cache) :sound))
+         (setf (taken cache) T))
+        (T (hud-say "Your bag has no room for the cache."))))

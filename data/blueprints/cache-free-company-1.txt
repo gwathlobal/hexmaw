@@ -1,0 +1,26 @@
+; The Free Company's cache room: a chest on a plank table among crates, three of the Company's
+; windows (company) behind it onto a sealed gallery of torches. No tag growth picks: the generator
+; places it for a cache of the Company's on the level (encounters.lisp). Its doorways plug, so it
+; fits by any of its three.
+cells 3 2
+tags cache-room cache-free-company
+material platform 0.45 0.35 0.25
+material beam 0.35 0.25 0.18
+legend
+  K glass company 1.2
+  o box 0 1.2 wall, deco 2.7 top wall
+  t box 0 1.2 wall, deco 2.7 top wall, torch 2.4
+  c box 0 0.8 beam
+  C box 0 1.6 beam
+  A box 0 0.9 platform, cache
+
+plan 0
+#########nnnnnn#########
+w......................e
+w......................e
+w......................e
+T..........AA..........T
+#Ccc................ccC#
+#####KK####KK####KK#####
+#oooootoooootooootooooo#
+########################

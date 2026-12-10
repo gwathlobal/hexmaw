@@ -108,18 +108,27 @@ placement fills it; it isn't saved, since a load places the same people.")
                thereis (and (monster-p c) (not (dead c))
                             (eq block (map-block-at (vx (home c)) (+ (vy (home c)) 0.1) (vz (home c)))))))))
 
+(defun encounter-random (seed)
+  (sb-ext:seed-random-state (logxor (or seed 0) #xE7C0)))
+
+(defun draw-encounter (random)
+  "The kind and faction of the encounter RANDOM, a level's ENCOUNTER-RANDOM, gives it, or NIL:
+its first draws, so the generator knows it before the level is built (LEVEL-CACHES)."
+  (when (< (random 1.0 random) *encounter-chance*)
+    (let ((kind (weighted-pick *encounter-weights* random))
+          (factions (mapcar #'first *factions*)))
+      (values kind (nth (random (length factions) random) factions)))))
+
 (defun place-faction-encounters (container)
   "The level's encounter, if any (see above), drawn from its seed."
   (clrhash *encounter-group*)
   (when (and (encounter-depth-p) *nav-grid*)
-    (let* ((random (sb-ext:seed-random-state (logxor (or *last-level-seed* 0) #xE7C0)))
+    (let* ((random (encounter-random *last-level-seed*))
            (*block-random* random)
            (*nav-hazards* :avoid))
-      (when (< (random 1.0 random) *encounter-chance*)
-        (let* ((kind (weighted-pick *encounter-weights* random))
-               (factions (mapcar #'first *factions*))
-               (faction (nth (random (length factions) random) factions))
-               (r 0.35) (h *townsfolk-height*)
+      (multiple-value-bind (kind faction) (draw-encounter random)
+       (when kind
+        (let* ((r 0.35) (h *townsfolk-height*)
                (points (block-points r h))
                (inner (subseq points (floor (* 0.3 (length points))) (ceiling (* 0.7 (length points)))))
                (with-monsters (remove-if-not #'block-has-monsters-p inner)))
@@ -143,7 +152,7 @@ placement fills it; it isn't saved, since a load places the same people.")
                              (setf (waiting guard) T
                                    (gethash guard *encounter-group*) (list :camp 0))))))
                 (:letter (place-letter container faction at random))
-                (:cache (add-faction-cache container faction at))
+                (:cache (add-faction-cache container faction (or (take-cache-spot faction) at)))
                 (:skirmish (let* ((rivals (faction-rivals faction))
                                   (other (nth (random (length rivals) random) rivals))
                                   (spots (points-around at (* 2 *patrol-size*) r h 2.5)))
@@ -152,7 +161,38 @@ placement fills it; it isn't saved, since a load places the same people.")
                                    do (let ((guard (faction-guard (if (evenp i) faction other) p
                                                                   (random (* 2 pi) random) container)))
                                         (setf (waiting guard) T
-                                              (gethash guard *encounter-group*) (list :skirmish (if (evenp i) 1 2)))))))))))))))
+                                              (gethash guard *encounter-group*) (list :skirmish (if (evenp i) 1 2))))))))))))))))
+
+;;; A faction's cache stands on the pedestal of a room of its own: the generator places one for
+;;; each cache the level will hold (LEVEL-CACHES), after everything else, so a level with no
+;;; cache is as it was. Two rooms a faction, its own glass in them (data/blueprints/cache-*).
+
+(defun cache-blocks (faction)
+  "FACTION's cache rooms, tagged cache-room and cache-<faction>: the generator tries them in turn."
+  (list (format NIL "cache-~(~a~)-1" faction) (format NIL "cache-~(~a~)-2" faction)))
+
+(defun level-caches (entry seed)
+  "The factions whose caches the level of ENTRY built from SEED will hold: those its presence
+brings (FACTION-PRESENCE, LETTER-CACHES) and its encounter's (DRAW-ENCOUNTER)."
+  (append (loop for (faction what) in (getf entry :presence)
+                when (member what '(:cache :hidden-cache)) collect faction)
+          (when (encounter-depth-p)
+            (multiple-value-bind (kind faction) (draw-encounter (encounter-random seed))
+              (when (eq kind :cache) (list faction))))))
+
+(defun cache-spot-faction (spot)
+  "The faction whose cache room SPOT, an entry of *CACHE-SPOTS* (blocks.lisp), is in: its block's
+cache-<faction> tag."
+  (loop for (faction) in *factions*
+        when (member (intern (format NIL "CACHE-~:@(~a~)" faction) :keyword) (third spot))
+          return faction))
+
+(defun take-cache-spot (faction)
+  "The top of the pedestal of one of FACTION's cache rooms with no cache yet, which now has one,
+or NIL."
+  (loop for spot across *cache-spots*
+        when (and (first spot) (eq faction (cache-spot-faction spot)))
+          do (return (shiftf (first spot) NIL))))
 
 (defun place-captive (container faction at group)
   (let ((captive (make-npc "captive" at 0.0 :faction faction)))

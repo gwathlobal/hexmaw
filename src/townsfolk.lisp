@@ -290,9 +290,11 @@ if given, is its faction (a faction's guard off the settlement), else its role's
         (T (format NIL "Talk to ~a" (townsfolk-title townsfolk)))))
 
 (defun interact-target (player)
-  "What E reaches: a townsperson the player looks at, else the altar they stand at (:ALTAR,
-forge.lisp; anywhere with *FORGE-ANYWHERE* in a debug version), else NIL."
+  "What E reaches: a townsperson the player looks at, else a faction's cache (LOOKED-AT-CACHE,
+pickups.lisp), else the altar they stand at (:ALTAR, forge.lisp; anywhere with *FORGE-ANYWHERE*
+in a debug version), else NIL."
   (or (looked-at-creature player *interact-reach* *interact-arc* :test #'interactable-p :dead T)
+      (looked-at-cache player)
       (and (or (near-altar-p player) (and *debug-version* *forge-anywhere*)) :altar)))
 
 (defun player-interact (player)
@@ -831,14 +833,18 @@ people stand. By distance from the spawn point."
                         (setf floors (remove spot floors)))))
                    ((:cache :hidden-cache)
                     ;; A hidden cache (a read letter told of it, encounters.lisp) is marked on the map.
-                    (let* ((spot (presence-spot rewards random 0.2 0.9))
-                           (point (if spot (getf spot :position) (presence-spot floors random 0.2 0.9))))
+                    ;; On the pedestal of its own room (encounters.lisp), else on a spot.
+                    (let* ((room (take-cache-spot faction))
+                           (spot (presence-spot rewards random 0.2 0.9))
+                           (point (cond (room)
+                                        (spot (getf spot :position))
+                                        (T (presence-spot floors random 0.2 0.9)))))
                       (when point
                         (add-faction-cache container faction point)
                         (when (eq what :hidden-cache) (reveal-map-at point))
-                        (if spot
-                            (setf rewards (remove spot rewards))
-                            (setf floors (remove point floors))))))
+                        (cond (room)
+                              (spot (setf rewards (remove spot rewards)))
+                              (T (setf floors (remove point floors)))))))
                    ((:champion :boss-guards)
                     (when *arena*
                       (let* ((door (arena-door *arena*))
