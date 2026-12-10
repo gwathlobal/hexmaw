@@ -7,6 +7,15 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A faction's cache is taken with E, not by walking into it, and the prompt says whose it is and
+  whether it is theft: "[E] Take the Deepwardens' cache (theft)". A full bag takes nothing and says
+  so. Each cache stands on a pedestal in a room of its faction's, two for each: lancets onto a lit
+  gallery behind the pedestal, or a hall with windows at both ends, in the faction's own glass (the
+  Temple's fire pits, the Wardens' pillars or platform, the Company's crates). The generator places
+  one for every cache the level will hold, last, so levels without a cache are unchanged; one it
+  couldn't fit leaves the cache on a spot as before. New: `data/blueprints/cache-*`, the blueprint
+  action `cache`. The Wardens' map boon is recorded under the Deepwardens, not the watch's faction.
+
 - The acolyte's firestorm looks like a fire tornado (after a reference the author found), within the
   house style: its column is opaque fire in muted palette colours, rows of streaks racing round it,
   bending as it goes, wispy at its edges in blobs a texel fine, its top flaring and breaking into

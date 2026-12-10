@@ -206,13 +206,14 @@ empty, or its origin."
     (if p (nv+ (turn-point p turns) at) (vcopy at))))
 
 (defun generate-level (container &key (seed (or *level-seed* (random most-positive-fixnum (make-random-state T))))
-                                      (rooms *generator-rooms*) exit core altar-chance augury)
+                                      (rooms *generator-rooms*) exit core altar-chance augury caches)
   "Grow a level from SEED, aiming for ROOMS rooms. EXIT names a block to put on the open
 doorway furthest from the start once it has grown, or is a list of them, tried in order.
 CORE names the block to grow from in place of a start block, with its monsters and townsfolk,
 the player arriving at its ARRIVE point: the settlement's town, whose gates are its doorways.
 After it, with ALTAR-CHANCE (0 to 1, or NIL), the spellforge's altar room goes on a doorway
-part way in (*ALTAR-BLOCK*), and after that, with AUGURY, an augury shrine further in (*AUGURY-BLOCKS*).
+part way in (*ALTAR-BLOCK*), and after that, with AUGURY, an augury shrine further in (*AUGURY-BLOCKS*),
+and last a cache room for each faction in CACHES (CACHE-BLOCKS, encounters.lisp).
 Returns the seed and whether EXIT went in."
   (setf *last-level-seed* seed)
   (let* ((*generator-random* (sb-ext:seed-random-state seed))
@@ -426,6 +427,13 @@ Returns the seed and whether EXIT went in."
                (placed (loop for d in (append (shuffle far) (shuffle (set-difference frontier far)))
                              thereis (attach d (allowed d (shuffle *augury-blocks*))))))
           (v:info :hexmaw "Generated level ~d: ~:[no room for the augury shrine~;an augury shrine~]." seed placed)))
+      ;; Last, so a level with no cache is the level it was: a room round each cache's pedestal.
+      (dolist (faction caches)
+        (let* ((deepest (reduce #'max frontier :key #'door-depth :initial-value 0))
+               (far (remove-if-not (lambda (d) (<= (* 0.3 deepest) (door-depth d) (* 0.9 deepest))) frontier))
+               (placed (loop for d in (append (shuffle far) (shuffle (set-difference frontier far)))
+                             thereis (attach d (allowed d (shuffle (cache-blocks faction)))))))
+          (v:info :hexmaw "Generated level ~d: ~:[no room for the cache~;a cache room~] of ~(~a~)." seed placed faction)))
       (dolist (d frontier) (shut d))
       (dolist (c shut) (seal-connector container c))
       ;; Every doorway left open should meet another.

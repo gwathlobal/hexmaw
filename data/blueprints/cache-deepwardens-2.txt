@@ -1,0 +1,29 @@
+; The Deepwardens' cache room: a strongbox on a stone plinth, three of the Wardens' windows
+; (lancet-warden) at each end of the hall onto sealed niches lit by torches. No tag growth picks:
+; the generator places it for a cache of the Wardens' on the level (encounters.lisp). Its doorways
+; plug, so it fits by either end.
+cells 2 3
+tags cache-room cache-deepwardens
+material stone 0.42 0.36 0.38
+material pillar 0.62 0.36 0.30
+legend
+  K glass lancet-warden 1.0
+  o box 0 1.0 wall, deco 3.5 top wall
+  t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
+  d box 0 0.3 stone
+  A box 0 0.9 stone, cache
+
+plan 0
+################
+#ooootooootoooo#
+###KK##KK##KK###
+T..............T
+#..............#
+w.....dddd.....e
+w.....dAAd.....e
+w.....dddd.....e
+#..............#
+T..............T
+###KK##KK##KK###
+#ooootooootoooo#
+################

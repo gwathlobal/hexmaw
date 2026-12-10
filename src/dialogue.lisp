@@ -547,7 +547,7 @@ settlement's seed, so a load offers the same."
           (loop for (faction state) on (settlement-jobs s) by #'cddr
                 when (eq state :active) do (deed :job-undone faction faction))
           (when (at-least-trusted-p :deepwardens player)
-            (do-deed player :wardens-map :key (1+ *run-depth*) :quiet T)
+            (do-deed player :wardens-map :faction :deepwardens :key (1+ *run-depth*) :quiet T)
             (push "The Deepwardens have marked the way down on your map." lines)))))
     (setf *arrival-note* (nreverse lines))))
 

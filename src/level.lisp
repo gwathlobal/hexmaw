@@ -130,6 +130,7 @@ grudge. Returns them."
         (fill-pointer *level-exits*) 0
         (fill-pointer *level-zones*) 0
         (fill-pointer *level-altars*) 0
+        (fill-pointer *cache-spots*) 0
         (fill-pointer *grooves*) 0
         (fill-pointer *panes*) 0
         *level-doorways* ()
@@ -157,7 +158,8 @@ keeps ENTRY and SETTINGS (*LEVEL-ENTRY*, *LEVEL-GENERATOR-SETTINGS*) for its rul
       (when core
         (setf *settlement* (apply #'make-settlement seed depth settlement)))
       (generate-level container :seed seed :core core :exit (level-exit (getf entry :exit))
-                                :altar-chance (getf entry :altar-chance) :augury (getf entry :augury)))))
+                                :altar-chance (getf entry :altar-chance) :augury (getf entry :augury)
+                                :caches (level-caches entry seed)))))
 
 (defun build-generated-level (container attempt)
   "The level of the run at *RUN-DEPTH*, or the saved one being loaded."

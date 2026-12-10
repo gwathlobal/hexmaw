@@ -5311,7 +5311,7 @@ on `high-hall`'s perch, which the player can't jump to. `exit` is where the play
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
 reports if no doorway reaches it. `altar` is a spellforge altar (`*level-altars*`, forge.lisp), one
 per group, on top of the `box` in its cells (`A box 0 0.9 dais, altar`; the town's blueprint uses it
-too). Characters with the same
+too); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'). Characters with the same
 column merge into as few boxes as possible. No two faces may lie in one plane facing one
 way, or they flicker: so a wall gets no floor slab under it, and a wall or full-height box
 under a floor slab of the storey above stops 0.5 m short, under the slab. A doorway gets `connector_[<kind>_]<side>`,
@@ -5998,7 +5998,7 @@ the carried reputation and ledger, worked out once as the level is first built,
 faction that hunts the player (`wanted-by-p`: hated, or a murder or plunder of theirs in the
 ledger) sends `*hunters*` guards in its tabard from a block mid-level, provoked and `sent` at the
 player (a sent townsperson goes as far as it must, `keeps-target-p`); one that trusts them leaves a
-waystone cache (`faction-cache`, pickups.lisp, a reward spot first: `*cache-goods*`, the Temple's
+waystone cache (`faction-cache`, pickups.lisp, in a cache room of its own, below: `*cache-goods*`, the Temple's
 potions, the Wardens' potion and scroll, the Company's gold and flask; taken by one it no longer
 trusts it is `:robbed-cache`); one that honours them also leaves `*allies*` guards holding a block,
 who fight any monster near their post, and a monster the player kills within
@@ -6140,6 +6140,23 @@ settle what is left (`settle-encounters`, from `descend`).
   the addressee buys it (`*letter-sale*`): `:letter-sold` +10 with the buyer, `:letter-betrayed` -10 with
   the addressee.
 - **A faction's cache**: a `faction-cache` (pickups.lisp), free to one it trusts, `:robbed-cache` below.
+
+**Caches** (a trusted faction's below the town, a read letter's, an encounter's) are taken with E,
+never by touch (`taken-by-touch-p`): `looked-at-cache` finds the one the player looks at within
+`*cache-reach*` (2.5 m) and `*interact-arc*`, and the prompt names it and says when taking it costs
+standing, "[E] Take the Deepwardens' cache (theft)" (`cache-theft-p`: below trusted and not robbed
+already, since `:robbed-cache` is once a faction); `open-cache` takes all of it or nothing, with "Your
+bag has no room for the cache." Each stands on the pedestal of a **cache room** of its faction's
+(`cache-blocks`: `cache-<faction>-1`, three of its windows onto a sealed gallery of torches behind the
+pedestal, 3 × 2 cells, and `-2`, a hall with three at each end onto niches, 2 × 3; the Temple's with
+fire pits and `lancet-ash`, the Wardens' with pillars or a stone platform and `lancet-warden`, the
+Company's with crates and `company`; tags `cache-room cache-<faction>`, so growth never picks them).
+The generator places one for each cache the level will hold (`level-caches`: the entry's presence and
+the encounter `draw-encounter` gives the level's seed before it is built), last, after the augury
+shrine, on a doorway 30% to 90% of the way in, so a level with no cache is the level it was. A
+blueprint's `cache` is the pedestal's top (`*cache-spots*`, blocks.lisp, with its block's tags), and
+`take-cache-spot` hands each cache one of its faction's; with none (no room fitted) it goes on a
+spot as before. The kit gallery puts its faction's cache on each pedestal.
 - **A skirmish**: two patrols of rival factions (`rival-sides-p`: rivals fight where no town keeps the
   peace), asleep until the player is within `*skirmish-wake*`. A kill on one side is
   `:skirmish-aid` (+3) with the other; once a side's rivals are all dead, one of them at least by the
