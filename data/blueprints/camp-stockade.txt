@@ -1,0 +1,27 @@
+; A rival faction's camp: lean-tos and crates round a fire pit, bedrolls, a captive of another
+; faction chained at the back, its guards round the fire. A dead end. No tag growth picks: the
+; generator places it for a captive held by a faction (encounters.lisp), which puts the guards on
+; their places.
+cells 3 2
+tags camp
+material platform 0.45 0.35 0.25
+material beam 0.35 0.25 0.18
+legend
+  x box 0 0.8 platform                ; a crate
+  X box 0 1.6 platform                ; crates stacked
+  t box 0 1.8 beam                    ; a lean-to
+  b box 0 0.2 beam                    ; a bedroll
+  L lava                              ; the fire pit
+  G captor
+  C captive
+
+plan 0
+#########nnnnnn#########
+#XX..................XX#
+T.x....bb.....bb.....x.T
+#......G..........G....#
+#..........LL..........#
+#..tt......G.......tt..#
+#..tt..............tt..#
+#XX........CC........XX#
+########################

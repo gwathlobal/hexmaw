@@ -195,9 +195,18 @@ Returns the pairs."
 
 (defvar *level-networks* () "The last generated level's networks: its rivers and high quarters.")
 
+(defparameter *set-piece-tags* '(:altar :augury :cache-room :prison :camp)
+  "The tags of the rooms the generator places itself (set pieces, GENERATE-LEVEL), never picking
+them in its growth: they count as rooms all the same.")
+
+(defparameter *set-piece-depth* 4
+  "Blocks from the start a doorway must be before a set piece may go on it during growth, unless the
+piece says otherwise (GENERATE-LEVEL).")
+
 (defun room-block-p (name)
-  "True if block NAME counts as a room for the generator: a room, or a town, which its gates lead out of."
-  (intersection '(:room :town) (block-tags name)))
+  "True if block NAME counts as a room for the generator: a room, a set piece, or a town, which
+its gates lead out of."
+  (intersection (list* :room :town *set-piece-tags*) (block-tags name)))
 
 (defun block-arrival (name at turns)
   "Where the player arrives in block NAME placed at AT, turned TURNS: its first ARRIVE
@@ -206,14 +215,18 @@ empty, or its origin."
     (if p (nv+ (turn-point p turns) at) (vcopy at))))
 
 (defun generate-level (container &key (seed (or *level-seed* (random most-positive-fixnum (make-random-state T))))
-                                      (rooms *generator-rooms*) exit core altar-chance augury caches)
+                                      (rooms *generator-rooms*) exit core altar-chance augury pieces)
   "Grow a level from SEED, aiming for ROOMS rooms. EXIT names a block to put on the open
 doorway furthest from the start once it has grown, or is a list of them, tried in order.
 CORE names the block to grow from in place of a start block, with its monsters and townsfolk,
 the player arriving at its ARRIVE point: the settlement's town, whose gates are its doorways.
-After it, with ALTAR-CHANCE (0 to 1, or NIL), the spellforge's altar room goes on a doorway
-part way in (*ALTAR-BLOCK*), and after that, with AUGURY, an augury shrine further in (*AUGURY-BLOCKS*),
-and last a cache room for each faction in CACHES (CACHE-BLOCKS, encounters.lisp).
+Set pieces, the rooms a level must have, go in as it grows: with ALTAR-CHANCE (0 to 1, or NIL)
+the spellforge's altar room (*ALTAR-BLOCK*), with AUGURY an augury shrine (*AUGURY-BLOCKS*), and
+each of PIECES, a list of (LABEL NAMES FROM [DEPTH]) (LEVEL-SET-PIECES, encounters.lisp: a cache's
+room, a captive's). Once FROM of ROOMS are in, the next doorway at least DEPTH (*SET-PIECE-DEPTH*)
+blocks from the start that growth takes, or a corridor it ends, tries the piece's blocks first; placed, the piece
+is one of the rooms, and its other doorways lead on (or none: a dead end). One growth never placed
+goes on a doorway still open at the end, as far in as FROM says.
 Returns the seed and whether EXIT went in."
   (setf *last-level-seed* seed)
   (let* ((*generator-random* (sb-ext:seed-random-state seed))
@@ -336,6 +349,16 @@ Returns the seed and whether EXIT went in."
                                                  (not (and (member :ice-gate (block-tags from))
                                                            (member :ice-gate (block-tags n))))))
                                 names)))
+             (try-piece (door)
+               ;; The first set piece due (FROM of the rooms are in) that fits DOOR, far enough in.
+               (unless (door-network door)
+                 (loop for piece in pieces
+                       for (label names from placed depth) = piece
+                       thereis (and (not placed) (<= (* from rooms) placed-rooms) (<= depth (door-depth door))
+                                    (attach door (allowed door names))
+                                    (progn (setf (fourth piece) T)
+                                           (v:info :hexmaw "Generated level ~d: ~a, ~d blocks in." seed label (door-depth door))
+                                           T)))))
              (try (door)
                (if (door-network door)
                    (attach door (network-choices door))
@@ -347,7 +370,8 @@ Returns the seed and whether EXIT went in."
                           (then (when (or (not from-room)
                                           (string-equal (connector-kind (door-connector door)) "ice"))
                                   (weighted-order (if corridor (tagged :room) (tagged :corridor :stair))))))
-                     (attach door (allowed door (append first then))))))
+                     (or (try-piece door)
+                         (attach door (allowed door (append first then)))))))
              (corridor-door-p (door)
                ;; True if DOOR leads on from a corridor or stair, so a plug there is a stub.
                (not (room-block-p (connector-block (door-connector door)))))
@@ -357,7 +381,8 @@ Returns the seed and whether EXIT went in."
                ;; which is finished in turn. Nothing here starts a network: its arms would be
                ;; plugged.
                (let ((c (door-connector door)))
-                 (or (attach door (allowed door (weighted-order (remove-if #'block-network (tagged :room)))))
+                 (or (try-piece door)
+                     (attach door (allowed door (weighted-order (remove-if #'block-network (tagged :room)))))
                      (when (or (string-equal (connector-kind c) "narrow")
                                (member :stair (block-tags (connector-block c))))
                        (attach door (allowed door (weighted-order (remove-if #'block-network (tagged :corridor)))))))))
@@ -367,6 +392,13 @@ Returns the seed and whether EXIT went in."
                  (if open
                      (nth (generator-roll (length open)) open)
                      (nth (generator-roll (length frontier)) frontier)))))
+      ;; The set pieces, each (LABEL NAMES FROM PLACED DEPTH): drawn first, so growth knows them.
+      (setf pieces (append (when (and altar-chance (< (generator-roll 1.0) altar-chance))
+                             (list (list "the altar" (list *altar-block*) 0.25 NIL 3)))
+                           (when augury
+                             (list (list "an augury shrine" (shuffle *augury-blocks*) 0.55 NIL 5)))
+                           (loop for (label names from depth) in pieces
+                                 collect (list label (shuffle names) from NIL (or depth *set-piece-depth*)))))
       ;; The start, lined up so its walls fall on the grid. A core keeps its own monsters,
       ;; so the clearance round the arrival is set before it is placed.
       (let* ((start (or core (first (weighted-order (tagged :start))) (error "No block is tagged start.")))
@@ -413,27 +445,14 @@ Returns the seed and whether EXIT went in."
       (when exit
         (setf exit-placed (loop for d in (stable-sort (copy-list frontier) #'> :key #'door-depth)
                                 thereis (attach d (allowed d (uiop:ensure-list exit))))))
-      ;; Last, so the rest of the level is the same whether it rolls one or not.
-      (when (and altar-chance (< (generator-roll 1.0) altar-chance))
-        (let* ((deepest (reduce #'max frontier :key #'door-depth :initial-value 0))
-               (middle (remove-if-not (lambda (d) (<= (* 0.3 deepest) (door-depth d) (* 0.7 deepest))) frontier))
-               (placed (loop for d in (append (shuffle middle) (shuffle (set-difference frontier middle)))
-                             thereis (attach d (allowed d (list *altar-block*))))))
-          (v:info :hexmaw "Generated level ~d: ~:[no room for the altar~;an altar~]." seed placed)))
-      ;; After the altar, so the rest of the level is the same with it or without (augury.lisp).
-      (when augury
-        (let* ((deepest (reduce #'max frontier :key #'door-depth :initial-value 0))
-               (far (remove-if-not (lambda (d) (<= (* 0.4 deepest) (door-depth d) (* 0.9 deepest))) frontier))
-               (placed (loop for d in (append (shuffle far) (shuffle (set-difference frontier far)))
-                             thereis (attach d (allowed d (shuffle *augury-blocks*))))))
-          (v:info :hexmaw "Generated level ~d: ~:[no room for the augury shrine~;an augury shrine~]." seed placed)))
-      ;; Last, so a level with no cache is the level it was: a room round each cache's pedestal.
-      (dolist (faction caches)
-        (let* ((deepest (reduce #'max frontier :key #'door-depth :initial-value 0))
-               (far (remove-if-not (lambda (d) (<= (* 0.3 deepest) (door-depth d) (* 0.9 deepest))) frontier))
-               (placed (loop for d in (append (shuffle far) (shuffle (set-difference frontier far)))
-                             thereis (attach d (allowed d (shuffle (cache-blocks faction)))))))
-          (v:info :hexmaw "Generated level ~d: ~:[no room for the cache~;a cache room~] of ~(~a~)." seed placed faction)))
+      ;; A set piece growth never placed goes on a doorway still open, from FROM of the way in.
+      (loop for (label names from placed) in pieces
+            unless placed
+              do (let* ((deepest (reduce #'max frontier :key #'door-depth :initial-value 0))
+                        (far (remove-if-not (lambda (d) (<= (* from deepest) (door-depth d) (* 0.9 deepest))) frontier))
+                        (done (loop for d in (append (shuffle far) (shuffle (set-difference frontier far)))
+                                    thereis (attach d (allowed d names)))))
+                   (v:info :hexmaw "Generated level ~d: ~:[no room for ~a~;~a at the end~]." seed done label)))
       (dolist (d frontier) (shut d))
       (dolist (c shut) (seal-connector container c))
       ;; Every doorway left open should meet another.

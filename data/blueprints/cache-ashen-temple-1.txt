@@ -1,7 +1,6 @@
 ; The Ashen Temple's cache room: a censer's offering on a dais, three of the Temple's windows
 ; (lancet-ash) behind it onto a sealed gallery of torches. No tag growth picks: the generator
-; places it for a cache of the Temple's on the level (encounters.lisp). Its doorways plug, so it
-; fits by any of its three.
+; places it for a cache of the Temple's on the level (encounters.lisp). A dead end: one doorway.
 cells 3 2
 tags cache-room cache-ashen-temple
 material dais 0.58 0.47 0.30
@@ -14,9 +13,9 @@ legend
 
 plan 0
 #########nnnnnn#########
-w......................e
-w....LL..........LL....e
-w......................e
+#......................#
+#....LL..........LL....#
+#......................#
 T..........AA..........T
 #......................#
 #####KK####KK####KK#####
