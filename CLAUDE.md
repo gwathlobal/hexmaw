@@ -1576,9 +1576,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   none on the last and the settlement's own `NIL`), rolled from the run seed for each such level, at
   least one a run (`run-augury-depths`; `*augury-everywhere*` for all); `build-generated-level` adds
   `:augury T` to a picked level's entry, so a save (`:level`) builds it again and saves from before keep
-  loading. `generate-level` places one last, after the altar room, on an open doorway 40% to 90% of
-  the way to the deepest (`door-depth`), trying `*augury-blocks*` (`augury-nave`, `augury-sanctum`,
-  `augury-gallery`, tagged only `augury`) in a shuffled order, and `level-needs-rebuilding-p` tries the
+  loading. `generate-level` places it as a set piece (see "Set pieces" under "Generated levels") from
+  55% of the level's rooms on and at least 5 blocks in, trying `*augury-blocks*` (`augury-nave`, a dead
+  end, `augury-sanctum`, `augury-gallery`, tagged only `augury`) in a shuffled order, and `level-needs-rebuilding-p` tries the
   next seed when a level that must have one has none the player can walk into (`augury-reached-p`: its
   floor pickup spots). No new saved state: the windows come from the run seed and broken ones are kept
   by index (`:panes`). `tools/hd status` names the shrines and the augury; `tools/levelcheck` reports the
@@ -5311,7 +5311,8 @@ on `high-hall`'s perch, which the player can't jump to. `exit` is where the play
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
 reports if no doorway reaches it. `altar` is a spellforge altar (`*level-altars*`, forge.lisp), one
 per group, on top of the `box` in its cells (`A box 0 0.9 dais, altar`; the town's blueprint uses it
-too); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'). Characters with the same
+too); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'), and
+`captive` and `captor` a prison's or camp's captive and its guards (`*captive-spots*`). Characters with the same
 column merge into as few boxes as possible. No two faces may lie in one plane facing one
 way, or they flicker: so a wall gets no floor slab under it, and a wall or full-height box
 under a floor slab of the storey above stops 0.5 m short, under the slab. A doorway gets `connector_[<kind>_]<side>`,
@@ -5384,7 +5385,7 @@ reward spot may be from walkable floor, `spot-reached-p`; an imp in each niche 3
 tagged only `augury`, placed by the generator), each with two boss lancets and three power windows in
 sealed niches or a gallery lit by torches, the room side dark but for lava fire pits, cultists
 (`acolyte|necromancer`) at an altar stone with a reward, and in a niche behind a lancet an imp 30% of
-the time: `augury-nave` (3 × 4: a narthex, a nave with a
+the time: `augury-nave` (3 × 4, a dead end: a narthex, a nave with a
 lancet and a power window in each side wall and the third power over the altar), `augury-sanctum` (3 ×
 3: a sanctum with a 45° head, two lancets and a power over the altar and a power each side) and
 `augury-gallery` (3 × 2: all five in a row behind the altar, a torchlit gallery behind them); the `reliquary`'s screen has a rose
@@ -5610,6 +5611,22 @@ thousands of times a level, so `build-level` binds `*block-memo*`, which keeps e
 definition `find-block` gives (half a millisecond each, since it checks the files): a level
 generated in 5 to 10 s before it, under one after.
 
+**Set pieces** are the rooms a level must have, which growth never picks (tagged `altar`, `augury`,
+`cache-room`, `prison`, `camp`: `*set-piece-tags*`): the spellforge's altar room, the augury shrine, a
+cache's room, a captive's prison or camp. They go in **as the level grows**, not after: `generate-level`
+draws the list first (the altar's `:altar-chance` roll, the shrine, and `level-set-pieces`), each with
+FROM, the share of the level's rooms in before it is due, and a least depth (`*set-piece-depth*`, 4,
+blocks from the start: the altar 0.25 and 3, the shrine 0.55 and 5, the rest 0.3 and 4). Once due, the
+next doorway growth takes that far in (not a network's), and the next corridor it ends in a room, tries
+the piece's blocks before its own choice (`try-piece`). A set piece counts as a room (`room-block-p`),
+and its other doorways join the frontier, so the level grows on through it; one with a single doorway
+is a dead end (the augury nave, each faction's gallery cache room, the prison pit, the camp
+stockade). One growth never placed goes on a doorway still open at the end, from FROM of the way to
+the deepest. Over run seeds 1 to 60 every set piece went in during growth: the altar 6 blocks in on
+average (3 to 16), the shrine 7.8 (5 to 15), prisons, camps and cache rooms 5 to 6 (4 to 9). A level
+with one grows differently from there on, so placing them changed every level that has one. The way
+down and the boss's arena stay at the deepest doorway once growth is done.
+
 Every level is checked once built (`check-reachable`, after `build-nav-grid`): the
 player must be able to walk from the spawn point to every placed block's doorways (both
 banks of a river's: `doorway-probes`; a stream's middle, in the lava), on the
@@ -5718,17 +5735,17 @@ a landing in front of a painted arch, its stair going on into the dark; see "Lev
 puts its `:exit` on the deepest doorway still open when growth stops, by blocks from the start
 (`door-depth`, since there is no nav grid yet), just before the rest are plugged. After it, with the level's
 `:altar-chance` (1 on level 1, 0.4 below), the `shrine-altar` (`*altar-block*`: a 2 × 2 sanctum, a
-spellforge altar on a 0.9 m slab, tagged only `altar`) goes on a doorway between 30% and 70% of the
-deepest depth. That roll is the generator's last draw, so a level that doesn't roll one is the level
-it was. The town (another branch) has the run's own altar. Then `build-level` asks
+spellforge altar on a 0.9 m slab, four doorways, tagged only `altar`) goes in as the level grows, a set
+piece from a quarter of its rooms on and at least 3 blocks in (see "Set pieces" under "Generated
+levels"). The town (another branch) has the run's own altar. Then `build-level` asks
 `level-needs-rebuilding-p`, which says why the level won't do: `level-goal-reached-p` (an exit, or
 else the arena's doorway, wading and swimming where they must) failing, the settlement's wing too
 small, or, at an `:altar-chance` of 1, no altar the player can walk up to (`altar-reached-p`, the
 floor round its stone in reach of `near-altar-p`). Then it empties the scene (`clear`) and tries
 the next seed, up to `*max-level-attempts*`; a loaded level is never retried, its seed having
 passed. So the first level always has a spellforge: over run seeds 1 to 100 its altar fit, and could
-be reached, on the first seed every time. After the altar, a level whose entry says `:augury` gets an
-augury shrine foretelling the boss (`src/augury.lisp`), placed the same way and checked as the altar is.
+be reached, on the first seed every time. A level whose entry says `:augury` gets an augury shrine
+foretelling the boss (`src/augury.lisp`), a set piece too, checked as the altar is.
 `level-settings` and the seed are what a save keeps, so a save needs only the level it's on.
 
 Standing on the landing (`at-level-exit-p`: within `*exit-reach*` across and `*exit-height*` of its
@@ -6119,12 +6136,12 @@ level's own creatures and pickups keep their places; level sweeps build them too
 Every encounter stays open while the player is on the level, whatever they said, and the stairs
 settle what is left (`settle-encounters`, from `descend`).
 - **A captive held by monsters** (`captive`, a townsperson with one picture per faction, kneeling in
-  chains, in a block with monsters of its own): while `bound-p` no one fights it (`hostile-p`), and a
+  chains, in a prison, below): while `bound-p` no one fights it (`hostile-p`), and a
   blow kills it (1 health). E frees it (`free-captive`, `:captive-freed` +15, keyed by depth: it heads
   for the town and is gone from the level, `freed`); killed in chains, its purse and kit drop and it is
   `:slain-member` at `*slain-bound-standing*` (-15).
-- **A captive held by a rival's camp**: the same captive and `*patrol-size*` guards of a rival of its
-  faction, asleep (`waiting`; what sleeps no monster hunts, `target-live-p`) until the player meets the
+- **A captive held by a rival's camp**: the same captive and guards of a rival of its faction on the
+  camp's captor spots (below), asleep (`waiting`; what sleeps no monster hunts, `target-live-p`) until the player meets the
   camp (`meet-camp`: in a clear line within `*meet-reach*`, or talking to a guard). Talking to a guard
   (`encounter-panel`, off the settlement the talk's panel) offers the ransom (`*ransom*`, `pay-ransom`,
   `:captive-ransomed` +10); E on the captive while its guards live says no; once they are dead E frees
@@ -6141,22 +6158,6 @@ settle what is left (`settle-encounters`, from `descend`).
   the addressee.
 - **A faction's cache**: a `faction-cache` (pickups.lisp), free to one it trusts, `:robbed-cache` below.
 
-**Caches** (a trusted faction's below the town, a read letter's, an encounter's) are taken with E,
-never by touch (`taken-by-touch-p`): `looked-at-cache` finds the one the player looks at within
-`*cache-reach*` (2.5 m) and `*interact-arc*`, and the prompt names it and says when taking it costs
-standing, "[E] Take the Deepwardens' cache (theft)" (`cache-theft-p`: below trusted and not robbed
-already, since `:robbed-cache` is once a faction); `open-cache` takes all of it or nothing, with "Your
-bag has no room for the cache." Each stands on the pedestal of a **cache room** of its faction's
-(`cache-blocks`: `cache-<faction>-1`, three of its windows onto a sealed gallery of torches behind the
-pedestal, 3 × 2 cells, and `-2`, a hall with three at each end onto niches, 2 × 3; the Temple's with
-fire pits and `lancet-ash`, the Wardens' with pillars or a stone platform and `lancet-warden`, the
-Company's with crates and `company`; tags `cache-room cache-<faction>`, so growth never picks them).
-The generator places one for each cache the level will hold (`level-caches`: the entry's presence and
-the encounter `draw-encounter` gives the level's seed before it is built), last, after the augury
-shrine, on a doorway 30% to 90% of the way in, so a level with no cache is the level it was. A
-blueprint's `cache` is the pedestal's top (`*cache-spots*`, blocks.lisp, with its block's tags), and
-`take-cache-spot` hands each cache one of its faction's; with none (no room fitted) it goes on a
-spot as before. The kit gallery puts its faction's cache on each pedestal.
 - **A skirmish**: two patrols of rival factions (`rival-sides-p`: rivals fight where no town keeps the
   peace), asleep until the player is within `*skirmish-wake*`. A kill on one side is
   `:skirmish-aid` (+3) with the other; once a side's rivals are all dead, one of them at least by the
@@ -6167,6 +6168,35 @@ spot as before. The kit gallery puts its faction's cache on each pedestal.
   faction that hates the player fights them there (`hostile-to-player-p`).
 - **The gift**: in town, the keeper of a faction whose captive the player freed or ransomed gives
   `*captive-gifts*` when talked to (`give-captive-gift`, `:captive-gift`).
+
+**Prisons and camps**: a captive is held in a room built for it, a set piece the generator places when
+the level's encounter (`draw-encounter`) is one (`level-set-pieces`). Held by monsters, a **prison**
+(`*prison-blocks*`, tagged `prison`): `prison-pit`, a dead end, the captive chained in an alcove at
+the back past racks, three monsters and a fourth 60% of the time; `prison-cells`, passed through, a
+hall between cells, the captive in one, two monsters in the hall and one in a cell 60% of the time,
+the level's packs and elites as anywhere. Held by a rival faction, a **camp** (`*camp-blocks*`,
+tagged `camp`): `camp-stockade`, a dead end, lean-tos, crates and bedrolls round a fire pit, the
+captive chained at the back; `camp-post`, passed through, a guardpost round a fire pit, the captive
+between two posts; no monsters, its three guards on its `captor` spots. A blueprint's `captive` is
+the captive's place and its `captor`s its guards' (`*captive-spots*`, blocks.lisp), which
+`take-captive-spot` hands the encounter; with no room fitted, a captive goes in a block with monsters
+of its own, or else to a camp, as before.
+
+**Caches** (a trusted faction's below the town, a read letter's, an encounter's) are taken with E,
+never by touch (`taken-by-touch-p`): `looked-at-cache` finds the one the player looks at within
+`*cache-reach*` (2.5 m) and `*interact-arc*`, and the prompt names it and says when taking it costs
+standing, "[E] Take the Deepwardens' cache (theft)" (`cache-theft-p`: below trusted and not robbed
+already, since `:robbed-cache` is once a faction); `open-cache` takes all of it or nothing, with "Your
+bag has no room for the cache." Each stands on the pedestal of a **cache room** of its faction's
+(`cache-blocks`: `cache-<faction>-1`, a dead end, three of its windows onto a sealed gallery of
+torches behind the pedestal, 3 × 2 cells, and `-2`, passed through, a hall with three at each end onto niches, 2 × 3; the Temple's with
+fire pits and `lancet-ash`, the Wardens' with pillars or a stone platform and `lancet-warden`, the
+Company's with crates and `company`; tags `cache-room cache-<faction>`, so growth never picks them).
+The generator places one for each cache the level will hold, a set piece (`level-set-pieces`: the
+entry's presence and the encounter `draw-encounter` gives the level's seed before it is built). A
+blueprint's `cache` is the pedestal's top (`*cache-spots*`, blocks.lisp, with its block's tags), and
+`take-cache-spot` hands each cache one of its faction's; with none (no room fitted) it goes on a
+spot as before. The kit gallery puts its faction's cache on each pedestal.
 
 To find seeds: each placement logs "Encounter on level N: <kind> of <faction> at ...". With the
 town at depth 3 (`(setf *settlement-override* (list :depth 3))`), run seeds 35 (captive), 45 (camp),

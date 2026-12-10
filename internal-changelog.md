@@ -7,6 +7,16 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Set pieces go in as the level grows, not after it: the altar room, the augury shrine, the cache
+  rooms and a captive's room are tried on the next doorway growth takes once enough of the level's
+  rooms are in and far enough from the start, count as rooms, and lead on through their other
+  doorways; one that never fits is appended at the end as before. Over 60 runs every one went in
+  during growth. Some are dead ends: the augury nave, each faction's gallery cache room. Captives are
+  held in rooms of their own: a prison of monsters (`prison-pit`, a dead end, and `prison-cells`) or a
+  rival faction's camp (`camp-stockade`, a dead end, and `camp-post`), its guards on the room's captor
+  spots. Every level with an altar or shrine is laid out differently from before. New: blueprint
+  actions `captive` and `captor`, `*captive-spots*`, `level-set-pieces` (was `level-caches`).
+
 - A faction's cache is taken with E, not by walking into it, and the prompt says whose it is and
   whether it is theft: "[E] Take the Deepwardens' cache (theft)". A full bag takes nothing and says
   so. Each cache stands on a pedestal in a room of its faction's, two for each: lancets onto a lit

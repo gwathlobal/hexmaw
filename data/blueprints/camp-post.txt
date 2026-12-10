@@ -1,0 +1,31 @@
+; A rival faction's guardpost: a fire pit in the middle, crates and bedrolls in the corners, a
+; captive of another faction chained between two posts, its guards about the fire. Doorways at
+; both sides. No tag growth picks: the generator places it for a captive held by a faction
+; (encounters.lisp), which puts the guards on their places.
+cells 2 3
+tags camp
+material platform 0.45 0.35 0.25
+material beam 0.35 0.25 0.18
+legend
+  x box 0 0.8 platform                ; a crate
+  X box 0 1.6 platform                ; crates stacked
+  p box 0 2.4 beam                    ; a post
+  b box 0 0.2 beam                    ; a bedroll
+  L lava                              ; the fire pit
+  G captor
+  C captive
+
+plan 0
+################
+#XX..bb..bb..XX#
+#x............x#
+T....p.CC.p....T
+#..............#
+w...G......G...e
+w......LL......e
+w......G.......e
+#..............#
+T.bb........bb.T
+#x....p..p....x#
+#XX..........XX#
+################

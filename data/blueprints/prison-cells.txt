@@ -1,0 +1,24 @@
+; A prison of monsters: a hall between cells, a captive of the factions chained in one of them,
+; its guards in the hall and the cells. Doorways at both ends of the hall. No tag growth picks:
+; the generator places it for a captive held by monsters (encounters.lisp).
+cells 2 3
+tags prison
+legend
+  M spawn any north
+  N spawn any south 40
+  C captive
+
+plan 0
+################
+#...#....#.....#
+#.C.#....#.....#
+#...#....#.....#
+T..............T
+w......M.......e
+w..............e
+w......M.......e
+T..............T
+#.....#...#....#
+#..N..#...#....#
+#.....#...#....#
+################

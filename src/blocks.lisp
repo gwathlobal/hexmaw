@@ -23,7 +23,8 @@
 ;;;    stands there (ADD-TORCH), empties named "exit_<anything>" a way off the level
 ;;;    (*LEVEL-EXITS*), and empties named "altar_<anything>" a spellforge altar, the top of
 ;;;    the stone it stands on (*LEVEL-ALTARS*, forge.lisp), and "cache_<anything>" the top of a
-;;;    cache room's pedestal (*CACHE-SPOTS*, encounters.lisp).
+;;;    cache room's pedestal (*CACHE-SPOTS*, encounters.lisp), "captive_<anything>" and
+;;;    "captor_<anything>" a prison's or camp's captive and its captors (*CAPTIVE-SPOTS*).
 ;;;  - A material named after a surface in *SURFACES* (wall, floor, ceiling, ...) draws
 ;;;    that surface's textures; any other material is flat in its base colour. The
 ;;;    textures come from the game, laid on in world space; a .glb's own aren't read.
@@ -175,7 +176,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :CONDITIONS :POSITION and :YAW), :ZONES (each :NAME and :BOUNDS), :LIQUIDS (each :KIND and
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
-  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (liquids ()) (tags ()) (weight 1.0)
+  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (liquids ()) (tags ()) (weight 1.0)
         (arrivals ()) (npcs ()) (zone-corners ()) (falls-corners ()) (glass-corners ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
@@ -228,6 +229,10 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                       (push (vcopy (tlocation transform)) altars))
                      ((prefixp "cache_" name)
                       (push (vcopy (tlocation transform)) caches))
+                     ((prefixp "captive_" name)
+                      (push (vcopy (tlocation transform)) captives))
+                     ((prefixp "captor_" name)
+                      (push (vcopy (tlocation transform)) captors))
                      ((prefixp "arrive_" name)
                       (push (vcopy (tlocation transform)) arrivals))
                      ((prefixp "npc_" name)
@@ -271,7 +276,8 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
           do (v:warn :hexmaw "~a: plug_~a has no connector_~:*~a." (file-namestring path) rest))
     (list :pieces (nreverse pieces) :connectors (nreverse connectors) :spawns (nreverse spawns)
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
-          :altars (nreverse altars) :caches (nreverse caches) :liquids (nreverse liquids)
+          :altars (nreverse altars) :caches (nreverse caches)
+          :captives (nreverse captives) :captors (nreverse captors) :liquids (nreverse liquids)
           :arrivals (nreverse arrivals) :npcs (nreverse npcs)
           :falls (loop for (n corner lo) in falls-corners
                        when (string= corner "lo")
@@ -548,6 +554,10 @@ would have (a blueprint's groove; turn.lisp fills an arena's). BUILD-LEVEL empti
   "The cache rooms' pedestals (encounters.lisp), placement order: each (POINT MAP-BLOCK TAGS), the
 point on top of the pedestal. BUILD-LEVEL empties it.")
 
+(defvar *captive-spots* (make-array 0 :adjustable T :fill-pointer T)
+  "The prisons' and camps' captives (encounters.lisp), placement order: each (POINT CAPTORS MAP-BLOCK
+TAGS), the captive's place and its captors' places. BUILD-LEVEL empties it.")
+
 (defvar *level-altars* (make-array 0 :adjustable T :fill-pointer T)
   "The spellforge's altars (forge.lisp): each the point on top of it. BUILD-LEVEL empties it.")
 
@@ -671,6 +681,10 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
         ;; A cache room's pedestal (encounters.lisp): its faction is in the block's tags.
         (dolist (p (getf def :caches))
           (vector-push-extend (list (world p) map-block (getf def :tags)) *cache-spots*))
+        ;; A prison's or camp's captive and the captors' places (encounters.lisp).
+        (dolist (p (getf def :captives))
+          (vector-push-extend (list (world p) (mapcar #'world (getf def :captors)) map-block (getf def :tags))
+                              *captive-spots*))
         (dolist (zone (getf def :zones))
           (destructuring-bind (lo hi) (getf zone :bounds)
             (let ((a (world lo)) (b (world hi)))

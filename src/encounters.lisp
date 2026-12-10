@@ -132,13 +132,19 @@ its first draws, so the generator knows it before the level is built (LEVEL-CACH
                (points (block-points r h))
                (inner (subseq points (floor (* 0.3 (length points))) (ceiling (* 0.7 (length points)))))
                (with-monsters (remove-if-not #'block-has-monsters-p inner)))
-          (when (and (eq kind :captive) (null with-monsters)) (setf kind :camp))
+          ;; A captive is held in its prison or camp, built for it (LEVEL-SET-PIECES); with none,
+          ;; as before: held by monsters in a block that has some, else by a camp.
+          (let ((room (and (member kind '(:captive :camp))
+                           (take-captive-spot (if (eq kind :captive) :prison :camp)))))
+           (when (and (eq kind :captive) (null room) (null with-monsters))
+             (setf kind :camp room (take-captive-spot :camp)))
           ;; Only the captive wants monsters about: a camp or patrol placed among them fought them
           ;; before the player came.
           (let* ((quiet (or (remove-if #'block-has-monsters-p inner) inner))
-                 (at (if (eq kind :captive)
-                         (nth (random (length with-monsters) random) with-monsters)
-                         (and quiet (nth (random (length quiet) random) quiet)))))
+                 (at (cond (room (first room))
+                           ((eq kind :captive)
+                            (nth (random (length with-monsters) random) with-monsters))
+                           (T (and quiet (nth (random (length quiet) random) quiet))))))
             (when at
               (v:info :hexmaw "Encounter on level ~d: ~(~a~) of ~(~a~) at ~a." *run-depth* kind faction at)
               (ecase kind
@@ -147,7 +153,7 @@ its first draws, so the generator knows it before the level is built (LEVEL-CACH
                               (captors (nth (random (length rivals) random) rivals)))
                          (place-captive container faction at 0)
                          ;; Asleep until the player meets the camp: what sleeps no monster hunts.
-                         (dolist (p (points-around at *patrol-size* r h 1.6))
+                         (dolist (p (or (and room (second room)) (points-around at *patrol-size* r h 1.6)))
                            (let ((guard (faction-guard captors p (random (* 2 pi) random) container)))
                              (setf (waiting guard) T
                                    (gethash guard *encounter-group*) (list :camp 0))))))
@@ -161,7 +167,7 @@ its first draws, so the generator knows it before the level is built (LEVEL-CACH
                                    do (let ((guard (faction-guard (if (evenp i) faction other) p
                                                                   (random (* 2 pi) random) container)))
                                         (setf (waiting guard) T
-                                              (gethash guard *encounter-group*) (list :skirmish (if (evenp i) 1 2))))))))))))))))
+                                              (gethash guard *encounter-group*) (list :skirmish (if (evenp i) 1 2)))))))))))))))))
 
 ;;; A faction's cache stands on the pedestal of a room of its own: the generator places one for
 ;;; each cache the level will hold (LEVEL-CACHES), after everything else, so a level with no
@@ -171,14 +177,31 @@ its first draws, so the generator knows it before the level is built (LEVEL-CACH
   "FACTION's cache rooms, tagged cache-room and cache-<faction>: the generator tries them in turn."
   (list (format NIL "cache-~(~a~)-1" faction) (format NIL "cache-~(~a~)-2" faction)))
 
-(defun level-caches (entry seed)
-  "The factions whose caches the level of ENTRY built from SEED will hold: those its presence
-brings (FACTION-PRESENCE, LETTER-CACHES) and its encounter's (DRAW-ENCOUNTER)."
+(defparameter *prison-blocks* '("prison-pit" "prison-cells")
+  "The rooms a captive held by monsters is chained in (tagged prison), their guards spawned with them.")
+(defparameter *camp-blocks* '("camp-stockade" "camp-post")
+  "The rooms a rival faction's camp holds its captive in (tagged camp), its guards placed by the encounter.")
+
+(defun level-set-pieces (entry seed)
+  "The set pieces (GENERATE-LEVEL) the level of ENTRY built from SEED needs for its factions: a room
+for each cache its presence brings (FACTION-PRESENCE, LETTER-CACHES), and its encounter's
+(DRAW-ENCOUNTER): a cache's room, or the room a captive is held in."
   (append (loop for (faction what) in (getf entry :presence)
-                when (member what '(:cache :hidden-cache)) collect faction)
+                when (member what '(:cache :hidden-cache))
+                  collect (list (format NIL "a cache room of ~(~a~)" faction) (cache-blocks faction) 0.3))
           (when (encounter-depth-p)
             (multiple-value-bind (kind faction) (draw-encounter (encounter-random seed))
-              (when (eq kind :cache) (list faction))))))
+              (case kind
+                (:cache (list (list (format NIL "a cache room of ~(~a~)" faction) (cache-blocks faction) 0.3)))
+                (:captive (list (list "a prison" *prison-blocks* 0.3)))
+                (:camp (list (list "a camp" *camp-blocks* 0.3))))))))
+
+(defun take-captive-spot (tag)
+  "The captive's place and its captors' places, (POINT CAPTORS), in a room tagged TAG (:PRISON or
+:CAMP) of *CAPTIVE-SPOTS* (blocks.lisp) not yet given a captive, which now has one; or NIL."
+  (loop for spot across *captive-spots*
+        when (and (first spot) (member tag (fourth spot)))
+          do (return (list (shiftf (first spot) NIL) (second spot)))))
 
 (defun cache-spot-faction (spot)
   "The faction whose cache room SPOT, an entry of *CACHE-SPOTS* (blocks.lisp), is in: its block's

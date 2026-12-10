@@ -1,0 +1,22 @@
+; A prison of monsters: a pit where they keep a captive of the factions chained in an alcove at
+; the back, racks either side, its guards round the floor. A dead end. No tag growth picks: the
+; generator places it for a captive held by monsters (encounters.lisp).
+cells 3 2
+tags prison
+material beam 0.35 0.25 0.18
+legend
+  r box 0 1.4 beam                    ; a rack
+  M spawn any north
+  N spawn any north 40
+  C captive
+
+plan 0
+#########nnnnnn#########
+#......................#
+T..r................r..T
+#......M........M......#
+#..r.......MM.......r..#
+#........N.............#
+#######..........#######
+#######T...CC...T#######
+########################
