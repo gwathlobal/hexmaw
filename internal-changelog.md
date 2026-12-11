@@ -7,6 +7,20 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The spellforge's text fits its boxes. It wrapped and cut by character counts, which Jersey 15 (wide
+  and not fixed-width) beat both ways: Unweave's and Disenchant's second-click label ran out of its
+  button, a fire touch given a time grew its explanation past its box, a two-line note at size 19
+  (66 px) sat in a 54 px row, and a note of three lines or more, or a readout past its two, wasn't
+  drawn at all. Text is now measured from the font's advances exactly as Alloy lays it out
+  (`menu-text-width`, `wrap-to-width`, `fit-to-width`, `text-height`, menu.lisp), every wrapping row
+  is as tall as the longest a dial can bring (the readout by the longest costs its draft's tier can
+  show, the note by its text or the dust's longest problem), the Unweave/Disenchant button is as wide
+  as its label, and the left column's labels are cut to the button's width. Rows are 5 apart, not 6,
+  and Absorb's explanation is shorter, so the tallest draft (two heals and an Absorb) fits 720 rows.
+  "Arc votarys" is "arc votaries". New: `menu-text-problems`, a fourth menu check that looks at the
+  text itself, and `tools/forge_text.sh`, which builds every draft the forge can show (27,000 states
+  a minute) and checks each; clean at 1280 × 720 and 1920 × 1080.
+
 - The town shows whose it is. Each quarter hangs its faction's banners (the Temple's censer and sun of
   cinders, the Wardens' lantern and key, the Company's halved shield and coin) and the watch its own
   over both gates and on the barracks; the temple's lancets are all the Temple's and two of the
