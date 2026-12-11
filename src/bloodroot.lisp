@@ -816,6 +816,25 @@ or on a wall beside one, below the roots' climb."
                                                           *root-climb-time*)))))
                   (return-from splat-on-roots-p T))))))))))
 
+(defun splat-held-p (x y z face &optional except)
+  "True if a splat at X Y Z on FACE lies on the live roots of a living bloodroot other than EXCEPT."
+  (do-bloodroots (root)
+    (when (and (not (eq root except)) (not (dead root)) (splat-on-roots-p root x y z face))
+      (return-from splat-held-p T)))
+  NIL)
+
+(defun unglow-loose-splats ()
+  "Stop every lying splat glowing that no living bloodroot's roots hold: their bulb died, or the
+roots under it burnt, froze or withered. Roots reaching it again light it afresh, *DRINK-DELAY* and
+all."
+  (let ((pool *blood-pool*))
+    (when pool
+      (dotimes (i (pool-size pool))
+        (when (and (splat-lying-p pool i) (splat-glows-p pool i) (not (splat-flowing-p pool i)))
+          (multiple-value-bind (x y z face) (splat-place pool i)
+            (unless (splat-held-p x y z face)
+              (clear-splat-glow pool i))))))))
+
 (defun start-drink (bloodroot x y z heal)
   "Start BLOODROOT drinking HEAL health of blood lying at X Y Z: one drink, returned, or into one
 near it whose blood is still being drunk, or, with too many under way, into the one nearest it
@@ -919,16 +938,19 @@ heals as it arrives."
       (setf (drink-timer bloodroot) *drink-scan*)
       (dotimes (i (pool-size pool))
         ;; Once on the roots, it glows while they drink it; after *DRINK-DELAY* there it goes.
-        ;; One already flowing to a bulb is that bulb's.
+        ;; One already flowing to a bulb is that bulb's. Only this bulb's own roots count: a splat
+        ;; another bulb's roots lit is that one's, and one whose roots are gone stops glowing.
         (when (and (splat-lying-p pool i) (not (splat-flowing-p pool i)))
           (multiple-value-bind (x y z face area) (splat-place pool i)
-            (when (or (splat-glows-p pool i) (splat-on-roots-p bloodroot x y z face))
-              (cond ((not (splat-glows-p pool i))
-                     (set-splat-glow pool i)
-                     (setf (aref (pool-ages pool) i) 0f0))
-                    ((<= *drink-delay* (aref (pool-ages pool) i))
-                     (start-splat-drink bloodroot pool i x y z face area)
-                     (play-sound :root-drink (vec x y z)))))))))
+            (cond ((splat-on-roots-p bloodroot x y z face)
+                   (cond ((not (splat-glows-p pool i))
+                          (set-splat-glow pool i)
+                          (setf (aref (pool-ages pool) i) 0f0))
+                         ((<= *drink-delay* (aref (pool-ages pool) i))
+                          (start-splat-drink bloodroot pool i x y z face area)
+                          (play-sound :root-drink (vec x y z)))))
+                  ((and (splat-glows-p pool i) (not (splat-held-p x y z face bloodroot)))
+                   (clear-splat-glow pool i)))))))
     (flow-drinks bloodroot dt)
     (let ((whole (floor (heal-carry bloodroot))))
       (when (< 0 whole)
@@ -1277,6 +1299,7 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
 (defmethod creature-died :after ((bloodroot bloodroot) by)
   (declare (ignore by))
   (spill-drinks bloodroot)
+  (unglow-loose-splats)
   (setf (burrow bloodroot) NIL (side-burrows bloodroot) ())
   (clear-heads bloodroot)
   (when (and *player* (eq bloodroot (getf (snare *player*) :root)))

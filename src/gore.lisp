@@ -513,6 +513,10 @@ floor) and its blood, an area in art pixels squared."
   "Make slot I's splat glow, as a bloodroot's roots drink it, until it is gone."
   (setf (aref (pool-side pool) i) (logior 64 (aref (pool-side pool) i))))
 
+(defun clear-splat-glow (pool i)
+  "Stop slot I's splat glowing: no bloodroot's roots hold it any more."
+  (setf (aref (pool-side pool) i) (logandc2 (aref (pool-side pool) i) 64)))
+
 (defun splat-glows-p (pool i)
   (logbitp 6 (aref (pool-side pool) i)))
 
