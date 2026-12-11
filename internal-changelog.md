@@ -7,6 +7,18 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The town shows whose it is. Each quarter hangs its faction's banners (the Temple's censer and sun of
+  cinders, the Wardens' lantern and key, the Company's halved shield and coin) and the watch its own
+  over both gates and on the barracks; the temple's lancets are all the Temple's and two of the
+  barracks' windows are the watch's, changing with whoever holds the town. Walking into a quarter
+  says whose it is and what it offers, walking back onto the plaza who holds the town; the automap
+  labels the quarters in their colours and the watch over the plaza; a guard's prompt says whose it
+  is; the inventory panel says who holds the town. Guards and keepers walk back to their posts
+  after a fight, a push or a raid (they used to wander off and stay there), and a quarter's guard
+  fights only in its own quarter, leaving the rest to the watch. New: `src/banner.lisp`, the
+  blueprint action `banner`, the yard's zone, the banners' art and the `watch-ash` and `watch-warden`
+  windows.
+
 - Set pieces go in as the level grows, not after it: the altar room, the augury shrine, the cache
   rooms and a captive's room are tried on the next doorway growth takes once enough of the level's
   rooms are in and far enough from the start, count as rooms, and lead on through their other

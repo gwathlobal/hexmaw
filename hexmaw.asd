@@ -50,6 +50,7 @@
                (:file "acolyte")
                (:file "knight")
                (:file "boss")
+               (:file "banner")
                (:file "omens")
                (:file "stagger")
                (:file "turn")

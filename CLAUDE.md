@@ -4002,6 +4002,25 @@ tools/make_texture.py art/glass/rose-maw-1.png data/textures/glass-rose-maw --me
 tools/make_texture.py art/glass/lancet-ash-2.png data/textures/glass-lancet-ash --metres 1 --glass 1 2.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/lancet-warden-2.png data/textures/glass-lancet-warden --metres 1 --glass 1 2.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/company-1.png data/textures/glass-company --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/watch-ash-1.png data/textures/glass-watch-ash --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/watch-warden-2.png data/textures/glass-watch-warden --metres 1 --glass 1 1.5 --palette art/style/palette.txt
+```
+
+The town watch's windows, `watch-ash` and `watch-warden` (`glass-watch-<faction>.txt`), take the
+Company's window and the faction's lancet as references beside the anchor, and stand in the barracks
+for the Temple and the Wardens as `company` does for the Company (`watch-designs`, banner.lisp).
+
+The factions' banners (`src/banner.lisp`) are one generated picture each (`art/prompts/banner-common.txt`,
+`banner-<faction>.txt` and `style-common.txt`, the anchor and the faction's glass as references),
+sliced at 64 px a metre from rod to points, the Wardens' with `--cold` for its blues:
+
+```bash
+P=art/prompts; tools/gen_image.py art/banner/deepwardens.png --prompt "$(cat $P/banner-common.txt $P/banner-deepwardens.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-warden-2.png --size 1024x1536 -n 2
+B=data/sprites/banner; S=/tmp/banner
+python3 tools/slice_frames.py art/banner/ashen-temple-1.png $S --pixel 9.8 --filter box --anchor bottom ashen-temple:1
+python3 tools/slice_frames.py art/banner/deepwardens-1.png $S --pixel 9.9 --filter box --cold --anchor bottom deepwardens:1
+python3 tools/slice_frames.py art/banner/free-company-1.png $S --pixel 9.85 --filter box --anchor bottom free-company:1
+cp $S/* $B/ && tools/restyle.py --house $B/ashen-temple.png $B/deepwardens.png $B/free-company.png
 ```
 
 The augury shrines' 18 designs (`src/augury.lisp`, a lancet per boss kind and a small window per
@@ -5877,8 +5896,13 @@ name; the roles' numbers and step sounds are their templates', `define-monster`,
 `townsfolk` class's initforms): a turnaround, a walk, a flinch, a death to a corpse and, for the guard, a spear thrust, for the
 trainer a two-handed chop with its wooden sword, the
 guard's one set recoloured per faction (`guard-<faction>`). Guards step in armour, commoners and the trainer lightly;
-none of them has a voice. They keep to their posts (`wander-radius` 0; a commoner 3 m, a guard 1.5)
-and while calm (`calm-p`, not `provoked`) never notice the player, even if they could fight
+none of them has a voice. They keep to their posts (`wander-radius` 0; a commoner 3 m, a guard 1.5):
+drawn off by a fight, a push or a raid, one walks home once it stops hunting, from up to 80 m (its
+`wander` method: `nav-path-to` its `home` once more than its radius and `*post-reach*` away; plain
+`plan-wander` looks only a few metres round and never got home), and there turns back to its
+`post-yaw`, the way it was placed. A quarter's own guard fights a monster only in its quarter's zone
+or within `*quarter-leash*` (6 m) of its post (`keeps-target-p`; the player it was set against, and
+the watch's guards, `*town-leash*`, 20 m), so in a siege each quarter holds its own. And while calm (`calm-p`, not `provoked`) never notice the player, even if they could fight
 (`attacker-p`). `place-npc` makes one from a blueprint's npc by role (`*roles*`: class and sprite,
 the guard's per faction), with a name and greeting from `*townsfolk-names*` and
 `*townsfolk-greetings*`. They aren't monsters (`monster-p`): no kill gold, not counted by
@@ -5966,7 +5990,22 @@ Wardens', goods and glyphs the Company's, and whom to stand well with is a build
 watch decides stays the watch's (the rule, the crimes, fines, bribes, the town's price multipliers);
 what a keeper does goes by the player's standing with its own faction: prices (`price`'s SELLER,
 `seller-faction`, the one talked to), refusals, the boons, and the panel's "Standing with ..." row.
-The E prompt names a keeper's faction. **Crimes have two sides**: a blow at or a killing of one of a
+The E prompt names a keeper's faction, and a guard's whose it is: "Talk to the guard (yard, the
+Deepwardens' quarter)", "(the watch, the Ashen Temple)", or off the settlement its faction.
+**Whose each part is shows**: each quarter hangs its faction's banners and the watch its own over both
+gates and on the barracks' front (`src/banner.lisp`: a blueprint's `banner WHO Y`, WHO a quarter's
+name or `watch`, hangs a `banner` from Y on the wall nearest its cells, a sprite lit like the
+monsters that never turns, from `data/sprites/banner/<faction>`, the Temple's censer and sun of cinders,
+the Wardens' lantern and key, the Company's halved shield and coin); the temple's lancets are all the
+Temple's, and two of the barracks' windows are the watch's, a `watch-window` slot given the holding
+faction's design as the town is placed (`watch-designs`, as the augury's slots are: `watch-ash`,
+`watch-warden` or `company`); walking into a quarter's zone puts its line up for
+`*zone-message-time*` ("The temple, the Ashen Temple's quarter: healing and mana", `*quarters*`' sixth
+element), and back onto the plaza "Cinderhold, held by the Deepwardens" (`update-town-part`, from
+the director, silent on arriving); the automap labels each quarter in its faction's colour
+(`*faction-map-colors*`) and the plaza with the watch's; and the inventory panel says who holds the
+town and marks the watch among the standings. The yard has a zone of its own (`zone yard`), and
+the barracks one for the automap's watch label (`zone barracks`, the plaza to `town-part`). **Crimes have two sides**: a blow at or a killing of one of a
 quarter's people is the watch's crime if its rule counts it, and its own faction's loss whoever
 holds the watch (`wrong-quarter`, the same `*crime-standing*` a point of weight; a murder's deed goes
 to the victim's faction). **Rivals** (`:rivals` in `*factions*`): the Free Company against the
@@ -6203,5 +6242,5 @@ town at depth 3 (`(setf *settlement-override* (list :depth 3))`), run seeds 35 (
 38 (letter), 41 (cache) and 32 (skirmish) have one on level 1; `(setf *spectating* T)` keeps the
 level's monsters off while trying them.
 
-Not yet: townsfolk have no voices, there are no faction banners, the town is one lighting room, and nothing is
+Not yet: townsfolk have no voices, the town is one lighting room, and nothing is
 stolen but from a dead shopkeeper.

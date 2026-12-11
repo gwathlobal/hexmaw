@@ -53,6 +53,9 @@ and a slide is its narrow kind: the ice caves' river.")
                                  ("quarry" 1.0 1.5)
                                  ;; The settlement's factions' (settlement.lisp).
                                  ("lancet-ash" 1.0 2.5) ("lancet-warden" 1.0 2.5) ("company" 1.0 1.5)
+                                 ;; The town's watch's (banner.lisp): the slot, given the design of the
+                                 ;; faction holding it, the Company's or one of these.
+                                 ("watch-window" 1.0 1.5) ("watch-ash" 1.0 1.5) ("watch-warden" 1.0 1.5)
                                  ;; The augury shrines' slots (augury.lisp), each given its design as the
                                  ;; block is placed: a boss, true or false, and a second power.
                                  ("augury-kind" 1.0 2.5) ("augury-power" 1.0 1.5)
@@ -305,6 +308,10 @@ pool stands this far out of the water, within a step.")
             ((string-equal op "exit") (list :exit))
             ((string-equal op "altar") (list :altar))
             ((string-equal op "cache") (list :cache))
+            ((string-equal op "banner")
+             ;; banner WHO Y: a faction's banner hung from Y on the wall nearest these cells, WHO a
+             ;; town quarter's name or "watch" (banner.lisp).
+             (list :banner (string-downcase (arg 0)) (parse-number (arg 1) line)))
             ((string-equal op "captive") (list :captive))
             ((string-equal op "captor") (list :captor))
             (T (fail line NIL "Unknown action ~s." op))))))
@@ -796,11 +803,12 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
                            (altar (action :altar actions))
                            (cache (action :cache actions))
                            (captive (action :captive actions))
+                           (banner (action :banner actions))
                            (captor (action :captor actions))
                            (falls (action :falls actions))
                            (glass (action :glass actions))
                            (torch (action :torch actions)))
-                      (when (and (or stairs spawn pickup exit npc zone arrive altar cache captive captor falls glass) (not (gethash (list r c) done)))
+                      (when (and (or stairs spawn pickup exit npc zone arrive altar cache captive captor banner falls glass) (not (gethash (list r c) done)))
                         (let ((cells (region rows r c)))
                           (dolist (cell cells) (setf (gethash cell done) T))
                           (multiple-value-bind (r0 c0 r1 c1) (region-bounds cells)
@@ -913,6 +921,16 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
                                                  :key (lambda (a) (height (third a))) :initial-value base)))
                                   (push (list (format NIL "cache_~d" (incf (gethash "cache" counts 0)))
                                               (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
+                                        empties)))
+                              (when banner
+                                ;; In the middle of its cells, moved in off the border as a torch is.
+                                (let ((x (/ (+ x0 x1) 2)) (z (/ (+ z0 z1) 2)))
+                                  (cond ((= r0 0) (setf z (+ (nth-value 1 (row-span blueprint 0)) *torch-inset*)))
+                                        ((= r1 (1- nr)) (setf z (- (row-span blueprint r1) *torch-inset*)))
+                                        ((= c0 0) (setf x (+ (nth-value 1 (col-span blueprint 0)) *torch-inset*)))
+                                        ((= c1 (1- nc)) (setf x (- (col-span blueprint c1) *torch-inset*))))
+                                  (push (list (format NIL "banner_~a_~d" (second banner) (incf (gethash "banner" counts 0)))
+                                              (list x (+ base (third banner)) z) NIL)
                                         empties)))
                               ;; A captive's place and its captors' (encounters.lisp), one per group.
                               (loop for (on what) in (list (list captive "captive") (list captor "captor"))

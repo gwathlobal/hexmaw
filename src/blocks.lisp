@@ -24,7 +24,8 @@
 ;;;    (*LEVEL-EXITS*), and empties named "altar_<anything>" a spellforge altar, the top of
 ;;;    the stone it stands on (*LEVEL-ALTARS*, forge.lisp), and "cache_<anything>" the top of a
 ;;;    cache room's pedestal (*CACHE-SPOTS*, encounters.lisp), "captive_<anything>" and
-;;;    "captor_<anything>" a prison's or camp's captive and its captors (*CAPTIVE-SPOTS*).
+;;;    "captor_<anything>" a prison's or camp's captive and its captors (*CAPTIVE-SPOTS*), and
+;;;    "banner_<who>_<n>" a faction's banner (banner.lisp).
 ;;;  - A material named after a surface in *SURFACES* (wall, floor, ceiling, ...) draws
 ;;;    that surface's textures; any other material is flat in its base colour. The
 ;;;    textures come from the game, laid on in world space; a .glb's own aren't read.
@@ -176,7 +177,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :CONDITIONS :POSITION and :YAW), :ZONES (each :NAME and :BOUNDS), :LIQUIDS (each :KIND and
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
-  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (liquids ()) (tags ()) (weight 1.0)
+  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (liquids ()) (tags ()) (weight 1.0)
         (arrivals ()) (npcs ()) (zone-corners ()) (falls-corners ()) (glass-corners ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
@@ -229,6 +230,11 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                       (push (vcopy (tlocation transform)) altars))
                      ((prefixp "cache_" name)
                       (push (vcopy (tlocation transform)) caches))
+                     ((prefixp "banner_" name)
+                      ;; banner_<who>_<n>
+                      (let ((rest (subseq name (length "banner_"))))
+                        (push (list (subseq rest 0 (position #\_ rest :from-end T)) (vcopy (tlocation transform)))
+                              banners)))
                      ((prefixp "captive_" name)
                       (push (vcopy (tlocation transform)) captives))
                      ((prefixp "captor_" name)
@@ -277,7 +283,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
     (list :pieces (nreverse pieces) :connectors (nreverse connectors) :spawns (nreverse spawns)
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
           :altars (nreverse altars) :caches (nreverse caches)
-          :captives (nreverse captives) :captors (nreverse captors) :liquids (nreverse liquids)
+          :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :liquids (nreverse liquids)
           :arrivals (nreverse arrivals) :npcs (nreverse npcs)
           :falls (loop for (n corner lo) in falls-corners
                        when (string= corner "lo")
@@ -664,10 +670,13 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
         (dolist (p (getf def :torches))
           (let ((w (world p)))
             (add-torch container (vx w) (vy w) (vz w))))
+        ;; A faction's banner, after the solids, so it finds its wall (banner.lisp).
+        (loop for (who p) in (getf def :banners)
+              do (add-banner container who (world p)))
         ;; After the torches: no torch stands off glass, and a pane's lamp knows where they are.
         ;; An augury shrine's slots are given their designs here (augury.lisp).
         (loop for pane in (getf def :panes)
-              for design in (augury-designs (mapcar (lambda (p) (getf p :design)) (getf def :panes)) map-block)
+              for design in (watch-designs (augury-designs (mapcar (lambda (p) (getf p :design)) (getf def :panes)) map-block))
               do (destructuring-bind (lo hi) (getf pane :bounds)
                    (let ((a (world lo)) (b (world hi)))
                      (add-pane container design (vmin a b) (vmax a b)))))

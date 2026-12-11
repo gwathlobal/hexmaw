@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art sprite of a single cloth BANNER hanging flat against a wall, for a Doom/Hexen-style first-person dark-fantasy dungeon game. The game stands it on a wall of a town in a cave, to show which faction holds that part of the town.\n\nREFERENCE IMAGES: the first is the game's style anchor sheet (an imp, a knight, a stone wall, a floor, a flask and a sword together): use it for the art style only, the pixel size, the hard-edged shading, the palette. The second is the faction's own stained-glass window: take the banner's EMBLEM and COLOURS from it, simplified to cloth.\n\nTHE IMAGE\n- One banner seen perfectly dead-on, filling the image's height: no perspective, no wall, no shadow, no background. Outside the banner the image is pure flat magenta (#FF00FF), nothing else.\n- A dark iron rod across the top, with small round finials at both ends, the cloth hanging from it on loops.\n- The cloth is a tall rectangle about 2.2 times as tall as it is wide, its bottom edge cut into a swallowtail (two points), the cloth hanging straight with a few soft vertical folds shown by hard-edged lighter and darker bands.\n- A border band of a second colour runs round the cloth's edge inside it.\n- The emblem is big, bold and centred, readable from across a plaza: one simple shape in two or three flat colours with a dark outline.\n- Lit from the upper left. Worn cloth: a few frayed threads at the points, a faint stain, nothing torn through.\n- No text, letters, numbers, signatures or watermark.\n\nTHIS BANNER: the DEEPWARDENS, the keepers of the deep ways under the earth.\n- The cloth is deep cobalt and midnight blue, its border band dark teal with small gold studs.\n- The emblem: an iron LANTERN glowing warm gold, hung on a staff, with a large old KEY in pale steel blue crossed behind the staff.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/glass/lancet-warden-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1796877641,
+  "size_request": "1024x1536",
+  "background": "auto",
+  "codex_prompt": "Pixel-art sprite of a single cloth BANNER hanging flat against a wall, for a Doom/Hexen-style first-person dark-fantasy dungeon game. The game stands it on a wall of a town in a cave, to show which faction holds that part of the town.\n\nREFERENCE IMAGES: the first is the game's style anchor sheet (an imp, a knight, a stone wall, a floor, a flask and a sword together): use it for the art style only, the pixel size, the hard-edged shading, the palette. The second is the faction's own stained-glass window: take the banner's EMBLEM and COLOURS from it, simplified to cloth.\n\nTHE IMAGE\n- One banner seen perfectly dead-on, filling the image's height: no perspective, no wall, no shadow, no background. Outside the banner the image is pure flat magenta (#FF00FF), nothing else.\n- A dark iron rod across the top, with small round finials at both ends, the cloth hanging from it on loops.\n- The cloth is a tall rectangle about 2.2 times as tall as it is wide, its bottom edge cut into a swallowtail (two points), the cloth hanging straight with a few soft vertical folds shown by hard-edged lighter and darker bands.\n- A border band of a second colour runs round the cloth's edge inside it.\n- The emblem is big, bold and centred, readable from across a plaza: one simple shape in two or three flat colours with a dark outline.\n- Lit from the upper left. Worn cloth: a few frayed threads at the points, a faint stain, nothing torn through.\n- No text, letters, numbers, signatures or watermark.\n\nTHIS BANNER: the DEEPWARDENS, the keepers of the deep ways under the earth.\n- The cloth is deep cobalt and midnight blue, its border band dark teal with small gold studs.\n- The emblem: an iron LANTERN glowing warm gold, hung on a staff, with a large old KEY in pale steel blue crossed behind the staff.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1536 pixels (portrait).",
+  "codex_threads": [
+    "01a25e3f-0239-7170-ba6f-9786269430f0",
+    "01a25e3f-edb5-78c3-b583-31488a505113"
+  ],
+  "sizes": [
+    [
+      1024,
+      1536
+    ],
+    [
+      1024,
+      1536
+    ]
+  ]
+}

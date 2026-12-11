@@ -858,14 +858,19 @@ OPEN, for every slot that holds one."
 (defun standing-text (player)
   "PLAYER's standing with each faction they have one with, for the panel: \"The Deepwardens:
 trusted (+18)\", or NIL for none."
-  (loop for (faction n) on (reputation player) by #'cddr
-        collect (format NIL "~a: ~a (~@d)" (faction-title faction) (standing-word n) n)))
+  (let ((watch (and *settlement* (settlement-faction *settlement*))))
+    (append (when watch
+              (list (format NIL "~a is held by ~a." (settlement-name *settlement*) (faction-name watch))))
+            (loop for (faction n) on (reputation player) by #'cddr
+                  collect (format NIL "~a~:[~; (the watch)~]: ~a (~@d)"
+                                  (faction-title faction) (eq faction watch) (standing-word n) n)))))
 
 (defun hint-lines ()
   "*INVENTORY-HINT* and the player's standings (STANDING-TEXT) wrapped to the panel's width
 \(WRAP-TEXT, hud.lisp): asked every tick, so wrapped again only when the bindings, the panel's
 width or the standings change."
-  (let ((key (list *bindings-revision* (bag-panel-width) (and *player* (copy-list (reputation *player*)))))
+  (let ((key (list *bindings-revision* (bag-panel-width) (and *player* (copy-list (reputation *player*)))
+                   *settlement*))
         (chars (floor (- (bag-panel-width) *inventory-padding* *inventory-padding*) *glyph-width*)))
     (unless (equal key (car *hint-lines*))
       (setf *hint-lines*
