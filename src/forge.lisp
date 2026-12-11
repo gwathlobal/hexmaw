@@ -27,11 +27,29 @@
 (defparameter *dust-per-mana* 1 "Arcane dust a spell costs to make for each point of its power (SPELL-POWER).")
 (defparameter *enchant-dust-scale* 3 "Arcane dust an enchantment costs for each mana a blow of it costs.")
 (defparameter *dust-refund* 0.5 "Fraction of its dust unweaving a spell or disenchanting a weapon gives back.")
-;; The character counts here and in dialogue.lisp are guessed for the menu font, Jersey 15
-;; (*menu-font*, menu.lisp), which draws about 1.24 times as wide as Arial at a size.
-(defparameter *forge-label-width* 19 "Characters a left-column label may take; a longer one is cut.")
+;; The forge's text is measured in the menu font (MENU-TEXT-WIDTH, menu.lisp), not counted in
+;; characters: a row too short for its text draws none of it, and Jersey 15 isn't fixed-width.
 (defparameter *forge-list-rows* 7 "Runes the Spells tab lists at a time; more page.")
-(defparameter *forge-note-chars* 50 "Characters a right-column line holds before it wraps.")
+(defparameter *forge-left-width* 300 "The left column's width, in UI units.")
+(defparameter *forge-right-width* 660 "The right column's width.")
+(defparameter *forge-column-inset* 16
+  "UI units a column's rows lose at their sides before their widgets: the columns' grid's cell
+margins (5 a side) and a row's (3 a side).")
+(defparameter *forge-label-size* 20 "A button's label's size (MENU-BUTTON, FORGE-CHOICE).")
+(defparameter *forge-note-size* 19 "A FORGE-NOTE's text's size.")
+(defparameter *forge-about-size* 15 "An effect's explanation's text's size (FORGE-ABOUT).")
+
+(defun forge-label-width ()
+  "UI units a left-column button's label has: its margins are 1 a side."
+  (- *forge-left-width* *forge-column-inset* 2))
+
+(defun forge-note-width ()
+  "UI units a line of a FORGE-NOTE in the right column has: its margins are 4 a side."
+  (- *forge-right-width* *forge-column-inset* 8))
+
+(defun forge-about-width ()
+  "UI units a line of an effect's explanation has: its margins are 6 and 4."
+  (- *forge-right-width* *forge-column-inset* 10))
 
 ;;; The draft.
 
@@ -137,9 +155,9 @@ with a sword), by name."
   "What a tab opens on: a new spell, or the first weapon carried."
   (if (eq tab :enchant) (or (first (carried-weapons player)) (first *guards*)) :new))
 
-(defun fit-label (text &optional (width *forge-label-width*))
-  "TEXT cut to WIDTH characters, ending in .. where it was longer."
-  (if (<= (length text) width) text (concatenate 'string (subseq text 0 (- width 2)) "..")))
+(defun fit-label (text)
+  "TEXT cut, ending in .., to what a left-column button's label holds (FORGE-LABEL-WIDTH)."
+  (fit-to-width text (forge-label-width) *forge-label-size*))
 
 (defun known-kinds (player)
   (loop for (kind) in *effect-kinds* when (member kind (known-effects player)) collect kind))
@@ -338,14 +356,17 @@ what it holds, not what making it takes (DRAFT-PROBLEM). Generated loot asks it 
           ((and (not weapon) (< max-mana (spell-cost spell)))
            (format NIL "It costs more mana than you can hold (~d)." (floor max-mana))))))
 
+(defun dust-problem (need have)
+  (format NIL "It needs ~d arcane dust and you have ~d: find more in the dungeon, or unweave a spell."
+          need have))
+
 (defun draft-problem (draft &optional (player *player*))
   "Why DRAFT can't be made, as a sentence, or NIL."
   (let ((sink (draft-sink draft))
         (weapon (weapon-sink-p (draft-sink draft))))
     (cond ((draft-fault draft (max-mana player)))
           ((< (player-dust player) (sink-dust sink (draft-spell draft)))
-           (format NIL "It needs ~d arcane dust and you have ~d: find more in the dungeon, or unweave a spell."
-                   (sink-dust sink (draft-spell draft)) (player-dust player)))
+           (dust-problem (sink-dust sink (draft-spell draft)) (player-dust player)))
           ((and (not weapon) (null (position NIL (inventory player))))
            "No free bag cell for the rune."))))
 
@@ -553,9 +574,7 @@ call only arms it (*FORGE-ARMED*); a second does it."
 ;;; The screen: the tabs, what the player holds down the left, the work on the right.
 
 (defparameter *forge-row-height* 34)
-(defparameter *forge-gap* 6)
-(defparameter *forge-left-width* 300)
-(defparameter *forge-right-width* 660)
+(defparameter *forge-gap* 5 "UI units between the rows of a column: the tallest draft's fill a 720-row screen.")
 
 (defclass forge-slider (menu-slider)
   ((describe :initarg :describe :reader slider-describe
@@ -610,7 +629,7 @@ call only arms it (*FORGE-ARMED*); a second does it."
    (alloy:margins 4 2 4 2)
    alloy:text
    :pattern *menu-text-color*
-   :size (alloy:un 19)
+   :size (alloy:un *forge-note-size*)
    :wrap T
    :halign :start :valign :middle))
 
@@ -676,6 +695,44 @@ then only refuses (FORGE-MAKE)."))
 (defmethod panel-buttons ((panel forge-panel)) ())
 (defmethod panel-stale-p ((panel forge-panel))
   (/= (panel-revision panel) *forge-revision*))
+
+(defparameter *forge-longest-costs*
+  '(:stamina ("99 SP a second, 99 dust to make. Stamina: a free spell is damage, with knockback at most")
+    :absorb ("999 SP a second, 999 dust to make. Stamina: it turns projectiles into mana")
+    :mana ("999 MP a second, 999 dust to make. Mana: it is cast on yourself"
+           "999 MP a second, 999 dust to make. Mana: its area is over 1.5 m")
+    :enchant ("999 MP a blow, 9999 dust to enchant"))
+  "The longest costs a readout can show after its draft's name (DRAFT-COST-TEXT), by its tier: a
+stamina spell's power is at most *STAMINA-MAX-POWER*, so its numbers are short and its reason
+(TIER-LINE) the longest, a free spell's; an Absorb is held on stamina whatever its power; a mana
+spell's numbers are long and its reasons short; an enchantment too strong to make still shows
+what it would cost, thousands of dust at its dials' tops. A dial changes them but doesn't remake
+the panel, so the readout is as tall as the name with the longest its draft can come to needs.")
+
+(defun draft-longest-costs (draft)
+  "The longest costs DRAFT's readout can show, whatever its dials say (*FORGE-LONGEST-COSTS*)."
+  (let ((kinds (mapcar #'draft-kind (draft-effects draft))))
+    (flet ((costs (tier) (getf *forge-longest-costs* tier)))
+      (cond ((weapon-sink-p (draft-sink draft)) (costs :enchant))
+            ((member :absorb kinds) (costs :absorb))
+            ;; Only a spell the stamina tier's rules (TIER-FAULT) let in can be one.
+            ((and (not (eq (draft-delivery draft) :self))
+                  (<= (length kinds) *stamina-max-effects*)
+                  (subsetp kinds *stamina-kinds*))
+             (append (costs :stamina) (costs :mana)))
+            (T (costs :mana))))))
+
+(defun readout-lines (draft)
+  "Lines the readout of DRAFT can need, whatever its dials say."
+  (reduce #'max (draft-longest-costs draft)
+          :key (lambda (cost) (note-lines (format NIL "~a  -  ~a" (draft-name draft) cost)))
+          :initial-value (note-lines (forge-readout-text))))
+
+(defun status-lines (draft)
+  "Lines the note under the readout can need: two at least, and more for what it says now or, with
+a draft, its longest problem a dial can bring (the dust's: the dials change what it needs)."
+  (max 2 (note-lines (forge-note-text))
+       (if draft (note-lines (dust-problem 9999 99999)) 0)))
 
 (defun forge-readout-text ()
   (let ((draft *forge-draft*))
@@ -818,15 +875,16 @@ effect is explained. :CLASS names another MENU-BUTTON class to make."
   (alloy:enter (alloy:represent-with 'menu-stat (make-instance 'alloy:value-data :value text) :value value)
                row :row 0 :col col))
 
-(defun note-lines (text &optional (chars *forge-note-chars*))
-  "Rows TEXT takes, broken at spaces into rows of about CHARS characters, as Alloy wraps it. A row
-too short for its text draws none of it, so count words, not characters."
-  (max 1 (length (wrap-text text chars))))
+(defun note-lines (text &optional (width (forge-note-width)) (size *forge-note-size*))
+  "Lines TEXT takes wrapped into WIDTH UI units at SIZE, as Alloy wraps it. A row too short for
+its text draws none of it."
+  (if (string= text "") 1 (length (wrap-to-width text width size))))
 
 (defun forge-note-row (parent data &optional (lines 1) (class 'forge-note) &rest initargs)
-  "A row of wrapping text LINES rows tall, showing DATA, a string or an ALLOY:VALUE-DATA, in a
+  "A row of wrapping text LINES lines tall, showing DATA, a string or an ALLOY:VALUE-DATA, in a
 CLASS made with INITARGS. The row, and the text's widget."
-  (let ((row (forge-row parent '(T) (+ (* lines (- *forge-row-height* 10)) 10)))
+  ;; The note's margins are 2 above and below; a couple of units spare.
+  (let ((row (forge-row parent '(T) (max *forge-row-height* (+ (ceiling (text-height lines *forge-note-size*)) 6))))
         (note (apply #'alloy:represent-with class
                      (if (stringp data) (make-instance 'alloy:value-data :value data) data)
                      initargs)))
@@ -850,9 +908,13 @@ CLASS made with INITARGS. The row, and the text's widget."
 
 ;;; What each effect does, under its dials: from the parameters, so it stays true when they're tuned.
 
-(defparameter *forge-about-chars* 60
-  "Characters a line of an effect's explanation holds before it wraps: about 62 at its size, but
-Jersey 15 isn't fixed-width, so a little under.")
+(defun plural-kind (kind)
+  "KIND, a creature's class, as words for more than one: \"rime hags\", \"arc votaries\"."
+  (let ((name (string-downcase (substitute #\Space #\- (string kind)))))
+    (if (and (< 1 (length name)) (char= #\y (char name (1- (length name))))
+             (not (find (char name (- (length name) 2)) "aeiou")))
+        (concatenate 'string (subseq name 0 (1- (length name))) "ies")
+        (concatenate 'string name "s"))))
 
 (defun resisters (element)
   "Who takes less of ELEMENT, and who more, as a phrase: \"acolytes take half\", \"rime hags
@@ -863,7 +925,7 @@ take a quarter; skeleton warriors take half again as much\"."
     (flet ((phrase (entries)
              (when entries
                (format NIL "~{~a~^ and ~} take ~a"
-                       (mapcar (lambda (e) (string-downcase (substitute #\Space #\- (format NIL "~as" (first e))))) entries)
+                       (mapcar (lambda (e) (plural-kind (first e))) entries)
                        (let ((fraction (third (first entries))))
                          (cond ((= fraction 0.5) "half")
                                ((= fraction 0.75) "a quarter")
@@ -907,7 +969,7 @@ and who resists it, and what its time and area change."
                             (round (* 100 *slowest*))))
              (:drain "Takes health from what it strikes and gives you half of what it took. It has no element, so nothing resists it.")
              (:ward "Takes blows for you: absorbs that much damage before your health does, until it is spent or its time runs out.")
-             (:absorb "Held on yourself, on stamina, its power a second, and no stamina comes back while you hold it: the foes' projectiles reaching you from in front are swallowed, that share of their power becoming your mana, each point of it a stamina more. Your own spells a shield sends back give back that share of the mana they cost. Rifts and gusts still strike.")
+             (:absorb "Held on stamina, its power a second, with none coming back meanwhile. Foes' projectiles reaching you from in front are swallowed, that share of their power becoming your mana at a stamina a point. Your own spells a shield sent back give back that share of their mana. Rifts and gusts still strike.")
              (T ""))))
     (if area
         (concatenate 'string text " It bursts over its area: everything there in a clear line, but you.")
@@ -923,7 +985,7 @@ and who resists it, and what its time and area change."
    (alloy:margins 6 0 4 0)
    alloy:text
    :pattern *forge-about-color*
-   :size (alloy:un 15)
+   :size (alloy:un *forge-about-size*)
    :wrap T
    ;; From the top: the box is as tall as the longest explanation its effects can need.
    :halign :start :valign :top))
@@ -933,13 +995,10 @@ and who resists it, and what its time and area change."
    :text alloy:text
    :pattern *forge-about-color*))
 
-(defparameter *forge-about-line* 28
-  "Height of a line of an explanation, in the units rows are measured in: Jersey 15 at size 15,
-with a little to spare. A row too short for its text draws none of it.")
-
 (defun forge-about-row (parent data lines)
   "The explanation box, LINES lines of small text showing DATA, an ALLOY:VALUE-DATA."
-  (let ((row (forge-row parent '(T) (+ (* lines *forge-about-line*) 8))))
+  ;; Its margins are 0 above and below; a little spare under the last line.
+  (let ((row (forge-row parent '(T) (+ (ceiling (text-height lines *forge-about-size*)) 6))))
     (alloy:enter (alloy:represent-with 'forge-about data) row :row 0 :col 0)
     row))
 
@@ -954,7 +1013,7 @@ on, since a dial changes the text but doesn't remake the panel."
                                              :area (if (and (area-known-p player) (not (self-kind-p kind)))
                                                        (kind-property kind :area)
                                                        0)))
-                *forge-about-chars*)))
+                (forge-about-width) *forge-about-size*)))
 
 (defun build-effect-rows (panel column effect index focus player)
   (let ((kind (draft-kind effect))
@@ -1085,26 +1144,29 @@ on, since a dial changes the text but doesn't remake the panel."
            (when (and (draft-kinds draft player)
                       (< (length (draft-effects draft)) (if weapon *max-enchant-effects* *max-spell-effects*)))
              (forge-button "Add an effect" 'forge-add-effect (forge-row right '(T)) 0 focus))
-           ;; The name and costs: two lines, since a three-effect name runs past one.
-           (forge-note-row right (readout panel) 2))
+           ;; The name and costs, as tall as the longest costs a dial can bring need.
+           (forge-note-row right (readout panel) (readout-lines draft)))
           (T
            (dolist (line (shown-spell-lines player sink))
              (forge-note-row right line (note-lines line)))))
     (setf (note-widget panel)
-          (nth-value 1 (forge-note-row right (note panel) 2 'forge-status-note
+          (nth-value 1 (forge-note-row right (note panel) (status-lines draft) 'forge-status-note
                                        :warns (nth-value 1 (forge-note-text)))))
     (refresh-readout panel)
-    (let ((row (forge-row right '(320 T 200))))
-      (cond (draft
-             (let ((button (forge-button (if weapon "Enchant it" "Make the spell") 'forge-make row 0 focus
-                                         :class 'forge-make-button)))
-               (setf (blocked-p button) (and (draft-problem draft) T)
-                     (make-button panel) button)))
-            (T
-             (forge-button (format NIL "~a~:[~;: sure?~] (+~d dust)"
-                                   (if weapon "Disenchant" "Unweave") (eq *forge-armed* sink)
-                                   (refund-dust (sink-dust sink (sink-spell player sink))))
-                           'forge-destroy row 0 focus)))
+    (let* ((label (if draft
+                      (if weapon "Enchant it" "Make the spell")
+                      (format NIL "~a~:[~;: sure?~] (+~d dust)"
+                              (if weapon "Disenchant" "Unweave") (eq *forge-armed* sink)
+                              (refund-dust (sink-dust sink (sink-spell player sink))))))
+           ;; Wide enough for its label, which a second click on Unweave lengthens: the button's
+           ;; label has 1 a side, the row's cell 3, and some air.
+           (row (forge-row right (list (max 320 (ceiling (+ (menu-text-width label *forge-label-size*) 28)))
+                                       T 200))))
+      (if draft
+          (let ((button (forge-button label 'forge-make row 0 focus :class 'forge-make-button)))
+            (setf (blocked-p button) (and (draft-problem draft) T)
+                  (make-button panel) button))
+          (forge-button label 'forge-destroy row 0 focus))
       (forge-text "" row 1)
       (forge-button "Leave" 'close-forge row 2 focus))
     (alloy:finish-structure panel backdrop focus)))

@@ -1714,7 +1714,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `refresh-readout` keeps all of it current as a slider moves, with no remake. A draft's name
   is made from its effects (`draft-name`, "Frost Burst"). The screen is `forge-panel`, a `menu-panel`
   that lays itself out (`build-panel`, menu.lisp): the tabs and sinks down the left, labels cut to
-  `*forge-label-width*` (`fit-label`), each a `forge-choice` (a `menu-button` that draws the chosen
+  the button's width (`fit-label`, `forge-label-width`), each a `forge-choice` (a `menu-button` that draws the chosen
   one with a gold border, a warm fill and a gold label, `*forge-selected-color*` and the rest, apart
   from the hover's orange), the work on the right, its sliders `forge-slider`s (a
   `menu-slider` with its own range and value text), under the effects one explanation (`effect-about`,
@@ -1723,10 +1723,21 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   effect in hand, `*forge-about-index*`: the one whose controls last had the focus (each is an
   `effect-control`, and a hover gives the focus) or that was last added or changed, its Effect button
   drawn chosen (`forge-effect-button`). Three effects with an explanation under each didn't fit a
-  1280×720 screen. Its text `forge-note`s wrap (Alloy's `:wrap`) in rows as tall as `note-lines`
-  counts, breaking at spaces (`wrap-text`); **a row too short for its text draws none of it**, so the
-  explanation's box is as tall as the longest its effects can need with every dial at its top
-  (`about-lines`, `*forge-about-line*` a line), and the readout has two lines. A structural command
+  1280×720 screen. **Its text is measured in the menu font, never counted in characters**
+  (`menu-text-width`, `wrap-to-width`, `text-height`, menu.lisp: Jersey 15 is about 13 px a
+  character at 20 and not fixed-width). Its `forge-note`s wrap (Alloy's `:wrap`) in rows as tall as
+  `note-lines` measures; **a row too short for its text draws none of it**, and a slider changes
+  text without a remake, so each row is as tall as the longest a dial can bring: the explanation's
+  box as its effects' with every dial at its top (`about-lines`), the readout as the draft's name
+  with the longest costs its tier can come to (`readout-lines`, `draft-longest-costs`,
+  `*forge-longest-costs*`), the note as what it says now or the dust's longest problem
+  (`status-lines`). The Unweave or Disenchant button is as wide as its label, which the second
+  click lengthens. The tallest draft (two heals and an Absorb cast on yourself) fills 715 of a
+  720-row screen, with `*forge-gap*` 5 between rows. `tools/forge_text.sh` checks every text it can
+  show: every delivery with up to three effects and every weapon with up to two, dials at their
+  ends, each effect explained, made, shown, armed and destroyed, and the notes commands leave
+  (`tools/forge_text.lisp`, about 27,000 states a minute, `menu-text-problems` and
+  `menu-layout-problems` on each); run it at 1280 × 720 and at 1920 × 1080. A structural command
   bumps `*forge-revision*` and the menu controller remakes the panel (`panel-stale-p`); a slider only
   changes the draft and the readout, note and explanation (`alloy:value-data`s the panel keeps). From the REPL: `(game (setf
   *forge-anywhere* t) (open-forge))`, then `(forge-tab :enchant)`, `(forge-select :sword)`,
@@ -2073,9 +2084,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (OFL, `data/fonts/`, `*menu-font*`): the menu pass answers Alloy's `:default` request, which is
   Arial in Alloy, with its MSDF atlas, and the build's `hexmaw-fonts` hook (dist.lisp) deletes the
   Arial atlas Trial and Alloy copy in. Alloy scales a font by its baseline, so Jersey 15 draws
-  about 1.24 times as wide as Arial did at a size: the character counts that guess where text
-  wraps (`*forge-note-chars*`, `*forge-about-chars*`, `*forge-label-width*`, `*dialogue-wrap*`)
-  are set for it, and change with the font. To make the atlas again from the TTF:
+  about 1.24 times as wide as Arial did at a size. Text is measured from the atlas's advances
+  (`menu-text-width`: an advance × size ÷ base × 32/35, as Alloy's MSDF renderer lays it out, exact to
+  the pixel; `wrap-to-width`, `fit-to-width`, `text-height`, menu.lisp), which the forge and the
+  dialogue use; nothing counts characters. To make the atlas again from the TTF:
   `tools/hd '(org.shirakumo.alloy.renderers.opengl.msdf::cache-font (data-path "fonts/Jersey15.ttf") :cache-file (data-path "fonts/Jersey15.json"))'`.
   `*game-state*`
   (`:title`, `:playing`, `:paused`, `:map`, `:inventory`, `:talk`, `:dead`, `:victory`, defined in creature.lisp) decides which is up;
@@ -2137,8 +2149,11 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   check, `tools/hd '(game (menu-cursor-problems))'`, moves the pointer over the same grid and off
   the rows after each, records every cursor set (`*cursor-trace*`), and lists the moves that set it
   other than once on entering or leaving a row; NIL when it is right. All three look at boxes, not
-  text: a label too long for its row or a stat's two ends overlapping passes them, so look at a
-  screenshot with the longest text too.
+  text, so a fourth, `tools/hd '(game (menu-text-problems))'`, looks at every text as Alloy laid it
+  out (a value set since the last frame first reaching its shapes): wider than its box (cut off),
+  taller than it by more than a line's spare room (drawn over its neighbours or, much taller, not
+  at all), or a row's left label and right value running into each other. Look at a screenshot with
+  the longest text too.
   Settings (`open-settings`, on both menus) covers the menu it came from while
   `*settings-open*` is true; Back or Esc (`close-settings`, which writes the settings file)
   returns to it. It has Fullscreen (`*fullscreen*`), Render scale (`*render-scale-setting*`: the
@@ -5919,7 +5934,14 @@ test), else `:altar` at an altar (`near-altar-p`, forge.lisp), whose `interact` 
 spellforge; the director keeps `*interact-prompt*` ("[E] Talk to ...", "[E] Spellforge").
 Talking (`start-talk`) sets `*game-state*` `:talk` and puts up a `dialogue-panel`; Esc or Leave
 ends it (a guard asking a fine has no Leave, and Esc there refuses it, `escape-talk`). A click acts and sets `*menu-refresh*`, which makes the menu controller build the panel
-again (an Alloy panel lays itself out once). Services refuse while the watch is hostile or once the
+again (an Alloy panel lays itself out once). The panel is as wide as its title and its widest button's
+label measure (`*dialogue-widths*`, 760 to 1100), its prose wrapped to that in the menu font
+(`prose-lines`, `wrap-to-width`), and its buttons 40 high (`panel-row-height`), not a menu's 48: a
+shopkeeper the player stands well with offers nine under four rows of text, which ran off a 720-row
+screen. `tools/dialogue_text.sh` checks every talk in each faction's town in each condition (every
+townsperson, page, standing step, watch state and note, every quest in every state;
+`tools/dialogue_text.lisp`, about 33,000 states in two minutes) with `menu-text-problems` and
+`menu-layout-problems`. Services refuse while the watch is hostile or once the
 player has sacked the town (`refusing-p`):
 
 - **Shopkeeper**: buys and sells `*shop-goods*` (health and mana potions, wildfire flasks and Scrolls

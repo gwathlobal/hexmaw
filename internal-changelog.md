@@ -11,6 +11,28 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   billows that looked cut off: with no ceiling over it its top spreads into its cloud of smoke as under
   one, domed and lumpy, billows rolling over it (`*fire-column-dome*`, `column-open`).
 
+- The townsfolk's talk fits the screen. Its prose wrapped at 45 characters and its width guessed its
+  title's at 23 units a character; now both are measured in the menu font (`wrap-to-width`,
+  `menu-text-width`), the panel is as wide as its title and its widest button need (760 to 1100), and
+  its buttons are 40 high (`panel-row-height`, a new generic, 48 for every other menu): a shopkeeper
+  the player stood well with, after a purchase, ran its Leave button off the bottom of a 720-row
+  screen. New: `tools/dialogue_text.sh`, which checks every talk in every faction's town in every
+  condition (33,000 states); clean at 1280 × 720 and 1920 × 1080, as is the camp's encounter panel.
+
+- The spellforge's text fits its boxes. It wrapped and cut by character counts, which Jersey 15 (wide
+  and not fixed-width) beat both ways: Unweave's and Disenchant's second-click label ran out of its
+  button, a fire touch given a time grew its explanation past its box, a two-line note at size 19
+  (66 px) sat in a 54 px row, and a note of three lines or more, or a readout past its two, wasn't
+  drawn at all. Text is now measured from the font's advances exactly as Alloy lays it out
+  (`menu-text-width`, `wrap-to-width`, `fit-to-width`, `text-height`, menu.lisp), every wrapping row
+  is as tall as the longest a dial can bring (the readout by the longest costs its draft's tier can
+  show, the note by its text or the dust's longest problem), the Unweave/Disenchant button is as wide
+  as its label, and the left column's labels are cut to the button's width. Rows are 5 apart, not 6,
+  and Absorb's explanation is shorter, so the tallest draft (two heals and an Absorb) fits 720 rows.
+  "Arc votarys" is "arc votaries". New: `menu-text-problems`, a fourth menu check that looks at the
+  text itself, and `tools/forge_text.sh`, which builds every draft the forge can show (27,000 states
+  a minute) and checks each; clean at 1280 × 720 and 1920 × 1080.
+
 - The town shows whose it is. Each quarter hangs its faction's banners (the Temple's censer and sun of
   cinders, the Wardens' lantern and key, the Company's halved shield and coin) and the watch its own
   over both gates and on the barracks; the temple's lancets are all the Temple's and two of the

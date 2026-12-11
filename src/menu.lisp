@@ -21,6 +21,55 @@ own default is Arial, which the build leaves out.")
 (defmethod simple:request-font ((ui menu-ui) (font (eql :default)) &key)
   (simple:request-font ui (data-path *menu-font*)))
 
+;;; Measuring text in the menu font, as Alloy lays it out: a row too short for its text draws
+;;; none of it, and Jersey 15 isn't fixed-width, so counting characters guesses wrong both ways.
+
+(defvar *menu-font-data* NIL "The menu font's metrics, a 3B-BMFONT read once by MENU-FONT-DATA.")
+
+(defun menu-font-data ()
+  (or *menu-font-data*
+      (setf *menu-font-data* (3b-bmfont:read-bmfont (data-path *menu-font*)))))
+
+(defun menu-font-scale (size)
+  "What Alloy's MSDF renderer multiplies the font's own units by to draw it at SIZE (its
+TEXT's SCALE, msdf.lisp)."
+  (* (/ size (3b-bmfont:base (menu-font-data))) (/ 32 35)))
+
+(defun menu-text-width (text size)
+  "TEXT's width in UI units drawn in the menu font at SIZE: its glyphs' advances, as Alloy lays
+it out (the font has no kerning)."
+  (let ((font (menu-font-data)))
+    (* (menu-font-scale size)
+       (loop for char across text
+             sum (3b-bmfont:glyph-xadvance (3b-bmfont:char-data char font))))))
+
+(defun text-height (lines size)
+  "The height, in UI units, Alloy gives LINES lines of the menu font at SIZE."
+  (* lines (menu-font-scale size) (3b-bmfont:line-height (menu-font-data))))
+
+(defun wrap-to-width (text width size)
+  "TEXT broken at spaces into lines no wider than WIDTH UI units at SIZE, as Alloy wraps it (a
+word wider than that alone on its line). A couple of units are kept spare, against rounding."
+  (let ((width (- width 2)) (lines ()) (line NIL))
+    (dolist (word (loop with start = 0
+                        for space = (position #\Space text :start start)
+                        for word = (subseq text start space)
+                        unless (string= word "") collect word
+                        while space do (setf start (1+ space))))
+      (let ((longer (if line (concatenate 'string line " " word) word)))
+        (cond ((or (null line) (<= (menu-text-width longer size) width)) (setf line longer))
+              (T (push line lines) (setf line word)))))
+    (nreverse (cons (or line "") lines))))
+
+(defun fit-to-width (text width size &optional (tail ".."))
+  "TEXT, or as much of it as fits in WIDTH UI units at SIZE with TAIL after it."
+  (if (<= (menu-text-width text size) (- width 2))
+      text
+      (loop for end downfrom (length text) above 0
+            for cut = (concatenate 'string (string-right-trim " " (subseq text 0 end)) tail)
+            when (<= (menu-text-width cut size) (- width 2)) return cut
+            finally (return tail))))
+
 (defvar *menu-ui* NIL "The menu pass, reused by every scene; see PERSISTENT-MENU-UI.")
 
 (defun persistent-menu-ui ()
@@ -329,6 +378,9 @@ or drag anywhere on it sets the value, and left and right move it while it has t
 (defgeneric panel-width (panel)
   (:documentation "Width of PANEL's button column, in UI units.")
   (:method ((panel menu-panel)) *menu-width*))
+(defgeneric panel-row-height (panel)
+  (:documentation "Height of PANEL's buttons, in UI units: one with many rows has lower ones.")
+  (:method ((panel menu-panel)) *menu-row-height*))
 (defgeneric panel-buttons (panel)
   (:documentation "A list of rows, each (LABEL ACTION), a button: ACTION is a function name,
 called on the next tick after a click; (LABEL :TOGGLE VARIABLE), a checkbox that sets the
@@ -431,7 +483,7 @@ rather than hanging off the screen."))
          (lines (panel-lines panel))
          ;; Every row has half a gap above it and below it (the column's cell margins).
          (column (panel-column panel
-                               :min-size (alloy:size (panel-width panel) *menu-row-height*)
+                               :min-size (alloy:size (panel-width panel) (panel-row-height panel))
                                :cell-margins (alloy:margins 0 (/ *menu-row-gap* 2))))
          (backdrop (panel-backdrop panel (panel-width panel)))
          (focus (make-instance 'alloy:focus-list)))
@@ -1150,6 +1202,73 @@ focus. Run it in (GAME ...)."
                                               collect (list (round (vx pos)) (round (vy pos)))))))
               (when misses
                 (push (list (element-name row) :box (mapcar #'round (list x y w h)) :missed misses) problems)))))))
+    (nreverse problems)))
+
+;;; Checking text. The checks above look at boxes; this one at what is written in them, as Alloy
+;;; laid it out: a text wider than its box is cut off, one taller (wrapped onto more lines than
+;;; its row holds) is drawn over what is next to it or, much taller, not at all.
+
+(defun visual-line-count (info)
+  (loop for line across (alloy::lines info) sum (length (alloy::visual-lines line))))
+
+(defun shape-text-problems (element name shape size)
+  "What is wrong with SHAPE, a text of ELEMENT (whose bounds are SIZE) called NAME, as problems
+for MENU-TEXT-PROBLEMS, and its alignment, box and laid-out width. Call it with ELEMENT as the
+unit parent."
+  (let* ((extent (alloy:ensure-extent (simple:bounds shape) size))
+         (info (simple::text-info shape))
+         ;; As its render does, so this is the width it is wrapped in.
+         (text (progn (setf (alloy::max-width info) (max 1 (alloy:pxw extent)))
+                      (alloy:bounds info)))
+         (lines (max 1 (visual-line-count info)))
+         ;; A single line is a little taller than a 32-pixel button and draws whole.
+         (spare (* 0.12 (/ (alloy:pxh text) lines)))
+         (problems ()))
+    (flet ((note (what)
+             (push (list (element-name element) name what
+                         :box (list (round (alloy:pxw extent)) (round (alloy:pxh extent)))
+                         :text (list (round (alloy:pxw text)) (round (alloy:pxh text)))
+                         :lines lines)
+                   problems)))
+      (when (< 0 (alloy:pxw text))
+        (when (< (+ (alloy:pxw extent) 0.5) (alloy:pxw text)) (note :too-wide))
+        (when (< (+ (alloy:pxh extent) spare) (alloy:pxh text)) (note :too-tall))))
+    (values problems (list (simple:halign shape) extent (alloy:pxw text)))))
+
+(defun menu-text-problems (&optional (panel (trial-alloy:find-panel 'menu-panel)))
+  "Every text of PANEL that doesn't fit where it is drawn: wider than its box, taller than its box
+by more than a line's spare room, or, for a row with a label at its left and a value at its right
+(a slider, a stat), the two running into each other. Each is its element, the shape's name, what
+is wrong, the box and the text's size in pixels, and its lines. NIL when every text fits."
+  (let ((problems ()))
+    (labels ((check (element)
+               ;; A changed value reaches its shapes as the next frame draws it: as it will draw.
+               (when (and (alloy:render-needed-p element) (presentations::realized-p element))
+                 (presentations:update-shape (trial-alloy:ui) element T))
+               (alloy:with-unit-parent element
+                 (let ((size (alloy:bounds element)) (texts ()))
+                   (loop for (name . shape) across (presentations::shapes element)
+                         when (and (typep shape 'simple:text) (not (presentations:hidden-p shape)))
+                           do (multiple-value-bind (found text) (shape-text-problems element name shape size)
+                                (setf problems (append found problems))
+                                (push text texts)))
+                   ;; TEXTS: (HALIGN EXTENT WIDTH) each.
+                   (let ((start (find :start texts :key #'first))
+                         (end (find :end texts :key #'first)))
+                     (when (and start end (< 0 (third start)) (< 0 (third end))
+                                (< (- (+ (alloy:pxx (second end)) (alloy:pxw (second end))) (third end))
+                                   (+ (alloy:pxx (second start)) (third start) 4)))
+                       (push (list (element-name element) :overlap :width (round (alloy:pxw size))
+                                   :texts (list (round (third start)) (round (third end))))
+                             problems))))))
+             (walk (element)
+               (when (typep element 'presentations::renderable)
+                 (check element))
+               (when (typep element 'alloy:layout)
+                 (alloy:do-elements (child element) (walk child)))))
+      (when panel
+        (alloy:with-unit-parent (alloy:layout-element panel)
+          (walk (alloy:layout-element panel)))))
     (nreverse problems)))
 
 ;;; Checking the cursor. Every value anything gives the window's cursor goes onto *CURSOR-TRACE*
