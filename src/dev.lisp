@@ -347,8 +347,27 @@ and view, and with KEEP, which a reload gives, the run held (*HELD-RUN*) carries
   (let ((file (merge-pathnames (or file (format NIL "screenshots/~a.png" (timestamp)))
                                (if (deploy:deployed-p) (user-directory) (root)))))
     (ensure-directories-exist file)
-    (call-in-game (lambda () (capture (or *output-pass* *render-pass*) :file file)))
+    (call-in-game (lambda ()
+                    (let ((pass (or *output-pass* *render-pass*)))
+                      (make-frame-opaque pass)
+                      (capture pass :file file))))
     (namestring file)))
+
+(defun make-frame-opaque (pass)
+  "Set the alpha of PASS's frame to 1, its colours as they are. The frame's alpha is left below 1
+wherever something blended over it (the pain flash, the veils): the window ignores it, but a PNG
+saved with it showed those parts over a viewer's checkerboard. The pass draws afresh each frame."
+  ;; Bound directly: Trial's ACTIVATE clears the framebuffer.
+  (let ((clear (gl:get-float :color-clear-value))
+        (bound (gl:get-integer :draw-framebuffer-binding)))
+    (gl:bind-framebuffer :draw-framebuffer (gl-name (framebuffer pass)))
+    (unwind-protect
+         (progn (gl:color-mask NIL NIL NIL T)
+                (gl:clear-color 0 0 0 1)
+                (gl:clear :color-buffer))
+      (gl:color-mask T T T T)
+      (gl:clear-color (aref clear 0) (aref clear 1) (aref clear 2) (aref clear 3))
+      (gl:bind-framebuffer :draw-framebuffer bound))))
 
 ;;; The eval server. One request per connection: the client sends a single
 ;;; form, the server answers "OK" or "ERROR" on the first line, then text.

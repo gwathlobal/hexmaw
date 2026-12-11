@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Screenshots (F12, the self-test's, `tools/hd screenshot`) are saved fully opaque. They kept the frame's
+  alpha, which the pain flash and the veils leave below 1, so a viewer that shows alpha drew those parts
+  over its checkerboard (`make-frame-opaque`, dev.lisp: the alpha cleared to 1 under a colour mask, the
+  framebuffer bound directly since Trial's `activate` clears it).
+
 ## December 11, 2026 v0.2.0
 
 - The acolyte's firestorm in a high hall (the 9 m arenas, two-storey rooms) no longer ends in ragged
