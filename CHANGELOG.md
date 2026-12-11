@@ -3,6 +3,11 @@
 What changed in each version, for players. A version's entry is written when it is
 released; the first one comes with the first public build.
 
+## December 11, 2026 v0.2.1
+
+- Fixed the game stopping as it started on computers with NVIDIA graphics cards.
+- Screenshots (F12) are saved without see-through patches where the screen was flashing.
+
 ## December 11, 2026 v0.2.0
 
 - Saves from earlier versions won't load, and the game deletes them when it starts.

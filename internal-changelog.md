@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+## December 11, 2026 v0.2.1
+
 - The game starts again on NVIDIA cards. v0.2.0's firestorm scorch (`storm-scorch`, firestorm-look.lisp) named a
   shader uniform `char`, which NVIDIA's GLSL compiler refuses as a reserved word, so setting up the first
   scene stopped there; Mesa, which CI and this laptop's integrated GPU run, accepts it. It is
