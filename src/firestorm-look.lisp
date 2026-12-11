@@ -11,8 +11,11 @@
 (defparameter *fire-column-mouth* 0.95 "Radius in metres of its body's top, before it flares.")
 (defparameter *fire-column-flare* 0.6 "Metres its top flares out past the mouth, in the open.")
 (defparameter *fire-column-spread* 1.7
-  "Metres more it spreads under a ceiling that stops it short of its full height, as flame rolls
-along a ceiling.")
+  "Metres more its top spreads into a cloud: along a ceiling that stops it short of its full height,
+as flame rolls along a ceiling, or in the open at its full height.")
+(defparameter *fire-column-dome* '(0.4 0.9)
+  "In the open, metres its cloud's rim curls up and its middle domes over the column: lying flat
+with nothing over it, it read as a plate.")
 (defparameter *fire-column-grow* 0.5 "Seconds the column takes to rise from the floor as the storm comes down.")
 (defparameter *fire-column-texels* 1.0
   "Share of *TEXELS-PER-METRE* its cells are: 1 makes each one texel of the grid, the house's
@@ -69,7 +72,9 @@ place, and the strip's wood (planks, a beam end, a brand) had no business in a d
 (define-shader-entity fire-column (renderable listener)
   ((centre :initarg :centre :reader centre :documentation "The storm's centre, shared.")
    (height :initform 0.0 :accessor column-height)
-   (spread :initform 0.0 :accessor column-spread :documentation "Metres its top spreads under a ceiling.")
+   (spread :initform 0.0 :accessor column-spread :documentation "Metres its top spreads into its cloud.")
+   (open :initform 0.0 :accessor column-open
+         :documentation "1 with no ceiling over its top, its cloud domed; 0 under one, flat along it.")
    (strength :initform 0.0 :accessor column-strength :documentation "0 (none) to 1 (full).")
    (fire :initform 0.0 :accessor column-fire
          :documentation "Share of its height burning, from the foot up; smoke above (0: all smoke).")
@@ -121,6 +126,8 @@ place, and the strip's wood (planks, a beam end, a brand) had no business in a d
           (uniform program "mouth") (float *fire-column-mouth* 0f0)
           (uniform program "flare") (float (+ *fire-column-flare* (column-spread column)) 0f0)
           (uniform program "roll") (float (/ (column-spread column) (max 0.01 *fire-column-spread*)) 0f0)
+          (uniform program "dome") (vec2 (* (column-open column) (first *fire-column-dome*))
+                                         (* (column-open column) (second *fire-column-dome*)))
           (uniform program "rim_r") (float (+ *fire-column-mouth* *fire-column-flare* (column-spread column)) 0f0)
           (uniform program "strength") (float (column-strength column) 0f0)
           (uniform program "inside") (if (camera-inside-column-p column) 1.0 0.0)
@@ -157,6 +164,7 @@ uniform float foot;
 uniform float mouth;
 uniform float flare;
 uniform float roll;
+uniform vec2 dome;
 uniform float time;
 uniform float sway_reach;
 uniform vec4 room_a;
@@ -198,9 +206,14 @@ void main(){
   r = min(r, max(foot, mix(room_at(i), room_at(i == 15 ? 0 : i + 1), f) - 0.1));
   float rim_r = r;
   r *= 1.0 - cap;
-  // Under a ceiling its top rolls out flat along it rather than up into it.
+  // Its top rolls out flat into its cloud rather than on up: along a ceiling, or in the open with
+  // its rim curling up and its middle domed over the column (DOME, metres), so it has a body.
   float h = mix(y, y < 0.8 ? y : 0.8 + (y - 0.8) * 0.25 + 0.15 * smoothstep(0.8, 0.88, y), roll);
-  vec3 p = centre + sway * (1.0 - 0.7 * roll) + vec3(cos(a) * r, h * height, sin(a) * r);
+  float rise = dome.x * smoothstep(0.84, 1.0, y) * (1.0 - cap) + mix(dome.x, dome.y, sin(cap * 1.5707963)) * step(0.001, cap);
+  // Billows rolling over it, turning with the flame, so its outline is lumpy, not a lampshade's.
+  float lumps = 0.5 + 0.3 * sin(5.0 * a - time * 2.2 + cap * 5.0) + 0.2 * sin(9.0 * a + time * 3.1 - cap * 7.0);
+  rise += dome.y * 0.55 * lumps * smoothstep(0.85, 1.0, y) * (0.4 + 0.6 * step(0.001, cap));
+  vec3 p = centre + sway * (1.0 - 0.7 * roll) + vec3(cos(a) * r, h * height + rise, sin(a) * r);
   vec4 view = view_matrix * vec4(p, 1.0);
   vec3 normal = normalize(mat3(view_matrix) * normalize(mix(vec3(cos(a), -dr, sin(a)), vec3(0.0, -1.0, 0.0), step(0.001, cap))));
   v_facing = dot(normal, normalize(-view.xyz));

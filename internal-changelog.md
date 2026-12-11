@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The acolyte's firestorm in a high hall (the 9 m arenas, two-storey rooms) no longer ends in ragged
+  billows that looked cut off: with no ceiling over it its top spreads into its cloud of smoke as under
+  one, domed and lumpy, billows rolling over it (`*fire-column-dome*`, `column-open`).
+
 - The town shows whose it is. Each quarter hangs its faction's banners (the Temple's censer and sun of
   cinders, the Wardens' lantern and key, the Company's halved shield and coin) and the watch its own
   over both gates and on the barracks; the temple's lancets are all the Temple's and two of the

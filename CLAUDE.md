@@ -2934,10 +2934,15 @@ the scorch once it burns (`render :around` on `firestorm`), and its rim aurora s
   are off there, and it thins with the storm as it forms and dies by the same fade), and its smoke is
   lit by the fire under it: unlit, its darkest smoke against the ceiling read as holes too. A top cut short
   of the ceiling looked unfinished, an ordered dither read as a net of holes, and a separate disc
-  of smoke under the ceiling, seen through a column faded before it, looked wrong. From
+  of smoke under the ceiling, seen through a column faded before it, looked wrong. **In the open** (a
+  high hall, the 9 m arenas) its top spreads the same way at its full height into a cloud, domed
+  (`*fire-column-dome*`: the rim curling up 0.4 m, the middle 0.9 m over the column) and lumpy, billows
+  turning with it over the dome, so its outline is never a lampshade's: ending in ragged billows there,
+  the column looked cut off. The dome shrinks to nothing as the headroom over 4.5 m falls to none
+  (`column-open`, the shader's `dome`). From
   `*fire-column-foot*` (0.45 m) to `*fire-column-mouth*` (0.95 m), its top flaring out
   `*fire-column-flare*` (0.6 m), `*fire-column-height*` (4.5 m) or to 5 cm under the ceiling,
-  where it flares `*fire-column-spread*` (1 m) more and rolls out flat along the ceiling
+  where it flares `*fire-column-spread*` (1.7 m) more and rolls out flat along the ceiling
   (`column-spread`, the shader's `roll`). **Its life**, after the reference's (`show-firestorm`): through
   the telegraph a thin funnel of smoke rises out of the floor to its height (`column-strength` up to
   0.75, `column-fire` 0); as the storm comes down fire catches at its foot and climbs it over

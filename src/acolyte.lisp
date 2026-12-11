@@ -991,8 +991,13 @@ steps are judged from that floor, so a flight of stairs never leaves it behind."
                          (max 1.0 (min *fire-column-height* (- ceiling (vy c) 0.05)))
                          *fire-column-height*)))
           (setf (column-height column) (* (max 0.15 rise) full)
-                ;; Stopped short by a ceiling, its top rolls out along it.
-                (column-spread column) (if (< full *fire-column-height*) (* rise *fire-column-spread*) 0.0)
+                ;; Its top spreads into a cloud: along a ceiling that stops it short, or domed in
+                ;; the open (in a high hall it ended in ragged billows and looked cut off).
+                (column-spread column) (* rise *fire-column-spread*)
+                ;; Its dome and billows reach about 1.4 m over its height, so they shrink with less room.
+                (column-open column) (if ceiling
+                                         (max 0.0 (min 1.0 (/ (- ceiling (vy c) *fire-column-height*) 1.6)))
+                                         1.0)
                 (column-strength column) (cond ((fading storm) (- 1.0 (* 0.7 fade)))
                                                (burning 1.0)
                                                ;; The telegraph's smoke is thin: the sign shows through it.
