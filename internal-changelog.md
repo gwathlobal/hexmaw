@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+## December 11, 2026 v0.2.0
+
 - The acolyte's firestorm in a high hall (the 9 m arenas, two-storey rooms) no longer ends in ragged
   billows that looked cut off: with no ceiling over it its top spreads into its cloud of smoke as under
   one, domed and lumpy, billows rolling over it (`*fire-column-dome*`, `column-open`).

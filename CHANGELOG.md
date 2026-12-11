@@ -3,6 +3,40 @@
 What changed in each version, for players. A version's entry is written when it is
 released; the first one comes with the first public build.
 
+## December 11, 2026 v0.2.0
+
+- Saves from earlier versions won't load, and the game deletes them when it starts.
+- The game now saves like a roguelike. Each run has one save, written as you reach each level and whenever you quit, and death or victory deletes it. Continue resumes your last run, and Load game lists every run with a Delete button. Quicksave, Quickload and the save slots are gone.
+- A save that can't be loaded shows in Load game, greyed out with the reason, so you can delete it.
+- Every boss now has a name and many new moves and powers of its own, including one it gains at half health. Only its second power changes from run to run.
+- Bosses warn before every move. Their glow turns red (get out of the way), blue (block or dodge) or green (interrupt it), a sound rises, and the boss bar names the move. A move is slower the first time you see it, and the boss pauses briefly after each one. The bar lists its powers in the order they come.
+- Answering a boss's moves well fills a gold stagger bar under its health. Bash or sweep its wind-ups, brace your spear against its charges, land full maul blows or overcharged spells, or absorb its projectiles. When the bar fills, the boss reels for a few seconds and takes extra damage.
+- Augury shrines on the first two levels show, in stained glass, the boss waiting at the end of the run, alongside a false one.
+- Every town now has all three factions, each keeping its own quarter. The faction holding the town runs the watch, and each quarter's keeper treats you by your standing with its own faction. Gaining standing with one faction costs some with its rivals. Banners, map labels and messages show whose each part of the town is.
+- Standing now changes only through what you do: quests, breaking a siege, keeping the watch's rule, crimes and murders. Trusted and honoured standing earn each faction's favours. Hated standing closes everything but the shop.
+- Each quarter's keeper offers a job against a rival faction. The council's reliquary can be returned, given to another quarter, or kept and opened for a full restore. Raids hit the quarters in turn.
+- Before the town you may meet a faction's people: a captive held by monsters or by a rival camp, a dead courier's letter, a cache, or two patrols fighting. What you do changes your standing.
+- After the town, the factions follow you down. One that hates you sends hunters, and guards to stand with the boss. One that trusts you leaves a cache. One that honours you sends allies, and the faction that likes you most sends a champion to the boss fight.
+- Faction caches stand in rooms of their own, and you take them by pressing E.
+- New quickslot items (Q): the wildfire flask, a thrown firebomb that leaves the ground burning and can hurt you too, and the Scroll of Tornado, which replaces the tornado rune. The shop sells both, and imps can steal them.
+- Weapons recoil when a blow lands. The health, mana and stamina bars show what you just lost, and blink when you can't afford an action. Red bands at the screen's edge show where damage came from.
+- A heartbeat and a dark vignette warn when your health is low. Settings can turn this off.
+- The acolyte's firestorm now looks like a fire tornado and steers round pillars.
+- Tornadoes now bend projectiles that pass close to them.
+- Casters no longer back away forever: after a couple of steps they stand and cast at close range.
+- The rime hag's shards lay rime where they land, and her blizzard pushes you around on ice. She no longer appears in rooms with lava.
+- Imps may lurk behind the stained glass of treasury and shrine niches.
+- Riftwalkers drop more gold.
+- Sound no longer carries through walls. You hear it through doorways, muffled when it comes round a corner.
+- On Linux, sound now works without a sound server, straight through ALSA. HEXMAW_AUDIO and HEXMAW_AUDIO_DEVICE choose the output, and `hexmaw check` reports which one it uses.
+- Fixed the main menu having no music when the game starts.
+- Fixed the game freezing on Linux when it regained focus while another program held the clipboard.
+- Fixed the view turning when you resume from the pause menu.
+- Fixed ambient sound going silent for good after swimming underwater.
+- Fixed closing the game while a level was loading.
+- Fixed loading a save adding another glowing sigil over each altar.
+- Fixed text overflowing in the Spellforge and in conversations with the townsfolk.
+
 ## November 21, 2026 v0.1.2
 
 - Saves from 0.1.1 still load, but loading a save on a generated level restarts that level. The new rooms and monsters change what each seed generates.
