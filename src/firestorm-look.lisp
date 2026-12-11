@@ -439,7 +439,7 @@ void main(){
       (setf (uniform program "room_a") ra (uniform program "room_b") rb
             (uniform program "room_c") rc (uniform program "room_d") rd))
     (destructuring-bind (char patchy singe) *storm-scorch-char*
-      (setf (uniform program "char") (float char 0f0)
+      (setf (uniform program "char_shade") (float char 0f0)
             (uniform program "patchy") (float patchy 0f0)
             (uniform program "singe") (float singe 0f0)))
     (loop for color in *storm-scorch-colors*
@@ -512,7 +512,8 @@ uniform float strength;
 uniform float texels_per_metre;
 uniform float time;
 uniform float glow;
-uniform float char;
+// Not char: NVIDIA's GLSL compiler takes it for a reserved word and refuses the shader.
+uniform float char_shade;
 uniform float patchy;
 uniform float singe;
 uniform vec3 g0;
@@ -537,7 +538,7 @@ void main(){
   if (r > edge) discard;
   if (glow < 0.5){
     // Char: darkest in the middle, patchy, singed at the rim; it comes and goes with the storm.
-    float k = mix(char, patchy, step(hash2(floor(cell / 4.0)), 0.3));
+    float k = mix(char_shade, patchy, step(hash2(floor(cell / 4.0)), 0.3));
     if (r > radius - 6.0 * texel) k = singe;
     if (noise < 0.12) k = mix(k, 1.0, 0.4);
     k = mix(1.0, k, strength);

@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The game starts again on NVIDIA cards. v0.2.0's firestorm scorch (`storm-scorch`, firestorm-look.lisp) named a
+  shader uniform `char`, which NVIDIA's GLSL compiler refuses as a reserved word, so setting up the first
+  scene stopped there; Mesa, which CI and this laptop's integrated GPU run, accepts it. It is
+  `char_shade` now. Checked on a GTX 1650 (driver 535) through the debug level with every monster, the
+  firestorm, the wildfire flask, the Scroll of Tornado, the three novas, a beam, the bloodroot's snare and
+  a boss's phase two.
+
 - Screenshots (F12, the self-test's, `tools/hd screenshot`) are saved fully opaque. They kept the frame's
   alpha, which the pain flash and the veils leave below 1, so a viewer that shows alpha drew those parts
   over its checkerboard (`make-frame-opaque`, dev.lisp: the alpha cleared to 1 under a colour mask, the
