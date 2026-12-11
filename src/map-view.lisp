@@ -169,6 +169,15 @@
 (defparameter *exit-label-color* (vec4 1.0 0.42 0.2 1)
   "Not the other labels' colour: over a wall's cut face, that one can't be read.")
 
+(defparameter *faction-map-colors*
+  '((:ashen-temple 1.0 0.55 0.35) (:deepwardens 0.55 0.75 1.0) (:free-company 1.0 0.85 0.35))
+  "Each faction's colour on the automap, for its quarter's label: its banner's, made light enough
+to read over a wall's cut face.")
+
+(defun faction-map-color (faction)
+  (destructuring-bind (r g b) (rest (assoc faction *faction-map-colors*))
+    (vec4 r g b 1)))
+
 (define-shader-entity exit-label (map-label) ()
   (:documentation "Says where the way down is, once the player has seen its block."))
 
@@ -234,8 +243,28 @@ level is built: there is a label per block."
                   collect (label 'map-label block (map-block-name block) *hud-text-color*))
             (map-exit-labels view)
             ;; At the exit itself: the town's is in a recess off its plaza, not at the middle.
-            (loop for (at . block) across *level-exits*
-                  collect (label 'exit-label block "Stairs down" *exit-label-color* at))))
+            (append (loop for (at . block) across *level-exits*
+                          collect (label 'exit-label block "Stairs down" *exit-label-color* at))
+                    ;; The town's quarters, each its faction's, and who holds the town.
+                    (when *settlement*
+                      (let ((block (settlement-block *settlement*)))
+                        (cons (label 'exit-label block (format NIL "~a: ~a watch" (settlement-name *settlement*)
+                                                               (possessive (faction-property :name)))
+                                     (faction-map-color (settlement-faction *settlement*))
+                                     ;; Over its barracks, else the plaza.
+                                     (let ((barracks (find :barracks *level-zones* :key #'first)))
+                                       (and barracks (v* (v+ (second barracks) (third barracks)) 0.5))))
+                              ;; One over each quarter: a quarter is drawn with several zone boxes.
+                              (loop for quarter in *quarters*
+                                    for boxes = (remove (first quarter) (coerce *level-zones* 'list)
+                                                        :key #'first :test-not #'eq)
+                                    when boxes
+                                      collect (label 'exit-label block
+                                                     (format NIL "~@(~a~): ~a" (fifth quarter) (faction-name (second quarter)))
+                                                     (faction-map-color (second quarter))
+                                                     (v* (v+ (reduce #'vmin (mapcar #'second boxes))
+                                                             (reduce #'vmax (mapcar #'third boxes)))
+                                                         0.5)))))))))
     (dolist (entity (list* (map-camera view) (map-arrow view) (map-markers view) (map-hint view)
                            (append (map-labels view) (map-exit-labels view))))
       (enter entity container))

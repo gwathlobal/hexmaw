@@ -28,6 +28,10 @@
      :light (0.35 0.55 1.0))
     ("company" :texture glass-company :ramps (:glass-green :glass-green :glass-red :glass-gold)
      :light (0.9 0.55 0.3))
+    ("watch-ash" :texture glass-watch-ash :ramps (:glass-red :glass-red :glass-gold :glass-violet)
+     :light (1.0 0.45 0.3))
+    ("watch-warden" :texture glass-watch-warden :ramps (:glass-blue :glass-blue :glass-teal :glass-gold)
+     :light (0.35 0.55 1.0))
     ;; The augury shrines' (augury.lisp): each boss kind's, then each second power's.
     ("augury-imp" :texture glass-augury-imp :ramps (:glass-red :glass-red :glass-violet :glass-gold) :light (1.0 0.3 0.2))
     ("augury-acolyte" :texture glass-augury-acolyte :ramps (:glass-red :glass-gold :glass-violet :glass-red) :light (1.0 0.45 0.2))
@@ -93,6 +97,9 @@ spark ramps its shards are, drawn from at random, and its lamp's colour.")
              collect `(define-asset (hexmaw ,(intern (format NIL "~a-PIECES" name) '#:hexmaw)) image
                           ,(pathname (format NIL "textures/glass/glass-~(~a~)-pieces.png" design))
                         :min-filter :nearest :mag-filter :nearest :wrapping :clamp-to-edge))))
+
+;; The town watch's windows (banner.lisp).
+(define-glass-assets watch-ash watch-warden)
 
 ;; The augury shrines' (augury.lisp).
 (define-glass-assets augury-imp augury-acolyte augury-knight augury-harpy augury-necromancer augury-ogre

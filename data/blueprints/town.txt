@@ -1,8 +1,9 @@
 ; The settlement: once a run, a town in a 9 m vault that a level is grown from (settlement.lisp).
 ; A plaza ringed by quarters: the temple, a roofed building with a dais, the Spellforge's altar on
-; it and stained-glass lancets onto the plaza and the recess; the descent's recess between it and
+; it and the Ashen Temple's lancets onto the plaza and the recess; the descent's recess between it and
 ; the hall; the market's counter; the training yard; and the barracks, a roofed building with leaded
-; windows onto the plaza and the market. Gates west and east, which the level's wing grows from.
+; windows onto the plaza and the market, two of them the watch's. Each quarter hangs its faction's
+; banners, and the watch its own over the gates and on the barracks. Gates west and east, which the level's wing grows from.
 ; Who is here depends on the settlement's condition (npc and spawn conditions). No tag the generator grows from: the run
 ; places it itself, first (*SETTLEMENT-LEVEL*).
 cells 8 6
@@ -26,6 +27,13 @@ legend
   f box 0 1.1 beam
   d box 0 1.8 pillar
   m zone market
+  Y zone yard                       ; the Deepwardens' training yard
+  B zone barracks                   ; the watch's barracks: its label on the automap
+  1 banner temple 4.2, zone temple  ; the quarters' banners, each its faction's (banner.lisp)
+  2 banner yard 4.2, zone yard
+  3 banner market 4.2, zone market
+  4 banner watch 5.4                ; the watch's: over the gates
+  5 banner watch 4.4                ; and on the barracks' front, under its roof
   k box 0 0.9 beam, zone market
   b box 0 0.5 platform
   @ arrive
@@ -49,13 +57,13 @@ legend
   v npc commoner south sacked
   x spawn any-ogre south 30 when:sacked
   $ pickup floor
-  g glass lancet-flame 1.2        ; the temple's windows, onto the plaza and the descent's recess
-  h glass lancet-frost 1.2
-  i glass lancet-warden 1.2       ; the Deepwardens', one over the way down
-  j glass lancet-ash 1.2          ; the Ashen Temple's
+  g glass lancet-ash 1.2          ; the temple's windows, the Ashen Temple's, onto the plaza and the descent's recess
+  h glass lancet-ash 1.2
+  i glass lancet-ash 1.2
+  j glass lancet-ash 1.2
   y box 0 1.2, box 3.7 top        ; the wall round them, opened
   u glass quarry 1.2              ; the barracks' windows onto the plaza and the market
-  r glass company 1.2             ; the Free Company's
+  r glass watch-window 1.2        ; the watch's, whoever holds the town (banner.lisp)
   z box 3 top                     ; a building's doorway, under its lintel
 
 plan 0
@@ -68,21 +76,21 @@ plan 0
 TqDDqqqqqqqqqqqqqqqqq####.......MM................xx...........T
 #qqqqqqqqqqqqqqqqqqqq####......................................#
 ##jj#gg##zzzz##hh#ii#####.............oo......oo......oo..JJ...#
-w.....................LL.......................................e
-w...GG..........xx........cc...................................e
+w......11....11.......LL.......................................e
+w4..GG..........xx........cc..................................4e
 w...............................................xx.............e
 #...HH.........................@@.........................KK...#
 #..............................@@...........cc.................#
-T..............................................................T
+T...............................................55......55.....T
 #fffffff....ffffffffmmmmmmmmmmmmmmmmmmmmmmm##rr####zzzz####uu###
-#..................fmmmmmmmmmmvvmmmmmmmmmmm#...................#
-#........RR........fmmFFmmmmmmmmmmmmmmccmmm#...................#
-#..................fmmmmmmmmmmmmmmmmmmmmmmmu..bbbb......bbbb...#
-#....dd......dd....fmmmmmmkkkkVVkkkkkkmmmmm#...................#
-#..............EE..fmmmmmmkkmmmSSmmmkkmmmmm#........NN......$$.#
-#........dd.xx.....fmmmmmmkkmmmmmmmmkkmmmmmr...................#
-#.$$...............fmm$$mmmmmmmmmmmmmmmmmmm#...................#
-#..................fmmmmmmmmmmmmmmmmmmmmmmm#..bbbb..bbbb..bbbb.#
+#YYYYYYYYYYYYYYYYYYfmmmmmmmmmmvvmmmmmmmmmmm#BBBBBBBBBBBBBBBBBBB#
+#YYYYYYYYRRYYYYYYYYfmmFFmmmmmmmmmmmmmmccmmm#BBBBBBBBBBBBBBBBBBB#
+#YYYYYYYYYYYYYYYYYYfmmmmmmmmmmmmmmmmmmmmmmmuBBbbbbBBBBBBbbbbBBB#
+#YYYYddYYYYYYddYYYYfmmmmmmkkkkVVkkkkkkmmmmm#BBBBBBBBBBBBBBBBBBB#
+#YYYYYYYYYYYYYYEEYYfmmmmmmkkmmmSSmmmkkmmmmm#BBBBBBBBNNBBBBBB$$B#
+#YYYYYYYYddYxxYYYYYfmmmmmmkkmmmmmmmmkkmmmmmrBBBBBBBBBBBBBBBBBBB#
+#Y$$YYYYYYYYYYYYYYYfmm$$mmmmmmmmmmmmmmmmmmm#BBBBBBBBBBBBBBBBBBB#
+#YY22YYYYY22YYYYYYYfmmmmmmmm33mmmm33mmmmmmm#BBbbbbBBbbbbBBbbbbB#
 ######T#######T#########T##############T############T###########
 
 plan 1

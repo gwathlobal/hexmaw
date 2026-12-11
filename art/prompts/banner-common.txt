@@ -1,0 +1,12 @@
+Pixel-art sprite of a single cloth BANNER hanging flat against a wall, for a Doom/Hexen-style first-person dark-fantasy dungeon game. The game stands it on a wall of a town in a cave, to show which faction holds that part of the town.
+
+REFERENCE IMAGES: the first is the game's style anchor sheet (an imp, a knight, a stone wall, a floor, a flask and a sword together): use it for the art style only, the pixel size, the hard-edged shading, the palette. The second is the faction's own stained-glass window: take the banner's EMBLEM and COLOURS from it, simplified to cloth.
+
+THE IMAGE
+- One banner seen perfectly dead-on, filling the image's height: no perspective, no wall, no shadow, no background. Outside the banner the image is pure flat magenta (#FF00FF), nothing else.
+- A dark iron rod across the top, with small round finials at both ends, the cloth hanging from it on loops.
+- The cloth is a tall rectangle about 2.2 times as tall as it is wide, its bottom edge cut into a swallowtail (two points), the cloth hanging straight with a few soft vertical folds shown by hard-edged lighter and darker bands.
+- A border band of a second colour runs round the cloth's edge inside it.
+- The emblem is big, bold and centred, readable from across a plaza: one simple shape in two or three flat colours with a dark outline.
+- Lit from the upper left. Worn cloth: a few frayed threads at the points, a faint stain, nothing torn through.
+- No text, letters, numbers, signatures or watermark.

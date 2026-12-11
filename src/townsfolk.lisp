@@ -92,6 +92,8 @@ own guard's, :RETAINER, the quarter's.")
             :documentation "The faction it belongs to: its quarter's (*QUARTERS*), else the watch's.")
    (quarter :initarg :quarter :initform NIL :reader townsfolk-quarter
             :documentation "The quarter it keeps or guards (*QUARTERS*), or NIL for the watch's people.")
+   (post-yaw :initarg :facing :initform 0.0 :reader post-yaw
+             :documentation "The way it faces at its post, as it was placed: it turns back to it there.")
    (with-boss :initarg :with-boss :initform NIL :reader with-boss
               :documentation "True for a faction's guard standing with the boss (PLACE-FACTION-PRESENCE): the monsters' side.")
    (arena-guest :initarg :arena-guest :initform NIL :reader arena-guest
@@ -186,11 +188,41 @@ else the watch's, or NIL with no settlement (the gallery's)."
       (and (null *settlement*) *player* (not (bound-p townsfolk))
            (<= (faction-reputation *player* (townsfolk-faction townsfolk)) *hostile-reputation*))))
 (defparameter *town-leash* 20.0 "Metres from its post a townsperson goes after what it fights.")
+(defparameter *quarter-leash* 6.0
+  "Metres from its post a quarter's guard goes after a monster outside its quarter's zone: it holds
+its own quarter, and leaves the rest of the town to the watch.")
 
 (defmethod keeps-target-p ((townsfolk townsfolk) target)
-  ;; One sent after its quarry (a faction's hunters) goes as far as it must.
-  (or (sent townsfolk)
-      (< (vdistance (home townsfolk) (body-feet target)) *town-leash*)))
+  ;; One sent after its quarry (a faction's hunters) goes as far as it must. A quarter's guard keeps
+  ;; to its quarter, but for the player it was set against (a crime against the quarter).
+  (let ((at (body-feet target))
+        (quarter (and *settlement* (townsfolk-quarter townsfolk))))
+    (or (sent townsfolk)
+        (and quarter (not (eq target *player*))
+             (or (eq (zone-at at) quarter)
+                 (< (vdistance (home townsfolk) at) *quarter-leash*)))
+        (and (or (null quarter) (eq target *player*))
+             (< (vdistance (home townsfolk) at) *town-leash*)))))
+
+(defparameter *post-reach* 1.0 "Metres past its WANDER-RADIUS from its post beyond which a townsperson walks home.")
+
+;; A townsperson drawn off by a fight, a push or a raid walks back to its post, and there turns to
+;; face the way it was placed. PLAN-WANDER only looks a few metres round, so it never got home.
+(defmethod wander ((townsfolk townsfolk))
+  (let ((away (vdistance (location townsfolk) (home townsfolk))))
+    (cond ((or (sent townsfolk) (not *settlement*) (<= away (+ (wander-radius townsfolk) *post-reach*)))
+           (when (< away *post-reach*)
+             (setf (facing townsfolk) (post-yaw townsfolk)))
+           (if (< 0 (wander-radius townsfolk))
+               (call-next-method)
+               (setf (idle-timer townsfolk) (wander-pause))))
+          (T
+           (let ((path (nav-path-to (ground-point townsfolk) (home townsfolk) (body-radius townsfolk)
+                                    (sprite-height townsfolk) (step-height townsfolk) :max-walk 80.0)))
+             (if path
+                 (setf (path townsfolk) path
+                       (brain townsfolk) :walking)
+                 (setf (idle-timer townsfolk) (wander-pause))))))))
 
 (defparameter *roles*
   '(("shopkeeper" shopkeeper "shopkeeper") ("priest" priest "priest") ("trainer" trainer "trainer")
@@ -287,6 +319,14 @@ if given, is its faction (a faction's guard off the settlement), else its role's
         ;; A quarter's keeper names whose quarter it is.
         ((keeper-p townsfolk)
          (format NIL "Talk to ~a (~a)" (townsfolk-title townsfolk) (faction-name (townsfolk-faction townsfolk))))
+        ;; A guard names whose it is: the watch's, a quarter's, or off the settlement its faction's.
+        ((and (typep townsfolk 'guard) (townsfolk-faction townsfolk))
+         (let ((faction (faction-name (townsfolk-faction townsfolk))))
+           (format NIL "Talk to ~a (~a)" (townsfolk-title townsfolk)
+                   (cond ((null *settlement*) faction)
+                         ((townsfolk-quarter townsfolk)
+                          (format NIL "~a, ~a quarter" (quarter-name (townsfolk-quarter townsfolk)) (possessive faction)))
+                         (T (format NIL "the watch, ~a" faction))))))
         (T (format NIL "Talk to ~a" (townsfolk-title townsfolk)))))
 
 (defun interact-target (player)
@@ -545,7 +585,8 @@ champion; PLACE-FACTION-PRESENCE): the deed of fighting beside them, once a fact
   ((name :initform :settlement-director)
    (clock :initform 0.0 :accessor director-clock)
    (prompt-target :initform NIL :accessor prompt-target :documentation "What the E prompt names now.")
-   (fine-spoken :initform NIL :accessor fine-spoken :documentation "True once the guard sent for this fine has spoken.")))
+   (fine-spoken :initform NIL :accessor fine-spoken :documentation "True once the guard sent for this fine has spoken.")
+   (town-zone :initform NIL :accessor town-zone :documentation "The part of the town the player was in (TOWN-PART), or NIL before the first look.")))
 
 (defun add-settlement-director (container)
   "The director, on every level: E's prompt is wanted wherever there is something to use."
@@ -704,12 +745,45 @@ raid (RAID-POOL's kinds, outside the town), summoned ones never counted."
                (when (slain-by-player c) (incf theirs)))
     (and (< 0 theirs) (<= (* *siege-share* dead) theirs))))
 
+(defparameter *zone-message-time* 3.0 "Seconds the line saying whose part of the town the player walks into stays up.")
+
+(defun town-part (point)
+  "The part of the town POINT is in: a quarter's zone (*QUARTERS*), :PLAZA for the rest of the town
+block, or :WING outside it."
+  (let ((zone (zone-at point))
+        (block (and *settlement* (settlement-block *settlement*))))
+    (cond ((assoc zone *quarters*) zone)
+          ((and block (v<= (map-block-low block) point) (v<= point (map-block-high block))) :plaza)
+          (T :wing))))
+
+(defun announce-town-part (part)
+  "Say whose part of the town the player walked into: a quarter's faction and what it offers, or
+the town's name and who holds it."
+  (let ((s *settlement*))
+    (case part
+      (:wing)
+      (:plaza (hud-say "~a, held by ~a" (settlement-name s) (faction-property :name s)))
+      (T (let ((q (assoc part *quarters*)))
+           (hud-say "The ~a, ~a quarter: ~a" (fifth q) (possessive (faction-name (second q))) (sixth q)))))
+    (unless (eq part :wing)
+      (setf *message-left* (max *message-left* *zone-message-time*)))))
+
+(defun update-town-part (director)
+  ;; The first look is silent: arriving, the line has the watch's rule (ANNOUNCE-SETTLEMENT).
+  (let ((part (town-part (feet *player*))))
+    (unless (eq part (town-zone director))
+      (when (town-zone director)
+        (announce-town-part part))
+      (setf (town-zone director) part))))
+
 (define-handler (settlement-director tick) (dt)
   (when *player*
     (when (<= (decf (director-clock settlement-director) dt) 0)
       (let ((dt *director-step*))
         (setf (director-clock settlement-director) dt)
         (update-prompt settlement-director)
+        (when (and *settlement* (eq *game-state* :playing))
+          (update-town-part settlement-director))
         (unless (frozen-p) (update-encounters))
         (when (and *settlement* (not (frozen-p)))
           (send-for-fine settlement-director dt)

@@ -35,11 +35,11 @@ service, and whether its watch takes bribes. :RIVALS lose *RIVAL-SHARE* of every
 player gains with it (DO-DEED): the Free Company against the Temple and the Deepwardens.")
 
 (defparameter *quarters*
-  '((:temple :ashen-temple "priest" "temple-guard" "temple")
-    (:yard :deepwardens "trainer" "yard-guard" "yard")
-    (:market :free-company "shopkeeper" "market-guard" "market"))
+  '((:temple :ashen-temple "priest" "temple-guard" "temple" "healing and mana")
+    (:yard :deepwardens "trainer" "yard-guard" "yard" "training")
+    (:market :free-company "shopkeeper" "market-guard" "market" "goods and glyphs"))
   "Whose each quarter is: the quarter, its faction, its keeper's role and its own guard's (a
-blueprint's npc), and what the watch calls it. The rest of the town (the quest-giver, the watch's
+blueprint's npc), what the watch calls it, and what its keeper offers (said as the player walks in). The rest of the town (the quest-giver, the watch's
 guards, the commoners) is the watch's.")
 
 (defun role-quarter (role)
