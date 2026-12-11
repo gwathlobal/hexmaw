@@ -2086,8 +2086,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   Arial atlas Trial and Alloy copy in. Alloy scales a font by its baseline, so Jersey 15 draws
   about 1.24 times as wide as Arial did at a size. Text is measured from the atlas's advances
   (`menu-text-width`: an advance × size ÷ base × 32/35, as Alloy's MSDF renderer lays it out, exact to
-  the pixel; `wrap-to-width`, `fit-to-width`, `text-height`, menu.lisp), which the forge uses; the
-  dialogue's `*dialogue-wrap*` is still a character count set for this font, and changes with it. To make the atlas again from the TTF:
+  the pixel; `wrap-to-width`, `fit-to-width`, `text-height`, menu.lisp), which the forge and the
+  dialogue use; nothing counts characters. To make the atlas again from the TTF:
   `tools/hd '(org.shirakumo.alloy.renderers.opengl.msdf::cache-font (data-path "fonts/Jersey15.ttf") :cache-file (data-path "fonts/Jersey15.json"))'`.
   `*game-state*`
   (`:title`, `:playing`, `:paused`, `:map`, `:inventory`, `:talk`, `:dead`, `:victory`, defined in creature.lisp) decides which is up;
@@ -5929,7 +5929,14 @@ test), else `:altar` at an altar (`near-altar-p`, forge.lisp), whose `interact` 
 spellforge; the director keeps `*interact-prompt*` ("[E] Talk to ...", "[E] Spellforge").
 Talking (`start-talk`) sets `*game-state*` `:talk` and puts up a `dialogue-panel`; Esc or Leave
 ends it (a guard asking a fine has no Leave, and Esc there refuses it, `escape-talk`). A click acts and sets `*menu-refresh*`, which makes the menu controller build the panel
-again (an Alloy panel lays itself out once). Services refuse while the watch is hostile or once the
+again (an Alloy panel lays itself out once). The panel is as wide as its title and its widest button's
+label measure (`*dialogue-widths*`, 760 to 1100), its prose wrapped to that in the menu font
+(`prose-lines`, `wrap-to-width`), and its buttons 40 high (`panel-row-height`), not a menu's 48: a
+shopkeeper the player stands well with offers nine under four rows of text, which ran off a 720-row
+screen. `tools/dialogue_text.sh` checks every talk in each faction's town in each condition (every
+townsperson, page, standing step, watch state and note, every quest in every state;
+`tools/dialogue_text.lisp`, about 33,000 states in two minutes) with `menu-text-problems` and
+`menu-layout-problems`. Services refuse while the watch is hostile or once the
 player has sacked the town (`refusing-p`):
 
 - **Shopkeeper**: buys and sells `*shop-goods*` (health and mana potions, wildfire flasks and Scrolls

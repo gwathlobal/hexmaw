@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The townsfolk's talk fits the screen. Its prose wrapped at 45 characters and its width guessed its
+  title's at 23 units a character; now both are measured in the menu font (`wrap-to-width`,
+  `menu-text-width`), the panel is as wide as its title and its widest button need (760 to 1100), and
+  its buttons are 40 high (`panel-row-height`, a new generic, 48 for every other menu): a shopkeeper
+  the player stood well with, after a purchase, ran its Leave button off the bottom of a 720-row
+  screen. New: `tools/dialogue_text.sh`, which checks every talk in every faction's town in every
+  condition (33,000 states); clean at 1280 × 720 and 1920 × 1080, as is the camp's encounter panel.
+
 - The spellforge's text fits its boxes. It wrapped and cut by character counts, which Jersey 15 (wide
   and not fixed-width) beat both ways: Unweave's and Disenchant's second-click label ran out of its
   button, a fire touch given a time grew its explanation past its box, a two-line note at size 19

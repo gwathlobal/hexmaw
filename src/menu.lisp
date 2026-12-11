@@ -378,6 +378,9 @@ or drag anywhere on it sets the value, and left and right move it while it has t
 (defgeneric panel-width (panel)
   (:documentation "Width of PANEL's button column, in UI units.")
   (:method ((panel menu-panel)) *menu-width*))
+(defgeneric panel-row-height (panel)
+  (:documentation "Height of PANEL's buttons, in UI units: one with many rows has lower ones.")
+  (:method ((panel menu-panel)) *menu-row-height*))
 (defgeneric panel-buttons (panel)
   (:documentation "A list of rows, each (LABEL ACTION), a button: ACTION is a function name,
 called on the next tick after a click; (LABEL :TOGGLE VARIABLE), a checkbox that sets the
@@ -480,7 +483,7 @@ rather than hanging off the screen."))
          (lines (panel-lines panel))
          ;; Every row has half a gap above it and below it (the column's cell margins).
          (column (panel-column panel
-                               :min-size (alloy:size (panel-width panel) *menu-row-height*)
+                               :min-size (alloy:size (panel-width panel) (panel-row-height panel))
                                :cell-margins (alloy:margins 0 (/ *menu-row-gap* 2))))
          (backdrop (panel-backdrop panel (panel-width panel)))
          (focus (make-instance 'alloy:focus-list)))

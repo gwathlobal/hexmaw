@@ -247,12 +247,22 @@ settlement's seed, so a load offers the same."
 
 (defclass dialogue-panel (menu-panel) ())
 
-(defparameter *title-char-width* 23
-  "UI units a character of a panel's title takes, about, in the menu font (Jersey 15 at 32).")
+(defparameter *dialogue-widths* '(760 1100)
+  "Least and most UI units the dialogue's column is wide: wide enough for its title and every
+button's label (as measured in the menu font, MENU-TEXT-WIDTH), within these.")
 
 (defmethod panel-width ((panel dialogue-panel))
-  ;; Wide enough for the title: "Corwin the Lamp, the quest giver" ran past 640.
-  (max 640 (+ 24 (* *title-char-width* (length (panel-title panel))))))
+  ;; "Corwin the Lamp, the quest giver" ran past 640 at the title's size (MENU-TITLE, 32), and
+  ;; a button's label has its margins (1 a side) and some air.
+  (destructuring-bind (least most) *dialogue-widths*
+    (ceiling (min most (max least
+                            (+ 24 (menu-text-width (panel-title panel) 32))
+                            (loop for (label) in (panel-buttons panel)
+                                  when (stringp label) maximize (+ 30 (menu-text-width label 20))))))))
+
+;; A shopkeeper the player stands well with offers nine buttons under four or more rows of text:
+;; at a menu's 48 a row, that ran off the bottom of a 720-row screen.
+(defmethod panel-row-height ((panel dialogue-panel)) 40)
 
 (defmethod panel-title ((panel dialogue-panel))
   (let ((who *talk-target*))
@@ -289,17 +299,20 @@ settlement's seed, so a load offers the same."
              "You know every glyph I've ever had."))
         (T (greeting who))))
 
-(defparameter *dialogue-wrap* 45
-  "Most characters on one row of the dialogue's text: a row holds about 48 of the menu font's
-(Jersey 15) at the panel's width, and the font isn't fixed-width.")
+(defvar *prose-width* 640 "UI units a row of the dialogue's text has: its panel's width, as PANEL-LINES runs.")
 
 (defun prose-lines (text &optional label)
-  "TEXT, after LABEL and a colon, as stat rows of text alone, left-aligned and wrapped at
-*DIALOGUE-WRAP* (WRAP-TEXT, hud.lisp); no rows for no text."
+  "TEXT, after LABEL and a colon, as stat rows of text alone, left-aligned and wrapped to
+*PROSE-WIDTH* in the menu font at a stat's size (WRAP-TO-WIDTH, menu.lisp); no rows for no text."
   (let ((text (if label (format NIL "~a: ~a" label text) text)))
     (unless (string= text "")
-      (loop for row in (wrap-text text *dialogue-wrap*)
+      (loop for row in (wrap-to-width text *prose-width* 20)
             collect (list row "")))))
+
+(defmethod panel-lines :around ((panel dialogue-panel))
+  ;; The column is the backdrop's middle cell, less its margins (5 a side).
+  (let ((*prose-width* (- (panel-width panel) 10)))
+    (call-next-method)))
 
 (defmethod panel-lines ((panel dialogue-panel))
   (let ((who *talk-target*))
