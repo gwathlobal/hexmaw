@@ -7,6 +7,18 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A bloodroot drinks only the blood on its own roots. `drink-splats` (bloodroot.lisp) took any splat
+  already glowing as its own, so once one bulb's roots lit a splat, any other live bulb on the level
+  could drink it, and the blood slid off toward that one, even 46 m away on another storey (run seed
+  23's fourth level, filming the v0.2.1 Short). Now a splat must lie on the scanning bulb's live roots
+  (`splat-on-roots-p`) to be lit or drunk. A glowing splat no living bulb's roots hold any more (burnt,
+  frosted, withered, its bulb dead) stops glowing (`clear-splat-glow`, gore.lisp; `splat-held-p`,
+  `unglow-loose-splats` at a bulb's death): the glow means roots are drinking it, and a stale one kept
+  its age, so roots reaching it again would have taken it at once instead of after `*drink-delay*`.
+  Checked on the debug level with a second bulb 28 m off: the old code had it drink five of the first
+  bulb's splats in 8 s, the new none; 138 glowing splats went dark as their bulb died, and the 15 under
+  roots burnt by fire went dark while the bulb drank the rest.
+
 ## December 11, 2026 v0.2.1
 
 - The game starts again on NVIDIA cards. v0.2.0's firestorm scorch (`storm-scorch`, firestorm-look.lisp) named a
