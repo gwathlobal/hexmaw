@@ -2232,8 +2232,11 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   screen, full everywhere else. A playlist track faded out pauses and picks up there when it comes
   round again. (Music that followed the fighting, combat while a monster hunted the player, was
   dropped: monsters notice and lose the player every few seconds, so it swapped back and forth.)
-  `*music-volume*` and `*sound-volume*` (Settings, in memory only like Show FPS) are the
-  `:music` and the `:effect` and `:speech` mixers' volumes (`apply-volumes`). **Every track is
+  `*music-volume*` and `*sound-volume*` (Settings, saved) set the `:music` and the `:effect` and
+  `:speech` mixers' volumes (`apply-volumes`), the music's times `*music-scale*` (0.4,
+  `music-mixer-volume`): at full the tracks drowned the effects, so the default slider (0.5) plays
+  them 14 dB down. A settings file before version 2 held the mixer's volume; `migrate-music-volume`
+  divides a chosen one by the scale and leaves the old default 0.5 to mean the new, quieter one. **Every track is
   started once and then only paused and unpaused** (`connected-voice`, `*connected-voices*`, which
   outlives rebuilds; `harmony:paused-p` is a flag on the voice's unpacker: paused, its source stops
   decoding and it outputs silence). Never `harmony:stop` and `play` again: `play` only queues the
