@@ -7,6 +7,18 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The music is quieter: the music mixer is the Music volume slider times `*music-scale*` (0.4,
+  music.lisp; `music-mixer-volume`), so the default slider (0.5, sound at 1) plays the music 14 dB
+  under the mixer's full level rather than 6. Measured on the game's own stream with both mixers at
+  1, combat-5 held about -15 dB in 400 ms windows and a fight's effects (blows, pains, the ogre's
+  slam, a bolt, the shield) peaked about -16.4 dB in their loudest 100 ms: at the old default the
+  effects stood only about 5 dB over the music and the torches and room tone were under it; now about
+  13 dB, the balance the author had set by hand (music 0.1, sound 0.5). The slider keeps its whole
+  range, up to 2.5 times that. The settings file is version 2: `load-settings-file` brings a version 1
+  file's Music volume up (`migrate-music-volume`), keeping a level the player chose (divided by the
+  scale, at most 1) and taking an untouched 0.5 as the new, quieter default. Boss themes, screen
+  tracks, the pause and the low-health dip keep their shares, being on the same mixer.
+
 - A bloodroot drinks only the blood on its own roots. `drink-splats` (bloodroot.lisp) took any splat
   already glowing as its own, so once one bulb's roots lit a splat, any other live bulb on the level
   could drink it, and the blood slid off toward that one, even 46 m away on another storey (run seed

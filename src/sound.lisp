@@ -433,7 +433,7 @@ music, :EFFECTS for every clip) until UNMUTE. Returns what is muted."
     (setf names (list* :music *muted*)))
   (dolist (name names *muted*)
     (case name
-      (:music (setf (mixed:volume (harmony:segment :music harmony:*server*)) (float (symbol-value '*music-volume*) 0f0)))
+      (:music (setf (mixed:volume (harmony:segment :music harmony:*server*)) (float (funcall 'music-mixer-volume) 0f0)))
       (:effects (setf *muted* ()))
       (T (dolist (clip (or (rest (assoc name *sound-groups*)) (list name)))
            (setf *muted* (remove clip *muted*)))))))

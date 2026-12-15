@@ -108,6 +108,10 @@ screen.")
   "What the settings file keeps besides the bindings: its key, the variable and the kind of
 value, :BOOLEAN or :FRACTION (a number from 0 to 1).")
 
+(defparameter *settings-version* 2
+  "The settings file's version. 2: the Music volume is a share of *MUSIC-SCALE* (music.lisp),
+not the mixer's volume; LOAD-SETTINGS-FILE brings an older one's up to it.")
+
 (defun settings-file ()
   "settings.lisp in the user directory: $XDG_DATA_HOME/hexmaw/ (on Windows
 %LOCALAPPDATA%\\hexmaw\\). Every checkout and the build share it, unlike the saves
@@ -130,7 +134,7 @@ value, :BOOLEAN or :FRACTION (a number from 0 to 1).")
             (with-standard-io-syntax
               (let ((*package* (find-package '#:hexmaw))
                     (*print-case* :downcase))
-                (format out ";; Hexmaw's settings, written by the game. Delete this file for the defaults.~%(:version 1")
+                (format out ";; Hexmaw's settings, written by the game. Delete this file for the defaults.~%(:version ~d" *settings-version*)
                 (loop for (key variable) in *settings-variables*
                       do (format out "~% ~s ~s" key (symbol-value variable)))
                 (format out "~% :bindings (~{~s~^~%            ~}))~%" *bindings*))))
@@ -161,6 +165,8 @@ warning. True if it was read."
                        (:missing)
                        (:invalid (v:warn :hexmaw.settings "Ignoring ~s ~s in ~a" key read file))
                        (T (setf (symbol-value variable) value))))
+            (let ((version (getf plist :version 1)))
+              (migrate-music-volume (if (realp version) version 1)))
             (let ((bindings (getf plist :bindings)))
               (when (listp bindings)
                 (setf *bindings* (merge-bindings (remove-if-not #'consp bindings)))

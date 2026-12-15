@@ -25,10 +25,30 @@
 ;;; explore-2; tools/compose_explore_4.py and _5.py, explore-4 and -5; tools/compose_combat.py,
 ;;; combat-5; tools/compose_combat_6.py and _7.py, combat-6 and -7; tools/compose_title.py, the
 ;;; main menu's), encoded to Ogg Vorbis in data/music/. The Settings sliders set
-;;; *MUSIC-VOLUME* and *SOUND-VOLUME*, which the director applies to Harmony's mixers.
+;;; *MUSIC-VOLUME* and *SOUND-VOLUME*, which the director applies to Harmony's mixers, the
+;;; music's times *MUSIC-SCALE*.
 
-(defvar *music-volume* 0.5 "Volume of the music mixer, 0 to 1 (Settings).")
+(defvar *music-volume* 0.5 "The Music volume slider, 0 to 1 (Settings): the music mixer is this
+times *MUSIC-SCALE*.")
 (defvar *sound-volume* 1.0 "Volume of the sound effect and speech mixers, 0 to 1 (Settings).")
+
+(defparameter *music-scale* 0.4
+  "The music mixer's volume at a Music volume of 1, so the slider's whole range is usable: at 1
+the tracks (levelled to -14 and -11 LUFS) drowned the sound effects. 0.4 puts the default slider
+(0.5, sound at 1) where the author had set it by hand before: music 0.1, sound 0.5.")
+(defparameter *old-default-music-volume* 0.5
+  "The Music volume a settings file of version 1 holds if the player never moved it.")
+
+(defun music-mixer-volume ()
+  "The music mixer's volume for the slider's setting."
+  (* *music-volume* *music-scale*))
+
+(defun migrate-music-volume (version)
+  "Bring a Music volume read from a settings file of VERSION up to *MUSIC-SCALE*. Before version
+2 the slider was the mixer's volume, so a setting the player chose keeps its loudness (divided
+by the scale, at most 1); the old default takes the slider's new meaning, quieter."
+  (when (and (< version 2) (/= *music-volume* *old-default-music-volume*))
+    (setf *music-volume* (min 1.0 (float (/ *music-volume* *music-scale*) 0f0)))))
 
 (defparameter *music-pause-volume* 0.35 "Share of the music's volume under the pause menu.")
 (defparameter *music-fade-time* 2.0 "Seconds a fade between silence and full takes.")
@@ -171,12 +191,12 @@ automap and the inventory) the playlist's current one; NIL on the loading screen
 
 (defun apply-volumes (director)
   (let ((applied (applied director)))
-    (unless (and (= (car applied) *music-volume*) (= (cdr applied) *sound-volume*))
-      (setf (car applied) *music-volume* (cdr applied) *sound-volume*)
+    (unless (and (= (car applied) (music-mixer-volume)) (= (cdr applied) *sound-volume*))
+      (setf (car applied) (music-mixer-volume) (cdr applied) *sound-volume*)
       (flet ((set-mixer (name volume)
                (let ((mixer (harmony:segment name harmony:*server* NIL)))
                  (when mixer (setf (mixed:volume mixer) (float volume 0f0))))))
-        (set-mixer :music *music-volume*)
+        (set-mixer :music (music-mixer-volume))
         (set-mixer :effect *sound-volume*)
         (set-mixer :speech *sound-volume*)))))
 
