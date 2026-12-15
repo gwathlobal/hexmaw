@@ -4802,7 +4802,12 @@ rebuilt from its own right end; and the leap's side and back got the crouch's ma
 half-size copy, its full-size pieces having been painted out in an earlier fix. The leap's
 back-quarter, whose landing had its toes to the viewer, was drawn again with
 `ogre-leap-back-quarter-feet.txt` added to the prompt (the other try is in the art attic,
-see "Where art lives").
+see "Where art lives"). In the back view the slam's impact and the leap's landing were front poses
+with a back: hands, haft and toes on the viewer's side. Each was drawn again with
+`ogre-view-back-strict.txt` added to the prompt (the arms reach forward out of sight, the stone
+head shows between the heels), and only that frame of `slam-back-fix-1.png` and
+`leap-back-fix-1.png` was spliced into `slam-back.png` and `leap-back.png`, scaled by the standing
+copies and stood on the old frame's ground line, so the other frames stayed as they were.
 
 ```bash
 python3 tools/slice_turnaround.py art/ogre/turnaround-2.png data/sprites/ogre/turnaround --height 173 --filter box

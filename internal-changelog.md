@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The ogre's back view no longer shows its hands and maul through its back: the slam's impact
+  frame and the leap's landing had been drawn as front poses (hands on the haft over the loincloth,
+  toes to the viewer). Each was regenerated with `art/prompts/ogre-view-back-strict.txt` and that one
+  frame spliced into `art/ogre/slam-back.png` and `leap-back.png`; the strips were sliced again, and
+  only those two cells of `data/sprites/ogre/slam.png` and `leap.png` changed.
 - The music is quieter: the music mixer is the Music volume slider times `*music-scale*` (0.4,
   music.lisp; `music-mixer-volume`), so the default slider (0.5, sound at 1) plays the music 14 dB
   under the mixer's full level rather than 6. Measured on the game's own stream with both mixers at
