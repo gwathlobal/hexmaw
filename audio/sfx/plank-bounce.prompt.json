@@ -1,0 +1,21 @@
+{
+  "prompt": "A single piece of wooden plank landing and bouncing once on a stone floor: a short hollow wooden clack. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "audio/prompts/sfx-plank-bounce.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 0.5,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1797447416,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    0.48,
+    0.48,
+    0.48
+  ]
+}
