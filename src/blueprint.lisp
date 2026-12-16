@@ -106,7 +106,8 @@ DEPTH out, and over a doorway whose lintel reaches it; it is solid, but above ev
 wrap round a pillar's corners. Pilasters stand from floor to ceiling every SPACING metres along
 walls, OFFSET plus whole SPACINGs from the block's corner, WIDTH wide and DEPTH out, solid; never
 by a torch, nor on a wall too short for one. Ribs join two pilasters facing each other across at
-most SPAN metres of floor under one ceiling: a beam their width, HEIGHT deep under the ceiling.
+most SPAN metres of floor under one ceiling: a beam their width, HEIGHT deep under the ceiling,
+resting on both (they stop under it) and running on into the walls, the cornice broken round it.
 Under a 3 m ceiling it must leave the ogre its 2.7 m.")
 
 (defparameter *pilaster-torch-reach* 1.0
@@ -810,7 +811,8 @@ are joined into runs, so a band is one box per wall."
                                           (when (convex-p (- rr sr) (- cc sc) (- r sr) (- c sc) y0 y1) (decf lo depth))
                                           (when (convex-p (+ rr sr) (+ cc sc) (+ r sr) (+ c sc) y0 y1) (incf hi depth)))
                                         (note name dir face y0 y1 lo hi)))))))))))
-      (let ((pilasters ()))   ; (dir face p width depth y1) each
+      (let ((pilasters ())    ; (dir face p width depth y1 material) each
+            (cornices ()))    ; (dir face depth y0 y1 material runs) each
         (maphash
          (lambda (key pieces)
            (destructuring-bind (name dir face y0 y1) key
@@ -835,25 +837,53 @@ are joined into runs, so a band is one box per wall."
                                         while (<= (+ p (/ width 2)) (+ a1 1e-3))
                                         when (and (<= (- a0 1e-3) (- p (/ width 2)))
                                                   (notany (lambda (tz) (< (abs (- tz p)) *pilaster-torch-reach*)) near))
-                                          do (dress-box box dir face depth (- p (/ width 2)) (+ p (/ width 2))
-                                                        (+ base y0) (+ base y1) material T)
-                                             (push (list dir face p width depth y1) pilasters)))))
-                   (loop for (a0 . a1) in merged
-                         do (dress-box box dir face depth a0 a1 (+ base y0) (+ base y1) material (eq name :cornice)))))))
+                                          do (push (list dir face p width depth y1 material) pilasters)))))
+                   (if (eq name :cornice)
+                       (push (list dir face depth y0 y1 material merged) cornices)
+                       (loop for (a0 . a1) in merged
+                             do (dress-box box dir face depth a0 a1 (+ base y0) (+ base y1) material NIL)))))))
          runs)
-        ;; Ribs: a beam from each pilaster on a north or west face to the one facing it.
-        (let ((ribs (find "ribs" (dress blueprint) :key #'first :test #'string-equal)))
+        ;; Ribs: a beam from each pilaster on a north or west face to the one facing it. It rests on
+        ;; both pilasters, which stop under it, and runs on into the walls, the cornice breaking round
+        ;; it, so the timber is carried by stone rather than ending in the frieze.
+        (let ((ribs (find "ribs" (dress blueprint) :key #'first :test #'string-equal))
+              (rested ())     ; (pilaster . the rib's underside) each
+              (breaks ()))    ; (dir face a0 a1 y0) each: a rib's end in a wall
           (when ribs
             (destructuring-bind (material height span) (rest ribs)
-              (loop for (dir face p width depth y1) in pilasters
+              (loop for pilaster in pilasters
+                    for (dir face p width depth y1) = pilaster
                     for other = (find-if (lambda (q) (and (eq (first q) (if (eq dir :north) :south :east))
                                                           (near (third q) p) (near (sixth q) y1)
                                                           (< face (second q) (+ face span 1e-3))))
                                          pilasters)
                     when (and (member dir '(:north :west)) other
                               (rib-clear-p blueprint k dir face (second other) p width y1))
-                      do (dress-box box dir (+ face depth) (- (second other) (fifth other) face depth)
-                                    (- p (/ width 2)) (+ p (/ width 2)) (+ base (- y1 height)) (+ base y1) material T)))))))))
+                      do (let ((a0 (- p (/ width 2))) (a1 (+ p (/ width 2))) (under (- y1 height)))
+                           (dress-box box dir face (- (second other) face) a0 a1
+                                      (+ base under) (+ base y1) material T)
+                           (push (cons pilaster under) rested)
+                           (push (cons other under) rested)
+                           (push (list dir face a0 a1 under) breaks)
+                           (push (list (first other) (second other) a0 a1 under) breaks)))))
+          (loop for pilaster in pilasters
+                for (dir face p width depth y1 material) = pilaster
+                do (dress-box box dir face depth (- p (/ width 2)) (+ p (/ width 2))
+                              base (+ base (or (cdr (assoc pilaster rested)) y1)) material T))
+          (loop for (dir face depth y0 y1 material runs) in cornices
+                for cuts = (sort (loop for (d f a0 a1 under) in breaks
+                                       when (and (eq d dir) (near f face) (< under y1))
+                                         collect (cons a0 a1))
+                                 #'< :key #'car)
+                do (loop for (a0 . a1) in runs
+                         do (let ((from a0))
+                              (loop for (c0 . c1) in cuts
+                                    when (and (< c0 a1) (> c1 from))
+                                      do (when (> c0 (+ from 1e-3))
+                                           (dress-box box dir face depth from c0 (+ base y0) (+ base y1) material T))
+                                         (setf from (max from c1)))
+                              (when (> a1 (+ from 1e-3))
+                                (dress-box box dir face depth from a1 (+ base y0) (+ base y1) material T))))))))))
 
 (defun dress-box (box dir face depth a0 a1 y0 y1 material solid)
   "A box of trim DEPTH out into the room from the face at FACE (looked onto from DIR's side),
