@@ -3,8 +3,8 @@
 Ideas for making generated levels less monotonous, set against Heretic and Hexen.
 
 **Built so far: the first slice** (below). Four new surfaces (`frieze`, `marble`, `coffers`,
-`mosaic`), the blueprints' `dress` lines and `hang` action, and the commonest blocks dressed with
-them. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
+`mosaic`), the blueprints' `dress` lines and `hang` action, the commonest blocks dressed with
+them, and props (`prop` lines, src/props.lisp). ✅ marks what is built. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
 "Blueprints" and "Level textures" describe what was built.
 
 ![The dressed hall, chamber, crypt, corridor and cell](dungeon-variety/dressed-blocks.jpg)
@@ -17,40 +17,42 @@ Next to the Heretic hall (raised platforms with carved trim, a green-marble ledg
 overhang, a wooden coffered ceiling, a skull relief, glass) and the Hexen courtyard (pilastered
 walls, planters, braziers, a path paved apart from the ground), these things stand out:
 
-1. **One material per room, and all of it the same brown-grey.** Walls, floor and ceiling are
+1. ✅ **One material per room, and all of it the same brown-grey.** Walls, floor and ceiling are
    wall-stone, flags and cobbled ceiling-stone, close in hue and value. The pillar's brick is
    the only contrast. Heretic puts wood beside grey stone beside green marble, and each reads at a
-   glance.
-2. **No scale cues on walls.** A wall is one plane from floor to ceiling. It has no plinth, no
+   glance. *(The common blocks now mix stone, marble, timber and inlay.)*
+2. ✅ **No scale cues on walls.** A wall is one plane from floor to ceiling. It has no plinth, no
    cornice, no trim band and no pilaster, so the 4 m texture repeat is all the eye can measure by.
-3. **One ceiling plane.** Every room has a flat ceiling at 4 m (3 m in corridors), in the same
-   texture. It is the largest surface on screen, and it never changes.
-4. **Flat floors.** Most rooms are one floor height. Only a few blocks have platforms or steps:
-   the vault, the balcony, the shrine, the crypt's sarcophagi and the caves' shelves.
-5. **Light only at the edges.** Torches hang on the border walls, so the middle and far end of a
+3. ✅ **One ceiling plane.** Every room has a flat ceiling at 4 m (3 m in corridors), in the same
+   texture. It is the largest surface on screen, and it never changes. *(Coffers, ribs and the
+   hall's lower aisles; still one height elsewhere.)*
+4. ✅ **Flat floors.** Most rooms are one floor height. Only a few blocks have platforms or steps:
+   the vault, the balcony, the shrine, the crypt's sarcophagi and the caves' shelves. *(The hall
+   now has a sunken nave and raised corners; the other rooms are still flat.)*
+5. ✅ **Light only at the edges.** Torches hang on the border walls, so the middle and far end of a
    20 m hall fall to black. Nothing gives off light inside a room (no braziers), and every area
    has the same ambient light. Doom-engine games vary light level by sector, which does a lot of
-   work.
-6. **Empty floors.** Nothing stands between the spawns and pickups. No urns, bones, chains,
-   crates or candles.
-7. **The same few blocks.** Over 60 levels (run seeds 1 to 20, every depth), a level averaged
+   work. *(The hall's pillar torches and braziers; no light levels by area yet.)*
+6. ✅ **Empty floors.** Nothing stands between the spawns and pickups. No urns, bones, chains,
+   crates or candles. *(Props now, in the common blocks.)*
+7. ✅ **The same few blocks.** Over 60 levels (run seeds 1 to 20, every depth), a level averaged
    1.5 `corridor`, 1.2 `chamber`, 2.1 `cell`, 0.8 `corner`, 1.4 `grotto` and 0.7 `crypt`.
    Corridor pieces come to about 4.6 a level and chambers and cells to 3.3. So eight or so
    blocks make up most of what the player sees. Anything that dresses only new blocks will
-   barely show.
+   barely show. *(Those eight are the ones dressed.)*
 
 What in the tools holds this back:
 
-- **The plan grid is coarse.** A plan column is 0.5 m wide and a row is 1 m deep (0.5 m on the
+- ✅ **The plan grid is coarse.** A plan column is 0.5 m wide and a row is 1 m deep (0.5 m on the
   border). Heretic's trim is 0.125 to 0.25 m. A blueprint can't draw a plinth, a cornice, a
   capital or a thin pilaster. On north and south walls, the shallowest feature it can draw is
-  1 m deep.
-- **A spot stands on its cell's highest `box`.** A spawn or pickup in a cell with a hanging box
+  1 m deep. *(The dressing pass draws below it.)*
+- ✅ **A spot stands on its cell's highest `box`.** A spawn or pickup in a cell with a hanging box
   (`box 3.2 top beam`) stands on top of it, at 4 m. The sample uses `deco` there instead, which
-  has no collision.
+  has no collision. *(`hang` fixes it.)*
 - **A textured material ignores its colour.** `enter-piece` draws a textured surface in white,
   so there is no cheap "same stone, green" variant.
-- **No props.** The only sprites a level places are torches, pickups, banners and glass.
+- ✅ **No props.** The only sprites a level places are torches, pickups, banners and glass.
 - **No sky.** Every block is roofed.
 
 ## The sample: the hall, dressed with what blueprints could already say
@@ -103,7 +105,7 @@ out where it is only part of the idea.
 | ✅ **A `hang Y` action** | A box from Y to the top that never counts as a floor for spawns and pickups. It fixes the trap the sample met | ¼ | none | none |
 | ✅ **Floor inlays and medallions** (borders only, no medallion) | `floor MATERIAL` per cell for borders and paths. A medallion is a panel texture laid on the floor (world-space, 4 m), centred on a cell. Being symmetrical, it survives the block turning | ¼ plus art | none | none |
 | **Wall reliefs and decals** | Panel surfaces like `descent-arch`: a skull relief, a carved door, a mural, one cell wide and a storey tall on `wall-stone`. Or a static decal pool on the blood pool's model (quads lying on a face, one draw call) for moss, cracks, scorch marks, chains and plaques anywhere | ½ panels, 1 pool | none, one draw | none |
-| ✅ **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
+| ✅ **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees (no chains) | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
 | ✅ **Light in the middle of rooms** (the hall's pillars and braziers) | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
 | **Light level by area** (Doom's sectors) | An `ambient` header per block (bright halls, dark crypts), sent with the rooms in `lamp-block` as a per-room ambient. `*ambient-scale*` already exists as a global, and the shader already finds each surface's room | 1 | none | none |
 
