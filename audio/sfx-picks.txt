@@ -185,3 +185,7 @@ boss-sting 1
 torch-kindle 1
 boss-wake 1 gain=4
 boss-fall 2 gain=6
+pot-smash 1 start=0.2
+crate-smash 2
+shard-bounce 2
+plank-bounce 1

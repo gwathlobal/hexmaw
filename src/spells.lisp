@@ -858,6 +858,9 @@ least: so the plain Fire Bolt melts rime.")
                  ;; A window it struck shatters (glass.lisp).
                  (when (pane-of-solid hit)
                    (break-pane (pane-of-solid hit) :from at))
+                 ;; So does a prop (props.lisp).
+                 (when (prop-of-solid hit)
+                   (break-prop (prop-of-solid hit) :from at))
                  (burst-spell (spell spell-projectile) at (caster spell-projectile))
                  (projectile-landed spell-projectile at NIL)
                  (impact spell-projectile :at at
@@ -1866,6 +1869,8 @@ creature, or the player when CASTER is anyone else) or NIL."
                  ;; A window it reaches shatters; the next strike goes through (glass.lisp).
                  (when (pane-of-solid s)
                    (break-pane (pane-of-solid s) :from origin))
+                 (when (prop-of-solid s)
+                   (break-prop (prop-of-solid s) :from origin))
                  (return))))
     (values point NIL)))
 

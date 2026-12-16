@@ -51,10 +51,10 @@ place of lava. A creek's is the same doorway in the caves, a network of its own,
 its narrow kind. A frozen river's is a river's with a channel of ice sunk in place of the lava,
 and a slide is its narrow kind: the ice caves' river.")
 (defparameter *prop-kinds*
-  '(("urn" :height 0.8 :solid 0.3 :material "stone")
-    ("amphora" :height 1.2 :solid 0.25 :material "stone")
-    ("crate" :height 0.9 :solid 0.45 :material "beam")
-    ("barrel" :height 1.0 :solid 0.35 :material "beam")
+  '(("urn" :height 0.8 :solid 0.3 :material "stone" :debris :clay)
+    ("amphora" :height 1.2 :solid 0.25 :material "stone" :debris :clay)
+    ("crate" :height 0.9 :solid 0.45 :material "beam" :debris :wood)
+    ("barrel" :height 1.0 :solid 0.35 :material "beam" :debris :wood)
     ("bones" :height 0.35)
     ("skulls" :height 0.5)
     ("candles" :height 0.45)

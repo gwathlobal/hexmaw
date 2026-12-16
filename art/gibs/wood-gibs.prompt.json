@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art sprite sheet: the pieces a wooden crate or barrel breaks into when it is smashed, for a Doom/Hexen-style first-person game where things are drawn as sprites. The pieces fly through the air and then lie on the floor, so each is drawn on its own, lying on the ground and seen from the side.\n\nREFERENCE IMAGES, in the order attached:\n1. The game's style sheet. Use it ONLY for the art style: pixel size, outline weight and shading.\n2. The game's prop sheet. The crate (row 1, cell 3) and the barrel (row 1, cell 4) are what breaks: match their dark wood, iron straps and hoops and their scale exactly, so a plank is as long as it is on that crate.\n\nTHE PIECES, one per cell:\n- Cell 1, PLANK: a whole dark plank of the crate, a nail head at each end, one end splintered.\n- Cell 2, CORNER: the crate's corner, two short planks still joined by a bent iron corner strap.\n- Cell 3, HOOP: a bent piece of the barrel's iron hoop, an arc of dark iron with rivets.\n- Cell 4, STAVE: a curved barrel stave, dark wood, broken off at one end.\n- Cell 5, LID: a piece of the barrel's round lid, a half disc of boards.\n- Cell 6, BROKEN PLANK: a short piece of plank snapped in two, jagged splintered ends.\n- Cell 7, SPLINTER: a long thin splinter of wood.\n- Cell 8, CHIP: a small chip of wood.\n\nCOLOURS: dark brown weathered wood with lighter grain on the upper faces, dull dark iron. Muted. No other colours.\n\nLAYOUT\n- The image is 1536 x 1024 pixels: a grid of 2 rows of 4 equal cells, cells 1 to 4 in the top row and 5 to 8 in the bottom row, each read left to right.\n- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.\n- The cells are separated by thin lines of pure cyan (#00FFFF): vertical lines between the columns, each running the full height of the image, and one horizontal line between the rows, running the full width.\n- Every piece lies on the same ground line near the bottom of its cell, at the same scale. Each piece is centred in its cell with a wide magenta margin all round. Nothing touches a cell edge or a cyan line, and nothing is cropped.\n- No dust, splash or debris under or around the pieces: just the pieces.\n- No text, labels, numbers, frame borders, speed lines or motion blur.\n- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.\n",
+  "prompt_file": "art/prompts/wood-gibs.txt",
+  "refs": [
+    "art/style/anchor.png",
+    "art/props/sheet-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797447624,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art sprite sheet: the pieces a wooden crate or barrel breaks into when it is smashed, for a Doom/Hexen-style first-person game where things are drawn as sprites. The pieces fly through the air and then lie on the floor, so each is drawn on its own, lying on the ground and seen from the side.\n\nREFERENCE IMAGES, in the order attached:\n1. The game's style sheet. Use it ONLY for the art style: pixel size, outline weight and shading.\n2. The game's prop sheet. The crate (row 1, cell 3) and the barrel (row 1, cell 4) are what breaks: match their dark wood, iron straps and hoops and their scale exactly, so a plank is as long as it is on that crate.\n\nTHE PIECES, one per cell:\n- Cell 1, PLANK: a whole dark plank of the crate, a nail head at each end, one end splintered.\n- Cell 2, CORNER: the crate's corner, two short planks still joined by a bent iron corner strap.\n- Cell 3, HOOP: a bent piece of the barrel's iron hoop, an arc of dark iron with rivets.\n- Cell 4, STAVE: a curved barrel stave, dark wood, broken off at one end.\n- Cell 5, LID: a piece of the barrel's round lid, a half disc of boards.\n- Cell 6, BROKEN PLANK: a short piece of plank snapped in two, jagged splintered ends.\n- Cell 7, SPLINTER: a long thin splinter of wood.\n- Cell 8, CHIP: a small chip of wood.\n\nCOLOURS: dark brown weathered wood with lighter grain on the upper faces, dull dark iron. Muted. No other colours.\n\nLAYOUT\n- The image is 1536 x 1024 pixels: a grid of 2 rows of 4 equal cells, cells 1 to 4 in the top row and 5 to 8 in the bottom row, each read left to right.\n- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.\n- The cells are separated by thin lines of pure cyan (#00FFFF): vertical lines between the columns, each running the full height of the image, and one horizontal line between the rows, running the full width.\n- Every piece lies on the same ground line near the bottom of its cell, at the same scale. Each piece is centred in its cell with a wide magenta margin all round. Nothing touches a cell edge or a cyan line, and nothing is cropped.\n- No dust, splash or debris under or around the pieces: just the pieces.\n- No text, labels, numbers, frame borders, speed lines or motion blur.\n- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a28038-7d8f-7dc0-8a6d-677542ee3353",
+    "01a28039-55b7-7583-945e-c329dd825dd6"
+  ],
+  "sizes": [
+    [
+      1536,
+      1024
+    ],
+    [
+      1536,
+      1024
+    ]
+  ]
+}

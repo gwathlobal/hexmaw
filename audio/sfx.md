@@ -282,6 +282,10 @@ through the doorways (`update-ambience`, liquids.lisp).
 | waterfall | 2 | P L | 6 | 2 | a waterfall's foot, `add-waterfall` waterfall.lisp (`*falls-points*`) |
 | dungeon-drips | 3 | 1P L | 8 | 2 | room tone under everything |
 | glass-shatter | 2 | P | 1.2 | 3 | `break-pane` glass.lisp, a stained-glass window shattering, whatever broke it |
+| pot-smash | 2 | P | 1.2 | 3 | `break-prop` props.lisp, an urn or amphora broken, whatever broke it |
+| crate-smash | 2 | P | 1.2 | 3 | `break-prop` props.lisp, a crate or barrel broken |
+| shard-bounce | 3 | P | 0.5 | 3 | `step-gib` gore.lisp, a clay shard of a broken prop bouncing, as `gib-bounce` |
+| plank-bounce | 3 | P | 0.5 | 3 | `step-gib` gore.lisp, a piece of a broken crate or barrel bouncing, as `gib-bounce` |
 
 ## Pickups and inventory
 

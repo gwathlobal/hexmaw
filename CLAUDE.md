@@ -874,8 +874,19 @@ real time instead.
   body, angle ignored), fogged and swept by a nova. A prop with several frames (the brazier's
   flame) plays them on the pool's clock (`*prop-fps*`), each prop its own phase; a brazier also has
   a flickering lamp (`*brazier-color*`, `*brazier-radius*`) and embers as a torch does, and its
-  lamp's point goes in `*torch-points*`, so it crackles. Nothing is saved: the level builds them
-  again. Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
+  lamp's point goes in `*torch-points*`, so it crackles. **Breakable**: a kind with `:debris` (the
+  urn, amphora, crate and barrel) breaks as a window does, from the same blows (`prop-of-solid` beside
+  `pane-of-solid` in `wall-strike`, a projectile's and a beam's strike; `strike-panes` and
+  `strike-panes-by-body` call `strike-props`, so bursts, novas, the earthshake, an ogre's quake and a
+  body flung into it): `break-prop` takes its box out (`remove-solid`), hides its quad (`show-props`
+  rewrites the pool's buffer, a broken one's corners in one point), plays `pot-smash` or
+  `crate-smash` (`*debris-sounds*`), puffs dust and grit, and throws its kind's gib set of the blood
+  strip (`:clay`, `:wood`) as gibs, gentler (`*debris-speed*`, `*debris-rise*`, `*debris-push*`),
+  dry, bouncing with `shard-bounce` or `plank-bounce` (`spawn-gib`'s SOUND, bits 5 and 6 of its side,
+  `*gib-sounds*`). A save keeps the broken ones by index (`:props`, with `:prop-count`, as the panes),
+  and `reset-run` mends them (`restore-props`). The nav grid isn't changed: walkers still go round
+  where a crate stood. Otherwise nothing is saved: the level builds them again. To break one:
+  `(game (break-prop (aref *prop-spots* 0) :from (feet *player*)))`. Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
   its aisles, amphorae and urns in the chamber's corners, bones, a crate and sacks in the cell,
   candles, skulls and bones in the crypt, bones in the corridor and rubble in the long corridor;
   all but the braziers left out 30 to 70 percent of the time. On run seed 7's first level, 14. A
@@ -974,8 +985,22 @@ real time instead.
 
   ```bash
   python3 tools/slice_frames.py art/gibs/flesh-gibs-2.png art/gibs/strips --pixel 9 --filter box --colors 32 flesh:8
-  tools/draw_blood.py data/sprites/blood/blood --gibs imp=art/gibs/strips/imp --gibs flesh=art/gibs/strips/flesh --gibs bones=art/gibs/strips/bones
+  tools/draw_blood.py data/sprites/blood/blood --gibs imp=art/gibs/strips/imp --gibs flesh=art/gibs/strips/flesh --gibs bones=art/gibs/strips/bones --gibs clay=art/gibs/strips/clay --gibs wood=art/gibs/strips/wood
+  tools/restyle.py --house data/sprites/blood/blood.png
   ```
+
+  The broken props' sets (src/props.lisp) are `art/gibs/clay-gibs-1.png` and `wood-gibs-1.png`
+  (`art/prompts/clay-gibs.txt`, `wood-gibs.txt`, the style anchor and the props' sheet as
+  references), the clay muted as the pots were, before the strip is drawn:
+
+  ```bash
+  python3 tools/slice_frames.py art/gibs/clay-gibs-1.png art/gibs/strips --pixel 12 --filter box --colors 32 clay:8
+  python3 -c "from PIL import Image; p='art/gibs/strips/clay.png'; im=Image.open(p).convert('RGBA'); a=im.getchannel('A'); h,s,v=im.convert('RGB').convert('HSV').split(); o=Image.merge('HSV',(h,s.point(lambda x: round(x*0.6)),v.point(lambda x: round(x*0.75)))).convert('RGB').convert('RGBA'); o.putalpha(a); o.save(p)"
+  python3 tools/slice_frames.py art/gibs/wood-gibs-1.png art/gibs/strips --pixel 8 --filter box --colors 32 wood:8
+  ```
+
+  A tumbling gib is drawn round its middle, so once one has bounced off a floor (bit 7 of its side)
+  it is drawn raised by its largest half-height, and doesn't sink into the floor it slides along.
 - `src/sparks.lisp`: sparks, embers and grit, simulated like the blood (`spark-pool`,
   `*spark-pool*`, entered by `add-spark-pool` in `setup-scene`): plain arrays of `*max-sparks*`
   (2048, for a blizzard's flakes) slots, written each frame into one stream-draw vertex buffer and drawn in one call, nothing

@@ -409,6 +409,10 @@ screen (WEAPON-TIP-DIRECTION; the crosshair without one) meets a solid within RE
               ;; A window shatters (glass.lisp).
               (break-pane (pane-of-solid s) :from eye)
               (return-from wall-strike T))
+            (when (and s (prop-of-solid s))
+              ;; An urn or a crate breaks (props.lisp).
+              (break-prop (prop-of-solid s) :from eye)
+              (return-from wall-strike T))
             (when s
               (flet ((by-charge (key) (wall-strike-value (getf props key) charge)))
                 (let ((strike (solid-strike s))

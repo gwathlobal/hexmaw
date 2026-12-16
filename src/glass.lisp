@@ -454,6 +454,8 @@ fly away from FROM."
                  (push pane struck))))
     ;; Broken after, so one pane going doesn't open the line to one behind it.
     (dolist (pane struck) (break-pane pane :from from))
+    ;; And the urns and crates there (props.lisp).
+    (strike-props point radius :from from :quake quake)
     struck))
 
 (defparameter *body-glass-reach* 0.6
@@ -462,7 +464,8 @@ window's sill stops the body short of the glass set into its wall.")
 
 (defun strike-panes-by-body (feet radius height x z)
   "A body with FEET, RADIUS and HEIGHT was stopped going along X Z fast enough to be hurt: break
-the panes it was flung into."
+the panes it was flung into, and the props (props.lisp)."
+  (strike-props-by-body feet radius height x z)
   (let ((len (sqrt (+ (* x x) (* z z)))))
     (when (< 1e-4 len)
       (loop for pane across *panes*

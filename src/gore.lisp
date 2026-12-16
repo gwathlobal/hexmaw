@@ -533,7 +533,8 @@ glowing, and left alone by the roots' scan. Returns I."
     i))
 
 (defun splat-flowing-p (pool i)
-  (logbitp 7 (aref (pool-side pool) i)))
+  ;; A splat only: a gib's bit 7 says it is on the floor.
+  (and (<= 2 (aref (pool-state pool) i) 3) (logbitp 7 (aref (pool-side pool) i))))
 
 (defun spawn-flowing-splat (pool x y z area)
   "A new flowing splat (FLOW-SPLAT) of AREA art pixels squared, over pi, on the floor at X Y Z.
@@ -658,9 +659,14 @@ the way it was going; a bigger one may run down a wall."
     (unless set (error "No gib set ~s in the blood strip (tools/draw_blood.py --gibs)." name))
     (values (getf set :first) (getf set :count))))
 
-(defun spawn-gib (frame x y z vx vy vz &key (scale 1.0) dry)
+(defparameter *gib-sounds* '(NIL :gib-bounce :clay :shard-bounce :wood :plank-bounce)
+  "What a gib sounds like bouncing, by what it is (SPAWN-GIB's SOUND, NIL for flesh and bone):
+kept in bits 5 and 6 of its side, by the place of its pair here.")
+
+(defun spawn-gib (frame x y z vx vy vz &key (scale 1.0) dry sound)
   "Throw the gib whose unturned frame is FRAME from X Y Z at VX VY VZ m/s, drawn at
-SCALE; a DRY one leaves no blood."
+SCALE; a DRY one leaves no blood. SOUND says what it is for its bounce (*GIB-SOUNDS*): a
+broken prop's :CLAY or :WOOD."
   (let ((pool *blood-pool*))
     (when pool
       (let ((i (free-slot pool))
@@ -668,7 +674,8 @@ SCALE; a DRY one leaves no blood."
             (v (pool-velocities pool)))
         (setf (aref (pool-state pool) i) 4
               (aref (pool-frame pool) i) frame
-              (aref (pool-side pool) i) (logior (random 16) (if dry 16 0))
+              (aref (pool-side pool) i) (logior (random 16) (if dry 16 0)
+                                                (ash (floor (or (position sound *gib-sounds*) 0) 2) 5))
               (aref (pool-scales pool) i) (float scale 0f0)
               (aref (pool-ages pool) i) 0f0
               (aref p (* 3 i)) (float x 0f0) (aref p (+ 1 (* 3 i))) (float y 0f0) (aref p (+ 2 (* 3 i))) (float z 0f0)
@@ -749,11 +756,12 @@ vanishes and its gibs fly. Its wound stops dripping, since nothing of it is left
 (defvar *last-gib-bounce* -1.0 "The SOUND-CLOCK at the last gib's bounce sound.")
 (defvar *gib-sound-at* (vec3) "Scratch: where a gib bounced.")
 
-(defun gib-bounce-sound (x y z)
+(defun gib-bounce-sound (x y z &optional (side 0))
+  "A gib bounced at X Y Z: its sound, by what it is (bits 5 and 6 of its SIDE, *GIB-SOUNDS*)."
   (when (< *gib-bounce-gap* (abs (- *sound-clock* *last-gib-bounce*)))
     (setf *last-gib-bounce* *sound-clock*
           (vx *gib-sound-at*) x (vy *gib-sound-at*) y (vz *gib-sound-at*) z)
-    (play-sound :gib-bounce *gib-sound-at* *gib-bounce-volume*)))
+    (play-sound (nth (1+ (* 2 (ldb (byte 2 5) side))) *gib-sounds*) *gib-sound-at* *gib-bounce-volume*)))
 
 (defun step-gib (pool i dt keep fall)
   "Fly gib I of POOL for DT seconds, slowed by KEEP and pulled down by FALL: it drips,
@@ -810,10 +818,12 @@ bounces off what it hits, leaving a splat, and rests on the floor once slow enou
                                (rest-gib pool i))
                               (T
                                (when (< *gib-bounce-sound-speed* into)
-                                 (gib-bounce-sound (aref p b) (aref p (+ b 1)) (aref p (+ b 2))))
+                                 (gib-bounce-sound (aref p b) (aref p (+ b 1)) (aref p (+ b 2)) (aref (pool-side pool) i)))
                                (setf (aref v (+ b axis)) (* (if high into (- into)) *gib-bounce*))
                                (incf (aref p (+ b axis)) out)
                                (when floor-p
+                                 ;; On the floor from now on: drawn standing on it (bit 7).
+                                 (setf (aref (pool-side pool) i) (logior 128 (aref (pool-side pool) i)))
                                  (setf (aref v b) (* (aref v b) *gib-friction*)
                                        (aref v (+ b 2)) (* (aref v (+ b 2)) *gib-friction*))))))))))))))
 
@@ -896,13 +906,21 @@ bounces off what it hits, leaving a splat, and rests on the floor once slow enou
                         do (put x y z (+ u0 (* a du)) (float bb 0f0)
                                 (* h (- (* 2 a) 1)) (* h (- (* 2 bb) 1)) 0f0 0f0 0f0 0f0)))
                 ((= 4 s)
-                 ;; Tumbling: a quarter turn of the art at a time, from its start.
+                 ;; Tumbling: a quarter turn of the art at a time, from its start. Once it has
+                 ;; bounced off a floor (bit 7) it is drawn raised by its largest half-height, so
+                 ;; sliding and bouncing along the floor it doesn't sink into it.
                  (let* ((bits (aref sides i))
                         (turns (+ (ash bits -2) (floor (* (aref ages i) tumble))))
                         (frame (+ (aref frames i) (mod (if (logbitp 0 bits) (- turns) turns) 4)))
                         (u0 (/ (* frame (+ cell gap)) width))
                         (mirror (logbitp 1 bits))
-                        (h (* h (aref scales i))))
+                        (h (* h (aref scales i)))
+                        (y (if (logbitp 7 bits)
+                               (let ((first (aref frames i)))
+                                 (+ y (* h (- 1f0 (/ (* 2 (min (aref bottoms first) (aref bottoms (+ first 1))
+                                                               (aref bottoms (+ first 2)) (aref bottoms (+ first 3))))
+                                                    (float cell 0f0))))))
+                               y)))
                    (loop for c from 0 below 12 by 2
                          for a = (aref corners c)
                          for bb = (aref corners (1+ c))

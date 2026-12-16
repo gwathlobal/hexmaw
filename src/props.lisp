@@ -17,9 +17,31 @@
 (defparameter *brazier-radius* 7.0 "How far a brazier's lamp reaches.")
 (defparameter *brazier-flicker* 0.18 "How much a brazier's lamp flickers.")
 
+;;; Breakable props (an urn, the amphora, a crate, a barrel: a kind with :DEBRIS) break as a
+;;; window does, from the same blows: a melee blow (WALL-STRIKE), a projectile or a beam reaching
+;;; its box, a burst or nova reaching it, a quake under it, a body flung into it (STRIKE-PANES and
+;;; STRIKE-PANES-BY-BODY ask STRIKE-PROPS too). Its box goes, its picture goes, and it flies apart
+;;; as gibs do (gore.lisp), only gentler: its kind's debris set in the blood strip, no blood, a
+;;; clink or clack as each piece bounces. A save keeps which are broken.
+
+(defparameter *debris-speed* '(0.6 2.0) "Slowest and fastest a broken prop's piece flies out, in m/s.")
+(defparameter *debris-rise* '(1.0 2.8) "Least and most upward m/s a piece leaves at.")
+(defparameter *debris-push* 1.2 "Extra m/s every piece flies along the blow.")
+(defparameter *debris-dust* 3 "Puffs of dust a prop breaking throws up.")
+(defparameter *debris-sounds* '(:clay :pot-smash :wood :crate-smash) "The crash of each debris kind breaking.")
+
+(defclass prop ()
+  ((name :initarg :name :reader prop-name)
+   (point :initarg :point :reader prop-point :documentation "On the floor it stands on.")
+   (solid :initarg :solid :initform NIL :reader prop-solid :documentation "Its box, if it blocks the way.")
+   (broken :initform NIL :accessor broken))
+  (:documentation "A prop on the level (*PROP-SPOTS*). A class, so a reload keeps the live ones."))
+
 (defvar *prop-spots* (make-array 0 :adjustable T :fill-pointer T)
-  "The props of the level built: (NAME . POINT) each, its point on the floor it stands on.
+  "The props of the level built, in placement order (a save names the broken ones by index).
 CLEAR-LEVEL empties it, and ADD-PROP-POOL draws them.")
+
+(defvar *prop-pool* NIL "The level's PROP-POOL, if it has props.")
 
 (defvar *prop-atlas* NIL "The props' strip's index (tools/assemble_props.py), read once.")
 
@@ -54,13 +76,13 @@ the point, so the same level always has the same props, and the level's random s
 chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
   (when (prop-skipped-p point skip)
     (return-from add-prop))
-  (vector-push-extend (cons name (vcopy point)) *prop-spots*)
-  (let* ((kind (prop-kind name)) (r (getf kind :solid)))
-    (when r
-      (vector-push-extend (make-solid (- (vx point) r) (vy point) (- (vz point) r)
-                                      (+ (vx point) r) (+ (vy point) (getf kind :height)) (+ (vz point) r)
-                                      0 0 (surface-strike (getf kind :material)) T)
-                          *solids*)))
+  (let* ((kind (prop-kind name)) (r (getf kind :solid))
+         (solid (when r
+                  (make-solid (- (vx point) r) (vy point) (- (vz point) r)
+                              (+ (vx point) r) (+ (vy point) (getf kind :height)) (+ (vz point) r)
+                              0 0 (surface-strike (getf kind :material)) T))))
+    (when solid (vector-push-extend solid *solids*))
+    (vector-push-extend (make-instance 'prop :name name :point (vcopy point) :solid solid) *prop-spots*))
   (when (string-equal name "brazier")
     (let* ((top (* 0.8 (getf (prop-kind name) :height)))
            (x (vx point)) (y (+ (vy point) top)) (z (vz point)))
@@ -68,6 +90,111 @@ chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
       (vector-push-extend (location (add-lamp (vec x (+ y 0.3) z) *brazier-color* *brazier-radius*
                                               :flicker *brazier-flicker*))
                           *torch-points*))))
+
+(defun breakable-p (prop)
+  (and (not (broken prop)) (prop-solid prop) (getf (prop-kind (prop-name prop)) :debris)))
+
+(defun prop-of-solid (s)
+  "The breakable prop whose box is solid S, if any."
+  (when (and s (solid-hidden-p s))
+    (find-if (lambda (prop) (and (eq s (prop-solid prop)) (breakable-p prop))) *prop-spots*)))
+
+(defun throw-debris (prop from)
+  "Throw PROP's pieces out every way and along the blow from point FROM, as gibs, gently."
+  (let* ((kind (prop-kind (prop-name prop)))
+         (debris (getf kind :debris))
+         (p (prop-point prop))
+         (r (getf kind :solid))
+         (height (getf kind :height))
+         (dx (if from (- (vx p) (vx from)) 0.0))
+         (dz (if from (- (vz p) (vz from)) 0.0))
+         (len (sqrt (+ (* dx dx) (* dz dz)))))
+    (when (< 1f-4 len)
+      (setf dx (/ dx len) dz (/ dz len)))
+    (multiple-value-bind (first count) (gib-set debris)
+      (dotimes (piece count)
+        (let ((a (random (float (* 2 pi) 0f0)))
+              (s (range-random *debris-speed*)))
+          (spawn-gib (+ first (* 4 piece))
+                     (+ (vx p) (* r (- (random 1.6) 0.8))) (+ (vy p) (* height (+ 0.15 (random 0.6))))
+                     (+ (vz p) (* r (- (random 1.6) 0.8)))
+                     (+ (* s (cos a)) (* *debris-push* dx))
+                     (range-random *debris-rise*)
+                     (+ (* s (sin a)) (* *debris-push* dz))
+                     :dry T :sound debris))))
+    (kick-dust (vec (vx p) (vy p) (vz p)) (* 0.8 r) *debris-dust* (scene +main+))
+    (kick-grit (vx p) (vy p) (vz p))))
+
+(defun break-prop (prop &key from quiet)
+  "Break PROP, struck from point FROM (or NIL): its box and picture gone, its pieces thrown and its
+crash heard, unless QUIET. True if it broke."
+  (when (breakable-p prop)
+    (setf (broken prop) T)
+    (remove-solid (prop-solid prop))
+    (when *prop-pool* (show-props *prop-pool*))
+    (unless quiet
+      (throw-debris prop from)
+      (let ((p (prop-point prop)))
+        (play-sound (getf *debris-sounds* (getf (prop-kind (prop-name prop)) :debris))
+                    (vec (vx p) (+ (vy p) 0.4) (vz p)))))
+    T))
+
+(defun prop-reached-p (prop point radius)
+  "True if PROP's box is within RADIUS of POINT and a clear line runs from POINT to just off it."
+  (let* ((s (prop-solid prop))
+         (q (vec (max (aref s 0) (min (vx point) (aref s 3)))
+                 (max (aref s 1) (min (vy point) (aref s 4)))
+                 (max (aref s 2) (min (vz point) (aref s 5)))))
+         (d (vdistance q point)))
+    (and (<= d radius)
+         (or (< d 0.05)
+             ;; Just off the box toward POINT, so its own box doesn't stand in the way.
+             (clear-line-p point (nv+ (v* (v- point q) (/ 0.06 d)) q))))))
+
+(defun strike-props (point radius &key (from point) quake)
+  "Break every breakable prop within RADIUS of POINT that it reaches in a clear line (a burst, a
+nova), or for a QUAKE, every one standing on that floor."
+  (let ((struck ()))
+    (loop for prop across *prop-spots*
+          do (when (and (breakable-p prop)
+                        (if quake
+                            (and (< (abs (- (vy (prop-point prop)) (vy point))) 1.0)
+                                 (<= (vdistance (prop-point prop) point) (+ radius 0.5)))
+                            (prop-reached-p prop point radius)))
+               (push prop struck)))
+    (dolist (prop struck) (break-prop prop :from from))
+    struck))
+
+(defun strike-props-by-body (feet radius height x z)
+  "A body with FEET, RADIUS and HEIGHT was stopped going along X Z fast enough to be hurt: break
+the props it was flung into."
+  (let ((len (sqrt (+ (* x x) (* z z)))))
+    (when (< 1e-4 len)
+      (let ((point (vec (+ (vx feet) (* (+ radius 0.3) (/ x len)))
+                        (+ (vy feet) (* 0.4 height))
+                        (+ (vz feet) (* (+ radius 0.3) (/ z len))))))
+        (loop for prop across *prop-spots*
+              do (when (and (breakable-p prop) (prop-reached-p prop point 0.4))
+                   (break-prop prop :from feet)))))))
+
+(defun broken-prop-indices ()
+  (loop for prop across *prop-spots* for i from 0 when (broken prop) collect i))
+
+(defun break-props-at (indices)
+  (dolist (i indices)
+    (when (< -1 i (length *prop-spots*))
+      (break-prop (aref *prop-spots* i) :quiet T))))
+
+(defun restore-props ()
+  "Every broken prop whole again, for a new run."
+  (let ((any NIL))
+    (loop for prop across *prop-spots*
+          do (when (broken prop)
+               (setf (broken prop) NIL any T)
+               (vector-push-extend (prop-solid prop) *solids*)))
+    (when any
+      (index-solids)
+      (when *prop-pool* (show-props *prop-pool*)))))
 
 (defparameter *prop-vertex-floats* 7 "Position (3), corner across and up (2), first frame, frames.")
 
@@ -78,21 +205,35 @@ chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
    (vbo :reader pool-vbo)
    (vao :reader pool-vao)))
 
+(defun write-prop-vertices (data)
+  "Write every prop's quad into DATA: a broken one's corners all in one point, so it draws nothing.
+Returns the vertex count."
+  (let ((corners '((-0.5 0.0) (0.5 0.0) (0.5 1.0) (-0.5 0.0) (0.5 1.0) (-0.5 1.0)))
+        (k 0))
+    (loop for prop across *prop-spots*
+          for p = (prop-point prop)
+          for gone = (broken prop)
+          do (multiple-value-bind (first frames) (prop-frames (prop-name prop))
+               (loop for (u v) in corners
+                     for o = (* k *prop-vertex-floats*)
+                     do (setf (aref data o) (vx p) (aref data (+ o 1)) (vy p) (aref data (+ o 2)) (vz p)
+                              (aref data (+ o 3)) (if gone 0f0 (float u 0f0)) (aref data (+ o 4)) (if gone 0f0 (float v 0f0))
+                              (aref data (+ o 5)) (float first 0f0) (aref data (+ o 6)) (float frames 0f0))
+                        (incf k))))
+    k))
+
+(defun show-props (pool)
+  "Write POOL's props again, once one has broken or been mended."
+  (let ((count (write-prop-vertices (pool-data pool))))
+    (when (gl-name (pool-vbo pool))
+      (update-buffer-data (pool-vbo pool) (pool-data pool) :count (* count *prop-vertex-floats* 4)))))
+
 (defmethod initialize-instance :after ((pool prop-pool) &key)
   (let* ((n (max 1 (length *prop-spots*)))
          (data (make-array (* n 6 *prop-vertex-floats*) :element-type 'single-float :initial-element 0f0))
          (stride (* 4 *prop-vertex-floats*))
-         (corners '((-0.5 0.0) (0.5 0.0) (0.5 1.0) (-0.5 0.0) (0.5 1.0) (-0.5 1.0)))
-         (k 0))
-    (loop for (name . p) across *prop-spots*
-          do (multiple-value-bind (first frames) (prop-frames name)
-               (loop for (u v) in corners
-                     for o = (* k *prop-vertex-floats*)
-                     do (setf (aref data o) (vx p) (aref data (+ o 1)) (vy p) (aref data (+ o 2)) (vz p)
-                              (aref data (+ o 3)) (float u 0f0) (aref data (+ o 4)) (float v 0f0)
-                              (aref data (+ o 5)) (float first 0f0) (aref data (+ o 6)) (float frames 0f0))
-                        (incf k))))
-    (let ((vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw)))
+         (k (write-prop-vertices data)))
+    (let ((vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :dynamic-draw)))
       (setf (slot-value pool 'count) k
             (slot-value pool 'data) data
             (slot-value pool 'vbo) vbo
@@ -111,8 +252,9 @@ chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
 
 (defun add-prop-pool (scene)
   "Enter the level's props, *PROP-SPOTS*, into SCENE as one pool (SETUP-SCENE), if it has any."
+  (setf *prop-pool* NIL)
   (when (< 0 (length *prop-spots*))
-    (enter (make-instance 'prop-pool) scene)))
+    (enter (setf *prop-pool* (make-instance 'prop-pool)) scene)))
 
 (define-handler (prop-pool tick) (dt)
   ;; Wrapped long after any strip's loop, so the clock stays a small float.

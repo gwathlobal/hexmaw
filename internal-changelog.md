@@ -14,6 +14,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   places one; the solid ones get a box never drawn (`solid-hidden-p`), which blood, skins, roots and
   torches leave alone. All of a level's props are one buffer drawn in one call, lit as the monsters
   are. Placed in the hall (braziers on its raised corners), chamber, cell, crypt and corridors.
+  The urn, amphora, crate and barrel break, from any blow that breaks a window, into clay or wood
+  pieces flying as gibs, gentler, with their own crash and bounce sounds; a save keeps them broken.
+  Gibs sliding along a floor no longer sink into it.
 - The dungeon's commonest blocks are dressed. Blueprints have `dress` lines (`dress-plan`,
   blueprint.lisp): a plinth (drawn only), a cornice, pilasters and ribs between facing pilasters,
   added by rule along every wall a plain floor looks onto, finer than the plan's grid; and a `hang Y`

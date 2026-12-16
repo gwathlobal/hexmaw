@@ -393,6 +393,9 @@ altars' sigils, which the level is built with, or status auras, which come back 
         ;; built with other windows breaks none.
         :panes (broken-pane-indices)
         :pane-count (length *panes*)
+        ;; The props broken (props.lisp), the same way.
+        :props (broken-prop-indices)
+        :prop-count (length *prop-spots*)
         ;; What imps dropped (imp.lisp), which the seed doesn't place.
         :drops (dropped-pickups)
         ;; Whether the gate has dropped behind the player (boss.lisp).
@@ -839,6 +842,8 @@ was made with."
   (take-pickups-at (getf save :pickups))
   (when (eql (getf save :pane-count) (length *panes*))
     (break-panes-at (getf save :panes)))
+  (when (eql (getf save :prop-count) (length *prop-spots*))
+    (break-props-at (getf save :props)))
   (restore-dropped-pickups scene (getf save :drops))
   (let ((globals (getf save :globals)))
     (setf *hit-stop* (getf globals :hit-stop)

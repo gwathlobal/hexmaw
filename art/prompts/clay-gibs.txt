@@ -1,0 +1,26 @@
+Pixel-art sprite sheet: the pieces a terracotta urn or amphora breaks into when it is smashed, for a Doom/Hexen-style first-person game where things are drawn as sprites. The pieces fly through the air and then lie on the floor, so each is drawn on its own, lying on the ground and seen from the side.
+
+REFERENCE IMAGES, in the order attached:
+1. The game's style sheet. Use it ONLY for the art style: pixel size, outline weight and shading.
+2. The game's prop sheet. The urn (row 1, cell 1) and the amphora (row 1, cell 2) are what breaks: match their clay's colours, their black meander band and their scale exactly, so a shard of the urn's belly is as big as it would be on that urn.
+
+THE PIECES, one per cell:
+- Cell 1, RIM: a curved piece of the urn's wide lip and neck, about a third of the ring.
+- Cell 2, BELLY: a big curved shard of the round belly, with part of the black meander band across it.
+- Cell 3, HANDLE: the amphora's small looped handle with a bit of its neck still attached.
+- Cell 4, BASE: the round foot of a pot, a low ring with jagged broken edges above.
+- Cell 5, SHARD: a medium curved shard, plain clay, jagged edges.
+- Cell 6, SHARD: a medium flat triangular shard with a little of the band on it.
+- Cell 7, SMALL SHARD: a small jagged shard.
+- Cell 8, CHIP: a tiny chip of clay.
+
+COLOURS: dull dark terracotta, red-brown shaded down to dark brown, the inside face darker; the band near-black. Muted, never bright orange. No other colours.
+
+LAYOUT
+- The image is 1536 x 1024 pixels: a grid of 2 rows of 4 equal cells, cells 1 to 4 in the top row and 5 to 8 in the bottom row, each read left to right.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, vignette, glow, cast shadow or floor.
+- The cells are separated by thin lines of pure cyan (#00FFFF): vertical lines between the columns, each running the full height of the image, and one horizontal line between the rows, running the full width.
+- Every piece lies on the same ground line near the bottom of its cell, at the same scale. Each piece is centred in its cell with a wide magenta margin all round. Nothing touches a cell edge or a cyan line, and nothing is cropped.
+- No dust, splash or debris under or around the pieces: just the pieces.
+- No text, labels, numbers, frame borders, speed lines or motion blur.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.
