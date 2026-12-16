@@ -5230,7 +5230,8 @@ Blender export that keeps the conventions works the same. Conventions:
   wide is centred on the boundary between them. Light
   passes between blocks only through connectors: a block is one room for lighting, so its
   walls stop light from a block stacked above, below or beside it.
-- Meshes named `plug_<rest>` fill the doorway of `connector_<rest>`, flush with the wall.
+- Meshes named `plug_<rest>` fill the doorway of `connector_<rest>`, flush with the wall
+  (`deco_plug_<rest>`, a piece of it drawn only: a blueprint's dressing across the doorway).
   They're left out when the block is placed; `seal-connector` puts them in, and takes the
   doorway's portal away, to shut a doorway nothing is attached to. A block without one
   is walled off outside instead, into the next cell, with a warning.
@@ -5324,7 +5325,7 @@ MATERIAL [SPACING WIDTH DEPTH OFFSET]` (4, 0.5, 0.2, 0) stand floor to ceiling a
 SPACINGs from the block's corner along each wall, solid, never within `*pilaster-torch-reach*`
 (1 m) of a torch (which would stand off the pilaster) nor on a wall shorter than the pilaster and
 a metre; `dress ribs MATERIAL [HEIGHT SPAN]` (0.25, 8: under a 3 m ceiling that leaves the ogre its 2.7 m, which 0.3 didn't) join two pilasters facing each other across
-at most SPAN metres of plain floor under one ceiling with a beam HEIGHT deep, resting on both pilasters (which stop under it) and running on into the walls, the cornice broken round it: ended against the pilasters, a timber rib ran into the carved cornice with nothing under it. Keep a cornice out of
+at most SPAN metres of plain floor under one ceiling with a beam HEIGHT deep, resting on both pilasters (which stop under it) and running on into the walls, the cornice broken round it: ended against the pilasters, a timber rib ran into the carved cornice with nothing under it. A doorway's plug carries what its wall would have shut (`dress-plan`'s PLUG-BOX): the plinth (drawn only), the cornice where the lintel doesn't reach it, and a pilaster where one would stand, with no rib; sealed, a doorway reads as the wall round it. Keep a cornice out of
 3 m rooms with torches: their flames, from 2.4 m, reach into one at 2.5. Pilasters take 0.2 m of a
 passage each side, so check the block (`tools/levelcheck --kit NAME`). The corridors are
 `dress plinth stone 0.4 0.1`, `dress pilasters pillar 4 0.5 0.2 2` and `dress ribs beam`: a

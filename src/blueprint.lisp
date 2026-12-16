@@ -761,14 +761,17 @@ storey above, or the wall above it; NIL if it is open above, or something hangs 
           ((slab-cell-p blueprint (1+ k) r c) (- top *border*))
           ((cell-covers-p blueprint (1+ k) r c 0.0 0.1) top))))
 
-(defun dress-plan (blueprint plan box)
+(defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
 (BLUEPRINT-GEOMETRY's). Each face of a wall, pillar or lintel that a plain floor cell
 (DRESS-FLOOR-P) looks onto gets the features its height reaches; the pieces along one face
-are joined into runs, so a band is one box per wall."
+are joined into runs, so a band is one box per wall. A doorway gets, through PLUG-BOX (called
+with the face's direction before BOX's arguments), what its wall would have if it were shut: the
+plinth, the cornice and pilasters the opening leaves out, which go in with its plug."
   (let* ((k (storey plan)) (base (storey-base k)) (rows (rows plan))
          (nr (length rows)) (nc (length (aref rows 0)))
          (runs (make-hash-table :test 'equal))      ; (feature dir face y0 y1) -> ((a0 . a1) ...)
+         (plug-runs (make-hash-table :test 'equal)) ; the same, across doorways
          (torches (make-hash-table :test 'equal)))  ; (dir face) -> torch cells' middles along it
     (labels ((covers (rr cc y0 y1)
                (and (< -1 rr nr) (< -1 cc nc) (cell-covers-p blueprint k rr cc y0 y1)))
@@ -785,7 +788,31 @@ are joined into runs, so a band is one box per wall."
                (and (< 0 rr (1- nr)) (< 0 cc (1- nc))
                     (not (covers rr cc y0 y1)) (not (covers fr fc y0 y1))))
              (note (feature dir face y0 y1 a0 a1)
-               (push (cons a0 a1) (gethash (list feature dir face y0 y1) runs))))
+               (push (cons a0 a1) (gethash (list feature dir face y0 y1) runs)))
+             (merge-runs (pieces)
+               ;; Join pieces end to end into runs.
+               (let ((merged ()))
+                 (dolist (p (sort (copy-list pieces) #'< :key #'car) merged)
+                   (if (and merged (<= (car p) (+ (cdar merged) 1e-3)))
+                       (setf (cdar merged) (max (cdar merged) (cdr p)))
+                       (push (cons (car p) (cdr p)) merged)))))
+             (spec-of (name)
+               (find name (dress blueprint) :key (lambda (f) (intern (string-upcase (first f)) :keyword))))
+             (pilaster-spots (merged dir face)
+               ;; Where pilasters stand along the runs MERGED of the face at FACE.
+               (destructuring-bind (spacing width depth offset) (cddr (spec-of :pilasters))
+                 (declare (ignore depth))
+                 (let ((origin (+ (/ (if (member dir '(:north :south)) (block-width blueprint) (block-depth blueprint)) -2)
+                                  offset))
+                       (near (gethash (list dir face) torches)))
+                   (loop for (a0 . a1) in merged
+                         when (<= (+ width 1.0) (- a1 a0))
+                           nconc (loop for p = (+ origin (* spacing (ceiling (- a0 origin (/ width -2) 1e-3) spacing)))
+                                         then (+ p spacing)
+                                       while (<= (+ p (/ width 2)) (+ a1 1e-3))
+                                       when (and (<= (- a0 1e-3) (- p (/ width 2)))
+                                                 (notany (lambda (tz) (< (abs (- tz p)) *pilaster-torch-reach*)) near))
+                                         collect p))))))
       (dotimes (r nr)
         (dotimes (c nc)
           (when (dress-floor-p blueprint k r c)
@@ -805,39 +832,28 @@ are joined into runs, so a band is one box per wall."
                                         (:cornice (if ceiling (values (- ceiling (first numbers)) ceiling) (values NIL NIL)))
                                         (:pilasters (if ceiling (values 0.0 ceiling) (values NIL NIL)))
                                         (:ribs (values NIL NIL)))
-                                    (when (and y0 (covers rr cc y0 y1))
-                                      (let ((depth (second numbers)) (lo a0) (hi a1))
-                                        (unless (eq name :pilasters)
-                                          (when (convex-p (- rr sr) (- cc sc) (- r sr) (- c sc) y0 y1) (decf lo depth))
-                                          (when (convex-p (+ rr sr) (+ cc sc) (+ r sr) (+ c sc) y0 y1) (incf hi depth)))
-                                        (note name dir face y0 y1 lo hi)))))))))))
+                                    (cond ((null y0))
+                                          ((covers rr cc y0 y1)
+                                           (let ((depth (second numbers)) (lo a0) (hi a1))
+                                             (unless (eq name :pilasters)
+                                               (when (convex-p (- rr sr) (- cc sc) (- r sr) (- c sc) y0 y1) (decf lo depth))
+                                               (when (convex-p (+ rr sr) (+ cc sc) (+ r sr) (+ c sc) y0 y1) (incf hi depth)))
+                                             (note name dir face y0 y1 lo hi)))
+                                          ;; A doorway: what its plug's face would have.
+                                          ((and plug-box (action :door (char-actions blueprint (char (aref rows rr) cc))))
+                                           (push (cons a0 a1) (gethash (list name dir face y0 y1) plug-runs))))))))))))
       (let ((pilasters ())    ; (dir face p width depth y1 material) each
             (cornices ()))    ; (dir face depth y0 y1 material runs) each
         (maphash
          (lambda (key pieces)
            (destructuring-bind (name dir face y0 y1) key
-             (let* ((spec (find name (dress blueprint) :key (lambda (f) (intern (string-upcase (first f)) :keyword))))
+             (let* ((spec (spec-of name))
                     (material (second spec)) (numbers (cddr spec))
                     (depth (if (eq name :pilasters) (third numbers) (second numbers)))
-                    (merged ()))
-               ;; Join the pieces end to end into runs.
-               (dolist (p (sort pieces #'< :key #'car))
-                 (if (and merged (<= (car p) (+ (cdar merged) 1e-3)))
-                     (setf (cdar merged) (max (cdar merged) (cdr p)))
-                     (push (cons (car p) (cdr p)) merged)))
+                    (merged (merge-runs pieces)))
                (if (eq name :pilasters)
-                   (destructuring-bind (spacing width depth offset) numbers
-                     (let ((origin (+ (/ (if (member dir '(:north :south)) (block-width blueprint) (block-depth blueprint)) -2)
-                                      offset))
-                           (near (gethash (list dir face) torches)))
-                       (loop for (a0 . a1) in merged
-                             when (<= (+ width 1.0) (- a1 a0))
-                               do (loop for p = (+ origin (* spacing (ceiling (- a0 origin (/ width -2) 1e-3) spacing)))
-                                          then (+ p spacing)
-                                        while (<= (+ p (/ width 2)) (+ a1 1e-3))
-                                        when (and (<= (- a0 1e-3) (- p (/ width 2)))
-                                                  (notany (lambda (tz) (< (abs (- tz p)) *pilaster-torch-reach*)) near))
-                                          do (push (list dir face p width depth y1 material) pilasters)))))
+                   (dolist (p (pilaster-spots merged dir face))
+                     (push (list dir face p (second numbers) depth y1 material) pilasters))
                    (if (eq name :cornice)
                        (push (list dir face depth y0 y1 material merged) cornices)
                        (loop for (a0 . a1) in merged
@@ -883,7 +899,34 @@ are joined into runs, so a band is one box per wall."
                                            (dress-box box dir face depth from c0 (+ base y0) (+ base y1) material T))
                                          (setf from (max from c1)))
                               (when (> a1 (+ from 1e-3))
-                                (dress-box box dir face depth from a1 (+ base y0) (+ base y1) material T))))))))))
+                                (dress-box box dir face depth from a1 (+ base y0) (+ base y1) material T))))))
+        ;; Across the doorways, for their plugs: the plinth and cornice where the opening is, and
+        ;; a pilaster where the wall, shut, would have one that it hasn't now (no rib: the one
+        ;; facing it stands to the ceiling).
+        (when plug-box
+          (maphash
+           (lambda (key pieces)
+             (destructuring-bind (name dir face y0 y1) key
+               (let* ((spec (spec-of name)) (material (second spec)) (numbers (cddr spec))
+                      (plug (lambda (prefix material solid &rest coords)
+                              (apply plug-box dir prefix material solid coords)))
+                      (merged (merge-runs pieces)))
+                 (ecase name
+                   ((:plinth :cornice)
+                    (loop for (a0 . a1) in merged
+                          do (dress-box plug dir face (second numbers) a0 a1 (+ base y0) (+ base y1)
+                                        material (eq name :cornice))))
+                   (:pilasters
+                    (let* ((wall (merge-runs (gethash key runs)))
+                           (old (pilaster-spots wall dir face))
+                           (width (second numbers)))
+                      (dolist (p (pilaster-spots (merge-runs (append pieces (gethash key runs))) dir face))
+                        (when (and (notany (lambda (q) (near q p)) old)
+                                   (some (lambda (r) (and (< (car r) (+ p (/ width 2))) (> (cdr r) (- p (/ width 2)))))
+                                         merged))
+                          (dress-box plug dir face (third numbers) (- p (/ width 2)) (+ p (/ width 2))
+                                     (+ base y0) (+ base y1) material T)))))))))
+           plug-runs))))))
 
 (defun dress-box (box dir face depth a0 a1 y0 y1 material solid)
   "A box of trim DEPTH out into the room from the face at FACE (looked onto from DIR's side),
@@ -912,7 +955,7 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
 (defun blueprint-geometry (blueprint)
   "The boxes, empties and scene extras of BLUEPRINT's block."
   (let* ((*file* (path blueprint))
-         (boxes ()) (empties ()) (doors ()) (counts (make-hash-table :test 'equal))
+         (boxes ()) (empties ()) (doors ()) (plug-dress ()) (counts (make-hash-table :test 'equal))
          (w (block-width blueprint)) (d (block-depth blueprint)))
     (multiple-value-bind (nr nc) (plan-size blueprint)
       (labels ((box (prefix material solid x0 y0 z0 x1 y1 z1)
@@ -1205,7 +1248,10 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                                     x0 (+ base y0) z0 x1 (min cap (+ base y1)) z1)))))))
                                  (incf c 2)))))))
             ;; Trim along the walls, by rule.
-            (when (dress blueprint) (dress-plan blueprint plan #'box))
+            (when (dress blueprint)
+              (dress-plan blueprint plan #'box
+                          (lambda (dir prefix material solid &rest coords)
+                            (push (list* k dir prefix (remapped blueprint material) solid coords) plug-dress))))
             ;; Doorways: a connector on the outer face and a plug filling the hole.
             (dolist (run (door-runs blueprint plan))
               (destructuring-bind (&key side char kind start end) run
@@ -1247,7 +1293,7 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                (fail (+ (line plan) (first rc)) (1+ (second rc))
                                      "~:[A ~a doorway has ~a m of ~a down its middle and bank on each side~;A ~a doorway is all ~*~a~]; this cell should be ~:[bank~;~a~]."
                                      (<= (second spec) (fourth spec)) kind (fourth spec) what (not lava) what))))
-                  (push (list :storey k :side side :kind kind :along centre
+                  (push (list :storey k :side side :kind kind :along centre :width (second spec)
                               :wall (border-wall blueprint rows (first start) (second start))
                               :position (ecase side
                                           (:north (list centre base (/ d -2)))
@@ -1294,7 +1340,16 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
               (push (list* (format NIL "plug_~a" suffix) (remapped blueprint (getf door :wall)) T (getf door :plug)) boxes)
               ;; A second piece of the same plug (blocks.lisp drops the ".001").
               (when (getf door :lava-plug)
-                (push (list* (format NIL "plug_~a.001" suffix) (remapped blueprint (getf door :wall)) T (getf door :lava-plug)) boxes)))))
+                (push (list* (format NIL "plug_~a.001" suffix) (remapped blueprint (getf door :wall)) T (getf door :lava-plug)) boxes))
+              ;; The wall's trim across the doorway (DRESS-PLAN), more pieces of the plug.
+              (let ((n 1))
+                (loop for (k dir prefix material solid x0 y0 z0 x1 y1 z1) in plug-dress
+                      when (and (= k (getf door :storey)) (eq dir (getf door :side))
+                                (< (abs (- (if (member dir '(:north :south)) (/ (+ x0 x1) 2) (/ (+ z0 z1) 2))
+                                           (getf door :along)))
+                                   (/ (getf door :width) 2)))
+                        do (push (list (format NIL "~aplug_~a.~3,'0d" prefix suffix (incf n)) material solid x0 y0 z0 x1 y1 z1)
+                                 boxes))))))
         (values (nreverse boxes) (nreverse empties)
                 (let ((extras (make-hash-table :test 'equal)))
                   (setf (gethash "tags" extras) (coerce (tags blueprint) 'vector)
@@ -1465,7 +1520,7 @@ north-west, 3 south-west, 4 south-east): its normal and corners, counter-clockwi
       (flet ((named (prefix) (loop for e in empties when (eql 0 (search prefix (first e))) collect (first e))))
         (format NIL "~a: ~:[~*free grid~;~{~d×~d~} cells~], ~d storey~:p, ~d boxes, ~d doorway~:p (~{~a~^ ~}), ~d spawn~:p, ~d pickup spot~:p, ~d torch~:*~[es~;~:;es~]~@[ -> ~a~]"
                 (name blueprint) (cells blueprint) (cells blueprint) (storeys blueprint)
-                (count-if-not (lambda (b) (eql 0 (search "plug_" (first b)))) boxes)
+                (count-if-not (lambda (b) (search "plug_" (first b))) boxes)
                 (length (named "connector_"))
                 (mapcar (lambda (n) (subseq n (length "connector_"))) (named "connector_"))
                 (length (named "spawn_")) (length (named "pickup_")) (length (named "torch_"))

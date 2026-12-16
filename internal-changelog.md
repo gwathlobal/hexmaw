@@ -12,7 +12,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   added by rule along every wall a plain floor looks onto, finer than the plan's grid; and a `hang Y`
   action, a box hung from the ceiling that no spawn or pickup stands on. Four new surfaces (`frieze`,
   `marble`, `coffers`, `mosaic`, from generated textures). The corridors (`corridor`,
-  `corridor-long`, `corner`, `tee`, `cross`) get a plinth and a pilaster and timber rib every 4 m (the rib resting on the pilasters and running into the walls, the cornice broken round it),
+  `corridor-long`, `corner`, `tee`, `cross`) get a plinth and a pilaster and timber rib every 4 m (the rib resting on the pilasters and running into the walls, the cornice broken round it), and a sealed doorway's plug carries the wall's plinth, cornice and pilasters,
   `arch` a plinth, `chamber` a cornice, pilasters, a coffered ceiling and an inlaid frame round its middle, `cell` a
   cornice, pilasters and a rib, `crypt` a marble plinth, stone pilasters, ribs and a paved aisle, and
   `hall` an arcade under a marble architrave with timber-ceiled aisles, a coffered nave sunk in its

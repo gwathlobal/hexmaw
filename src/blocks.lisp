@@ -17,7 +17,8 @@
 ;;;    connector faces out through the face it lies on. <rest> starting with a kind and
 ;;;    "_" (connector_narrow_north) gives its kind, else it's a door.
 ;;;  - Meshes named "plug_<rest>" fill the doorway of connector_<rest>. They're left out
-;;;    when the block is placed, and SEAL-CONNECTOR puts them in to shut it.
+;;;    when the block is placed, and SEAL-CONNECTOR puts them in to shut it. "deco_plug_<rest>"
+;;;    is a piece of the plug drawn only (a dressed wall's plinth across the doorway).
 ;;;  - Empties named "spawn_<monster>" place a monster facing the empty's -Z ("spawn_skip30_<monster>":
 ;;;    with a 30% chance of none), and empties named "torch_<anything>" a torch whose flame
 ;;;    stands there (ADD-TORCH), empties named "exit_<anything>" a way off the level
@@ -202,6 +203,9 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                             do (setf low (vmin low (first bounds)) high (vmax high (second bounds)))
                                (cond ((prefixp "plug_" name)
                                       (push (cons (subseq name (length "plug_")) piece) plugs))
+                                     ;; A plug's trim, drawn only (a plinth).
+                                     ((prefixp "deco_plug_" name)
+                                      (push (cons (subseq name (length "deco_plug_")) piece) plugs))
                                      ;; A liquid's mesh is only its volume; LIQUID-SURFACE draws it.
                                      ((liquid-name-kind name)
                                       (push (list :kind (liquid-name-kind name) :bounds bounds) liquids))
