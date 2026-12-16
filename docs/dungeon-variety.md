@@ -151,7 +151,10 @@ changes every level at once.
 ## Recommended first slice
 
 Dress the blocks players see most, by rule, with a few new materials. Steps 1 to 3 are built,
-without the tinted materials and door frames; props are next:
+without the tinted materials and door frames; props are next. Played, a floor wholly of metre
+tiles with a star in each was too repetitive and too decorative at once, so the mosaic is now
+small tiles and only outlines (the chamber's middle, the rim of the hall's sunken nave), on plain
+flagstones: patterned floors are for edges and accents, not fills.
 
 1. **Four textures**, as new surfaces: a carved frieze strip, green or black marble, wooden
    ceiling planks or coffers, and a mosaic or inlay floor. *`art/prompts/texture-*.txt`,

@@ -1,7 +1,7 @@
 ; A nave with two rows of pillars: cover from casters, and a knight or an ogre. The pillars
 ; carry a marble architrave over aisles with timber ceilings, answered by pilasters on the
-; walls; the nave has a coffered ceiling and an inlaid floor, its middle sunk a step inside a
-; rim of dressed stone; the north corners are raised, a step up; torches on the pillars light
+; walls; the nave has a coffered ceiling and a flagged floor, its middle sunk a step inside an
+; inlaid rim; the north corners are raised, a step up; torches on the pillars light
 ; the nave.
 cells 5 5
 tags room start
@@ -21,35 +21,34 @@ legend
   p box 0 top pillar                        ; a pilaster, half a metre out from the wall
   a hang 3.2 marble                         ; the architrave the pillars carry
   , hang 3.2 beam                           ; an aisle, under a timber ceiling
-  : floor mosaic                            ; the nave
-  t floor mosaic, torch 2.4                 ; a torch on a pillar's nave face
-  | floor stone                             ; the rim round the sunken middle
+  t torch 2.4                               ; a torch on a pillar's nave face
+  | floor mosaic                            ; the inlaid rim round the sunken middle
   _ pit                                     ; the sunken middle, a step down
   + box 0 0.8 stone, hang 3.2 beam          ; a raised corner
   h box 0 0.4 stone, hang 3.2 beam          ; its step
   i pit, spawn bloodroot|knight|acolyte|harpy|necromancer|ogre south
-  m floor stone, spawn knight|acolyte|harpy|necromancer|ogre south 30
+  m floor mosaic, spawn knight|acolyte|harpy|necromancer|ogre south 30
   $ hang 3.2 beam, pickup floor
 
 plan 0
 #################nnnnnn#################
-#,+++++,,,oo::::::::::::::::oo,,,+++++,#
-#,+++++,,,aa::::::::::::::::aa,,,+++++,#
-#phhhhh$$,oot::::::::::::::too,$$hhhhhp#
-#,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,#
-T,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,T
-#,,,,,,,,,aa::mm||||||||||::aa,,,,,,,,,#
-#,,,,,,,,,aa::|__________|::aa,,,,,,,,,#
-#p,,,,,,,,oo::|__________|::oo,,,,,,,,p#
-w,,,,,,,,,aa::|__________|::aa,,,,,,,,,e
-w,,,,,,,,,aa::|____ii____|::aa,,,,,,,,,e
-w,,,,,,,,,aa::|__________|::aa,,,,,,,,,e
-#p,,,,,,,,oo::|__________|::oo,,,,,,,,p#
-#,,,,,,,,,aa::|__________|::aa,,,,,,,,,#
-#,,,,,,,,,aa::||||||||||mm::aa,,,,,,,,,#
-T,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,T
-#,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,#
-#p,,,,,$$,oot::::::::::::::too,$$,,,,,p#
-#,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,#
-#,,,,,,,,,oo::::::::::::::::oo,,,,,,,,,#
+#,+++++,,,oo................oo,,,+++++,#
+#,+++++,,,aa................aa,,,+++++,#
+#phhhhh$$,oot..............too,$$hhhhhp#
+#,,,,,,,,,aa................aa,,,,,,,,,#
+T,,,,,,,,,aa................aa,,,,,,,,,T
+#,,,,,,,,,aa.|mm|||||||||||.aa,,,,,,,,,#
+#,,,,,,,,,aa.||__________||.aa,,,,,,,,,#
+#p,,,,,,,,oo.||__________||.oo,,,,,,,,p#
+w,,,,,,,,,aa.||__________||.aa,,,,,,,,,e
+w,,,,,,,,,aa.||____ii____||.aa,,,,,,,,,e
+w,,,,,,,,,aa.||__________||.aa,,,,,,,,,e
+#p,,,,,,,,oo.||__________||.oo,,,,,,,,p#
+#,,,,,,,,,aa.||__________||.aa,,,,,,,,,#
+#,,,,,,,,,aa.|||||||||||mm|.aa,,,,,,,,,#
+T,,,,,,,,,aa................aa,,,,,,,,,T
+#,,,,,,,,,aa................aa,,,,,,,,,#
+#p,,,,,$$,oot..............too,$$,,,,,p#
+#,,,,,,,,,aa................aa,,,,,,,,,#
+#,,,,,,,,,oo................oo,,,,,,,,,#
 #################ssssss#################

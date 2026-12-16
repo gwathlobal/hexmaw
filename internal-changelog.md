@@ -13,10 +13,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   action, a box hung from the ceiling that no spawn or pickup stands on. Four new surfaces (`frieze`,
   `marble`, `coffers`, `mosaic`, from generated textures). The corridors (`corridor`,
   `corridor-long`, `corner`, `tee`, `cross`) get a plinth and a pilaster and timber rib every 4 m,
-  `arch` a plinth, `chamber` a cornice, pilasters, a coffered ceiling and an inlaid middle, `cell` a
+  `arch` a plinth, `chamber` a cornice, pilasters, a coffered ceiling and an inlaid frame round its middle, `cell` a
   cornice, pilasters and a rib, `crypt` a marble plinth, stone pilasters, ribs and a paved aisle, and
-  `hall` an arcade under a marble architrave with timber-ceiled aisles, a coffered nave, an inlaid
-  floor sunk in its middle, raised corners and four more torches (built alone, world frozen, vsync
+  `hall` an arcade under a marble architrave with timber-ceiled aisles, a coffered nave sunk in its
+  middle inside an inlaid rim, raised corners and four more torches (built alone, world frozen, vsync
   off: the old hall drew in 1.1 to 1.3 ms of GPU a frame from its south door, the dressed one 2.0
   to 2.2; the cost is the torches). Their spawns and pickup spots are where they were, so saves still load: over run seeds 1 to 50
   (`tools/levelcheck --json`), every level's layout, creatures, pickups and stranded ogres are as

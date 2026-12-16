@@ -4138,8 +4138,12 @@ for cornices, a strip 0.5 m tall repeating every 0.5 m up (`--period 0.5`), so i
 foot is on the half metre (3.5 m under a 4 m ceiling); `marble`, deep teal-green slabs a metre
 square, generated green and moved onto the palette's teal (`--tone -14 -4`: plain, the palette made
 it brown camouflage); `coffers`, a timber coffered ceiling (`remap ceiling coffers`); and `mosaic`,
-inlaid tiles a metre square. The coffers and mosaic came with a full joint on every edge, doubled
-when tiled, so their source is cropped from one joint's middle to the one two tiles on first:
+small inlaid tiles, terracotta with a pale diamond, 0.5 m square, so a band of it cut on the plan's
+grid shows whole tiles either way. It is for outlining (the frame round the chamber's middle, the
+rim of the hall's sunken nave), never a whole floor: an earlier mosaic of metre tiles with a star
+each, tried as the hall's and chamber's floors, was too busy and too repetitive. The coffers and
+mosaic came with a full joint on every edge, doubled when tiled, and the mosaic six tiles across, so
+their source is cropped from one joint's middle to the one two (four) tiles on first:
 
 ```bash
 P=art/prompts; tools/gen_image.py art/textures/frieze.png --prompt "$(cat $P/texture-frieze.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/stone-2.png --size 1536x1024 -n 2
@@ -4147,12 +4151,13 @@ tools/make_texture.py art/textures/frieze-1.png data/textures/frieze --metres 2 
 tools/make_texture.py art/textures/marble-1.png data/textures/marble --metres 4 --tone -14 -4 --chroma 1.3 --palette art/style/palette.txt
 python3 -c "from PIL import Image; Image.open('art/textures/coffers-1.png').crop((342,362,969,989)).save('/tmp/coffers.png')"
 tools/make_texture.py /tmp/coffers.png data/textures/coffers --metres 2 --contrast 1.3 --palette art/style/palette.txt
-python3 -c "from PIL import Image; Image.open('art/textures/mosaic-1.png').crop((312,310,940,936)).save('/tmp/mosaic.png')"
+python3 -c "from PIL import Image; Image.open('art/textures/mosaic-band-1.png').crop((205,206,1042,1043)).save('/tmp/mosaic.png')"
 tools/make_texture.py /tmp/mosaic.png data/textures/mosaic --metres 2 --contrast 1.3 --palette art/style/palette.txt
 ```
 
 (`marble`, `coffers` and `mosaic` were generated with `texture-common.txt` and their own prompt, the
-style anchor as the reference, and `beam-2` or `floor-flags-2` as a second for the coffers and mosaic.)
+style anchor as the reference, and `beam-2` or `floor-flags-2` as a second for the coffers; the mosaic's prompt is
+`texture-mosaic-band.txt`, with the earlier star mosaic (`mosaic-1.png`, `texture-mosaic.txt`) as the second.)
 
 A re-made PNG is picked up by reloading greybox.lisp (`tools/hd reload src/greybox.lisp`),
 not by `tools/hd reset`.
@@ -5422,7 +5427,7 @@ so the generator leaves it out),
 doorway); stairs `stair` (one storey, 1 × 2 cells) and `tower` (a switchback, 2 × 2);
 rooms `cell`, `chamber`, `vestry` (2 × 2, narrow doorways only, in opposite cells, between two
 stone benches), `reliquary` (a front room with full doorways, a stone screen with two 2 m gaps,
-a sanctum behind it with a narrow doorway out: an ogre stops at the screen), `shrine` (dais), `hall` (an arcade of pillars under a marble architrave, timber-ceiled aisles, a coffered nave with an inlaid floor sunk a step in its middle, raised north corners; a knight, acolyte, harpy, necromancer or ogre), `crypt`
+a sanctum behind it with a narrow doorway out: an ogre stops at the screen), `shrine` (dais), `hall` (an arcade of pillars under a marble architrave, timber-ceiled aisles, a coffered, flagged nave sunk a step in its middle inside an inlaid rim, raised north corners; a knight, acolyte, harpy, necromancer or ogre), `crypt`
 (sarcophagi), `forge` (a lava channel across it, 3 m: a running jump clears it, with a
 bridge and banks to every doorway), `ice-hall` (a sheet of ice ringed by a stone rim, pillars on
 the ice) and `balcony` (two storeys, a ledge all round over an open floor, and a stair

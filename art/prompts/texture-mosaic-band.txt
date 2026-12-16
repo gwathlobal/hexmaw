@@ -1,0 +1,5 @@
+THE SURFACE: A BORDER OF SMALL INLAID TILES for the edge of a temple floor, like the tiled borders round the floors of Heretic.
+- A straight grid of exactly EIGHT small square tiles across and EIGHT down, every one identical and turned the same way: a dark red-brown terracotta tile, a thin pale grey stone line just inside its edges, and in its centre a small pale grey diamond (a square turned 45 degrees) with a dark dot at its heart.
+- Thin dark joints between the tiles, all the same width. The image's edges cut exactly through joints, so it tiles. The design is the same along both axes: nothing runs in one direction.
+- Worn and grimy: scuffs, a few chipped corners, dirt in the joints, the pale lines faded in places.
+- Muted: the terracotta and the grey close in brightness, a dark warm floor, so it reads as an inlaid border, not a bright checkerboard.
