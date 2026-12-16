@@ -1,0 +1,23 @@
+{
+  "prompt": "A heavy terracotta clay pot smashed by a blow, in two parts. First, right at the very start with no lead-in: a hard, weighty ceramic crunch with a dull thud of body under the crack. Then, after a short gap of about a third of a second, a second smaller clatter of clay shards landing and skittering on a stone floor. Then silence. Retro 1990s first-person fantasy game sound effect, dry, punchy, no music, no reverb tail.",
+  "prompt_file": "audio/prompts/sfx-pot-smash.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 4,
+  "created": 1797448359,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ]
+}
