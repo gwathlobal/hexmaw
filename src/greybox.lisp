@@ -132,10 +132,11 @@ toward the whiteout's in one."
     ;; it fits a cornice whose foot is on the half metre (3.5 m under a 4 m ceiling, 2.5 m under 3).
     (:frieze frieze dressed-stone dressed-stone)
     ;; Finer materials for a room: green marble slabs (plinths, architraves), a coffered timber
-    ;; ceiling (remap ceiling coffers) and an inlaid tile floor, both on a 1 m grid.
+    ;; ceiling (remap ceiling coffers) on a 1 m grid, and small inlaid tiles on a 0.5 m one, for
+    ;; borders, whose sides (a pit's step) are the floor's.
     (:marble marble marble marble)
     (:coffers timber coffers coffers)
-    (:mosaic dressed-stone mosaic ceiling-stone)))
+    (:mosaic wall-stone mosaic ceiling-stone)))
 
 ;; A footing is how a surface holds what stands on it. A solid drawn with a surface named
 ;; here carries its footing (MAKE-SOLID), and whatever stands on it moves as Hexen's ice
