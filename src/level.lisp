@@ -114,6 +114,7 @@ grudge. Returns them."
         (fill-pointer *skin-patches*) 0
         *skins* ()
         (fill-pointer *torch-points*) 0
+        (fill-pointer *prop-spots*) 0
         (fill-pointer *torches*) 0
         *unlit-torch-points* ()
         (fill-pointer *ember-sources*) 0

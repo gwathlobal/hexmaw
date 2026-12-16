@@ -413,7 +413,8 @@ crossed S's face as a splat, or let it slide off a ceiling. One that was already
     (multiple-value-bind (best best-high best-t) (crossed-face p b s nx ny nz)
      ;; A splat lies flat on a box's face; one on a diagonal would need turning, so a
      ;; drop that goes in through one is gone.
-     (cond ((or (< best 0) (diagonal-entry-p p b s best best-high best-t nx nz))
+     ;; Nor on a prop's box, never drawn (props.lisp).
+     (cond ((or (< best 0) (solid-hidden-p s) (diagonal-entry-p p b s best best-high best-t nx nz))
            (setf (aref (pool-state pool) i) 0))
           ((and (= best 1) (not best-high))
            ;; A ceiling: it loses its rise and falls.
@@ -798,12 +799,13 @@ bounces off what it hits, leaving a splat, and rests on the floor once slow enou
                              (floor-p (and (= axis 1) high))
                              (out (if high 0.01 -0.01)))
                         ;; A splat where it struck, from a drop just off the face.
-                        (when (and (not dry) (< 1.5 into))
-                          (spawn-drop (+ (aref p b) (if (= axis 0) out 0.0))
-                                      (+ (aref p (+ b 1)) (if (= axis 1) out 0.0))
-                                      (+ (aref p (+ b 2)) (if (= axis 2) out 0.0))
-                                      (if (= axis 0) (- out) 0.0) (if (= axis 1) (- out) 0.0) (if (= axis 2) (- out) 0.0)
-                                      (+ 1 (random 3))))
+                        (unless (solid-hidden-p s)
+                          (when (and (not dry) (< 1.5 into))
+                            (spawn-drop (+ (aref p b) (if (= axis 0) out 0.0))
+                                        (+ (aref p (+ b 1)) (if (= axis 1) out 0.0))
+                                        (+ (aref p (+ b 2)) (if (= axis 2) out 0.0))
+                                        (if (= axis 0) (- out) 0.0) (if (= axis 1) (- out) 0.0) (if (= axis 2) (- out) 0.0)
+                                        (+ 1 (random 3)))))
                         (cond ((and floor-p (< into *gib-rest-speed*))
                                (rest-gib pool i))
                               (T

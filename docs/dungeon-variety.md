@@ -103,8 +103,8 @@ out where it is only part of the idea.
 | ✅ **A `hang Y` action** | A box from Y to the top that never counts as a floor for spawns and pickups. It fixes the trap the sample met | ¼ | none | none |
 | ✅ **Floor inlays and medallions** (borders only, no medallion) | `floor MATERIAL` per cell for borders and paths. A medallion is a panel texture laid on the floor (world-space, 4 m), centred on a cell. Being symmetrical, it survives the block turning | ¼ plus art | none | none |
 | **Wall reliefs and decals** | Panel surfaces like `descent-arch`: a skull relief, a carved door, a mural, one cell wide and a storey tall on `wall-stone`. Or a static decal pool on the blood pool's model (quads lying on a face, one draw call) for moss, cracks, scorch marks, chains and plaques anywhere | ½ panels, 1 pool | none, one draw | none |
-| **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
-| ✅ **Light in the middle of rooms** (the hall's pillars; no braziers) | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
+| ✅ **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
+| ✅ **Light in the middle of rooms** (the hall's pillars and braziers) | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
 | **Light level by area** (Doom's sectors) | An `ambient` header per block (bright halls, dark crypts), sent with the rooms in `lamp-block` as a per-room ambient. `*ambient-scale*` already exists as a global, and the shader already finds each surface's room | 1 | none | none |
 
 ### Tier 2: geometry
@@ -152,8 +152,8 @@ changes every level at once.
 
 ## Recommended first slice
 
-Dress the blocks players see most, by rule, with a few new materials. Steps 1 to 3 are built,
-without the tinted materials and door frames; props are next. Played, a floor wholly of metre
+Dress the blocks players see most, by rule, with a few new materials. Steps 1 to 4 are built,
+without the tinted materials and door frames. Played, a floor wholly of metre
 tiles with a star in each was too repetitive and too decorative at once, so the mosaic is now
 small tiles and only outlines (the chamber's middle, the rim of the hall's sunken nave), on plain
 flagstones: patterned floors are for edges and accents, not fills.
@@ -169,7 +169,7 @@ flagstones: patterned floors are for edges and accents, not fills.
    `chamber`, `cell`, `crypt` and `hall`. That means `dress` presets plus mixed floors and
    ceilings, with the sample's ideas folded into `hall`. Then `tools/levelcheck --kit --strict`
    and a sweep of 50 runs. *`data/blueprints/`.*
-4. **Props**, as a second step: a prop pool, a `prop` action and one generated sheet (urns,
+4. ✅ **Props**, as a second step: a prop pool, a `prop` action and one generated sheet (urns,
    bones, candles, a brazier, chains, crates). *`src/props.lisp` (new, after `sparks.lisp`),
    `src/blocks.lisp` (`prop_` empties), `art/props/`, `data/sprites/props/`.*
 

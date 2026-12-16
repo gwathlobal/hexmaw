@@ -508,17 +508,26 @@ void main(){
   "The cut that takes away the corner on the EAST (else west) and SOUTH (else north) side."
   (+ 1 (if east 0 1) (if south (if east 3 1) 0)))
 
-(defun make-solid (x0 y0 z0 x1 y1 z1 &optional (cut 0) (footing 0) (strike 0))
+(defun make-solid (x0 y0 z0 x1 y1 z1 &optional (cut 0) (footing 0) (strike 0) hidden)
   "A solid: its corners, then for a wedge its CUT, then for one with a FOOTING (a code from
-SURFACE-FOOTING) that, then for one with a STRIKE (SURFACE-STRIKE) that; a 0 stands in for
+SURFACE-FOOTING) that, then for one with a STRIKE (SURFACE-STRIKE) that, then for a HIDDEN one
+(a prop's, never drawn: nothing lies on it or climbs it, SOLID-HIDDEN-P) 1; a 0 stands in for
 those before a value given."
-  (let ((box (make-array (cond ((/= 0 strike) 9) ((/= 0 footing) 8) ((/= 0 cut) 7) (T 6)) :element-type 'single-float)))
+  (let ((box (make-array (cond (hidden 10) ((/= 0 strike) 9) ((/= 0 footing) 8) ((/= 0 cut) 7) (T 6)) :element-type 'single-float)))
     (setf (aref box 0) (float (min x0 x1) 0f0) (aref box 1) (float (min y0 y1) 0f0) (aref box 2) (float (min z0 z1) 0f0)
           (aref box 3) (float (max x0 x1) 0f0) (aref box 4) (float (max y0 y1) 0f0) (aref box 5) (float (max z0 z1) 0f0))
     (when (< 6 (length box)) (setf (aref box 6) (float cut 0f0)))
     (when (< 7 (length box)) (setf (aref box 7) (float footing 0f0)))
     (when (< 8 (length box)) (setf (aref box 8) (float strike 0f0)))
+    (when hidden (setf (aref box 9) 1f0))
     box))
+
+(declaim (inline solid-hidden-p))
+(defun solid-hidden-p (s)
+  "True if solid S is a prop's box, never drawn (ADD-PROP): blood, skins and roots don't lie on
+it, and torches don't stand off it."
+  (declare (type (simple-array single-float (*)) s))
+  (< 9 (length s)))
 
 (defun solid-tread (s)
   "The key of *FOOTINGS* solid S is made of (:ICE, :SNOW), or NIL for an ordinary floor."

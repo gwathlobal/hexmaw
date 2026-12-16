@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Make the props' strip (src/props.lisp) from a sheet sliced at full size.
+
+    python3 tools/slice_frames.py art/props/sheet-1.png /tmp/props --pixel 1 --filter box --anchor bottom all:12
+    tools/assemble_props.py /tmp/props/all data/sprites/props/props \\
+        urn=0.8 amphora=1.2 ... brazier=0.95 ... --flame art/torch/strips/flame --flame-on brazier
+
+Each NAME=HEIGHT takes the next frame of the sliced strip, crops it to what is drawn, and scales it
+(averaging) so it stands HEIGHT metres at 64 pixels a metre; a name of "-" skips a frame. With
+--flame, the prop named by --flame-on gets the torch's flame strip, scaled to the same density
+times --flame-scale, laid on its top, as many frames as the flame has (the torch's way,
+tools/overlay_strip.py). The strip has one row of cells, all the props' size, no gaps, each prop
+centred and standing on its cell's bottom; the .lisp index names each prop's first frame and how
+many it has. Run tools/restyle.py --house on the PNG after.
+"""
+import argparse
+import re
+from pathlib import Path
+
+from PIL import Image
+
+PPM = 64
+
+
+def read_strip(stem):
+    stem = Path(stem)
+    text = stem.with_suffix(".lisp").read_text()
+    info = {k: int(v) for k, v in re.findall(r":(cell-width|cell-height|gap|frames) (\d+)", text)}
+    img = Image.open(stem.with_suffix(".png")).convert("RGBA")
+    w, h, gap = info["cell-width"], info["cell-height"], info.get("gap", 0)
+    return [img.crop((i * (w + gap), 0, i * (w + gap) + w, h)) for i in range(info["frames"])]
+
+
+def solid(img):
+    """IMG with alpha made 0 or 255."""
+    a = img.getchannel("A").point(lambda v: 255 if v >= 128 else 0)
+    img = img.copy()
+    img.putalpha(a)
+    return img
+
+
+def scaled(img, factor):
+    """IMG scaled by FACTOR, averaging colour over the drawn pixels only."""
+    w, h = max(1, round(img.width * factor)), max(1, round(img.height * factor))
+    # Premultiply, so transparent pixels' colour doesn't bleed into the edge.
+    r, g, b, a = img.split()
+    pre = Image.merge("RGBA", [Image.composite(c, Image.new("L", img.size, 0), a) for c in (r, g, b)] + [a])
+    small = pre.resize((w, h), Image.BOX)
+    px = small.load()
+    out = Image.new("RGBA", (w, h))
+    o = out.load()
+    for y in range(h):
+        for x in range(w):
+            cr, cg, cb, ca = px[x, y]
+            if ca >= 128:
+                o[x, y] = (min(255, cr * 255 // ca), min(255, cg * 255 // ca), min(255, cb * 255 // ca), 255)
+    return out
+
+
+def muted(img, sat, val):
+    """IMG with its saturation and value scaled by SAT and VAL."""
+    a = img.getchannel("A")
+    h, s, v = img.convert("RGB").convert("HSV").split()
+    s = s.point(lambda x: min(255, round(x * sat)))
+    v = v.point(lambda x: min(255, round(x * val)))
+    out = Image.merge("HSV", (h, s, v)).convert("RGB").convert("RGBA")
+    out.putalpha(a)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("strip", help="the sliced sheet's strip, without extension")
+    ap.add_argument("out", help="the props' strip to write, without extension")
+    ap.add_argument("props", nargs="+", help="NAME=HEIGHT for each frame in turn, or -")
+    ap.add_argument("--flame", help="the torch's flame strip, without extension")
+    ap.add_argument("--flame-on", default="brazier")
+    ap.add_argument("--flame-density", type=float, default=135.0, help="the flame strip's pixels a metre")
+    ap.add_argument("--flame-scale", type=float, default=1.0)
+    ap.add_argument("--flame-sink", type=float, default=0.3, help="how far into the prop's top the flame's foot goes, of its height")
+    ap.add_argument("--mute", action="append", default=[], metavar="NAME=SAT,VAL",
+                    help="scale NAME's saturation and value, before the palette (the generator's clay came out bright)")
+    args = ap.parse_args()
+
+    frames = read_strip(args.strip)
+    pictures = []   # (name, [images])
+    for frame, spec in zip(frames, args.props):
+        if spec == "-":
+            continue
+        name, height = spec.split("=")
+        frame = solid(frame)
+        box = frame.getbbox()
+        frame = frame.crop(box)
+        img = solid(scaled(frame, float(height) * PPM / frame.height))
+        for m in args.mute:
+            who, factors = m.split("=")
+            if who == name:
+                sat, val = (float(f) for f in factors.split(","))
+                img = muted(img, sat, val)
+        pictures.append((name, [img]))
+
+    if args.flame:
+        flames = [solid(f) for f in read_strip(args.flame)]
+        factor = PPM / args.flame_density * args.flame_scale
+        flames = [solid(scaled(f.crop(f.getbbox() or (0, 0, f.width, f.height)), factor)) for f in flames]
+        for i, (name, imgs) in enumerate(pictures):
+            if name != args.flame_on:
+                continue
+            base = imgs[0]
+            fh = max(f.height for f in flames)
+            fw = max(f.width for f in flames)
+            # The base's top: its highest drawn row in its middle third.
+            third = base.width // 3
+            top = min(y for y in range(base.height) for x in range(third, 2 * third) if base.getpixel((x, y))[3])
+            sink = round(fh * args.flame_sink)
+            w = max(base.width, fw)
+            h = base.height + max(0, fh - sink - top)
+            out = []
+            for f in flames:
+                img = Image.new("RGBA", (w, h))
+                img.alpha_composite(base, ((w - base.width) // 2, h - base.height))
+                fy = h - base.height + top + sink - f.height
+                img.alpha_composite(f, ((w - f.width) // 2, fy))
+                out.append(img)
+            pictures[i] = (name, out)
+
+    cw = max(img.width for _, imgs in pictures for img in imgs)
+    ch = max(img.height for _, imgs in pictures for img in imgs)
+    total = sum(len(imgs) for _, imgs in pictures)
+    sheet = Image.new("RGBA", (cw * total, ch))
+    index = []
+    k = 0
+    for name, imgs in pictures:
+        index.append((name, k, len(imgs)))
+        for img in imgs:
+            sheet.alpha_composite(img, (k * cw + (cw - img.width) // 2, ch - img.height))
+            k += 1
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out.with_suffix(".png"))
+    props = "\n          ".join(f'("{n}" {first} {count})' for n, first, count in index)
+    out.with_suffix(".lisp").write_text(
+        f";;; Written by tools/assemble_props.py from {Path(args.strip).name}; do not edit.\n"
+        f'(:image "{out.name}.png"\n :cell-width {cw} :cell-height {ch} :gap 0\n :frames {total}\n'
+        f" :props ({props}))\n")
+    for name, first, count in index:
+        print(f"{name}: frame {first}, {count} frame(s)")
+    print(f"{out.with_suffix('.png')}: {cw} x {ch} cells, {total} frames")
+
+
+if __name__ == "__main__":
+    main()

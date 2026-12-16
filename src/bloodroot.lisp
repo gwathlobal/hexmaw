@@ -347,8 +347,11 @@ the cell's centre and its top over the floor, both -1 for none; found when it ro
                      (face NIL))
                  ;; The wall's face: the first solid out from the middle, within the cell's edge.
                  (loop for d from 0.05 to (+ (* 0.5 c) 0.06) by 0.03
-                       when (solid-at (+ x (* dx d)) y (+ z (* dz d)))
-                         do (setf face (- d 0.03)) (return))
+                       do (let ((s (solid-at (+ x (* dx d)) y (+ z (* dz d)))))
+                            ;; A prop's box (props.lisp) is no wall to climb.
+                            (when s
+                              (unless (solid-hidden-p s) (setf face (- d 0.03)))
+                              (return))))
                  (when face
                    (let ((top (loop for h from 0.5 to *root-climb* by 0.25
                                     ;; Not up a window's pane, which may break (glass.lisp).

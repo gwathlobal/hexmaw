@@ -101,6 +101,8 @@ none), row by row. A cell under a liquid is left out: no rime on lava or water."
                   ;; Not under a liquid, nor on deep water's surface, which the nav grid takes for
                   ;; a floor (so the liquid is just under it).
                   (when (and (< (abs (- h floor)) *patch-climb*)
+                             ;; Nor on top of a prop's box (props.lisp).
+                             (let ((s (solid-at cx (- h 0.05) cz))) (not (and s (solid-hidden-p s))))
                              (not (liquid-at cx (+ h 0.05) cz))
                              (not (liquid-at cx (- h 0.05) cz)))
                     (setf (aref heights (+ a (* b n))) (float h 0f0))))))))))
@@ -156,7 +158,7 @@ the middle a metre up reaches them; a wedge's diagonal is left bare, as blood le
                                                  (push-cell ua va at ub vb at normal))))))))))
       (do-solids-near (s x0 z0 x1 z1)
         ;; Nor a window's pane (glass.lisp): it may break.
-        (unless (or (gethash s seen) (< 0 (solid-cut s)) (eq :glass (solid-strike s)))
+        (unless (or (gethash s seen) (< 0 (solid-cut s)) (eq :glass (solid-strike s)) (solid-hidden-p s))
           (setf (gethash s seen) T)
           (when (and (< (aref s 1) top) (< floor (aref s 4)))
             (face s 0 NIL) (face s 0 T) (face s 2 NIL) (face s 2 T)))))

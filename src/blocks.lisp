@@ -178,7 +178,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :CONDITIONS :POSITION and :YAW), :ZONES (each :NAME and :BOUNDS), :LIQUIDS (each :KIND and
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
-  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (liquids ()) (tags ()) (weight 1.0)
+  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (liquids ()) (tags ()) (weight 1.0)
         (arrivals ()) (npcs ()) (zone-corners ()) (falls-corners ()) (glass-corners ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
@@ -239,6 +239,13 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                       (let ((rest (subseq name (length "banner_"))))
                         (push (list (subseq rest 0 (position #\_ rest :from-end T)) (vcopy (tlocation transform)))
                               banners)))
+                     ((prefixp "prop_" name)
+                      ;; prop_[skip<n>_]<name>_<n>
+                      (let* ((rest (subseq name (length "prop_")))
+                             (skip (and (prefixp "skip" rest) (parse-integer rest :start 4 :junk-allowed T)))
+                             (rest (if skip (subseq rest (1+ (position #\_ rest))) rest)))
+                        (push (list (subseq rest 0 (position #\_ rest :from-end T)) (vcopy (tlocation transform)) (or skip 0))
+                              props)))
                      ((prefixp "captive_" name)
                       (push (vcopy (tlocation transform)) captives))
                      ((prefixp "captor_" name)
@@ -287,7 +294,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
     (list :pieces (nreverse pieces) :connectors (nreverse connectors) :spawns (nreverse spawns)
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
           :altars (nreverse altars) :caches (nreverse caches)
-          :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :liquids (nreverse liquids)
+          :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :props (nreverse props) :liquids (nreverse liquids)
           :arrivals (nreverse arrivals) :npcs (nreverse npcs)
           :falls (loop for (n corner lo) in falls-corners
                        when (string= corner "lo")
@@ -674,6 +681,9 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
         (dolist (p (getf def :torches))
           (let ((w (world p)))
             (add-torch container (vx w) (vy w) (vz w))))
+        ;; Props (props.lisp).
+        (loop for (prop p skip) in (getf def :props)
+              do (add-prop prop (world p) skip))
         ;; A faction's banner, after the solids, so it finds its wall (banner.lisp).
         (loop for (who p) in (getf def :banners)
               do (add-banner container who (world p)))

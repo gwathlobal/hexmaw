@@ -1,12 +1,19 @@
 # Internal changelog
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
-under `## Unreleased`, given its date and version when a release is cut. The changelog
+under `## Unreleased`
+, given its date and version when a release is cut. The changelog
 players get is `CHANGELOG.md`, drafted from this one at each release and approved before it
 ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Props: urns, an amphora, a crate, a barrel, bones, skulls, candles, a burning brazier, rubble, a
+  column stump, sacks and a dead tree (src/props.lisp), one generated sheet assembled into a strip
+  (`tools/assemble_props.py`, the brazier given the torch's flame). A blueprint's `prop NAME [SKIP]`
+  places one; the solid ones get a box never drawn (`solid-hidden-p`), which blood, skins, roots and
+  torches leave alone. All of a level's props are one buffer drawn in one call, lit as the monsters
+  are. Placed in the hall (braziers on its raised corners), chamber, cell, crypt and corridors.
 - The dungeon's commonest blocks are dressed. Blueprints have `dress` lines (`dress-plan`,
   blueprint.lisp): a plinth (drawn only), a cornice, pilasters and ribs between facing pilasters,
   added by rule along every wall a plain floor looks onto, finer than the plan's grid; and a `hang Y`

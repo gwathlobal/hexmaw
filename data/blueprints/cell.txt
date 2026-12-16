@@ -12,6 +12,9 @@ dress cornice frieze
 dress pilasters pillar
 dress ribs beam
 legend
+  B prop bones 30                ; props (props.lisp)
+  C prop crate 30
+  S prop sacks 50
   i spawn imp|knight north
   m spawn imp|knight north 30
   $ pickup floor
@@ -21,8 +24,8 @@ plan 0
 #.$$...........e
 #..mm......mm..e
 #..............e
-T..............#
-#......ii......#
+T............SS#
+#BB....ii....CC#
 #..............#
 #...........$$.#
 #ssssss#########

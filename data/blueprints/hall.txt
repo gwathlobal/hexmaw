@@ -17,6 +17,8 @@ remap ceiling coffers
 dress plinth marble 0.4 0.1
 dress cornice frieze
 legend
+  Z box 0 0.8 stone, hang 3.2 beam, prop brazier   ; a brazier on a raised corner (props.lisp)
+  Y hang 3.2 beam, prop amphora 30                ; an amphora in an aisle
   o box 0 top pillar                        ; a pillar
   p box 0 top pillar                        ; a pilaster, half a metre out from the wall
   a hang 3.2 marble                         ; the architrave the pillars carry
@@ -32,12 +34,12 @@ legend
 
 plan 0
 #################nnnnnn#################
-#,+++++,,,oo................oo,,,+++++,#
+#,+ZZ++,,,oo................oo,,,++ZZ+,#
 #,+++++,,,aa................aa,,,+++++,#
 #phhhhh$$,oot..............too,$$hhhhhp#
 #,,,,,,,,,aa................aa,,,,,,,,,#
 T,,,,,,,,,aa................aa,,,,,,,,,T
-#,,,,,,,,,aa.|mm|||||||||||.aa,,,,,,,,,#
+#,YY,,,,,,aa.|mm|||||||||||.aa,,,,,,YY,#
 #,,,,,,,,,aa.||__________||.aa,,,,,,,,,#
 #p,,,,,,,,oo.||__________||.oo,,,,,,,,p#
 w,,,,,,,,,aa.||__________||.aa,,,,,,,,,e
@@ -45,7 +47,7 @@ w,,,,,,,,,aa.||____ii____||.aa,,,,,,,,,e
 w,,,,,,,,,aa.||__________||.aa,,,,,,,,,e
 #p,,,,,,,,oo.||__________||.oo,,,,,,,,p#
 #,,,,,,,,,aa.||__________||.aa,,,,,,,,,#
-#,,,,,,,,,aa.|||||||||||mm|.aa,,,,,,,,,#
+#,YY,,,,,,aa.|||||||||||mm|.aa,,,,,,YY,#
 T,,,,,,,,,aa................aa,,,,,,,,,T
 #,,,,,,,,,aa................aa,,,,,,,,,#
 #p,,,,,$$,oot..............too,$$,,,,,p#

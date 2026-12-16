@@ -857,6 +857,31 @@ real time instead.
   `*behind-glass-reach*` of it) keeps them out of `stranded-creatures` (kit.lisp), so `check-kit` and
   `tools/levelcheck --strict` don't count them stranded; the sweep reports them (`behind_glass`). Over
   run seeds 1 to 30: 0.6 a level on level 1, 1.6 to 1.9 on the middle levels, 0.9 on the last.
+- `src/props.lisp` (after glass.lisp): props, things standing on a level's floors: urns, an amphora,
+  a crate, a barrel, bones, skulls, candles, a brazier, rubble, a column stump, sacks and a dead
+  tree in a planter. A blueprint's `prop NAME [SKIP]` stands one in the middle of its cells, on the
+  floor or the cell's highest box, left out SKIP percent of the time on a generated level
+  (`prop-skipped-p`: rolled from where it stands with a hash of its own, so a seed keeps its props
+  and no random state is drawn). `hexmaw.blueprint:*prop-kinds*` says what each is: its height, and
+  for one that blocks the way (`:solid`, a half-width) the material of the box `add-prop` puts round
+  it, as high as it is: a solid with a 10th value, never drawn (`solid-hidden-p`, `make-solid`'s
+  HIDDEN), so blood, rime, roots and torches leave it alone (`land-drop`, `skin-wall-cells`,
+  `skin-floor-cells`, `find-walls`, `wall-near`) and a blow on it strikes its material. The rest
+  (bones, skulls, candles, rubble, sacks) are walked through. The level's props
+  (`*prop-spots*`, emptied by `clear-level`) are one `prop-pool` (`add-prop-pool`, `setup-scene`):
+  written once into one static buffer and drawn in one call, each a quad its vertex shader turns
+  to the camera's plane as a billboard is, lit as the monsters are (`light_at` at the middle of its
+  body, angle ignored), fogged and swept by a nova. A prop with several frames (the brazier's
+  flame) plays them on the pool's clock (`*prop-fps*`), each prop its own phase; a brazier also has
+  a flickering lamp (`*brazier-color*`, `*brazier-radius*`) and embers as a torch does, and its
+  lamp's point goes in `*torch-points*`, so it crackles. Nothing is saved: the level builds them
+  again. Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
+  its aisles, amphorae and urns in the chamber's corners, bones, a crate and sacks in the cell,
+  candles, skulls and bones in the crypt, bones in the corridor and rubble in the long corridor;
+  all but the braziers left out 30 to 70 percent of the time. On run seed 7's first level, 14. A
+  level's ticks cost the same with them (about 5 ms on that seed with or without). To add one, a
+  cell on the sheet, an entry in `*prop-kinds*` and a NAME=HEIGHT in the strip's command line
+  (Monster sprites).
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,
   greybox.lisp, beside `*surfaces*`) belongs to a surface: whatever is drawn with surface
   `:ice` (a blueprint's `ice` material, `add-box :surface :ice`) is slippery, a box, floor slab
@@ -5153,6 +5178,21 @@ tools/restyle.py --house data/sprites/wildfire/splash.png
 tools/restyle.py --house data/sprites/pickups/wildfire-flask.png data/sprites/wildfire/flight.png data/sprites/wildfire/burst.png data/sprites/wildfire/tongue.png
 ```
 
+The props (src/props.lisp) are one generated sheet, `art/props/sheet-1.png` (`art/prompts/props.txt`
+and `style-common.txt`; the anchor and the imp's turnaround as references), twelve props in a 4 × 3
+grid, sliced at full size and assembled by `tools/assemble_props.py` into one strip: each prop
+cropped and scaled to its height at 64 px a metre (NAME=HEIGHT, as `*prop-kinds*` has it), the
+brazier given the torch's flame (`art/torch/strips/flame`, scaled to the same density) as eight
+frames, the clay pots muted (the generator's terracotta glowed), all in cells of one size standing
+on their bottom, with an index naming each prop's frames:
+
+```bash
+P=art/prompts; tools/gen_image.py art/props/sheet.png --prompt "$(cat $P/props.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/imp/turnaround.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/props/sheet-1.png /tmp/props --pixel 1 --filter box --anchor bottom all:12
+tools/assemble_props.py /tmp/props/all data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 --flame art/torch/strips/flame --flame-scale 2.3 --mute urn=0.6,0.75 --mute amphora=0.6,0.75
+tools/restyle.py --house data/sprites/props/props.png
+```
+
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its
 gaps (`art/prompts/gate-portcullis.txt`, the imp's turnaround and the stone wall as references),
 filling the square edge to edge so the sprite is the doorway's width; `--pixel 6.3` gives the
@@ -5403,7 +5443,8 @@ the cell or down in its `pit` (`& box 0 0.8 sarcophagus, pickup reward`, `& wate
 the bottom of a pool). The kit's use `$` and `&`. A floor spot holds a small pickup and must be walked to from a
 doorway; a reward spot holds a large one first and may take a jump (up to 1 m), a swim or a
 risk. `(check-kit)` reports one that can't be reached. No spots in flooded passages, streams or
-on `high-hall`'s perch, which the player can't jump to. `exit` is where the player leaves the
+on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn.
+`exit` is where the player leaves the
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
 reports if no doorway reaches it. `altar` is a spellforge altar (`*level-altars*`, forge.lisp), one
 per group, on top of the `box` in its cells (`A box 0 0.9 dais, altar`; the town's blueprint uses it

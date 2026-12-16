@@ -40,6 +40,7 @@
                (:file "gore")
                (:file "sparks")
                (:file "glass")
+               (:file "props")
                (:file "spells")
                (:file "player")
                (:file "magic")

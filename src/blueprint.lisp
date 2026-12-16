@@ -22,7 +22,7 @@
 (defpackage #:hexmaw.blueprint
   (:use #:cl)
   (:export #:*cell-size* #:*storey-height* #:*connector-kinds* #:*lava-depth* #:*lava-surface* #:*water-surface* #:*shallow-depth*
-           #:kind-liquid #:*glass-designs* #:*pane-thickness*
+           #:kind-liquid #:*glass-designs* #:*pane-thickness* #:*prop-kinds*
            #:blueprint-error #:read-blueprint #:blueprint-names #:blueprint-path
            #:build-blueprint #:build-blueprints #:*build-blocks* #:ensure-block #:main))
 
@@ -50,6 +50,24 @@ to the cisterns at either end of it. A canal's doorway is a river's with deep wa
 place of lava. A creek's is the same doorway in the caves, a network of its own, and a rill is
 its narrow kind. A frozen river's is a river's with a channel of ice sunk in place of the lava,
 and a slide is its narrow kind: the ice caves' river.")
+(defparameter *prop-kinds*
+  '(("urn" :height 0.8 :solid 0.3 :material "stone")
+    ("amphora" :height 1.2 :solid 0.25 :material "stone")
+    ("crate" :height 0.9 :solid 0.45 :material "beam")
+    ("barrel" :height 1.0 :solid 0.35 :material "beam")
+    ("bones" :height 0.35)
+    ("skulls" :height 0.5)
+    ("candles" :height 0.45)
+    ("brazier" :height 0.95 :solid 0.35 :material "stone")
+    ("rubble" :height 0.45)
+    ("stump" :height 1.1 :solid 0.35 :material "stone")
+    ("sacks" :height 0.6)
+    ("tree" :height 1.9 :solid 0.3 :material "stone"))
+  "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
+HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
+blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
+blow on it strikes): solid and never drawn (SOLID-HIDDEN-P). One with no SOLID is walked through.")
+
 (defparameter *glass-designs* '(("lancet-flame" 1.0 2.5) ("lancet-frost" 1.0 2.5) ("rose-maw" 2.0 2.0)
                                  ("quarry" 1.0 1.5)
                                  ;; The settlement's factions' (settlement.lisp).
@@ -339,6 +357,12 @@ nearest wall, which a pilaster would become.")
              ;; banner WHO Y: a faction's banner hung from Y on the wall nearest these cells, WHO a
              ;; town quarter's name or "watch" (banner.lisp).
              (list :banner (string-downcase (arg 0)) (parse-number (arg 1) line)))
+            ((string-equal op "prop")
+             ;; prop NAME [SKIP]: a prop standing on the floor or the cell's highest box, left out
+             ;; SKIP percent of the time on a generated level (props.lisp).
+             (unless (assoc (arg 0) *prop-kinds* :test #'string-equal)
+               (fail line NIL "No prop ~s; there are ~{~a~^, ~}." (arg 0) (mapcar #'first *prop-kinds*)))
+             (list :prop (string-downcase (arg 0)) (if (second args) (parse-integer (second args)) 0)))
             ((string-equal op "captive") (list :captive))
             ((string-equal op "captor") (list :captor))
             (T (fail line NIL "Unknown action ~s." op))))))
@@ -1060,11 +1084,12 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                            (cache (action :cache actions))
                            (captive (action :captive actions))
                            (banner (action :banner actions))
+                           (prop (action :prop actions))
                            (captor (action :captor actions))
                            (falls (action :falls actions))
                            (glass (action :glass actions))
                            (torch (action :torch actions)))
-                      (when (and (or stairs spawn pickup exit npc zone arrive altar cache captive captor banner falls glass) (not (gethash (list r c) done)))
+                      (when (and (or stairs spawn pickup exit npc zone arrive altar cache captive captor banner prop falls glass) (not (gethash (list r c) done)))
                         (let ((cells (region rows r c)))
                           (dolist (cell cells) (setf (gethash cell done) T))
                           (multiple-value-bind (r0 c0 r1 c1) (region-bounds cells)
@@ -1188,6 +1213,15 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                   (push (list (format NIL "banner_~a_~d" (second banner) (incf (gethash "banner" counts 0)))
                                               (list x (+ base (third banner)) z) NIL)
                                         empties)))
+                              (when prop
+                                ;; In the middle of its cells, on the highest box there (props.lisp).
+                                (destructuring-bind (name skip) (rest prop)
+                                  (let ((y (reduce #'max (remove :box actions :key #'first :test-not #'eq)
+                                                   :key (lambda (a) (height (third a))) :initial-value base)))
+                                    (push (list (format NIL "prop_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip name
+                                                        (incf (gethash "prop" counts 0)))
+                                                (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
+                                          empties))))
                               ;; A captive's place and its captors' (encounters.lisp), one per group.
                               (loop for (on what) in (list (list captive "captive") (list captor "captor"))
                                     when on

@@ -219,6 +219,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   (add-root-floor scene)
   (add-spark-pool scene)
   (add-shard-pools scene)
+  (add-prop-pool scene)
   (add-bolt-lines scene)
   (add-settlement-director scene)
   (add-heart-veil scene)
