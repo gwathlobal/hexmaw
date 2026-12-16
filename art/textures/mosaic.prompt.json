@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: AN INLAID TILE FLOOR of a temple or great hall, like the patterned floors of Heretic.\n- A straight grid of exactly FOUR large square tiles across and FOUR down, all identical: each tile pale worn grey stone with an inlaid design of dark red-brown terracotta: a thin border line just inside its edges and, in its centre, an eight-pointed star made of two overlapping squares, with a small pale lozenge at its heart.\n- Where four tiles meet, a small dark square insert. Thin dark joints between the tiles. The image's edges cut exactly through joints, so it tiles.\n- Worn and grimy: scuffs, a few chipped corners, dirt in the joints, the inlay faded in places.\n- Muted: the grey and the terracotta close in brightness, so it reads as a patterned floor, not a checkerboard.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/textures/floor-flags-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797436524,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: AN INLAID TILE FLOOR of a temple or great hall, like the patterned floors of Heretic.\n- A straight grid of exactly FOUR large square tiles across and FOUR down, all identical: each tile pale worn grey stone with an inlaid design of dark red-brown terracotta: a thin border line just inside its edges and, in its centre, an eight-pointed star made of two overlapping squares, with a small pale lozenge at its heart.\n- Where four tiles meet, a small dark square insert. Thin dark joints between the tiles. The image's edges cut exactly through joints, so it tiles.\n- Worn and grimy: scuffs, a few chipped corners, dirt in the joints, the inlay faded in places.\n- Muted: the grey and the terracotta close in brightness, so it reads as a patterned floor, not a checkerboard.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a27f8f-43b4-7b42-bd7d-892af3709d6f",
+    "01a27f90-0826-7d63-b19b-e8f8812e529c"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

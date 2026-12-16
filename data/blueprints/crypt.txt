@@ -4,10 +4,17 @@ ceiling 3
 tags room
 weight 2
 material sarcophagus 0.40 0.40 0.42
+material marble 0.20 0.33 0.33
+material stone 0.60 0.58 0.55
+material stair 0.40 0.46 0.56
+dress plinth marble 0.4 0.1
+dress pilasters stone
+dress ribs stone 0.25 12            ; ribs across the whole crypt
 legend
   % box 0 0.8 sarcophagus
-  i spawn bloodroot|imp|knight east
-  m spawn imp|knight east 30
+  : floor stair                    ; the aisle, paved in slabs
+  i floor stair, spawn bloodroot|imp|knight east
+  m floor stair, spawn imp|knight east 30
   $ pickup floor
   & box 0 0.8 sarcophagus, pickup reward
 
@@ -16,11 +23,11 @@ plan 0
 #.$$...................................#
 #...%%....&&................%%....%%...#
 #...%%....&&................%%....%%...#
-#......................................#
-w.......mm.............................e
-w..................ii..................e
-w.............................mm.......e
-#......................................#
+#::::::::::::::::::::::::::::::::::::::#
+w:::::::mm:::::::::::::::::::::::::::::e
+w::::::::::::::::::ii::::::::::::::::::e
+w:::::::::::::::::::::::::::::mm:::::::e
+#::::::::::::::::::::::::::::::::::::::#
 #...%%....%%................&&....%%...#
 #...%%....%%................&&....%%...#
 #...................................$$.#

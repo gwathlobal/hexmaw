@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: A COFFERED WOODEN CEILING seen from directly below, like the timber ceilings of Heretic's halls.\n- A straight grid of exactly FOUR square coffers across and FOUR down, all the same size: each coffer a sunken square panel of darker boards, framed by a thick raised beam of dark oak on all four sides. Where beams cross, a small square iron boss with four rivets.\n- The beams form one continuous grid: the image's edges cut exactly through the middle of a beam, so it tiles.\n- Each sunken panel has a stepped moulding inside the beams (two lighter steps going in) and three or four boards running the same way in every coffer.\n- Dark brown oak, sooty and old, the beams a little lighter than the panels; the iron dark grey.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/textures/beam-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797436424,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: A COFFERED WOODEN CEILING seen from directly below, like the timber ceilings of Heretic's halls.\n- A straight grid of exactly FOUR square coffers across and FOUR down, all the same size: each coffer a sunken square panel of darker boards, framed by a thick raised beam of dark oak on all four sides. Where beams cross, a small square iron boss with four rivets.\n- The beams form one continuous grid: the image's edges cut exactly through the middle of a beam, so it tiles.\n- Each sunken panel has a stepped moulding inside the beams (two lighter steps going in) and three or four boards running the same way in every coffer.\n- Dark brown oak, sooty and old, the beams a little lighter than the panels; the iron dark grey.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a27f8d-6eb7-7590-837c-24c07dc77963",
+    "01a27f8e-568a-7bf1-8c90-deb0e5202b66"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

@@ -11,6 +11,7 @@
 ;;;;   tags room start    for the generator, with WEIGHT
 ;;;;   material dais 0.58 0.47 0.30
 ;;;;   remap wall rock    draw what would be wall (border, lintels, plugs) in rock
+;;;;   dress plinth stone trim along the walls, by rule (DRESS-PLAN)
 ;;;;   legend             one indented line per character: char action[, action...]
 ;;;;     % box 0 0.8 dais
 ;;;;   plan 0             storey 0, north up, to the next blank line
@@ -93,6 +94,25 @@ pool stands this far out of the water, within a step.")
     ("ice-rock" 0.55 0.68 0.78) ("snow" 0.78 0.82 0.86))
   "The colours every blueprint has; its MATERIAL lines add to them or replace them.")
 
+(defparameter *dress-features*
+  '(("plinth" (0.3 0.08) height depth)
+    ("cornice" (0.5 0.25) height depth)
+    ("pilasters" (4.0 0.5 0.2 0.0) spacing width depth offset)
+    ("ribs" (0.25 8.0) height span))
+  "What a blueprint's dress lines may add (DRESS-PLAN), each with its numbers' defaults and names.
+A plinth runs along the foot of every wall, HEIGHT tall and DEPTH out from it, and is drawn only
+(no collision), so the nav grid never sees it. A cornice runs under the ceiling, HEIGHT tall,
+DEPTH out, and over a doorway whose lintel reaches it; it is solid, but above every head. Both
+wrap round a pillar's corners. Pilasters stand from floor to ceiling every SPACING metres along
+walls, OFFSET plus whole SPACINGs from the block's corner, WIDTH wide and DEPTH out, solid; never
+by a torch, nor on a wall too short for one. Ribs join two pilasters facing each other across at
+most SPAN metres of floor under one ceiling: a beam their width, HEIGHT deep under the ceiling.
+Under a 3 m ceiling it must leave the ogre its 2.7 m.")
+
+(defparameter *pilaster-torch-reach* 1.0
+  "How far along a wall from a torch's cell no pilaster stands: ADD-TORCH stands a torch off the
+nearest wall, which a pilaster would become.")
+
 (defun root () (asdf:system-source-directory :hexmaw-blueprints))
 
 (defun blueprint-path (name)
@@ -139,6 +159,8 @@ pool stands this far out of the water, within a step.")
    (materials :initform (copy-tree *materials*) :accessor materials)
    (remaps :initform () :accessor remaps
            :documentation "(FROM . TO) material names: the block draws TO wherever it would draw FROM.")
+   (dress :initform () :accessor dress
+          :documentation "The trim the dressing pass adds (DRESS-PLAN): (FEATURE MATERIAL . NUMBERS) each.")
    (legend :initform (make-hash-table) :accessor legend
            :documentation "Character -> (line . actions), for the characters this file defines.")
    (plans :initform () :accessor plans :documentation "One plan per storey, storey 0 first.")))
@@ -217,6 +239,10 @@ pool stands this far out of the water, within a step.")
             ((or (string-equal op "box") (string-equal op "deco"))
              (list (if (string-equal op "box") :box :deco)
                    (parse-height (arg 0) line) (parse-height (arg 1) line) (or (third args) "wall")))
+            ((string-equal op "hang")
+             ;; hang Y [material]: solid from Y up to the top, hung from the ceiling. Unlike a
+             ;; box, never what a spawn or pickup in the cell stands on.
+             (list :hang (parse-height (arg 0) line) (or (second args) "wall")))
             ((string-equal op "door")
              (let ((kind (or (first args) "door")))
                (unless (assoc kind *connector-kinds* :test #'string-equal)
@@ -357,6 +383,20 @@ pool stands this far out of the water, within a step.")
                (fail line NIL "~a can't be remapped: its boxes are the liquid." from))
              (setf (remaps blueprint)
                    (acons from (string-downcase (second args)) (remove from (remaps blueprint) :key #'car :test #'string=)))))
+          ((string-equal key "dress")
+           ;; dress FEATURE MATERIAL [NUMBERS...]: see *DRESS-FEATURES*.
+           (let* ((feature (and args (find (first args) *dress-features* :key #'first :test #'string-equal)))
+                  (numbers (mapcar (lambda (w) (parse-number w line)) (cddr args))))
+             (unless feature
+               (fail line NIL "dress takes ~{~a~^, ~}, then a material." (mapcar #'first *dress-features*)))
+             (unless (second args) (fail line NIL "dress ~a needs a material." (first feature)))
+             (when (< (length (cddr feature)) (length numbers))
+               (fail line NIL "dress ~a takes at most ~d number~:p: ~{~(~a~)~^, ~}." (first feature)
+                     (length (cddr feature)) (cddr feature)))
+             (setf (dress blueprint)
+                   (append (remove (first feature) (dress blueprint) :key #'first :test #'string-equal)
+                           (list (list* (first feature) (string-downcase (second args))
+                                        (append numbers (nthcdr (length numbers) (second feature)))))))))
           ((string-equal key "grid") (need 1) (setf (grid-free blueprint) (string-equal (first args) "free")))
           ((string-equal key "mirror") (need 1) (setf (mirror blueprint) (string-equal (first args) "yes")))
           (T (fail line NIL "Unknown keyword ~s." key)))))
@@ -528,10 +568,13 @@ the ^ cells between; NIL if there is no doorway under it."
       (maphash (lambda (char entry)
                  (declare (ignore char))
                  (dolist (a (cdr entry))
-                   (let ((material (case (first a) ((:box :deco) (fourth a)) ((:stairs :glass) (car (last a))) ((:wall :diagonal :floor) (second a)))))
+                   (let ((material (case (first a) ((:box :deco) (fourth a)) ((:stairs :glass) (car (last a))) ((:wall :diagonal :floor) (second a)) (:hang (third a)))))
                      (when (and material (not (assoc material (materials blueprint) :test #'string-equal)))
                        (fail (car entry) NIL "No material ~s; add a material line." material)))))
                (legend blueprint))
+      (loop for (feature material) in (dress blueprint)
+            unless (assoc material (materials blueprint) :test #'string-equal)
+              do (fail NIL NIL "dress ~a ~a: no material ~s; add a material line." feature material material))
       (loop for (from . to) in (remaps blueprint)
             unless (assoc to (materials blueprint) :test #'string-equal)
               do (fail NIL NIL "remap ~a ~a: no material ~s; add a material line." from to to))
@@ -687,7 +730,7 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
           (push (cons (- *border*) (if pit (- (second pit)) 0.0)) spans)))
       (dolist (a actions)
         (case (first a)
-          (:box (push (cons (height (second a)) (height (third a))) spans))
+          ((:box :hang) (push (cons (height (second a)) (if (eq (first a) :hang) top (height (third a)))) spans))
           (:door (push (cons (third (connector-kind (second a))) top) spans))
           (:over-door (push (cons (door-top-under blueprint k r c) top) spans)))))
     ;; Covered if the spans, end to end, leave no gap from Y0 to Y1.
@@ -696,6 +739,145 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
         (when (<= (car span) (+ reach 1e-3))
           (setf reach (max reach (cdr span)))))
       (<= (- y1 1e-3) reach))))
+
+(defun dress-floor-p (blueprint k r c)
+  "True if cell R C of storey K is plain floor the dressing pass runs trim along: an interior
+cell with a slab and nothing standing in it or sunk into it."
+  (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
+         (actions (char-actions blueprint (char (aref rows r) c))))
+    (and (< 0 r (1- (length rows))) (< 0 c (1- (length (aref rows 0)))) (slab-cell-p blueprint k r c)
+         (notany (lambda (kind) (action kind actions))
+                 '(:box :deco :pit :lava :shallow :water :stairs :diagonal :glass :falls :door)))))
+
+(defun cell-ceiling (blueprint k r c)
+  "How high above storey K's floor cell R C's ceiling is: the block's ceiling, the slab of the
+storey above, or the wall above it; NIL if it is open above, or something hangs in it."
+  (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
+         (actions (char-actions blueprint (char (aref rows r) c)))
+         (top (- (storey-top blueprint k) (storey-base k))))
+    (cond ((action :hang actions) NIL)
+          ((= k (1- (storeys blueprint))) top)
+          ((slab-cell-p blueprint (1+ k) r c) (- top *border*))
+          ((cell-covers-p blueprint (1+ k) r c 0.0 0.1) top))))
+
+(defun dress-plan (blueprint plan box)
+  "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
+(BLUEPRINT-GEOMETRY's). Each face of a wall, pillar or lintel that a plain floor cell
+(DRESS-FLOOR-P) looks onto gets the features its height reaches; the pieces along one face
+are joined into runs, so a band is one box per wall."
+  (let* ((k (storey plan)) (base (storey-base k)) (rows (rows plan))
+         (nr (length rows)) (nc (length (aref rows 0)))
+         (runs (make-hash-table :test 'equal))      ; (feature dir face y0 y1) -> ((a0 . a1) ...)
+         (torches (make-hash-table :test 'equal)))  ; (dir face) -> torch cells' middles along it
+    (labels ((covers (rr cc y0 y1)
+               (and (< -1 rr nr) (< -1 cc nc) (cell-covers-p blueprint k rr cc y0 y1)))
+             (along (dir r c)
+               ;; The cell's extent along the face, and the face's coordinate across it.
+               (multiple-value-bind (x0 x1) (col-span blueprint c)
+                 (multiple-value-bind (z0 z1) (row-span blueprint r)
+                   (ecase dir
+                     (:north (values x0 x1 z0)) (:south (values x0 x1 z1))
+                     (:west (values z0 z1 x0)) (:east (values z0 z1 x1))))))
+             (convex-p (rr cc fr fc y0 y1)
+               ;; Past the end of a face: an interior cell on the wall's side that doesn't cover,
+               ;; beside floor that doesn't either, is the wall's outer corner (a pillar's).
+               (and (< 0 rr (1- nr)) (< 0 cc (1- nc))
+                    (not (covers rr cc y0 y1)) (not (covers fr fc y0 y1))))
+             (note (feature dir face y0 y1 a0 a1)
+               (push (cons a0 a1) (gethash (list feature dir face y0 y1) runs))))
+      (dotimes (r nr)
+        (dotimes (c nc)
+          (when (dress-floor-p blueprint k r c)
+            (let ((ceiling (cell-ceiling blueprint k r c)))
+              (loop for (dir dr dc) in '((:north -1 0) (:south 1 0) (:west 0 -1) (:east 0 1))
+                    for rr = (+ r dr) for cc = (+ c dc)
+                    ;; Along the face: the cells before and after this one, on each side.
+                    for (sr sc) = (if (zerop dr) '(1 0) '(0 1))
+                    do (multiple-value-bind (a0 a1 face) (along dir r c)
+                         (when (action :torch (char-actions blueprint (char (aref rows rr) cc)))
+                           (push (/ (+ a0 a1) 2) (gethash (list dir face) torches)))
+                         (loop for (feature material . numbers) in (dress blueprint)
+                               for name = (intern (string-upcase feature) :keyword)
+                               do (multiple-value-bind (y0 y1)
+                                      (ecase name
+                                        (:plinth (values 0.0 (first numbers)))
+                                        (:cornice (if ceiling (values (- ceiling (first numbers)) ceiling) (values NIL NIL)))
+                                        (:pilasters (if ceiling (values 0.0 ceiling) (values NIL NIL)))
+                                        (:ribs (values NIL NIL)))
+                                    (when (and y0 (covers rr cc y0 y1))
+                                      (let ((depth (second numbers)) (lo a0) (hi a1))
+                                        (unless (eq name :pilasters)
+                                          (when (convex-p (- rr sr) (- cc sc) (- r sr) (- c sc) y0 y1) (decf lo depth))
+                                          (when (convex-p (+ rr sr) (+ cc sc) (+ r sr) (+ c sc) y0 y1) (incf hi depth)))
+                                        (note name dir face y0 y1 lo hi)))))))))))
+      (let ((pilasters ()))   ; (dir face p width depth y1) each
+        (maphash
+         (lambda (key pieces)
+           (destructuring-bind (name dir face y0 y1) key
+             (let* ((spec (find name (dress blueprint) :key (lambda (f) (intern (string-upcase (first f)) :keyword))))
+                    (material (second spec)) (numbers (cddr spec))
+                    (depth (if (eq name :pilasters) (third numbers) (second numbers)))
+                    (merged ()))
+               ;; Join the pieces end to end into runs.
+               (dolist (p (sort pieces #'< :key #'car))
+                 (if (and merged (<= (car p) (+ (cdar merged) 1e-3)))
+                     (setf (cdar merged) (max (cdar merged) (cdr p)))
+                     (push (cons (car p) (cdr p)) merged)))
+               (if (eq name :pilasters)
+                   (destructuring-bind (spacing width depth offset) numbers
+                     (let ((origin (+ (/ (if (member dir '(:north :south)) (block-width blueprint) (block-depth blueprint)) -2)
+                                      offset))
+                           (near (gethash (list dir face) torches)))
+                       (loop for (a0 . a1) in merged
+                             when (<= (+ width 1.0) (- a1 a0))
+                               do (loop for p = (+ origin (* spacing (ceiling (- a0 origin (/ width -2) 1e-3) spacing)))
+                                          then (+ p spacing)
+                                        while (<= (+ p (/ width 2)) (+ a1 1e-3))
+                                        when (and (<= (- a0 1e-3) (- p (/ width 2)))
+                                                  (notany (lambda (tz) (< (abs (- tz p)) *pilaster-torch-reach*)) near))
+                                          do (dress-box box dir face depth (- p (/ width 2)) (+ p (/ width 2))
+                                                        (+ base y0) (+ base y1) material T)
+                                             (push (list dir face p width depth y1) pilasters)))))
+                   (loop for (a0 . a1) in merged
+                         do (dress-box box dir face depth a0 a1 (+ base y0) (+ base y1) material (eq name :cornice)))))))
+         runs)
+        ;; Ribs: a beam from each pilaster on a north or west face to the one facing it.
+        (let ((ribs (find "ribs" (dress blueprint) :key #'first :test #'string-equal)))
+          (when ribs
+            (destructuring-bind (material height span) (rest ribs)
+              (loop for (dir face p width depth y1) in pilasters
+                    for other = (find-if (lambda (q) (and (eq (first q) (if (eq dir :north) :south :east))
+                                                          (near (third q) p) (near (sixth q) y1)
+                                                          (< face (second q) (+ face span 1e-3))))
+                                         pilasters)
+                    when (and (member dir '(:north :west)) other
+                              (rib-clear-p blueprint k dir face (second other) p width y1))
+                      do (dress-box box dir (+ face depth) (- (second other) (fifth other) face depth)
+                                    (- p (/ width 2)) (+ p (/ width 2)) (+ base (- y1 height)) (+ base y1) material T)))))))))
+
+(defun dress-box (box dir face depth a0 a1 y0 y1 material solid)
+  "A box of trim DEPTH out into the room from the face at FACE (looked onto from DIR's side),
+A0 to A1 along it, Y0 to Y1 up, through BOX (BLUEPRINT-GEOMETRY's)."
+  (let* ((into (if (member dir '(:north :west)) depth (- depth)))
+         (f0 (min face (+ face into))) (f1 (max face (+ face into))))
+    (if (member dir '(:north :south))
+        (funcall box (if solid "" "deco_") material solid a0 y0 f0 a1 y1 f1)
+        (funcall box (if solid "" "deco_") material solid f0 y0 a0 f1 y1 a1))))
+
+(defun rib-clear-p (blueprint k dir from to p width ceiling)
+  "True if every cell under a rib WIDTH wide at P along DIR's faces, from FROM to TO across, is
+plain floor under a ceiling CEILING high: nothing for the rib to run into."
+  (multiple-value-bind (nr nc) (plan-size blueprint)
+    (flet ((inside (lo hi a0 a1) (and (< lo (- a1 1e-3)) (< (+ a0 1e-3) hi))))
+      (loop for r below nr
+            always (loop for c below nc
+                         always (multiple-value-bind (x0 x1) (col-span blueprint c)
+                                  (multiple-value-bind (z0 z1) (row-span blueprint r)
+                                    (or (not (if (eq dir :north)
+                                                 (and (inside x0 x1 (- p (/ width 2)) (+ p (/ width 2))) (inside z0 z1 from to))
+                                                 (and (inside z0 z1 (- p (/ width 2)) (+ p (/ width 2))) (inside x0 x1 from to))))
+                                        (and (dress-floor-p blueprint k r c)
+                                             (let ((ceil (cell-ceiling blueprint k r c))) (and ceil (near ceil ceiling))))))))))))
 
 (defun blueprint-geometry (blueprint)
   "The boxes, empties and scene extras of BLUEPRINT's block."
@@ -772,6 +954,7 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
                       (case (first a)
                         (:wall (span r c wall-bottom cap (second a) T))
                         (:box (span r c (height (second a)) (min cap (height (third a))) (fourth a) T))
+                        (:hang (span r c (height (second a)) cap (third a) T))
                         (:deco (span r c (height (second a)) (height (third a)) (fourth a) NIL))
                         (:door (span r c (+ base (third (connector-kind (second a)))) cap
                                      (border-wall blueprint rows r c) T))
@@ -991,6 +1174,8 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
                                              (wedge (remapped blueprint (second diagonal)) cut
                                                     x0 (+ base y0) z0 x1 (min cap (+ base y1)) z1)))))))
                                  (incf c 2)))))))
+            ;; Trim along the walls, by rule.
+            (when (dress blueprint) (dress-plan blueprint plan #'box))
             ;; Doorways: a connector on the outer face and a plug filling the hole.
             (dolist (run (door-runs blueprint plan))
               (destructuring-bind (&key side char kind start end) run
@@ -1104,7 +1289,7 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
 
 (defun mirrored (blueprint)
   (let ((m (make-instance 'blueprint :name (format NIL "~a-mirror" (name blueprint)) :path (path blueprint))))
-    (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps))
+    (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps dress))
       (setf (slot-value m slot) (slot-value blueprint slot)))
     (maphash (lambda (char entry)
                (setf (gethash (mirror-char char) (legend m))

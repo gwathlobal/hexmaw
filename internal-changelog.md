@@ -7,6 +7,21 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The dungeon's commonest blocks are dressed. Blueprints have `dress` lines (`dress-plan`,
+  blueprint.lisp): a plinth (drawn only), a cornice, pilasters and ribs between facing pilasters,
+  added by rule along every wall a plain floor looks onto, finer than the plan's grid; and a `hang Y`
+  action, a box hung from the ceiling that no spawn or pickup stands on. Four new surfaces (`frieze`,
+  `marble`, `coffers`, `mosaic`, from generated textures). The corridors (`corridor`,
+  `corridor-long`, `corner`, `tee`, `cross`) get a plinth and a pilaster and timber rib every 4 m,
+  `arch` a plinth, `chamber` a cornice, pilasters, a coffered ceiling and an inlaid middle, `cell` a
+  cornice, pilasters and a rib, `crypt` a marble plinth, stone pilasters, ribs and a paved aisle, and
+  `hall` an arcade under a marble architrave with timber-ceiled aisles, a coffered nave, an inlaid
+  floor sunk in its middle, raised corners and four more torches (built alone, world frozen, vsync
+  off: the old hall drew in 1.1 to 1.3 ms of GPU a frame from its south door, the dressed one 2.0
+  to 2.2; the cost is the torches). Their spawns and pickup spots are where they were, so saves still load: over run seeds 1 to 50
+  (`tools/levelcheck --json`), every level's layout, creatures, pickups and stranded ogres are as
+  before. Ribs are 0.25 m deep: at 0.3 they left the 2.7 m ogre no headroom in the corridors. Ideas
+  and the first slice are in `docs/dungeon-variety.md`.
 - The ogre's back view no longer shows its hands and maul through its back: the slam's impact
   frame and the leap's landing had been drawn as front poses (hands on the haft over the loincloth,
   toes to the viewer). Each was regenerated with `art/prompts/ogre-view-back-strict.txt` and that one

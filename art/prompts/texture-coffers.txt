@@ -1,0 +1,5 @@
+THE SURFACE: A COFFERED WOODEN CEILING seen from directly below, like the timber ceilings of Heretic's halls.
+- A straight grid of exactly FOUR square coffers across and FOUR down, all the same size: each coffer a sunken square panel of darker boards, framed by a thick raised beam of dark oak on all four sides. Where beams cross, a small square iron boss with four rivets.
+- The beams form one continuous grid: the image's edges cut exactly through the middle of a beam, so it tiles.
+- Each sunken panel has a stepped moulding inside the beams (two lighter steps going in) and three or four boards running the same way in every coffer.
+- Dark brown oak, sooty and old, the beams a little lighter than the panels; the iron dark grey.

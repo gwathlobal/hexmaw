@@ -4,6 +4,8 @@ ceiling 3
 tags corridor
 weight 2
 material beam 0.35 0.25 0.18
+material stone 0.60 0.58 0.55
+dress plinth stone 0.4 0.1
 legend
   = floor, deco 2.7 3 beam
   $ pickup floor

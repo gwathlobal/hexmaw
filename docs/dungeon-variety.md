@@ -1,8 +1,13 @@
 # Dungeon variety: ideas
 
-Ideas for making generated levels less monotonous, set against Heretic and Hexen. Nothing here
-is built except one sample room, `data/blueprints/hall-dressed.txt`. It has no tags, so the
-generator never picks it; it does show in the kit gallery.
+Ideas for making generated levels less monotonous, set against Heretic and Hexen.
+
+**Built so far: the first slice** (below). Four new surfaces (`frieze`, `marble`, `coffers`,
+`mosaic`), the blueprints' `dress` lines and `hang` action, and the commonest blocks dressed with
+them. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
+"Blueprints" and "Level textures" describe what was built.
+
+![The dressed hall, chamber, crypt, corridor and cell](dungeon-variety/dressed-blocks.jpg)
 
 ## What makes our rooms read flat
 
@@ -48,9 +53,9 @@ What in the tools holds this back:
 - **No props.** The only sprites a level places are torches, pickups, banners and glass.
 - **No sky.** Every block is roofed.
 
-## The sample: the hall, dressed with what blueprints can already say
+## The sample: the hall, dressed with what blueprints could already say
 
-`hall-dressed` has the hall's footprint, doorways, spawns and pickup spots. The dressing:
+The sample, `hall-dressed` (now the `hall`), had the hall's footprint, doorways, spawns and pickup spots. The dressing:
 
 - The pillars carry an architrave (`box 3.2 top stone`), and pilasters on the east and west walls
   answer them (`box 0 top pillar`, 0.5 m out). Two of those pilasters frame each side doorway.
@@ -145,7 +150,8 @@ changes every level at once.
 
 ## Recommended first slice
 
-Dress the blocks players see most, by rule, with a few new materials:
+Dress the blocks players see most, by rule, with a few new materials. Steps 1 to 3 are built,
+without the tinted materials and door frames; props are next:
 
 1. **Four textures**, as new surfaces: a carved frieze strip, green or black marble, wooden
    ceiling planks or coffers, and a mosaic or inlay floor. *`art/prompts/texture-*.txt`,

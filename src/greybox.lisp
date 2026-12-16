@@ -92,6 +92,14 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw descent-arch) image #p"textures/descent-arch.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw frieze) image #p"textures/frieze.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw marble) image #p"textures/marble.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw coffers) image #p"textures/coffers.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 
 ;; A surface is the textures of a box's sides, its top and its underside, as floors and
 ;; ceilings are flats in Doom. A block's material picks the surface of its name, so
@@ -119,7 +127,15 @@ toward the whiteout's in one."
     (:snow snow snow ice-rock)
     ;; A wall with the way down painted on it, 4 m by 5 m so it stays in the middle of a
     ;; cell's wall on any storey: a storey-tall wall across a cell, standing on its floor.
-    (:descent-arch descent-arch wall-stone wall-stone)))
+    (:descent-arch descent-arch wall-stone wall-stone)
+    ;; Trim (a blueprint's dress lines): a carved band 0.5 m tall, repeating every 0.5 m up, so
+    ;; it fits a cornice whose foot is on the half metre (3.5 m under a 4 m ceiling, 2.5 m under 3).
+    (:frieze frieze dressed-stone dressed-stone)
+    ;; Finer materials for a room: green marble slabs (plinths, architraves), a coffered timber
+    ;; ceiling (remap ceiling coffers) and an inlaid tile floor, both on a 1 m grid.
+    (:marble marble marble marble)
+    (:coffers timber coffers coffers)
+    (:mosaic dressed-stone mosaic ceiling-stone)))
 
 ;; A footing is how a surface holds what stands on it. A solid drawn with a surface named
 ;; here carries its footing (MAKE-SOLID), and whatever stands on it moves as Hexen's ice
@@ -139,7 +155,7 @@ a footstep on it sounds like).")
 ;; What a melee blow that strikes a solid of a surface throws (WALL-STRIKE, sword.lisp): any surface
 ;; not named here, a flat colour and the arena's gate are stone.
 (defparameter *surface-strikes*
-  '((:beam :wood) (:platform :wood) (:ice-rock :ice-rock) (:ice :ice) (:snow :snow) (:glass :glass))
+  '((:beam :wood) (:platform :wood) (:ice-rock :ice-rock) (:ice :ice) (:snow :snow) (:glass :glass) (:coffers :wood))
   "Per surface name, its strike kind: :WOOD, :ICE-ROCK, :ICE, :SNOW or :GLASS (a pane's, glass.lisp);
 anything else :STONE.")
 

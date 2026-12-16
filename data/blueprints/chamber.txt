@@ -2,22 +2,34 @@
 cells 3 3
 tags room start
 weight 4
+material marble 0.20 0.33 0.33
+material frieze 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material stone 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+material coffers 0.35 0.25 0.18
+remap ceiling coffers
+dress plinth marble 0.4 0.1
+dress cornice frieze
+dress pilasters pillar
 legend
-  i spawn any south
-  m spawn any south 30
+  : floor mosaic                ; an inlaid floor at the middle
+  | floor stone                 ; framed in dressed stone
+  i floor mosaic, spawn any south
+  m floor stone, spawn any south 30
   $ pickup floor
 
 plan 0
 #########nnnnnn#########
 #.$$................$$.#
 T......................T
-#....mm................#
-#......................#
-w......................e
-w..........ii..........e
-w......................e
-#......................#
-#................mm....#
+#....mm||||||||||||....#
+#....||::::::::::||....#
+w....||::::::::::||....e
+w....||::::ii::::||....e
+w....||::::::::::||....e
+#....||::::::::::||....#
+#....||||||||||||mm....#
 T......................T
 #.$$................$$.#
 #########ssssss#########

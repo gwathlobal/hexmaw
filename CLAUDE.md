@@ -3967,7 +3967,8 @@ pixel size is the ground it covers (256 px, 4 m), its rows start at y = 0, and w
 across boxes and blocks without UVs. A **surface** (`*surfaces*`) is three textures: the
 sides, the top and the underside, as floors and ceilings are flats in Doom; `add-box` takes
 `:surface :wall` (or `:floor`, `:ceiling`, `:pillar`, `:platform`, `:dais`, `:stair`, `:stone`,
-`:beam`, `:sarcophagus`, `:rock`, `:cave-floor`, `:ice`, `:ice-rock`, `:snow`, `:descent-arch`), tinted by
+`:beam`, `:sarcophagus`, `:rock`, `:cave-floor`, `:ice`, `:ice-rock`, `:snow`, `:descent-arch`, `:frieze`,
+`:marble`, `:coffers`, `:mosaic`), tinted by
 `:color` (white by default). A box without one is flat colour with the 1 m grid, as before.
 
 A texture is one `define-asset` image in greybox.lisp (nearest filtering, repeat wrapping)
@@ -4131,6 +4132,27 @@ tools/make_texture.py art/descent/door-1.png data/textures/descent-arch --metres
 
 `beam` (`timber`) has its grain running along x: a beam turned to run along z shows the
 grain across its underside.
+
+The finer materials a room is dressed in (see `dress` under "Blueprints"): `frieze`, a carved band
+for cornices, a strip 0.5 m tall repeating every 0.5 m up (`--period 0.5`), so it fits any box whose
+foot is on the half metre (3.5 m under a 4 m ceiling); `marble`, deep teal-green slabs a metre
+square, generated green and moved onto the palette's teal (`--tone -14 -4`: plain, the palette made
+it brown camouflage); `coffers`, a timber coffered ceiling (`remap ceiling coffers`); and `mosaic`,
+inlaid tiles a metre square. The coffers and mosaic came with a full joint on every edge, doubled
+when tiled, so their source is cropped from one joint's middle to the one two tiles on first:
+
+```bash
+P=art/prompts; tools/gen_image.py art/textures/frieze.png --prompt "$(cat $P/texture-frieze.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/stone-2.png --size 1536x1024 -n 2
+tools/make_texture.py art/textures/frieze-1.png data/textures/frieze --metres 2 --strip 0.5 --period 0.5 --contrast 1.3 --tone 3 8 --palette art/style/palette.txt
+tools/make_texture.py art/textures/marble-1.png data/textures/marble --metres 4 --tone -14 -4 --chroma 1.3 --palette art/style/palette.txt
+python3 -c "from PIL import Image; Image.open('art/textures/coffers-1.png').crop((342,362,969,989)).save('/tmp/coffers.png')"
+tools/make_texture.py /tmp/coffers.png data/textures/coffers --metres 2 --contrast 1.3 --palette art/style/palette.txt
+python3 -c "from PIL import Image; Image.open('art/textures/mosaic-1.png').crop((312,310,940,936)).save('/tmp/mosaic.png')"
+tools/make_texture.py /tmp/mosaic.png data/textures/mosaic --metres 2 --contrast 1.3 --palette art/style/palette.txt
+```
+
+(`marble`, `coffers` and `mosaic` were generated with `texture-common.txt` and their own prompt, the
+style anchor as the reference, and `beam-2` or `floor-flags-2` as a second for the coffers and mosaic.)
 
 A re-made PNG is picked up by reloading greybox.lisp (`tools/hd reload src/greybox.lisp`),
 not by `tools/hd reset`.
@@ -5282,7 +5304,26 @@ still waiting for its texture stands out), `mirror yes` (also builds
 `<name>-mirror`, flipped west to east, for pieces a turn can't make: `cell`, `tower`),
 `remap FROM TO` (draws material TO wherever the block would draw FROM, built-in pieces
 included: `remap wall rock` makes every `#`, door lintel and plug rock, `remap floor
-cave-floor` the floor slab; not `lava`) and `grid free` (skips the grid checks).
+cave-floor` the floor slab; not `lava`), `grid free` (skips the grid checks) and `dress FEATURE
+MATERIAL [NUMBERS]` (below).
+
+**Dressing**: `dress` lines add trim by rule (`dress-plan`, `*dress-features*`), finer than the
+plan's 0.5 × 1 m grid and with no need to draw it, along every face of a wall, pillar or lintel
+that a plain floor cell looks onto (`dress-floor-p`: an interior cell with nothing standing, sunk
+or flowing in it; a `hang` is allowed). `dress plinth MATERIAL [HEIGHT DEPTH]` (0.3, 0.08) runs
+along the foot of the walls, drawn only (`deco`), so the nav grid never sees it; `dress cornice
+MATERIAL [HEIGHT DEPTH]` (0.5, 0.25) under the ceiling, over a doorway whose lintel reaches it,
+solid but above every head (it needs a ceiling: the block's, the slab of the storey above or a wall
+over the cell; not under a `hang`); both wrap round a pillar's outer corners. `dress pilasters
+MATERIAL [SPACING WIDTH DEPTH OFFSET]` (4, 0.5, 0.2, 0) stand floor to ceiling at OFFSET plus whole
+SPACINGs from the block's corner along each wall, solid, never within `*pilaster-torch-reach*`
+(1 m) of a torch (which would stand off the pilaster) nor on a wall shorter than the pilaster and
+a metre; `dress ribs MATERIAL [HEIGHT SPAN]` (0.25, 8: under a 3 m ceiling that leaves the ogre its 2.7 m, which 0.3 didn't) join two pilasters facing each other across
+at most SPAN metres of plain floor under one ceiling with a beam HEIGHT deep. Keep a cornice out of
+3 m rooms with torches: their flames, from 2.4 m, reach into one at 2.5. Pilasters take 0.2 m of a
+passage each side, so check the block (`tools/levelcheck --kit NAME`). The corridors are
+`dress plinth stone 0.4 0.1`, `dress pilasters pillar 4 0.5 0.2 2` and `dress ribs beam`: a
+pilaster and a rib every 4 m, in the middle of each cell; the rooms add `dress cornice frieze`.
 
 Built-in characters: `#` wall (from the storey's floor to the next storey's, or to the
 ceiling; on storey 0 down through the floor slab), `.` floor, space open (no floor slab: a drop to the storey below), `n e s w` a
@@ -5309,7 +5350,9 @@ half (the caves' `<` and `>`). A pool's lava box runs under the floor half too, 
 under it; standing there doesn't burn, since liquid checks look just above the feet. Legend actions: `wall [material]`, `floor [material]` (the cell's floor slab in that
 material, `floor ice` for ice; `.` is plain `floor`),
 `open`, `box Y0 Y1 [material]` (solid from Y0 to Y1 above the storey's floor; `top` is the
-storey's top), `deco Y0 Y1 [material]` (no collision), `door KIND`, `stairs DIR Y0 Y1
+storey's top), `deco Y0 Y1 [material]` (no collision), `hang Y [material]` (solid from Y up to
+the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave; unlike a `box` it
+is never what a spawn or pickup in the cell stands on, which is the highest `box`), `door KIND`, `stairs DIR Y0 Y1
 [material]` (the region of that character climbs toward DIR, in risers of at most 0.45 m),
 `lava [DEPTH SURFACE]` (that cell's floor slab sinks to DEPTH below the floor, 0.4 by
 default, and lava fills it to SURFACE below, 0.1; it can't touch the border), `pit
@@ -5379,7 +5422,7 @@ so the generator leaves it out),
 doorway); stairs `stair` (one storey, 1 × 2 cells) and `tower` (a switchback, 2 × 2);
 rooms `cell`, `chamber`, `vestry` (2 × 2, narrow doorways only, in opposite cells, between two
 stone benches), `reliquary` (a front room with full doorways, a stone screen with two 2 m gaps,
-a sanctum behind it with a narrow doorway out: an ogre stops at the screen), `shrine` (dais), `hall` (pillars, a knight, acolyte, harpy, necromancer or ogre), `crypt`
+a sanctum behind it with a narrow doorway out: an ogre stops at the screen), `shrine` (dais), `hall` (an arcade of pillars under a marble architrave, timber-ceiled aisles, a coffered nave with an inlaid floor sunk a step in its middle, raised north corners; a knight, acolyte, harpy, necromancer or ogre), `crypt`
 (sarcophagi), `forge` (a lava channel across it, 3 m: a running jump clears it, with a
 bridge and banks to every doorway), `ice-hall` (a sheet of ice ringed by a stone rim, pillars on
 the ice) and `balcony` (two storeys, a ledge all round over an open floor, and a stair
