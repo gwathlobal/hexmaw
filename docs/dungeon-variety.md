@@ -1,0 +1,167 @@
+# Dungeon variety: ideas
+
+Ideas for making generated levels less monotonous, set against Heretic and Hexen. Nothing here
+is built except one sample room, `data/blueprints/hall-dressed.txt`. It has no tags, so the
+generator never picks it; it does show in the kit gallery.
+
+## What makes our rooms read flat
+
+![Our hall, crypt, chapel and balcony](dungeon-variety/current-rooms.jpg)
+
+Next to the Heretic hall (raised platforms with carved trim, a green-marble ledge over an
+overhang, a wooden coffered ceiling, a skull relief, glass) and the Hexen courtyard (pilastered
+walls, planters, braziers, a path paved apart from the ground), these things stand out:
+
+1. **One material per room, and all of it the same brown-grey.** Walls, floor and ceiling are
+   wall-stone, flags and cobbled ceiling-stone, close in hue and value. The pillar's brick is
+   the only contrast. Heretic puts wood beside grey stone beside green marble, and each reads at a
+   glance.
+2. **No scale cues on walls.** A wall is one plane from floor to ceiling. It has no plinth, no
+   cornice, no trim band and no pilaster, so the 4 m texture repeat is all the eye can measure by.
+3. **One ceiling plane.** Every room has a flat ceiling at 4 m (3 m in corridors), in the same
+   texture. It is the largest surface on screen, and it never changes.
+4. **Flat floors.** Most rooms are one floor height. Only a few blocks have platforms or steps:
+   the vault, the balcony, the shrine, the crypt's sarcophagi and the caves' shelves.
+5. **Light only at the edges.** Torches hang on the border walls, so the middle and far end of a
+   20 m hall fall to black. Nothing gives off light inside a room (no braziers), and every area
+   has the same ambient light. Doom-engine games vary light level by sector, which does a lot of
+   work.
+6. **Empty floors.** Nothing stands between the spawns and pickups. No urns, bones, chains,
+   crates or candles.
+7. **The same few blocks.** Over 60 levels (run seeds 1 to 20, every depth), a level averaged
+   1.5 `corridor`, 1.2 `chamber`, 2.1 `cell`, 0.8 `corner`, 1.4 `grotto` and 0.7 `crypt`.
+   Corridor pieces come to about 4.6 a level and chambers and cells to 3.3. So eight or so
+   blocks make up most of what the player sees. Anything that dresses only new blocks will
+   barely show.
+
+What in the tools holds this back:
+
+- **The plan grid is coarse.** A plan column is 0.5 m wide and a row is 1 m deep (0.5 m on the
+  border). Heretic's trim is 0.125 to 0.25 m. A blueprint can't draw a plinth, a cornice, a
+  capital or a thin pilaster. On north and south walls, the shallowest feature it can draw is
+  1 m deep.
+- **A spot stands on its cell's highest `box`.** A spawn or pickup in a cell with a hanging box
+  (`box 3.2 top beam`) stands on top of it, at 4 m. The sample uses `deco` there instead, which
+  has no collision.
+- **A textured material ignores its colour.** `enter-piece` draws a textured surface in white,
+  so there is no cheap "same stone, green" variant.
+- **No props.** The only sprites a level places are torches, pickups, banners and glass.
+- **No sky.** Every block is roofed.
+
+## The sample: the hall, dressed with what blueprints can already say
+
+`hall-dressed` has the hall's footprint, doorways, spawns and pickup spots. The dressing:
+
+- The pillars carry an architrave (`box 3.2 top stone`), and pilasters on the east and west walls
+  answer them (`box 0 top pillar`, 0.5 m out). Two of those pilasters frame each side doorway.
+- The aisles have a low timber ceiling (`box 3.2 top beam`).
+- The nave is paved apart from the aisles (`floor stair`), under the stone ceiling with timber
+  beams across it at 3.6 m.
+- The middle of the nave is sunk a step (`pit`) inside a rim of dressed stone (`floor stone`).
+- The north corners are raised 0.8 m with a step in front, and a reward stands on each.
+- Four torches on the pillars' nave faces light the middle of the room.
+
+Left is the hall, right the dressed hall:
+
+![From the south door](dungeon-variety/hall-vs-dressed-south.jpg)
+![From the south-west corner](dungeon-variety/hall-vs-dressed-corner.jpg)
+![Down the east aisle](dungeon-variety/hall-vs-dressed-aisle.jpg)
+
+It reads as a building: layers, a lit middle, wood against stone, and a floor that tells you
+where the path is. `tools/levelcheck --kit hall-dressed` finds nothing wrong. It took an hour,
+with no code.
+
+Its limits are the grid's. The beams are 1 m wide, so they read as slabs. The architrave's
+underside is a broad band of pale stone. The timber texture streaks at grazing angles.
+Nothing is finer than 0.5 m, so there are no mouldings, capitals or bases. Its 100 boxes against
+the hall's 26 cost nothing measurable, since they are batched. The 8 torches against 4 do cost:
+built alone, world frozen, vsync off, the hall drew in 1.1 to 1.3 ms of GPU a frame and the
+dressed hall in 2.0 to 2.2.
+
+## Ideas, by tier
+
+Effort is rough working days. Frame cost is what CLAUDE.md says matters: the lamps sent, and
+pixels under llvmpipe. Boxes cost next to nothing.
+
+### Tier 1: cheap detail
+
+| Idea | What it takes | Effort | Frame cost | Nav risk |
+| --- | --- | --- | --- | --- |
+| **Mixed materials in each room** (as the sample) | Blueprint edits only, using `floor MATERIAL` and surfaces that already exist: `stair`'s tread grid, `stone`, `beam`, `pillar`, `dais` | ¼ a room | none | none |
+| **New surfaces**: green or black marble, a wooden plank or coffered ceiling, mosaic or inlay floor, iron grate, carved frieze | Generated textures and `make_texture.py`, then an entry in `*surfaces*` and a `define-asset` | ½ (four or five textures) | none | none |
+| **Tinted material variants** (`material marble-red :surface stone :tint ...`) | `enter-piece` keeps the colour for textured pieces, and the blueprint passes a surface and a tint. The tint must stay on the palette, so bake it with `make_texture.py --tone` where it doesn't | ½ | none | none |
+| **Trim painted on the wall**: plinth and frieze bands in the wall texture | A wall texture 5 m tall, the storey's period, with a carved band at 0 to 0.4 m and one under the ceiling. Textures are laid by world height, so the bands line up on every storey (the `descent-arch` and `sarcophagus` trick). Needs one variant for 4 m rooms and one for 3 m corridors | ½ | none | none |
+| **Trim as geometry**: plinth, chair rail, cornice and string course as thin boxes | A blueprint action below the plan grid (`band Y0 Y1 DEPTH MATERIAL` on every wall face of a cell), or the dressing pass in tier 2. As `deco` below 2.5 m and solid above | 1 | none (batched) | none as `deco` |
+| **Pilasters, buttresses and engaged columns** | Possible now at 0.5 × 1 m (sample). 0.25 m pilasters with a base and capital need the sub-grid action | as above | none | narrows a passage; skip doorways |
+| **Stepped ceilings, beams and coffers** | Possible now (sample). A coffered ceiling underside texture makes flat ceilings read as coffers for free | — | none | none above 2.5 m |
+| **A `hang Y` action** | A box from Y to the top that never counts as a floor for spawns and pickups. It fixes the trap the sample met | ¼ | none | none |
+| **Floor inlays and medallions** | `floor MATERIAL` per cell for borders and paths. A medallion is a panel texture laid on the floor (world-space, 4 m), centred on a cell. Being symmetrical, it survives the block turning | ¼ plus art | none | none |
+| **Wall reliefs and decals** | Panel surfaces like `descent-arch`: a skull relief, a carved door, a mural, one cell wide and a storey tall on `wall-stone`. Or a static decal pool on the blood pool's model (quads lying on a face, one draw call) for moss, cracks, scorch marks, chains and plaques anywhere | ½ panels, 1 pool | none, one draw | none |
+| **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
+| **Light in the middle of rooms** | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
+| **Light level by area** (Doom's sectors) | An `ambient` header per block (bright halls, dark crypts), sent with the rooms in `lamp-block` as a per-room ambient. `*ambient-scale*` already exists as a global, and the shader already finds each surface's room | 1 | none | none |
+
+### Tier 2: geometry
+
+| Idea | What it takes | Effort | Nav risk |
+| --- | --- | --- | --- |
+| **Platforms at several heights, steps, sunken areas** | Possible now (sample, `vault`). Keep doorways at floor level and a 1.5 m path between them. `check-kit` catches mistakes | ¼ a room | checked |
+| **Ledges over overhangs** (Heretic's green ledge) | A floating slab, `box 1.0 1.5 marble`, over a recess with floor under it: a shelf the player jumps onto. Within one storey's 4 m it has to stay low. A true balcony needs two storeys | ¼ | recess cells too low for bodies are closed, which is fine |
+| **Two-storey rooms with galleries** | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
+| **Windows inside a block** | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
+| **Windows between blocks** | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
+| **Columns that break sight lines** | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
+| **Rooms that aren't rectangles** | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
+| **A dressing pass** (below) | | 2 to 3 | deco only below 2.5 m |
+
+**The dressing pass** gives the most for the least. It is a step in `src/blueprint.lisp`, after a
+plan is read, that adds detail by rule to every block that asks for it (`dress ...` in the
+header), so 140 blueprints don't each need it drawn by hand:
+
+- a plinth along every wall face, a cornice under the ceiling, and a string course at storey
+  floors in two-storey rooms;
+- pilasters every N m on walls longer than M, skipping doorways, torches, windows and anything
+  the plan put against the wall;
+- beams across spans wider than X, or coffers on flat ceilings;
+- a border one cell in from the walls in a second floor material;
+- a door frame and lintel trim round every doorway;
+- presets by look (`dress hall`, `dress crypt`, `dress cave` for rubble along cave walls).
+
+It can emit boxes of any size, since the `.glb` takes floats, so it gets past the plan grid.
+Everything below 2.5 m is `deco` (no collision), so the nav grid and reachability don't change.
+Cornices and beams above head height are solids. A whole level would gain a few thousand
+triangles in its batches, which is nothing. Dressing the 8 blocks that make up most of a level
+changes every level at once.
+
+### Tier 3: big spaces
+
+| Idea | What it takes | Effort | Risks |
+| --- | --- | --- | --- |
+| **Three-storey caves and halls** (14 m) | `storeys 3` works today (`terrace` and `gallery-steps` are 14 m). Ledges at 0, 5 and 10 m joined by stairs, falls and pools (fall damage starts at a 4 m drop, and deep water doesn't hurt). One room for light and sound. The fog (ambient light gone by 12 m, lamp light by 36 m) makes the roof a dark vault, which suits caves. More lamps are in view, so it costs | 2 a block | fit: big blocks place less often, so give them a set-piece slot as the shrine has |
+| **Vertical shafts** | A 2 × 2 cell block, three or more storeys, with a stair spiralling round a drop and a pool at the bottom (`tower` is the start of one). Doorways only on the sides, at each storey. Generator: none, if it is one block | 1 | none; checked |
+| **A sky, Doom's way** | A `sky` surface: any face drawn with it shows a panorama looked up by view direction, unlit and unfogged. This is how Doom, Heretic and Hexen do it: the ceiling is simply sky. One shader branch, a generated night sky in house style, and an `open-sky` ceiling in blueprints. The fog colour should match the sky's horizon. Rain and snow can use the spark pool's flakes | 2 | small; a courtyard must be tall (9 to 14 m) so walls hide the neighbours |
+| **Courtyards** (Hexen's) | The sky plus a tall walled block with buttressed walls, planters, braziers, a paved path and parapets. Generator: the block claims every storey above it, so nothing is placed over the sky. Light: a faint ambient boost for the room (the per-room ambient above) rather than a moon, which needs shadows we don't have | 3 with the sky | fit; a lit wall under an overhang is wrong without shadows, so keep courtyards open |
+| **Themes by level or wing** | Remap surfaces as a block is placed: the same chamber in marble and gold in a temple wing, timber and rock in a mine. This is the blueprint `remap` done at placement, from the level's entry in the run. It changes what every block looks like without new blocks | 1 plus textures | none |
+
+## Recommended first slice
+
+Dress the blocks players see most, by rule, with a few new materials:
+
+1. **Four textures**, as new surfaces: a carved frieze strip, green or black marble, wooden
+   ceiling planks or coffers, and a mosaic or inlay floor. *`art/prompts/texture-*.txt`,
+   `data/textures/`, `src/greybox.lisp` (`*surfaces*` and the assets), CLAUDE.md's "Level
+   textures".*
+2. **The dressing pass and `hang`**, below the plan grid, `deco` below 2.5 m. *`src/blueprint.lisp`
+   (a `dress` header, the presets, sub-grid boxes, a `hang` action, a material's tint),
+   `src/blocks.lisp` (`enter-piece` keeping a textured tint), CLAUDE.md's "Blueprints".*
+3. **Dress the common blocks**: `corridor`, `corridor-long`, `corner`, `tee`, `arch`,
+   `chamber`, `cell`, `crypt` and `hall`. That means `dress` presets plus mixed floors and
+   ceilings, with the sample's ideas folded into `hall`. Then `tools/levelcheck --kit --strict`
+   and a sweep of 50 runs. *`data/blueprints/`.*
+4. **Props**, as a second step: a prop pool, a `prop` action and one generated sheet (urns,
+   bones, candles, a brazier, chains, crates). *`src/props.lisp` (new, after `sparks.lisp`),
+   `src/blocks.lisp` (`prop_` empties), `art/props/`, `data/sprites/props/`.*
+
+Steps 1 to 3 are about four days and change every level with no new risk to reachability.
+Step 4 is about two more. After that, either the per-room ambient and level themes (variety
+between levels), or the sky and courtyards (variety in kind).

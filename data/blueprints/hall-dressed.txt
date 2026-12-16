@@ -1,0 +1,52 @@
+; A sample (docs/dungeon-variety.md): the hall's footprint, doorways and spawns, dressed with
+; what the blueprints can already say. Pillars carry an architrave, answered by pilasters on
+; the walls; the aisles have low timber ceilings, the nave a stone one crossed by beams; the
+; nave is paved apart from the aisles, its middle sunk a step inside a rim of dressed stone;
+; the north corners are raised, a step up, a reward on each; torches on the pillars light
+; the nave. No tags, so the generator never picks it.
+cells 5 5
+weight 1
+material pillar 0.62 0.36 0.30
+material stone 0.60 0.58 0.55
+material beam 0.35 0.25 0.18
+material stair 0.40 0.46 0.56
+legend
+  o box 0 top pillar                        ; a pillar
+  p box 0 top pillar                        ; a pilaster, half a metre out from the wall
+  a box 3.2 top stone                       ; the architrave the pillars carry
+  , box 3.2 top beam                        ; an aisle, under a timber ceiling
+  : floor stair                             ; the nave, paved in slabs
+  = floor stair, box 3.6 top beam           ; a beam across the nave
+  t floor stair, torch 2.4                  ; a torch on a pillar's nave face
+  | floor stone                             ; the rim round the sunken middle
+  ! floor stone, box 3.6 top beam
+  _ pit                                     ; the sunken middle, a step down
+  + box 0 0.8 stone, box 3.2 top beam       ; a raised corner
+  h box 0 0.4 stone, box 3.2 top beam       ; its step
+  & box 0 0.8 stone, deco 3.2 top beam, pickup reward   ; deco: a spot stands on its cell's highest box
+  i pit, spawn bloodroot|knight|acolyte|harpy|necromancer|ogre south
+  m deco 3.2 top beam, spawn knight|acolyte|harpy|necromancer|ogre south 30
+  $ deco 3.2 top beam, pickup floor
+
+plan 0
+#################nnnnnn#################
+#,+&&+++,,oo::::::::::::::::oo,,+++&&+,#
+#,++++++,,aa================aa,,++++++,#
+#phhhhhh,,oot::::::::::::::too,,hhhhhhp#
+#,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,#
+T,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,T
+#,,,mm,,,,aa==!!!!!!!!!!!!==aa,,,,,,,,,#
+#,,,,,,,,,aa::|__________|::aa,,,,,,,,,#
+#p,,,,,,,,oo::|__________|::oo,,,,,,,,p#
+w,,,,,,,,,aa::|__________|::aa,,,,,,,,,e
+w,,,,,,,,,aa::|____ii____|::aa,,,,,,,,,e
+w,,,,,,,,,aa::|__________|::aa,,,,,,,,,e
+#p,,,,,,,,oo::|__________|::oo,,,,,,,,p#
+#,,,,,,,,,aa::|__________|::aa,,,,,,,,,#
+#,,,,,,,,,aa==!!!!!!!!!!!!==aa,,,,mm,,,#
+T,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,T
+#,,,,,,,,,aa::::::::::::::::aa,,,,,,,,,#
+#p,,,,,$$,oot::::::::::::::too,$$,,,,,p#
+#,,,,,,,,,aa================aa,,,,,,,,,#
+#,,,,,,,,,oo::::::::::::::::oo,,,,,,,,,#
+#################ssssss#################
