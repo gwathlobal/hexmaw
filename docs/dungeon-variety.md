@@ -86,48 +86,50 @@ dressed hall in 2.0 to 2.2.
 ## Ideas, by tier
 
 Effort is rough working days. Frame cost is what CLAUDE.md says matters: the lamps sent, and
-pixels under llvmpipe. Boxes cost next to nothing.
+pixels under llvmpipe. Boxes cost next to nothing. ✅ marks what is built, with what was left
+out where it is only part of the idea.
 
 ### Tier 1: cheap detail
 
 | Idea | What it takes | Effort | Frame cost | Nav risk |
 | --- | --- | --- | --- | --- |
-| **Mixed materials in each room** (as the sample) | Blueprint edits only, using `floor MATERIAL` and surfaces that already exist: `stair`'s tread grid, `stone`, `beam`, `pillar`, `dais` | ¼ a room | none | none |
-| **New surfaces**: green or black marble, a wooden plank or coffered ceiling, mosaic or inlay floor, iron grate, carved frieze | Generated textures and `make_texture.py`, then an entry in `*surfaces*` and a `define-asset` | ½ (four or five textures) | none | none |
+| ✅ **Mixed materials in each room** (as the sample) | Blueprint edits only, using `floor MATERIAL` and surfaces that already exist: `stair`'s tread grid, `stone`, `beam`, `pillar`, `dais` | ¼ a room | none | none |
+| ✅ **New surfaces**: green or black marble, a wooden plank or coffered ceiling, mosaic or inlay floor, iron grate, carved frieze (not the planks or the grate) | Generated textures and `make_texture.py`, then an entry in `*surfaces*` and a `define-asset` | ½ (four or five textures) | none | none |
 | **Tinted material variants** (`material marble-red :surface stone :tint ...`) | `enter-piece` keeps the colour for textured pieces, and the blueprint passes a surface and a tint. The tint must stay on the palette, so bake it with `make_texture.py --tone` where it doesn't | ½ | none | none |
 | **Trim painted on the wall**: plinth and frieze bands in the wall texture | A wall texture 5 m tall, the storey's period, with a carved band at 0 to 0.4 m and one under the ceiling. Textures are laid by world height, so the bands line up on every storey (the `descent-arch` and `sarcophagus` trick). Needs one variant for 4 m rooms and one for 3 m corridors | ½ | none | none |
-| **Trim as geometry**: plinth, chair rail, cornice and string course as thin boxes | A blueprint action below the plan grid (`band Y0 Y1 DEPTH MATERIAL` on every wall face of a cell), or the dressing pass in tier 2. As `deco` below 2.5 m and solid above | 1 | none (batched) | none as `deco` |
-| **Pilasters, buttresses and engaged columns** | Possible now at 0.5 × 1 m (sample). 0.25 m pilasters with a base and capital need the sub-grid action | as above | none | narrows a passage; skip doorways |
-| **Stepped ceilings, beams and coffers** | Possible now (sample). A coffered ceiling underside texture makes flat ceilings read as coffers for free | — | none | none above 2.5 m |
-| **A `hang Y` action** | A box from Y to the top that never counts as a floor for spawns and pickups. It fixes the trap the sample met | ¼ | none | none |
-| **Floor inlays and medallions** | `floor MATERIAL` per cell for borders and paths. A medallion is a panel texture laid on the floor (world-space, 4 m), centred on a cell. Being symmetrical, it survives the block turning | ¼ plus art | none | none |
+| ✅ **Trim as geometry**: plinth, chair rail, cornice and string course as thin boxes (plinth and cornice, by the dressing pass) | A blueprint action below the plan grid (`band Y0 Y1 DEPTH MATERIAL` on every wall face of a cell), or the dressing pass in tier 2. As `deco` below 2.5 m and solid above | 1 | none (batched) | none as `deco` |
+| ✅ **Pilasters, buttresses and engaged columns** (pilasters 0.5 × 0.2 m, with no base or capital) | Possible now at 0.5 × 1 m (sample). 0.25 m pilasters with a base and capital need the sub-grid action | as above | none | narrows a passage; skip doorways |
+| ✅ **Stepped ceilings, beams and coffers** | Possible now (sample). A coffered ceiling underside texture makes flat ceilings read as coffers for free | — | none | none above 2.5 m |
+| ✅ **A `hang Y` action** | A box from Y to the top that never counts as a floor for spawns and pickups. It fixes the trap the sample met | ¼ | none | none |
+| ✅ **Floor inlays and medallions** (borders only, no medallion) | `floor MATERIAL` per cell for borders and paths. A medallion is a panel texture laid on the floor (world-space, 4 m), centred on a cell. Being symmetrical, it survives the block turning | ¼ plus art | none | none |
 | **Wall reliefs and decals** | Panel surfaces like `descent-arch`: a skull relief, a carved door, a mural, one cell wide and a storey tall on `wall-stone`. Or a static decal pool on the blood pool's model (quads lying on a face, one draw call) for moss, cracks, scorch marks, chains and plaques anywhere | ½ panels, 1 pool | none, one draw | none |
 | **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
-| **Light in the middle of rooms** | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
+| ✅ **Light in the middle of rooms** (the hall's pillars; no braziers) | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
 | **Light level by area** (Doom's sectors) | An `ambient` header per block (bright halls, dark crypts), sent with the rooms in `lamp-block` as a per-room ambient. `*ambient-scale*` already exists as a global, and the shader already finds each surface's room | 1 | none | none |
 
 ### Tier 2: geometry
 
 | Idea | What it takes | Effort | Nav risk |
 | --- | --- | --- | --- |
-| **Platforms at several heights, steps, sunken areas** | Possible now (sample, `vault`). Keep doorways at floor level and a 1.5 m path between them. `check-kit` catches mistakes | ¼ a room | checked |
+| ✅ **Platforms at several heights, steps, sunken areas** (the hall) | Possible now (sample, `vault`). Keep doorways at floor level and a 1.5 m path between them. `check-kit` catches mistakes | ¼ a room | checked |
 | **Ledges over overhangs** (Heretic's green ledge) | A floating slab, `box 1.0 1.5 marble`, over a recess with floor under it: a shelf the player jumps onto. Within one storey's 4 m it has to stay low. A true balcony needs two storeys | ¼ | recess cells too low for bodies are closed, which is fine |
 | **Two-storey rooms with galleries** | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
 | **Windows inside a block** | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
 | **Windows between blocks** | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
 | **Columns that break sight lines** | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
 | **Rooms that aren't rectangles** | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
-| **A dressing pass** (below) | | 2 to 3 | deco only below 2.5 m |
+| ✅ **A dressing pass** (below) | | 2 to 3 | deco only below 2.5 m |
 
 **The dressing pass** gives the most for the least. It is a step in `src/blueprint.lisp`, after a
 plan is read, that adds detail by rule to every block that asks for it (`dress ...` in the
 header), so 140 blueprints don't each need it drawn by hand:
 
-- a plinth along every wall face, a cornice under the ceiling, and a string course at storey
-  floors in two-storey rooms;
-- pilasters every N m on walls longer than M, skipping doorways, torches, windows and anything
+- ✅ a plinth along every wall face, a cornice under the ceiling, and a string course at storey
+  floors in two-storey rooms (not the string course);
+- ✅ pilasters every N m on walls longer than M, skipping doorways, torches, windows and anything
   the plan put against the wall;
-- beams across spans wider than X, or coffers on flat ceilings;
+- ✅ beams across spans wider than X, or coffers on flat ceilings (ribs between facing pilasters;
+  coffers by `remap ceiling coffers`);
 - a border one cell in from the walls in a second floor material;
 - a door frame and lintel trim round every doorway;
 - presets by look (`dress hall`, `dress crypt`, `dress cave` for rubble along cave walls).
@@ -156,14 +158,14 @@ tiles with a star in each was too repetitive and too decorative at once, so the 
 small tiles and only outlines (the chamber's middle, the rim of the hall's sunken nave), on plain
 flagstones: patterned floors are for edges and accents, not fills.
 
-1. **Four textures**, as new surfaces: a carved frieze strip, green or black marble, wooden
+1. ✅ **Four textures**, as new surfaces: a carved frieze strip, green or black marble, wooden
    ceiling planks or coffers, and a mosaic or inlay floor. *`art/prompts/texture-*.txt`,
    `data/textures/`, `src/greybox.lisp` (`*surfaces*` and the assets), CLAUDE.md's "Level
    textures".*
-2. **The dressing pass and `hang`**, below the plan grid, `deco` below 2.5 m. *`src/blueprint.lisp`
+2. ✅ **The dressing pass and `hang`** (no presets or tint), below the plan grid, `deco` below 2.5 m. *`src/blueprint.lisp`
    (a `dress` header, the presets, sub-grid boxes, a `hang` action, a material's tint),
    `src/blocks.lisp` (`enter-piece` keeping a textured tint), CLAUDE.md's "Blueprints".*
-3. **Dress the common blocks**: `corridor`, `corridor-long`, `corner`, `tee`, `arch`,
+3. ✅ **Dress the common blocks**: `corridor`, `corridor-long`, `corner`, `tee`, `arch`,
    `chamber`, `cell`, `crypt` and `hall`. That means `dress` presets plus mixed floors and
    ceilings, with the sample's ideas folded into `hall`. Then `tools/levelcheck --kit --strict`
    and a sweep of 50 runs. *`data/blueprints/`.*
