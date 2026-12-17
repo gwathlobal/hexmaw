@@ -1700,7 +1700,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own
   tick, `player-near-forge-p`, only in play, at the forge or forging: a menu over the game holds it,
   or it forgot the player on the pause menu and flared again on resuming): its braziers flare one
-  after another once (`kindle`, `*kindle-gap*`, its lamp flashing `*kindle-flash*`; silent for now, `*forge-notice-sound*` NIL, its clip `forge-notice` kept), its grooves burn `*notice-glow*` brighter and its lamp
+  after another once (`kindle`, `*kindle-gap*`, its lamp flashing `*kindle-flash*`; the rumble of its waking, `forge-wake`, at `*forge-notice-volume*`: `*forge-notice-sound*`; its own clip, `forge-notice`, sounded like torches catching and is kept unused), its grooves burn `*notice-glow*` brighter and its lamp
   `*notice-light*`, `*forge-rune-extra*` more runes burn in the air (each extra rune `hidden` a cycle
   unless a roll against the notice passes), and red motes drift in its maw, whose cavity is drawn pitch black (it takes no light, only fog far off)
   (`*maw-motes*`, `step-maw-motes`: a slow random walk in the cavity's frame, `forge-cavity`, each fading
