@@ -11,6 +11,7 @@ material cave-floor 0.4 0.35 0.3
 remap wall rock
 remap ceiling rock
 remap floor cave-floor
+scatter cave                     ; stones, mushrooms, roots, stalactites and decals along the rock (blueprint.lisp)
 legend
   ~ water
   < diagonal / cave-floor, water     ; rock standing in the water, its top the bank's floor

@@ -887,7 +887,8 @@ real time instead.
   and `reset-run` mends them (`restore-props`). The nav grid isn't changed: walkers still go round
   where a crate stood. Otherwise nothing is saved: the level builds them again. To break one:
   `(game (break-prop (aref *prop-spots* 0) :from (feet *player*)))`.
-  **Caves** (the rock caves, tagged `cave`): a blueprint's `scatter cave [SHARE SKIP]` header stands
+  **Caves** (the rock caves, tagged `cave`, the creeks and the lava rivers; a mirrored block gets its own
+  scatter, `mirrored` copying the header): a blueprint's `scatter cave [SHARE SKIP]` header stands
   props along its walls by rule (`scatter-spots`, blueprint.lisp, `*scatter-sets*`): SHARE (25)
   percent of the plain floor cells beside rock (a full-height 45° wall too, not a pool's shore), none
   within a cell or two of a doorway or beside another, picked by a hash of the cell (`cell-hash`), so
@@ -918,7 +919,9 @@ real time instead.
   scatter places no solid props: stalagmites and boulders by rule kept narrowing a passage below a
   knight's or an ogre's width, so they are for blueprints to place by hand. In a cave with lava:
   there `scatter lava 12` stands only stones, fewer, no glowing
-  clumps (the cave, lava lake, lava chasm and magma pool). Mushrooms by lava, lit gold, were too much. Over run seeds 1 to 30 a
+  clumps (the cave, lava lake, lava chasm, magma pool and the lava rivers). Mushrooms by lava, lit gold,
+  were too much. Over run seeds 1 to 30 a level has 76 props (up to 182 with long rivers and creeks),
+  most of them the caves' scatter, and 25 decals. Over run seeds 1 to 30 a
   level has 28.6 props (up to 84 with many caves). Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
   its aisles, amphorae and urns in the chamber's corners, bones, a crate and sacks in the cell,
   candles, skulls and bones in the crypt, bones in the corridor and rubble in the long corridor;

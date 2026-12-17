@@ -1649,7 +1649,7 @@ there are floor cells all round it for 2 m but by the one wall it stands against
 
 (defun mirrored (blueprint)
   (let ((m (make-instance 'blueprint :name (format NIL "~a-mirror" (name blueprint)) :path (path blueprint))))
-    (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps dress))
+    (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps dress scatter))
       (setf (slot-value m slot) (slot-value blueprint slot)))
     (maphash (lambda (char entry)
                (setf (gethash (mirror-char char) (legend m))
