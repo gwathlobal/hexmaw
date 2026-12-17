@@ -467,9 +467,75 @@ next. Allocates nothing."
 
 ;;; The mixing thread's side
 
+;;; cl-mixed sets and reads a segment's field through a buffer on the stack, whose address is boxed
+;;; on its way into libmixed: 16 bytes a call, and SOUND-FRAME makes several a voice a tick (its
+;;; volume, place, whether it is paused, and the listener). These do the same through a buffer made
+;;; once, whose pointer is boxed already. Only the mixing thread may use them: the buffer is its own.
+
+(defvar *mix-field-buffer* NIL
+  "Foreign memory for four floats, the mixing thread's way of handing libmixed a field's value.
+Made when first needed and forgotten before an image is saved.")
+
+(pushnew (lambda () (setf *mix-field-buffer* NIL)) sb-ext:*save-hooks*)
+
+(declaim (inline mix-field-buffer))
+(defun mix-field-buffer ()
+  (or *mix-field-buffer*
+      (setf *mix-field-buffer* (cffi:foreign-alloc :float :count 4))))
+
+(defmacro with-mix-call (form)
+  `(when (= 0 ,form)
+     (error 'mixed:mixed-error)))
+
+(defun put-mix-float (segment field value &optional input)
+  "Set float FIELD (libmixed's name, :VOLUME) of SEGMENT to VALUE; with INPUT, that input's."
+  (let ((buffer (mix-field-buffer)))
+    (setf (cffi:mem-ref buffer :float) (float value 0f0))
+    (with-mix-call (if input
+                       (org.shirakumo.fraf.mixed.cffi:segment-set-in field input buffer (mixed:handle segment))
+                       (org.shirakumo.fraf.mixed.cffi:segment-set field buffer (mixed:handle segment))))))
+
+(defun put-mix-bool (segment field value)
+  (let ((buffer (mix-field-buffer)))
+    (setf (cffi:mem-ref buffer :bool) value)
+    (with-mix-call (org.shirakumo.fraf.mixed.cffi:segment-set field buffer (mixed:handle segment)))))
+
+(defun get-mix-bool (segment field)
+  (let ((buffer (mix-field-buffer)))
+    (with-mix-call (org.shirakumo.fraf.mixed.cffi:segment-get field buffer (mixed:handle segment)))
+    (cffi:mem-ref buffer :bool)))
+
+(defun put-mix-vec3 (segment field vector &optional input)
+  "Set vector FIELD of SEGMENT to VECTOR, three single floats; with INPUT, that input's."
+  (declare (type (simple-array single-float (3)) vector))
+  (let ((buffer (mix-field-buffer)))
+    (setf (cffi:mem-aref buffer :float 0) (aref vector 0)
+          (cffi:mem-aref buffer :float 1) (aref vector 1)
+          (cffi:mem-aref buffer :float 2) (aref vector 2))
+    (with-mix-call (if input
+                       (org.shirakumo.fraf.mixed.cffi:segment-set-in field input buffer (mixed:handle segment))
+                       (org.shirakumo.fraf.mixed.cffi:segment-set field buffer (mixed:handle segment))))))
+
+(defun voice-paused-p (hvoice)
+  "HARMONY:PAUSED-P of Harmony voice HVOICE, its unpacker bypassed."
+  (get-mix-bool (mixed:unpacker hvoice) :bypass))
+
+(defun (setf voice-paused-p) (value hvoice)
+  (put-mix-bool (mixed:unpacker hvoice) :bypass (and value T))
+  value)
+
+(defun set-voice-volume (hvoice volume)
+  "(SETF MIXED:VOLUME) of Harmony voice HVOICE: its unpacker's."
+  (put-mix-float (mixed:unpacker hvoice) :volume volume))
+
 (defun place-voice (voice)
   (when (sfx-space-p (voice-sfx voice))
-    (setf (mixed:location (sfx-voice-voice voice)) (voice-location voice))))
+    ;; (SETF MIXED:LOCATION) of a Harmony voice: its output's input of the space mixer.
+    (let ((buffer (mixed:output 0 (sfx-voice-voice voice))))
+      (when buffer
+        (let ((space (harmony:to buffer)))
+          (put-mix-vec3 space :space-location (voice-location voice)
+                        (position buffer (mixed:inputs space))))))))
 
 ;;; libmixed's low-pass, as it is (cl-mixed's lib/src/biquad.c):
 ;;; - it filters at twice the frequency it is given;
@@ -505,10 +571,10 @@ In the mixing thread, once the voice is connected."
         (when (or jump
                   (< (* 0.02 set) (abs (- cutoff set)))
                   (and (= 0.0 cutoff) (< 0.0 set)))
-          (setf (mixed:frequency filter) (float (filter-frequency cutoff (mixed:samplerate harmony:*server*)) 0f0)
-                (voice-filter-cutoff voice) cutoff))
+          (put-mix-float filter :frequency (filter-frequency cutoff (mixed:samplerate harmony:*server*)))
+          (setf (voice-filter-cutoff voice) cutoff))
         (when jump
-          (setf (mixed:bypass filter) NIL)
+          (put-mix-bool filter :bypass NIL)
           (mixed:start filter)
           (setf (voice-filter-resting voice) NIL))))))
 
@@ -516,8 +582,8 @@ In the mixing thread, once the voice is connected."
   "Bypass a silent VOICE's filter. In the mixing thread."
   (let ((filter (voice-filter voice)))
     (when (and filter (not (voice-filter-resting voice)))
-      (setf (mixed:bypass filter) T
-            (voice-filter-resting voice) T))))
+      (put-mix-bool filter :bypass T)
+      (setf (voice-filter-resting voice) T))))
 
 (defun connect-voice (voice)
   (let ((hvoice (sfx-voice-voice voice)))
@@ -532,11 +598,16 @@ In the mixing thread, once the voice is connected."
   "Give a connected positional VOICE its distances: *SOUND-MIN-DISTANCE* or its clip's own
 (*CLIP-MIN-DISTANCES*), *SOUND-MAX-DISTANCE* and *SOUND-ROLLOFF*. In the mixing thread."
   (when (sfx-space-p (voice-sfx voice))
-    (let ((hvoice (sfx-voice-voice voice)))
-      (setf (mixed:min-distance hvoice)
-            (float (getf *clip-min-distances* (sfx-name (voice-sfx voice)) *sound-min-distance*) 0f0)
-            (mixed:max-distance hvoice) (float *sound-max-distance* 0f0)
-            (mixed:rolloff hvoice) (float *sound-rolloff* 0f0)))))
+    ;; Its output's input of the space mixer, as Harmony's (SETF MIXED:MIN-DISTANCE) and the
+    ;; others set it, without boxing (PUT-MIX-FLOAT).
+    (let ((buffer (mixed:output 0 (sfx-voice-voice voice))))
+      (when buffer
+        (let* ((space (harmony:to buffer))
+               (input (position buffer (mixed:inputs space))))
+          (put-mix-float space :space-min-distance
+                         (getf *clip-min-distances* (sfx-name (voice-sfx voice)) *sound-min-distance*) input)
+          (put-mix-float space :space-max-distance *sound-max-distance* input)
+          (put-mix-float space :space-rolloff *sound-rolloff* input))))))
 
 (defun retune-sounds ()
   "Give every connected voice the distances as they are now, after changing them."
@@ -562,9 +633,9 @@ asked for, and every loop's state."
   (setf *sound-frame-queued* NIL)
   (handler-case
       (let ((space (harmony:segment :effect harmony:*server*)))
-        (setf (mixed:location space) *listener-location*
-              (mixed:direction space) *listener-direction*
-              (mixed:up space) *listener-up*)
+        (put-mix-vec3 space :space-location *listener-location*)
+        (put-mix-vec3 space :space-direction *listener-direction*)
+        (put-mix-vec3 space :space-up *listener-up*)
         (loop for voice = (sb-ext:atomic-pop (symbol-value '*sound-requests*))
               while voice
               unless (sfx-freed (voice-sfx voice))
@@ -573,17 +644,17 @@ asked for, and every loop's state."
                    ;; (CUT-SOUND): from the top.
                    (when (harmony:chain hvoice)
                      (mixed:seek hvoice 0))
-                   (when (harmony:paused-p hvoice)
-                     (setf (harmony:paused-p hvoice) NIL))
+                   (when (voice-paused-p hvoice)
+                     (setf (voice-paused-p hvoice) NIL))
                    (connect-voice voice)
-                   (setf (mixed:volume hvoice) (sent-volume voice))
+                   (set-voice-volume hvoice (sent-volume voice))
                    (tone-voice voice T)
                    (place-voice voice)))
         ;; A cut one stays connected, paused, until it is next played.
         (loop for voice = (sb-ext:atomic-pop (symbol-value '*sound-cuts*))
               while voice
               unless (or (sfx-freed (voice-sfx voice)) (null (harmony:chain (sfx-voice-voice voice))))
-                do (setf (harmony:paused-p (sfx-voice-voice voice)) T)
+                do (setf (voice-paused-p (sfx-voice-voice voice)) T)
                    (rest-filter voice))
         (dolist (voice *loop-voice-list*)
           (let ((hvoice (sfx-voice-voice voice))
@@ -595,12 +666,12 @@ asked for, and every loop's state."
                      (connect-voice voice)
                      (setf (voice-connected voice) T))
                    (let ((volume (sent-volume voice)))
-                     (setf (mixed:volume hvoice) volume)
+                     (set-voice-volume hvoice volume)
                      (if (< *silent-volume* volume) (tone-voice voice) (rest-filter voice)))
                    (place-voice voice)
-                   (when (harmony:paused-p hvoice) (setf (harmony:paused-p hvoice) NIL)))
-                  ((and (voice-connected voice) (not (harmony:paused-p hvoice)))
-                   (setf (harmony:paused-p hvoice) T)
+                   (when (voice-paused-p hvoice) (setf (voice-paused-p hvoice) NIL)))
+                  ((and (voice-connected voice) (not (voice-paused-p hvoice)))
+                   (setf (voice-paused-p hvoice) T)
                    (rest-filter voice))))))
     (error (e) (setf *sound-error* e))))
 

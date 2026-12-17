@@ -1049,7 +1049,7 @@ template's BOSS-STRIP, or else its attack's).")
 (defun ward-arc (entity)
   "Radians either side of ENTITY's facing that its warded front turns spells back from: the
 billboard views its SHIELD-VIEWS covers (SHIELDED-P), each a quarter of pi wide."
-  (* (+ (shield-views entity) 0.5) (/ pi 4)))
+  (* (+ (shield-views entity) 0.5) #.(float (/ pi 4) 0f0)))
 
 (defun update-ward (entity k)
   "Show ENTITY's ward as a violet curtain of light on the floor round its front, over the sector

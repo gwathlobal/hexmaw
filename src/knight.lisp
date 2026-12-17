@@ -613,11 +613,11 @@ carries on as its momentum, so it skids."
   "Turn KNIGHT's run toward TARGET by at most *CHARGE-TURN* radians a second."
   (let* ((loc (location knight))
          (feet (body-feet target))
-         (to (atan (- (vx feet) (vx loc)) (- (vz loc) (vz feet))))
-         (now (charge-yaw knight))
-         (diff (- (mod (+ (- to now) pi) (* 2 pi)) pi))
-         (most (* *charge-turn* dt))
-         (yaw (float (- (mod (+ now (max (- most) (min most diff)) pi) (* 2 pi)) pi) 0f0)))
+         (to (atan2f (- (vx feet) (vx loc)) (- (vz loc) (vz feet))))
+         (now (float (charge-yaw knight) 0f0))
+         (diff (wrap-angle (- to now)))
+         (most (float (* *charge-turn* dt) 0f0))
+         (yaw (wrap-angle (+ now (max (- most) (min most diff))))))
     (setf (charge-yaw knight) yaw
           (facing knight) yaw)))
 

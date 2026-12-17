@@ -466,24 +466,73 @@ Only floors within REACH metres of POINT's height count, the nearest in each col
     (multiple-value-bind (k j) (floor jk (nav-depth grid))
       (values i j k))))
 
+;;; NAV-FLOOD's arrays span the whole grid (155,000 cells on a 30-room level, about 1.9 MB), and a
+;;; creature floods every time it plans a wander or a path. So they are kept, one set per grid, and
+;;; only the cells the last flood reached are put back.
+
+(defclass nav-scratch ()
+  ((grid :initarg :grid :reader nav-scratch-grid)
+   (dist :initarg :dist :reader nav-scratch-dist)
+   (parent :initarg :parent :reader nav-scratch-parent)
+   (done :initarg :done :reader nav-scratch-done)
+   (open :initform (make-array 256 :element-type 'fixnum :adjustable T :fill-pointer 0)
+         :reader nav-scratch-open)
+   (touched :initform (make-array 1024 :element-type 'fixnum :adjustable T :fill-pointer 0)
+            :reader nav-scratch-touched
+            :documentation "The cells the last flood gave a distance, to put back before the next.")))
+
+(defvar *nav-scratch* NIL "NAV-FLOOD's arrays for the grid they were made for.")
+
+(defun nav-flood-scratch (grid)
+  "NAV-FLOOD's arrays for GRID, as a flood leaves them unreached: the last flood's cells put back,
+or made afresh for a new grid."
+  (let ((scratch *nav-scratch*)
+        (n (* (nav-width grid) (nav-depth grid) (nav-layers grid))))
+    (cond ((and scratch (eq grid (nav-scratch-grid scratch))
+                (= n (length (nav-scratch-dist scratch))))
+           (let ((dist (nav-scratch-dist scratch))
+                 (parent (nav-scratch-parent scratch))
+                 (done (nav-scratch-done scratch))
+                 (touched (nav-scratch-touched scratch)))
+             (declare (type (simple-array single-float (*)) dist)
+                      (type (simple-array fixnum (*)) parent)
+                      (type simple-bit-vector done))
+             (loop for c across touched
+                   do (setf (aref dist c) most-positive-single-float
+                            (aref parent c) -1
+                            (aref done c) 0))
+             (setf (fill-pointer touched) 0
+                   (fill-pointer (nav-scratch-open scratch)) 0)
+             scratch))
+          (T
+           (setf *nav-scratch*
+                 (make-instance 'nav-scratch
+                                :grid grid
+                                :dist (make-array n :element-type 'single-float
+                                                    :initial-element most-positive-single-float)
+                                :parent (make-array n :element-type 'fixnum :initial-element -1)
+                                :done (make-array n :element-type 'bit :initial-element 0)))))))
+
 (defun nav-flood (si sj sk max-distance radius height step &optional (grid *nav-grid*))
   "Shortest path lengths from cell SI SJ SK to every cell within MAX-DISTANCE metres of
 walking. Returns two arrays indexed by NAV-INDEX: distances (infinity where not
-reached) and each cell's previous cell on its path (-1 for none). While *NAV-HAZARDS* is
+reached) and each cell's previous cell on its path (-1 for none). They are kept for the next
+flood (NAV-FLOOD-SCRATCH), so read them before flooding again. While *NAV-HAZARDS* is
 :WADE, a step into lava counts *NAV-WADE-COST* times its length; while it is :AVOID or :WADE,
 a step onto ice *NAV-ICE-COST* times."
-  (let* ((n (* (nav-width grid) (nav-depth grid) (nav-layers grid)))
-         (cell (nav-cell-size grid))
-         (dist (make-array n :element-type 'single-float :initial-element most-positive-single-float))
-         (parent (make-array n :element-type 'fixnum :initial-element -1))
-         (done (make-array n :element-type 'bit :initial-element 0))
-         (open (make-array 64 :adjustable T :fill-pointer 0))
+  (let* ((cell (nav-cell-size grid))
+         (scratch (nav-flood-scratch grid))
+         (dist (nav-scratch-dist scratch))
+         (parent (nav-scratch-parent scratch))
+         (done (nav-scratch-done scratch))
+         (open (nav-scratch-open scratch))
          (start (nav-index si sj sk grid))
          (hazard (nav-hazard grid))
          (footing (nav-footing grid))
          (wade-cost (if (member *nav-hazards* '(:wade :swim)) (float *nav-wade-cost* 0f0) 1f0))
          (ice-cost (if (member *nav-hazards* '(:avoid :wade)) (float *nav-ice-cost* 0f0) 1f0)))
     (setf (aref dist start) 0.0)
+    (vector-push-extend start (nav-scratch-touched scratch))
     (vector-push-extend start open)
     ;; Dijkstra with a plain list of open cells: a wander radius reaches a few hundred.
     (loop while (< 0 (fill-pointer open))
@@ -509,6 +558,8 @@ a step onto ice *NAV-ICE-COST* times."
                                               (d (+ (aref dist c) (* d0 (if (= 1 (aref hazard ni nj nk)) wade-cost 1f0)
                                                                      (if (< 0 (aref footing ni nj nk)) ice-cost 1f0)))))
                                          (when (and (<= d max-distance) (< d (aref dist nc)))
+                                           (when (= (aref dist nc) most-positive-single-float)
+                                             (vector-push-extend nc (nav-scratch-touched scratch)))
                                            (setf (aref dist nc) d
                                                  (aref parent nc) c)
                                            (vector-push-extend nc open)))))))))
@@ -584,7 +635,7 @@ the one it makes for."
          (floor (nav-floor-at (vx a) (vy a) (vz a) grid)))
     (when floor
       (loop for s from 0 to samples
-            for f = (/ s samples)
+            for f = (/ (float s 0f0) samples)
             do (multiple-value-bind (i j) (nav-cell (+ (vx a) (* f dx)) (+ (vz a) (* f dz)) grid)
                  (let ((k (and i (nav-layer-near i j floor radius height step grid))))
                    (unless (and k (loop for body in bodies
@@ -594,24 +645,49 @@ the one it makes for."
                    (setf floor (nav-floor i j k grid))))
             finally (return (eql floor (nav-floor-at (vx b) (vy b) (vz b) grid)))))))
 
-(defun nav-smooth-path (start points radius height step &optional (grid *nav-grid*))
-  "Drop waypoints from POINTS that a straight walk from the previous one can skip,
-starting at START, so the path doesn't zig-zag along the grid."
-  (let ((path ()) (from start) (points (coerce points 'vector)) (k 0))
-    (loop while (< k (length points))
-          do (let ((furthest (loop for m from (1- (length points)) downto k
-                                   when (nav-line-clear-p from (aref points m) radius height step grid)
-                                     return m
-                                   finally (return k))))
-               (push (aref points furthest) path)
-               (setf from (aref points furthest)
-                     k (1+ furthest))))
-    (nreverse path)))
+(defvar *path-cells* (make-array 256 :element-type 'fixnum :adjustable T :fill-pointer 0)
+  "Scratch for NAV-WALK-PATH: a path's cells, from the one after the start.")
+(defvar *path-from* (vec3) "Scratch for NAV-WALK-PATH: where the walk is.")
+(defvar *path-to* (vec3) "Scratch for NAV-WALK-PATH: a cell it might walk straight to.")
 
-(defun nav-path-points (cells grid)
-  "The points of a path through CELLS, a list of NAV-INDEX indices."
-  (loop for c in cells
-        collect (multiple-value-bind (i j k) (nav-unindex c grid) (nav-point i j k grid))))
+(defun nav-walk-path (from goal parent radius height step grid &optional end)
+  "The path for a body at point FROM to cell GOAL along a flood's PARENT array, ending at point END
+if given: a list of points, the cells' floor points it can't skip, each the furthest a straight
+walk reaches from the last, so it doesn't zig-zag along the grid. Made from the cells in place:
+only the points it keeps are new, where building every cell's point first made a list, a vector
+and a point a cell."
+  (let ((cells *path-cells*))
+    (setf (fill-pointer cells) 0)
+    (loop for c = goal then (aref parent c)
+          until (= c -1)
+          do (vector-push-extend c cells))
+    ;; From the goal back to the start: the start is the last, and the body walks from FROM.
+    (decf (fill-pointer cells))
+    (let* ((n (length cells))
+           (count (if end (1+ n) n))
+           (path ())
+           (here *path-from*)
+           (there *path-to*)
+           (k 0))
+      (flet ((point (m into)
+               ;; The Mth point of the path: cells run backward from N-1, then END.
+               (if (< m n)
+                   (multiple-value-bind (i j l) (nav-unindex (aref cells (- n 1 m)) grid)
+                     (let ((cell (nav-cell-size grid)))
+                       (vsetf into (+ (nav-x0 grid) (* (+ i 0.5) cell))
+                              (nav-floor i j l grid)
+                              (+ (nav-z0 grid) (* (+ j 0.5) cell)))))
+                   (v<- into end))))
+        (v<- here from)
+        (loop while (< k count)
+              do (let ((furthest (loop for m from (1- count) downto k
+                                       when (nav-line-clear-p here (point m there) radius height step grid)
+                                         return m
+                                       finally (return k))))
+                   (point furthest here)
+                   (push (if (and end (= furthest n)) end (vcopy here)) path)
+                   (setf k (1+ furthest)))))
+      (nreverse path))))
 
 (defun nav-reachable-spot (from radius height step &key (around from) (within 4.0) (max-walk (* 2 within))
                                                    (min-distance 1.0) test (grid *nav-grid*))
@@ -623,24 +699,26 @@ ending at the spot, smoothed; NIL if there is none."
     (multiple-value-bind (si sj sk) (nav-nearest-fitting from radius height :grid grid)
       (when si
         (multiple-value-bind (dist parent) (nav-flood si sj sk max-walk radius height step grid)
-          (let* ((cell (nav-cell-size grid))
-                 (spots (loop for c from 0 below (length dist)
-                              when (and (<= min-distance (aref dist c) max-walk)
-                                        (multiple-value-bind (i j) (nav-unindex c grid)
-                                          (< (+ (expt (- (+ (nav-x0 grid) (* (+ i 0.5) cell)) (vx around)) 2)
-                                                (expt (- (+ (nav-z0 grid) (* (+ j 0.5) cell)) (vz around)) 2))
-                                             (* within within)))
-                                        (or (null test)
-                                            (multiple-value-bind (i j k) (nav-unindex c grid)
-                                              (funcall test (nav-point i j k grid)))))
-                                collect c)))
-            (when spots
-              (let ((cells ()))
-                (loop for c = (nth (random (length spots)) spots) then (aref parent c)
-                      until (= c -1)
-                      do (push c cells))
-                ;; The first cell is the one the body stands in; walk from where it is.
-                (nav-smooth-path from (nav-path-points (rest cells) grid) radius height step grid)))))))))
+          (let ((cell (nav-cell-size grid)))
+            (flet ((spot-p (c)
+                     (and (<= min-distance (aref dist c) max-walk)
+                          (multiple-value-bind (i j) (nav-unindex c grid)
+                            (< (+ (expt (- (+ (nav-x0 grid) (* (+ i 0.5) cell)) (vx around)) 2)
+                                  (expt (- (+ (nav-z0 grid) (* (+ j 0.5) cell)) (vz around)) 2))
+                               (* within within)))
+                          (or (null test)
+                              (multiple-value-bind (i j k) (nav-unindex c grid)
+                                (funcall test (nav-point i j k grid)))))))
+              ;; Counted, then the one drawn found again: a list of every spot was hundreds of
+              ;; conses a wander. The same draw picks the same spot.
+              (let* ((count (loop for c from 0 below (length dist) count (spot-p c)))
+                     (pick (and (< 0 count) (random count)))
+                     (goal (and pick (loop for c from 0 below (length dist)
+                                           when (spot-p c)
+                                             do (if (= pick 0) (return c) (decf pick))))))
+                (when goal
+                  ;; The first cell is the one the body stands in; walk from where it is.
+                  (nav-walk-path from goal parent radius height step grid))))))))))
 
 (defun nav-path-to (from to radius height step &key (max-walk 15.0) (grid *nav-grid*))
   "A path for a body standing at point FROM to point TO, walking at most MAX-WALK
@@ -653,13 +731,7 @@ the body fits) can't be reached."
           (multiple-value-bind (dist parent) (nav-flood si sj sk max-walk radius height step grid)
             (let ((goal (nav-index gi gj gk grid)))
               (when (< (aref dist goal) most-positive-single-float)
-                (let ((cells ()))
-                  (loop for c = goal then (aref parent c)
-                        until (= c -1)
-                        do (push c cells))
-                  (nav-smooth-path from
-                                   (append (nav-path-points (rest cells) grid) (list (vcopy to)))
-                                   radius height step grid))))))))))
+                (nav-walk-path from goal parent radius height step grid (vcopy to))))))))))
 
 ;;; Looking at it.
 

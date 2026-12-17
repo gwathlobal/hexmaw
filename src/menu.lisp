@@ -70,6 +70,12 @@ word wider than that alone on its line). A couple of units are kept spare, again
             when (<= (menu-text-width cut size) (- width 2)) return cut
             finally (return tail))))
 
+;; With no panel up there is nothing for Alloy to animate, and its layout's update allocated every
+;; tick. MAIN's UPDATE turns the pass on as a panel comes up.
+(defmethod trial:handle ((ev trial:tick) (ui menu-ui))
+  (when (active-p ui)
+    (call-next-method)))
+
 (defvar *menu-ui* NIL "The menu pass, reused by every scene; see PERSISTENT-MENU-UI.")
 
 (defun persistent-menu-ui ()

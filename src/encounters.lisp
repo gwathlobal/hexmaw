@@ -377,10 +377,15 @@ kit drop; a skirmish's kill is its rivals' gain."
 (defun thanks-due-p (townsfolk)
   "True if TOWNSFOLK's patrol, unthanked, survived a skirmish the player helped it win: its rivals'
 patrol all dead, one of them at least by the player."
+  ;; Over *CREATURES*, not GROUP-MEMBERS' lists: the E prompt asks this every tick.
   (let* ((group (group-of townsfolk))
-         (others (and group (group-members (if (eql group 1) 2 1)))))
-    (and group others (every #'dead others) (some #'slain-by-player others)
-         (notany #'thanked-p (group-members group)))))
+         (other (and group (if (eql group 1) 2 1))))
+    (flet ((in (c g) (eql (group-of c) g)))
+      (and group
+           (find-if (lambda (c) (in c other)) *creatures*)
+           (notany (lambda (c) (and (in c other) (not (dead c)))) *creatures*)
+           (some (lambda (c) (and (in c other) (slain-by-player c))) *creatures*)
+           (notany (lambda (c) (and (in c group) (thanked-p c))) *creatures*)))))
 
 (defun thanked-p (townsfolk)
   (and *player* (deed-done-p *player* :fought-beside (townsfolk-faction townsfolk))))

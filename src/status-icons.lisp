@@ -70,8 +70,11 @@ meter (its number the chill; blinking, the seconds left frozen).")
     row))
 
 (defun hide-status-cell (cell)
-  (dolist (part (status-cell-parts cell))
-    (setf (shown part) NIL)))
+  ;; Not through STATUS-CELL-PARTS, whose list would be made every tick.
+  (setf (shown (cell-frame cell)) NIL
+        (shown (cell-icon cell)) NIL
+        (shown (cell-bar cell)) NIL
+        (shown (cell-number cell)) NIL))
 
 (defun show-status-cell (cell key left whole count x y &key (blink :warn))
   "Lay CELL out at X, Y, its bottom-left corner, for a status of KEY (in *STATUS-ICON-FRAMES*)
@@ -87,8 +90,7 @@ with LEFT of WHOLE seconds to run, showing COUNT. BLINK is :WARN to blink in its
          (pad (slot-padding))
          (left (max 0.0 left))
          (whole (max 0.001 whole)))
-    (dolist (part (status-cell-parts cell))
-      (setf (shown part) T))
+    (setf (shown frame) T (shown icon) T (shown number) T (shown bar) T)
     ;; The border in the status's colour, as an enchanted weapon's is.
     (setf (active frame) NIL
           (enchanted frame) T

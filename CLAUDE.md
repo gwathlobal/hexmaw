@@ -359,6 +359,32 @@ Tick handlers and render methods run 100 times a second. Avoid allocating in the
 no `vec`/`v+`/`list` per frame. Mutate existing vectors with `(setf (vx v) ...)`,
 `nv+`, or reuse preallocated ones. SBCL's GC pauses show up as hitches.
 
+The usual leaks, all found in a running frame: **`pi` is a double**, so `(* 2 pi)` or
+`(mod a (* 2 pi))` boxes one (use `#.(float pi 0f0)`, or `wrap-angle`, sprite.lisp); `atan`
+on arguments the compiler can't tell are single floats boxes a double (`atan2f`);
+`(/ i n)` of two integers is a ratio, made afresh (`(/ (float i 0f0) n)`, the same float);
+an `&rest` function or `list*` called a tick makes a list; a pointer (a SAP) or a double handed
+to any Lisp function is boxed, 16 bytes, so a CFFI wrapper given an array's address boxes it
+(call the C function in place with `cffi:foreign-funcall`, as patches.lisp does); Trial's
+`rotate` makes a matrix (`turn-view`, player.lisp). **`uniform` is the game's, not Trial's**:
+the package shadows it (`src/uniforms.lisp`), so `(setf (uniform ...))` passes vectors as floats
+and matrices through a kept buffer. **The libraries' own allocation is patched in the game**
+(their authors don't take AI-made fixes): `src/patches.lisp` redefines Trial's, cl-mixed's and
+precise-time's methods and functions that allocated every frame or mix, each named by its
+file, and `main`'s `update`, `render-loop` and `layer-pass`'s `construct-frame` (main.lisp) are
+Trial's own, rewritten. **Compare each with the new library when the dists are bumped.** The
+sound thread sets voices' fields through `put-mix-float` and its kin (sound.lisp), never
+cl-mixed's accessors, which box. Standing on seed 12345's first level the whole process
+allocates about 3 KB a second (13.8 MB in 6 s on the render thread alone before), the render
+thread one 32 KB region in 30 s; in the debug hall with every monster fighting, about 35 KB a
+second, nearly all planning and effects. A bloodroot's carpets take their grid-window arrays from a
+pool (`release-carpet`, bloodroot.lisp): **a carpet a bloodroot lets go of must be released**.
+To find more, profile with `sb-sprof` in `:alloc` mode (`:threads` the thread named
+"render-loop", or `:all` for the sound thread, "harmony", and the main thread's input polling;
+`:report :graph` for callers), and time a single call with `sb-ext:get-bytes-consed` around many
+of it inside `(game ...)`. The profiler slows the game and so changes what the sound thread does:
+for the total, read `sb-ext:get-bytes-consed` across a `sleep` with nothing else running.
+
 Every GL call costs on the CPU: cl-opengl saves and restores the float modes around each
 one, and a uniform set by name is a string-hash lookup. An entity is about 20 calls a
 frame whatever its size, so the level's block boxes aren't entities (they're batched,
@@ -409,6 +435,9 @@ real time instead.
 
 ## Layout and conventions
 
+- `src/uniforms.lisp` (first after package.lisp): the game's `uniform`, which sets one without
+  allocating, and `stream-vertex-data`; `src/patches.lisp`, after it: the libraries' methods and
+  functions redefined so a running game allocates nothing. See "Per-frame code".
 - `src/dev.lisp`: eval server, reload, runtime-error guard, screenshots. Dev only.
 - `src/input.lisp`: key bindings. Every key and mouse button the game reacts to is an
   action's input in `*bindings*` (a `defvar`, so a reload keeps a rebinding; the defaults and
