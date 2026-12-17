@@ -17,9 +17,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   `forge-wake`, `forge-gather`, `forge-release`, `forge-rune`. Through it the room goes dark, the
   forge its light (`*world-light*`, lights.lisp), its faces lit by its braziers. Enchanting floats the
   weapon over the rune bed instead, a 3D one: its pickup picture extruded into texel cubes
-  (`voxel-weapon`, `tools/make_voxels.py`), so it stays crisp turned. It fills with the sigil's light,
-  its rim and body glowing in the spell's colour, then rises from there, sways facing the viewer and is
-  carried to its key. The forge has no lip.
+  (`voxel-weapon`, `tools/make_voxels.py`), so it stays crisp turned. It hangs upright over the rune bed from
+  the hands on, turning, fills with the sigil's light, its rim and body glowing in the spell's colour,
+  and is carried to its key. The forge has no lip.
 - The spellforge's altar is a forge shaped like a maw (`src/forge-altar.lisp`): a carved maw, its mouth a
   dark cavity behind its fangs with an iron lip lying in it, a rune bed on top where the rune's sigil burns, a horned brazier on each corner pillar,
   runes of its script burning in and out of the air over it and a ring of runes in the floor, all

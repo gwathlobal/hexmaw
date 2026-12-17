@@ -1883,15 +1883,13 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   tools/make_voxels.py data/sprites/voxels sword=data/sprites/pickups/loot-sword spear=data/sprites/pickups/loot-spear maul=data/sprites/pickups/loot-maul shield=data/sprites/icons/weapons:8
   ```
 
-  ). In the gather it comes down out of the hands and floats `*enchant-float*` over the rune bed,
-  across it (`forge-across`), tipped `*enchant-tip*` toward the viewer (`floating-turn`: lying flat it
-  was a line from where the player stands), never larger than its own size and shrunk to
-  `*enchant-span*` (the spear); through the burn the sigil's light rises into it from round the rune
-  bed, up to `*enchant-rim*`, with no pillar (the weapon is the light there); from `*enchant-lift*`
-  it rises from there upright, `*enchant-hang-out*` toward the viewer, swaying `*enchant-sway*` either
-  way as it faces them (turned further, its edge showed), and is carried to its key still the weapon,
-  swaying, shrinking to a slot's size. It once lay on an iron lip in the maw, then rose over the rune
-  bed: two places read as two objects.
+  ). In the gather it comes down out of the hands to hang upright `*forging-hang*` over the rune bed,
+  never longer than its own size and shrunk to `*enchant-span*` (the spear), turning about its upright
+  from the first, `*enchant-spin*` and from the release `*enchant-spin-release*` more; through the burn
+  the sigil's light rises into it from round the rune bed, up to `*enchant-rim*`, with no pillar (the
+  weapon is the light there); then it is carried to its key still the weapon, turning, shrinking to a
+  slot's size. It once lay on an iron lip in the maw, then on the rune bed and rose from there
+  upright: each change of place or pose read as another object.
   The forge flares all through (`*forge-flare*`, `forging-flare`, at its height at the release), its
   grooves turning to the spell's light, and is the room's light: through the wake the rest goes dark,
   down to `*forging-dark*` of it, until the rune flies (`*world-light*`, lights.lisp: a share of the
