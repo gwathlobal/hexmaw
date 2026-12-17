@@ -278,6 +278,26 @@ without its leaps.")
       (v<- *spawn-point* (doorway-inside (or (find "underwater" doors :key #'connector-kind :test-not #'string-equal)
                                              (first doors)))))))
 
+(defparameter *torch-lava-reach* 4.5
+  "Metres across within which a torch with a clear line to its block's lava is a kit problem: lava
+lights its room, and a torch over it burnt the room out (BLOCK-PROBLEMS).")
+
+(defun torches-by-lava ()
+  "The torches of the level built that have a clear line to lava within *TORCH-LAVA-REACH* across
+and 4 m up or down: their flames' points. A torch sealed behind glass, lighting a window, doesn't count."
+  (loop for torch across *torches*
+        for at = (location (torch-lamp torch))
+        when (loop for liquid across *liquids*
+                   thereis (and (eq :lava (liquid-kind liquid))
+                                (let* ((b (liquid-bounds liquid))
+                                       (x (max (aref b 0) (min (vx at) (aref b 3))))
+                                       (z (max (aref b 2) (min (vz at) (aref b 5))))
+                                       (y (+ (aref b 4) 0.3)))
+                                  (and (< (sqrt (+ (expt (- x (vx at)) 2) (expt (- z (vz at)) 2))) *torch-lava-reach*)
+                                       (< (abs (- y (vy at))) 4.0)
+                                       (clear-line-p at (vec x y z))))))
+          collect at))
+
 (defun block-problems (name)
   "What is wrong with block NAME, built alone as *LEVEL* :BLOCK, as a list of strings."
   (let* ((r *player-radius*) (h *player-height*) (step *step-height*)
@@ -350,6 +370,9 @@ without its leaps.")
                                unless (or (eq a b) (and bi (= 1 (sbit seen (nav-index bi bj bk)))))
                                  do (push (format NIL "the ogre can't walk from ~a to ~a" (connector-name a) (connector-name b))
                                           problems))))))))
+      (dolist (at (torches-by-lava))
+        (push (format NIL "the torch at ~a is within ~a m of lava, which lights the room already" at *torch-lava-reach*)
+              problems))
     (remove-duplicates (nreverse problems) :test #'string=)))
 
 (defun check-kit (&optional names)

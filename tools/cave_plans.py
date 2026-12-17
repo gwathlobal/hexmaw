@@ -279,7 +279,7 @@ def cave():
     region(g, 2, L=[15, 13, 13, 15], R=[17, 19, 19, 17], fill=',', pairs=SHELF)
     region(g, 5, L=[17, 15, 15, 17], R=[19, 21, 21, 19], fill='v', pairs=HANG)
     octagon_pillar(g, 8, 11)
-    put(g, 6, 12, 'ii'); put(g, 2, 9, 'mm'); put(g, 6, 21, 'mm'); g[0][8] = 'T'; g[12][15] = 'T'
+    put(g, 6, 12, 'ii'); put(g, 2, 9, 'mm'); put(g, 6, 21, 'mm'); g[12][15] = 'T'  # no torch by the pool: its lava lights it
     put(g, 3, 15, '&&'); put(g, 10, 7, '$$'); put(g, 9, 17, '$$')
     lava_rock(g)
     return g
@@ -295,7 +295,7 @@ def lava_lake():
     region(g, 5, L=[21, 19, 19, 21], R=[23, 23, 23, 23], fill='.', pairs=POOL)
     put(g, 4, 9, 'vv'); put(g, 6, 16, 'ii'); put(g, 3, 9, 'mm'); put(g, 10, 12, 'mm')
     put(g, 1, 11, '$$'); put(g, 8, 12, '&&')
-    g[0][8] = 'T'; g[12][15] = 'T'; g[5][0] = 'T'
+    # No torches: the lake lights the cavern.
     lava_rock(g)
     return g
 

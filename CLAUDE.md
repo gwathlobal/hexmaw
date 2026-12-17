@@ -5793,7 +5793,9 @@ and reports what's wrong (`block-problems`): ordinary doorways that don't reach 
 a doorway or bank that leads to no other doorway, a river end that doesn't join both banks,
 a monster that can't reach the first doorway, a high block the ogre can't walk between all
 its doorways at `*high-body*` (radius 1.0, 2.7 m, step 0.45: its leaps are shortcuts, never
-its only way), a pickup spot the player can't get to. A block with a stream doorway is checked wading (it can't be crossed dry),
+its only way), a pickup spot the player can't get to, a torch with a clear line to the block's lava within
+`*torch-lava-reach*` (4.5 m across, 4 m up or down: lava lights its room, and torches over it burnt the room
+out; one sealed behind glass, lighting a window, doesn't count, `torches-by-lava`). A block with a stream doorway is checked wading (it can't be crossed dry),
 one with an underwater doorway swimming (`*nav-hazards*` `:swim`), the rest dry, so a wide
 river's or canal's banks still walk dry; a check starts at a doorway on dry floor. Leave passages at least 1.5 m wide: the nav
 grid's 0.5 m cells need a cell centre 0.3 m clear of rock for the player, and a 1 m gap

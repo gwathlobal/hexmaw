@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- No torch by lava: lava lights its room, and torches over it burnt the room out. Torches taken out of `lava-lake`, `cave` (its north one, by the pool), `forge`, `gallery-chasm`'s lower storey, `ice-bridge`, both camps, both Ashen Temple cache rooms (their sealed niches' stay) and `arena-hearth`'s lower storey (`tools/cave_plans.py` for the caves). `check-kit` now reports a torch with a clear line to its block's lava within `*torch-lava-reach*` (4.5 m).
+
 - Candles within `*candle-merge*` (2.5 m) share one lamp, set between them: the two candle clusters on an augury altar's ends, with the fire pits, burnt out the narrow gallery.
 
 - Candles replace torches one for one (two in the shrine, two in the crypt, one in the vestry), each a little dimmer and reaching further (1.5 against 1.7, 7 m against 6.5), and the augury sanctum's dais-corner candles are gone (four candle lamps there were too bright). A prop standing on a box is kept wholly on its top (`keep-on-top`): candles in a dais's or altar's end cell hung over the edge.
