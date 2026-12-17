@@ -886,7 +886,19 @@ real time instead.
   `*gib-sounds*`). A save keeps the broken ones by index (`:props`, with `:prop-count`, as the panes),
   and `reset-run` mends them (`restore-props`). The nav grid isn't changed: walkers still go round
   where a crate stood. Otherwise nothing is saved: the level builds them again. To break one:
-  `(game (break-prop (aref *prop-spots* 0) :from (feet *player*)))`. Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
+  `(game (break-prop (aref *prop-spots* 0) :from (feet *player*)))`.
+  **Caves** (the rock caves, tagged `cave`): a blueprint's `scatter cave [SHARE SKIP]` header stands
+  props along its walls by rule (`scatter-spots`, blueprint.lisp, `*scatter-sets*`): SHARE (25)
+  percent of the plain floor cells beside rock (a full-height 45° wall too, not a pool's shore), none
+  within a cell or two of a doorway or beside another, picked by a hash of the cell (`cell-hash`), so
+  the plans' tool (`tools/cave_plans.py`) needn't draw them: stones, mushrooms, roots and the solid
+  stalagmites and boulder (only with a metre of floor round them), each left out SKIP (40) percent of
+  the time on a generated level. One in five (at least one a storey) is a glowing clump instead,
+  never left out: `glowcaps` (pale cyan-green) or `crystals` (violet), kinds with `:glow`, whose lamp
+  (`*glow-strength*`, `*glow-radius*`) is the cave's light and whose brightest texels the pool draws
+  unlit (its vertex's glows flag). A cave's torches are mostly such clumps too (`*cave-glow-chance*`,
+  70, `add-cave-glow` on the floor under the torch, from `place-block`). Over run seeds 1 to 30 a
+  level has 28.6 props (up to 84 with many caves). Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
   its aisles, amphorae and urns in the chamber's corners, bones, a crate and sacks in the cell,
   candles, skulls and bones in the crypt, bones in the corridor and rubble in the long corridor;
   all but the braziers left out 30 to 70 percent of the time. On run seed 7's first level, 14. A
@@ -5236,18 +5248,22 @@ tools/restyle.py --house data/sprites/wildfire/splash.png
 tools/restyle.py --house data/sprites/pickups/wildfire-flask.png data/sprites/wildfire/flight.png data/sprites/wildfire/burst.png data/sprites/wildfire/tongue.png
 ```
 
-The props (src/props.lisp) are one generated sheet, `art/props/sheet-1.png` (`art/prompts/props.txt`
+The props (src/props.lisp) are two generated sheets: the dungeon's, `art/props/sheet-1.png` (`art/prompts/props.txt`
 and `style-common.txt`; the anchor and the imp's turnaround as references), twelve props in a 4 × 3
 grid, sliced at full size and assembled by `tools/assemble_props.py` into one strip: each prop
 cropped and scaled to its height at 64 px a metre (NAME=HEIGHT, as `*prop-kinds*` has it), the
 brazier given the torch's flame (`art/torch/strips/flame`, scaled to the same density) as eight
 frames, the clay pots muted (the generator's terracotta glowed), all in cells of one size standing
-on their bottom, with an index naming each prop's frames:
+on their bottom, with an index naming each prop's frames; and the caves', `art/props/cave-1.png`
+(`art/prompts/cave-props.txt`, the cave rock as a third reference: stalagmites, a boulder, stones,
+mushrooms, glowing mushrooms and crystals, roots), sliced with `--violet` for the crystals and
+assembled after the first (the strip's old frames stay as they were):
 
 ```bash
 P=art/prompts; tools/gen_image.py art/props/sheet.png --prompt "$(cat $P/props.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/imp/turnaround.png --size 1536x1024 -n 2
 python3 tools/slice_frames.py art/props/sheet-1.png /tmp/props --pixel 1 --filter box --anchor bottom all:12
-tools/assemble_props.py /tmp/props/all data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 --flame art/torch/strips/flame --flame-scale 2.3 --mute urn=0.6,0.75 --mute amphora=0.6,0.75
+python3 tools/slice_frames.py art/props/cave-1.png /tmp/props --pixel 1 --filter box --violet --anchor bottom cave:8
+tools/assemble_props.py /tmp/props/all,/tmp/props/cave data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 stalagmite=1.6 stalagmites=0.9 boulder=0.8 stones=0.45 mushrooms=0.5 glowcaps=0.6 crystals=0.9 roots=0.8 --flame art/torch/strips/flame --flame-scale 2.3 --mute urn=0.6,0.75 --mute amphora=0.6,0.75
 tools/restyle.py --house data/sprites/props/props.png
 ```
 

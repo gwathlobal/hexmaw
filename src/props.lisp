@@ -12,6 +12,11 @@
 (define-asset (hexmaw props) image #p"sprites/props/props.png"
   :min-filter :nearest :mag-filter :nearest)
 
+(defparameter *glow-radius* 6.5 "How far a glowing prop's lamp reaches (*PROP-KINDS*' :GLOW).")
+(defparameter *glow-strength* 1.2 "A glowing prop's lamp, times its :GLOW colour.")
+(defparameter *cave-glow-chance* 70
+  "Percent of a cave block's torches (a block tagged cave) that are glowing growths instead
+(ADD-CAVE-GLOW), rolled from where each stands.")
 (defparameter *prop-fps* 10.0 "Frames a second of a prop with several (the brazier's flame).")
 (defparameter *brazier-color* (vec 1.05 0.62 0.28) "The light of a brazier's coals.")
 (defparameter *brazier-radius* 7.0 "How far a brazier's lamp reaches.")
@@ -77,6 +82,11 @@ chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
                               0 0 (surface-strike (getf kind :material)) T))))
     (when solid (vector-push-extend solid *solids*))
     (vector-push-extend (make-instance 'prop :name name :point (vcopy point) :solid solid) *prop-spots*))
+  (let ((glow (getf (prop-kind name) :glow)))
+    (when glow
+      (destructuring-bind (r g b) glow
+        (add-lamp (v+ point (vec 0 (* 0.8 (getf (prop-kind name) :height)) 0))
+                  (vec (* r *glow-strength*) (* g *glow-strength*) (* b *glow-strength*)) *glow-radius*))))
   (when (string-equal name "brazier")
     (let* ((top (* 0.8 (getf (prop-kind name) :height)))
            (x (vx point)) (y (+ (vy point) top)) (z (vz point)))
@@ -84,6 +94,29 @@ chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
       (vector-push-extend (location (add-lamp (vec x (+ y 0.3) z) *brazier-color* *brazier-radius*
                                               :flicker *brazier-flicker*))
                           *torch-points*))))
+
+(defun floor-below (x y z)
+  "The top of the highest solid under X Y Z, or NIL: the floor a point over it stands above."
+  (let ((best NIL))
+    (loop for s across *solids*
+          do (when (and (<= (aref s 0) x (aref s 3)) (<= (aref s 2) z (aref s 5)) (<= (aref s 4) (+ y 0.01))
+                        (or (null best) (< best (aref s 4))))
+               (setf best (aref s 4))))
+    best))
+
+(defun cave-glow-p (point)
+  "True if a cave's torch at POINT is a glowing growth instead (*CAVE-GLOW-CHANCE*)."
+  (< (point-roll point 3) *cave-glow-chance*))
+
+(defun add-cave-glow (point)
+  "In place of a cave's torch whose flame stands at POINT: a clump of glowing mushrooms or
+crystals on the floor under it, against its wall, giving light of its own colour."
+  (let ((floor (floor-below (vx point) (vy point) (vz point))))
+    (when floor
+      (multiple-value-bind (distance nx nz) (wall-near (vx point) (- (vy point) 1.0) (vz point) *torch-wall-reach*)
+        (let ((off (if distance (- 0.4 distance) 0.0)))
+          (add-prop (if (< (point-roll point 5) 50) "glowcaps" "crystals")
+                    (vec (+ (vx point) (* (or nx 0.0) off)) floor (+ (vz point) (* (or nz 0.0) off)))))))))
 
 (defun breakable-p (prop)
   (and (not (broken prop)) (prop-solid prop) (getf (prop-kind (prop-name prop)) :debris)))
@@ -190,7 +223,7 @@ the props it was flung into."
       (index-solids)
       (when *prop-pool* (show-props *prop-pool*)))))
 
-(defparameter *prop-vertex-floats* 7 "Position (3), corner across and up (2), first frame, frames.")
+(defparameter *prop-vertex-floats* 8 "Position (3), corner across and up (2), first frame, frames, glows.")
 
 (define-shader-entity prop-pool (lit-entity renderable listener)
   ((count :initform 0 :reader pool-count :documentation "Vertices.")
@@ -207,12 +240,14 @@ Returns the vertex count."
     (loop for prop across *prop-spots*
           for p = (prop-point prop)
           for gone = (broken prop)
+          for glows = (if (getf (prop-kind (prop-name prop)) :glow) 1f0 0f0)
           do (multiple-value-bind (first frames) (prop-frames (prop-name prop))
                (loop for (u v) in corners
                      for o = (* k *prop-vertex-floats*)
                      do (setf (aref data o) (vx p) (aref data (+ o 1)) (vy p) (aref data (+ o 2)) (vz p)
                               (aref data (+ o 3)) (if gone 0f0 (float u 0f0)) (aref data (+ o 4)) (if gone 0f0 (float v 0f0))
-                              (aref data (+ o 5)) (float first 0f0) (aref data (+ o 6)) (float frames 0f0))
+                              (aref data (+ o 5)) (float first 0f0) (aref data (+ o 6)) (float frames 0f0)
+                              (aref data (+ o 7)) glows)
                         (incf k))))
     k))
 
@@ -235,7 +270,7 @@ Returns the vertex count."
                                                   :vertex-form :triangles
                                                   :bindings `((,vbo :size 3 :offset 0 :stride ,stride :index 0)
                                                               (,vbo :size 2 :offset 12 :stride ,stride :index 1)
-                                                              (,vbo :size 2 :offset 20 :stride ,stride :index 2)))))))
+                                                              (,vbo :size 3 :offset 20 :stride ,stride :index 2)))))))
 
 (defmethod stage :after ((pool prop-pool) (area staging-area))
   (stage (pool-vao pool) area)
@@ -275,7 +310,7 @@ Returns the vertex count."
 (define-class-shader (prop-pool :vertex-shader)
   "layout (location = 0) in vec3 position;
 layout (location = 1) in vec2 in_corner;
-layout (location = 2) in vec2 in_frames;
+layout (location = 2) in vec3 in_frames;
 uniform mat4 view_matrix;
 uniform mat4 projection_matrix;
 uniform vec2 cell;
@@ -284,11 +319,13 @@ uniform vec3 right;
 uniform float frame_clock;
 out vec2 v_texel;
 flat out float v_frame;
+flat out float v_glows;
 out vec3 v_world_position;
 out vec3 v_view_position;
 flat out vec3 v_probe;
 
 void main(){
+  v_glows = in_frames.z;
   vec2 size = cell / texels_per_metre;
   vec3 world = position + right * (in_corner.x * size.x) + vec3(0.0, in_corner.y * size.y, 0.0);
   vec4 view_position = view_matrix * vec4(world, 1.0);
@@ -307,6 +344,7 @@ void main(){
 (define-class-shader (prop-pool :fragment-shader)
   "in vec2 v_texel;
 flat in float v_frame;
+flat in float v_glows;
 in vec3 v_world_position;
 in vec3 v_view_position;
 flat in vec3 v_probe;
@@ -320,7 +358,9 @@ void main(){
   if(c.a < 0.5) discard;
   vec3 light = band_light(light_at(snap_position(v_world_position), vec3(0), 0.0, v_probe));
   vec3 lamp = lamp_part(light);
-  vec3 glow = c.rgb * lamp;
-  color = vec4(fog_lit(c.rgb * (light - lamp), glow, length(v_view_position)), 1.0);
+  // A glowing prop's brightest texels give light rather than take it, fogged as lamp light is.
+  float lit = v_glows * step(0.62, max(c.r, max(c.g, c.b)));
+  vec3 glow = mix(c.rgb * lamp, c.rgb, lit);
+  color = vec4(fog_lit(c.rgb * (light - lamp) * (1.0 - lit), glow, length(v_view_position)), 1.0);
   color.rgb = nova_sweep(color.rgb, v_world_position, false);
 }")

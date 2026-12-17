@@ -62,16 +62,36 @@ and a slide is its narrow kind: the ice caves' river.")
     ("rubble" :height 0.45)
     ("stump" :height 1.1 :solid 0.35 :material "stone")
     ("sacks" :height 0.6)
-    ("tree" :height 1.9 :solid 0.3 :material "stone"))
+    ("tree" :height 1.9 :solid 0.3 :material "stone")
+    ;; The caves' (art/props/cave-*.png): a scatter's, and the glowing growths a cave's torches
+    ;; become (props.lisp's ADD-CAVE-GLOW), each with a lamp of its :GLOW colour.
+    ("stalagmite" :height 1.6 :solid 0.3 :material "rock")
+    ("stalagmites" :height 0.9 :solid 0.35 :material "rock")
+    ("boulder" :height 0.8 :solid 0.4 :material "rock")
+    ("stones" :height 0.45)
+    ("mushrooms" :height 0.5)
+    ("glowcaps" :height 0.6 :glow (0.25 0.95 0.7))
+    ("crystals" :height 0.9 :glow (0.55 0.35 1.0))
+    ("roots" :height 0.8))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
-blow on it strikes): solid and never drawn (SOLID-HIDDEN-P). One with no SOLID is walked through.")
+blow on it strikes): solid and never drawn (SOLID-HIDDEN-P). One with no SOLID is walked through.
+One with GLOW gives light: a lamp of that colour, and its brightest texels drawn unlit.")
 
 (defparameter *decal-kinds* '("moss" "crack" "scorch" "chain" "plaque" "seep" "handprint" "roots")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a scorch mark, a chain with a manacle, a
 bronze plaque, a seep of damp, a bloody handprint and hanging roots.")
+
+(defparameter *scatter-sets*
+  '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2) ("stalagmites" 2) ("boulder" 1) ("stalagmite" 1))
+     ("glowcaps" "crystals")))
+  "What a blueprint's `scatter SET [SHARE SKIP]` stands along its walls (SCATTER-SPOTS): each set's
+props with their weights, then its glowing ones: one spot in five (at least one a storey) is a
+glowing clump instead, never left out, the room's light. SHARE percent of the floor cells beside
+a wall (25 by default) get one, none beside another or near a doorway, the solid ones only with room round them; each is left out
+SKIP percent of the time on a generated level (40), as a prop's SKIP is.")
 
 (defparameter *glass-designs* '(("lancet-flame" 1.0 2.5) ("lancet-frost" 1.0 2.5) ("rose-maw" 2.0 2.0)
                                  ("quarry" 1.0 1.5)
@@ -185,6 +205,8 @@ nearest wall, which a pilaster would become.")
            :documentation "(FROM . TO) material names: the block draws TO wherever it would draw FROM.")
    (dress :initform () :accessor dress
           :documentation "The trim the dressing pass adds (DRESS-PLAN): (FEATURE MATERIAL . NUMBERS) each.")
+   (scatter :initform NIL :accessor scatter
+            :documentation "(SET SHARE SKIP): props of *SCATTER-SETS*' SET along the walls (SCATTER-SPOTS), or NIL.")
    (legend :initform (make-hash-table) :accessor legend
            :documentation "Character -> (line . actions), for the characters this file defines.")
    (plans :initform () :accessor plans :documentation "One plan per storey, storey 0 first.")))
@@ -436,6 +458,15 @@ nearest wall, which a pilaster would become.")
                    (append (remove (first feature) (dress blueprint) :key #'first :test #'string-equal)
                            (list (list* (first feature) (string-downcase (second args))
                                         (append numbers (nthcdr (length numbers) (second feature)))))))))
+          ((string-equal key "scatter")
+           ;; scatter SET [SHARE SKIP]: see *SCATTER-SETS*.
+           (need 1)
+           (unless (assoc (first args) *scatter-sets* :test #'string-equal)
+             (fail line NIL "scatter takes ~{~a~^, ~}." (mapcar #'first *scatter-sets*)))
+           (setf (scatter blueprint)
+                 (list (string-downcase (first args))
+                       (if (second args) (parse-number (second args) line) 25)
+                       (if (third args) (parse-integer (third args)) 40))))
           ((string-equal key "grid") (need 1) (setf (grid-free blueprint) (string-equal (first args) "free")))
           ((string-equal key "mirror") (need 1) (setf (mirror blueprint) (string-equal (first args) "yes")))
           (T (fail line NIL "Unknown keyword ~s." key)))))
@@ -990,6 +1021,64 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                         (and (dress-floor-p blueprint k r c)
                                              (let ((ceil (cell-ceiling blueprint k r c))) (and ceil (near ceil ceiling))))))))))))
 
+(defun cell-hash (r c salt)
+  "A number from 0 to 99 for cell R C: the same every build (not SXHASH, which may change between
+SBCL's versions)."
+  (mod (logxor (* 73856093 (+ r 1)) (* 19349663 (+ c 1)) (* 83492791 (+ salt 1))) 100))
+
+(defun scatter-spots (blueprint plan)
+  "The cells of PLAN its `scatter` stands props in, as (R C NAME GLOWS): plain floor cells (DRESS-FLOOR-P)
+with nothing else in them, beside a wall or a 45° wall, at least 2 cells from any doorway and not
+beside another chosen cell, SHARE percent of them, picked by CELL-HASH; a solid prop only where
+the cells round it (a metre either way) are floor or wall. GLOWS is true for a glowing one (*SCATTER-SETS*)."
+  (destructuring-bind (set share skip) (scatter blueprint)
+    (declare (ignore skip))
+    (let* ((k (storey plan)) (rows (rows plan))
+           (nr (length rows)) (nc (length (aref rows 0)))
+           (props (second (assoc set *scatter-sets* :test #'string-equal)))
+           (glows (third (assoc set *scatter-sets* :test #'string-equal)))
+           (total (reduce #'+ props :key #'second))
+           (chosen (make-hash-table :test 'equal))
+           (spots ()))
+      (labels ((actions (r c) (char-actions blueprint (char (aref rows r) c)))
+               (inside (r c) (and (< -1 r nr) (< -1 c nc)))
+               (solid (r c) (or (not (inside r c))
+                                (let* ((a (actions r c)) (d (action :diagonal a)))
+                                  ;; A 45° wall up to the roof, not a pool's or a pit's shore.
+                                  (or (wall-like-p a) (and d (member (fifth d) '(NIL :top)))))))
+               (door (r c) (and (inside r c) (action :door (actions r c))))
+               (plain (r c) (and (inside r c) (dress-floor-p blueprint k r c)
+                                 (every (lambda (a) (member (first a) '(:floor :hang))) (actions r c))))
+               (near-door (r c) (loop for dr from -1 to 1 thereis (loop for dc from -3 to 3 thereis (door (+ r dr) (+ c dc)))))
+               (roomy (r c) (loop for dr from -1 to 1 always (loop for dc from -2 to 2
+                                                                    always (or (solid (+ r dr) (+ c dc))
+                                                                               (and (inside (+ r dr) (+ c dc))
+                                                                                    (dress-floor-p blueprint k (+ r dr) (+ c dc)))))))
+               (crowded (r c) (loop for dr from -1 to 1 thereis (loop for dc from -2 to 2 thereis (gethash (list (+ r dr) (+ c dc)) chosen)))))
+        (dotimes (r nr)
+          (dotimes (c nc)
+            (when (and (plain r c)
+                       (loop for dr from -1 to 1 thereis (loop for dc from -1 to 1 thereis (solid (+ r dr) (+ c dc))))
+                       (< (cell-hash r c (* 3 k)) share)
+                       (not (near-door r c)) (not (crowded r c)))
+              (let* ((roll (mod (cell-hash r c (+ 101 k)) total))
+                     (name (loop for (n w) in props when (< roll w) return n do (decf roll w))))
+                (when (and (getf (rest (assoc name *prop-kinds* :test #'string-equal)) :solid) (not (roomy r c)))
+                  ;; No room for a solid one: one of the others, by weight.
+                  (let* ((open (remove-if (lambda (p) (getf (rest (assoc (first p) *prop-kinds* :test #'string-equal)) :solid))
+                                          props))
+                         (roll (mod (cell-hash r c (+ 401 k)) (reduce #'+ open :key #'second))))
+                    (setf name (loop for (n w) in open when (< roll w) return n do (decf roll w)))))
+                (setf (gethash (list r c) chosen) T)
+                (push (list r c name NIL) spots))))))
+      ;; One in five (at least one) glows: those the hash puts first.
+      (let ((lights (subseq (sort (copy-list spots) #'< :key (lambda (s) (cell-hash (first s) (second s) 211)))
+                            0 (min (length spots) (max 1 (floor (length spots) 5))))))
+        (dolist (spot lights)
+          (setf (third spot) (nth (mod (cell-hash (first spot) (second spot) 307) (length glows)) glows)
+                (fourth spot) T)))
+      (nreverse spots))))
+
 (defun blueprint-geometry (blueprint)
   "The boxes, empties and scene extras of BLUEPRINT's block."
   (let* ((*file* (path blueprint))
@@ -1306,6 +1395,17 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                              (wedge (remapped blueprint (second diagonal)) cut
                                                     x0 (+ base y0) z0 x1 (min cap (+ base y1)) z1)))))))
                                  (incf c 2)))))))
+            ;; Props along the walls, by rule (scatter).
+            (when (scatter blueprint)
+              (loop for (r c name glows) in (scatter-spots blueprint plan)
+                    for skip = (if glows 0 (third (scatter blueprint)))
+                    do (push (list (format NIL "prop_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip name
+                                           (incf (gethash "prop" counts 0)))
+                                   (list (/ (+ (col-span blueprint c) (nth-value 1 (col-span blueprint c))) 2)
+                                         base
+                                         (/ (+ (row-span blueprint r) (nth-value 1 (row-span blueprint r))) 2))
+                                   NIL)
+                             empties)))
             ;; Trim along the walls, by rule.
             (when (dress blueprint)
               (dress-plan blueprint plan #'box

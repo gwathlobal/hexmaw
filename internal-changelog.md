@@ -8,6 +8,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Caves get their own look: a cave prop sheet (stalagmites, a boulder, stones, mushrooms, roots,
+  and glowing mushrooms and crystals), stood along the rock of the nine rock caves by a blueprint's
+  `scatter cave` rule (`scatter-spots`), one clump in five glowing with a cyan-green or violet lamp,
+  and 70% of a cave's torches swapped for glowing clumps (`add-cave-glow`). Glowing props draw their
+  brightest texels unlit. `tools/assemble_props.py` reads several sliced sheets. 28.6 props a level
+  over run seeds 1 to 30, against 10.7.
 - Wall reliefs, decals and tapestries. Three relief panels, wall surfaces as the descent's arch
   is: a horned skull and a faded mural flanking the chamber's north doorway, standing on its
   plinth (`make_texture.py --lift`), and a false door in the shrine. Decals (`src/decals.lisp`): a

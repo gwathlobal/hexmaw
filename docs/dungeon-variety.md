@@ -187,7 +187,16 @@ flagstones: patterned floors are for edges and accents, not fills.
    Played, the chamber had everything every time (both reliefs, four pots) while other rooms had
    nothing, so the chamber's walls are now `relief` slots rolled per placement (45%), its pots left
    out half the time, every tapestry and decal has a skip, and the tee, vestry and reliquary have some
-   too: over runs 1 to 30, 9.3 decals, 1.2 tapestries and 1.8 reliefs a level. The caves have none.
+   too: over runs 1 to 30, 9.3 decals, 1.2 tapestries and 1.8 reliefs a level.
+6. ✅ **Caves: their own light and props.** A cave prop sheet (stalagmites, a boulder, stones,
+   mushrooms, glowing mushrooms and crystals, roots), stood along the rock by a `scatter cave` rule,
+   one clump in five glowing cyan-green or violet with a lamp, and 70% of a cave's torches swapped
+   for glowing clumps. *`src/blueprint.lisp` (`scatter`, `scatter-spots`), `src/props.lisp` (glow,
+   `add-cave-glow`), `art/props/cave-1.png`.* Props went from 10.7 to 28.6 a level.
+
+![A cavern lit violet by crystals](dungeon-variety/cave-cavern.jpg)
+![A cave: glowing mushrooms by the lava](dungeon-variety/cave-cave.jpg)
+![The magma pool's shore](dungeon-variety/cave-magma.jpg)
 
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)

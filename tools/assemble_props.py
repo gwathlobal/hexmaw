@@ -11,7 +11,8 @@ Each NAME=HEIGHT takes the next frame of the sliced strip, crops it to what is d
 times --flame-scale, laid on its top, as many frames as the flame has (the torch's way,
 tools/overlay_strip.py). The strip has one row of cells, all the props' size, no gaps, each prop
 centred and standing on its cell's bottom; the .lisp index names each prop's first frame and how
-many it has. Run tools/restyle.py --house on the PNG after.
+many it has. Several sliced strips joined by commas are read one after another (the cave props'
+sheet after the dungeon's). Run tools/restyle.py --house on the PNG after.
 """
 import argparse
 import re
@@ -70,7 +71,7 @@ def muted(img, sat, val):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("strip", help="the sliced sheet's strip, without extension")
+    ap.add_argument("strip", help="the sliced sheet's strip, without extension; several, joined by commas, follow on")
     ap.add_argument("out", help="the props' strip to write, without extension")
     ap.add_argument("props", nargs="+", help="NAME=HEIGHT for each frame in turn, or -")
     ap.add_argument("--flame", help="the torch's flame strip, without extension")
@@ -82,7 +83,7 @@ def main():
                     help="scale NAME's saturation and value, before the palette (the generator's clay came out bright)")
     args = ap.parse_args()
 
-    frames = read_strip(args.strip)
+    frames = [f for stem in args.strip.split(",") for f in read_strip(stem)]
     pictures = []   # (name, [images])
     for frame, spec in zip(frames, args.props):
         if spec == "-":
