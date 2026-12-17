@@ -1714,14 +1714,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (`*forge-blame*`, the `blamable` mixin): the delivery's tile, an effect's kind tile, a dial or the
   gauge. Deliveries, effect kinds and elements are **tiles** (`forge-tile`, icons from
   `data/sprites/icons/single/`): one row of the deliveries with a line saying what the chosen one
-  is (`delivery-line`); each effect a row of kind tiles (`offered-kinds`: every kind that lands
+  is (`delivery-line`, kept current by `refresh-readout`: a nova's is its reach, `nova-reach`, its
+  `*nova-radius*` and the most area of its effects, "Nova: round you, 6.5 m"); each effect a row of kind tiles (`offered-kinds`: every kind that lands
   where the draft does, those not known veiled, `locked-p`), its element tiles for damage and its
   Remove; then its **dials**, each filled from the left as far as its value across its whole width
   as the menu's sliders are (a click or drag anywhere on one sets it), drawn over that as what they
   measure (`forge-dial`, a `forge-slider`, `define-dial-realization`): the
   amount as pips (`forge-pips-dial`, 10 of them, `*dial-pips*`), the time as a clock filling
   (`forge-clock-dial`, "at once" in its place for an instant kind), the area as a disc within the
-  ring of its most (`forge-ring-dial`). A click on a tile sets the delivery, kind or element
+  ring of its most (`forge-ring-dial`; on a nova "+1.5 m", how much further it reaches, not a burst). A click on a tile sets the delivery, kind or element
   (`forge-set-delivery`, `forge-set-kind`, `forge-set-element`); one not known yet only leaves a
   note saying glyphs teach it. The REPL's `forge-cycle-*` still cycle. Changing the delivery turns
   the effects that no longer fit into the first kind that does (`fit-effects`). **Words are hints**:

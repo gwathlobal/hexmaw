@@ -1211,6 +1211,8 @@ then only refuses (FORGE-MAKE)."))
                 :documentation "The note's FORGE-STATUS-NOTE, which turns red with a problem.")
    (cost-widget :initform NIL :accessor cost-widget)
    (gauge-widget :initform NIL :accessor gauge-widget)
+   (delivery-data :initform (make-instance 'alloy:value-data :value "") :reader delivery-data
+                  :documentation "The line under the delivery tiles: a nova's reach, which a dial changes.")
    (blamables :initform () :accessor panel-blamables
               :documentation "The controls that show the blame, redrawn when it moves.")
    (make-button :initform NIL :accessor make-button
@@ -1278,6 +1280,8 @@ and the Make button's greying."
          (spell (shown-spell player))
          (weapon (weapon-sink-p *forge-sink*)))
     (setf (alloy:value (forge-name-data panel)) (forge-shown-name player))
+    (when (and *forge-draft* (not weapon))
+      (setf (alloy:value (delivery-data panel)) (delivery-line *forge-draft*)))
     (setf *forge-blame* (and spell (not weapon) (nth-value 1 (tier-reason spell))))
     (let ((cost (cost-widget panel)))
       (when cost
@@ -1338,18 +1342,31 @@ and the Make button's greying."
               (:seeker "Seeker: a projectile that turns after what you aim at.")
               (:beam (format NIL "Beam: held, striking what it reaches to ~d m ~d times a second."
                              (round *beam-range*) (round (/ 1 *beam-pulse*))))
-              (:nova (format NIL "Nova: bursts round you, ~d m, and spares you." (round *nova-radius*)))
+              (:nova (format NIL "Nova: bursts round you, ~d m and each effect's area further, and spares you."
+                             (round *nova-radius*)))
               (:touch "Touch: strikes what is in reach in front of you.")
               (:self "Self: cast on yourself, with heal, ward or absorb."))
             (/= scale 1) scale)))
 
-(defun delivery-line (delivery)
-  "The one line under the delivery tiles."
-  (ecase delivery
+(defun metres-text (metres)
+  "METRES as the forge writes them: \"5\", \"6.5\"."
+  (let ((m (/ (round (* 2 metres)) 2)))
+    (if (integerp m) (format NIL "~d" m) (format NIL "~,1f" m))))
+
+(defun nova-reach (draft)
+  "How far DRAFT's nova reaches round its caster: the nova's own reach and the most area any of its
+effects has, as SPELL-NOVA-RADIUS and NOVA-STRIKE-BODY reckon it (spells.lisp)."
+  (+ *nova-radius* (loop for effect in (draft-effects draft)
+                         unless (self-kind-p (draft-kind effect))
+                           maximize (draft-area effect))))
+
+(defun delivery-line (draft)
+  "The one line under the delivery tiles: a nova's says how far it reaches now, so a dial changes it."
+  (ecase (draft-delivery draft)
     (:projectile "Projectile")
     (:seeker "Seeker: homes in")
     (:beam (format NIL "Beam: held, ~d m" (round *beam-range*)))
-    (:nova (format NIL "Nova: round you, ~d m" (round *nova-radius*)))
+    (:nova (format NIL "Nova: round you, ~a m" (metres-text (nova-reach draft))))
     (:touch "Touch: in reach")
     (:self "Self: on you")))
 
@@ -1390,7 +1407,7 @@ and the Make button's greying."
 (defun locked-hint (thing)
   (format NIL "~:(~a~): not known yet. Glyphs in the dungeon teach it." thing))
 
-(defun dial-hint (kind dial)
+(defun dial-hint (kind dial &optional delivery)
   (ecase dial
     (:amount (case kind
                (:slow "Slow: how much slower, in percent.")
@@ -1401,7 +1418,9 @@ and the Make button's greying."
     (:time (if (eq :over-time (kind-property kind :timing))
                "Time: none strikes at once; more strikes that much a second, with no flinch."
                "Time: how many seconds it lasts."))
-    (:area "Area: bursts over this radius, everything there in a clear line but you.")))
+    (:area (if (eq delivery :nova)
+               (format NIL "Area: the nova reaches that much past its ~d m. Power grows with it." (round *nova-radius*))
+               "Area: bursts over this radius, everything there in a clear line but you."))))
 
 (defun forge-hint-problems (panel)
   "The hints PANEL's controls can show that are longer than the hint row holds."
@@ -1557,8 +1576,11 @@ CLASS made with INITARGS. The row, and the text's widget."
                       (lambda () (draft-area effect))
                       (lambda (v) (setf (draft-area effect) (/ (round (* 2 v)) 2)))
                       (cons 0 (kind-property kind :area)) 0.5
-                      (lambda (v) (if (< 0 v) (format NIL "~,1f m" (/ (round (* 2 v)) 2)) "one"))
-                      dials 2 focus index (list :area index) (dial-hint kind :area))
+                      ;; A nova's area is how much further it reaches, not a burst where it strikes.
+                      (if (eq :nova (draft-delivery draft))
+                          (lambda (v) (format NIL "+~a m" (metres-text v)))
+                          (lambda (v) (if (< 0 v) (format NIL "~,1f m" (/ (round (* 2 v)) 2)) "one")))
+                      dials 2 focus index (list :area index) (dial-hint kind :area (draft-delivery draft)))
           (forge-text "" dials 2)))))
 
 (defun shown-spell-lines (player sink)
@@ -1677,7 +1699,8 @@ CLASS made with INITARGS. The row, and the text's widget."
                                           :selected (eq delivery (draft-delivery draft))
                                           :hint (delivery-hint delivery)
                                           :blame (and (eq delivery (draft-delivery draft)) :delivery))))
-                   (forge-text (delivery-line (draft-delivery draft)) row (length *forge-deliveries*)))))
+                   (alloy:enter (alloy:represent-with 'menu-stat (delivery-data panel) :value "")
+                                row :row 0 :col (length *forge-deliveries*)))))
            (setf *forge-about-index* (max 0 (min *forge-about-index* (1- (length (draft-effects draft))))))
            (loop for effect in (draft-effects draft)
                  for index from 0
