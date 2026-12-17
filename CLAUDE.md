@@ -1740,8 +1740,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   gauge, blame and note current as a dial moves, with no remake. The screen is `forge-panel`, a
   `menu-panel` that lays itself out (`build-panel`, menu.lisp): the tabs and sinks down the left,
   each rune and weapon a `forge-picture-choice` with its picture and its label cut to fit
-  (`forge-rune-label-width`), a choice drawn with a gold border, a warm fill and a gold label
-  (`forge-choice`, `*forge-selected-color*` and the rest), apart from the hover's orange; the work
+  (`forge-rune-label-width`; a rune's is its name and its key, "Fire Bolt [2]", or the slot whose off
+  hand holds it, "[2']", `rune-label`), a choice drawn with a gold border, a warm fill and a gold label
+  (`forge-choice`, `*forge-selected-color*` and the rest), apart from the hover's orange; a chosen
+  tile's border in the label's brighter gold, since its icon covers most of its fill; the work
   on the right. Alloy draws a whole image, not a cell of a strip, so a picture is its layers' images
   stacked (`define-picture-realization`, `forge-image`, `forge-icon-path`). **Its text is measured in
   the menu font, never counted in characters** (`menu-text-width`, `wrap-to-width`, `text-height`,

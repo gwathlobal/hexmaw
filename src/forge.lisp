@@ -124,10 +124,18 @@ with a sword), by name."
         (spell (setf (getf (enchantments player) sink) spell))
         (T (remf (enchantments player) sink) NIL)))
 
-(defun rune-place (player stack)
-  "Where STACK is, as the forge says it: its key, or the bag."
-  (let ((key (stack-key player stack)))
-    (if key (format NIL "key ~d" (1+ key)) "bag")))
+(defun rune-label (player stack width)
+  "STACK's rune as the forge lists it, in WIDTH UI units: its name and the key it is on, \"Fire
+Bolt [2]\", or whose off hand it is in, \"[2']\", the name cut to leave the key room; a rune only in
+the bag has no key to show."
+  (let* ((key (stack-key player stack))
+         ;; In a slot's off hand, its key with a ', as its bag cell marks it.
+         (off (and (null key) (offhand-key player stack)))
+         (tag (cond (key (format NIL " [~a]" (action-key (nth key *hotbar-slots*))))
+                    (off (format NIL " [~a']" (action-key (nth off *hotbar-slots*))))
+                    (T "")))
+         (room (- width (menu-text-width tag *forge-label-size*))))
+    (concatenate 'string (fit-to-width (sink-title stack) room *forge-label-size*) tag)))
 
 (defun spell-dust (spell) (max 1 (ceiling (* *dust-per-mana* (spell-power spell)))))
 (defun enchant-dust (spell) (max 1 (ceiling (* *enchant-dust-scale* (enchant-cost spell)))))
@@ -810,7 +818,11 @@ border, a warm fill and a gold label, apart from the hover's orange."))
   (:background :pattern (choice-fill alloy:renderable))
   (:veil :hidden-p (not (locked-p alloy:renderable)))
   (:border
-   :pattern (choice-border alloy:renderable)
+   ;; The chosen tile's border is the brighter gold of a chosen choice's label: an icon covers
+   ;; most of its fill, so the border alone has to show it.
+   :pattern (if (and (selected-p alloy:renderable) (not (blamed-p alloy:renderable)))
+                *forge-selected-text*
+                (choice-border alloy:renderable))
    :line-width (choice-border-width alloy:renderable)
    :hidden-p NIL))
 
@@ -1628,8 +1640,7 @@ CLASS made with INITARGS. The row, and the text's widget."
           (loop for rune in (nthcdr (* page *forge-list-rows*) runes)
                 repeat *forge-list-rows*
                 do (let ((rune rune))
-                     (forge-button (fit-to-width (format NIL "~a (~a)" (sink-title rune) (rune-place player rune))
-                                                 (forge-rune-label-width) *forge-label-size*)
+                     (forge-button (rune-label player rune (forge-rune-label-width))
                                    (lambda () (forge-select rune)) (forge-row left '(T) 44) 0 focus
                                    :selected (eq rune sink) :layers (rune-picture (stack-spell rune)))))
           (when (< 1 pages)
