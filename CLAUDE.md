@@ -1701,9 +1701,12 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   tick, `player-near-forge-p`): its braziers flare one after another once (`kindle`, `*kindle-gap*`,
   its lamp flashing `*kindle-flash*`), its grooves burn `*notice-glow*` brighter and its lamp
   `*notice-light*`, `*forge-rune-extra*` more runes burn in the air (each extra rune `hidden` a cycle
-  unless a roll against the notice passes), and its maw breathes an ember glow (`maw-glow`,
-  `*maw-breath*`; the shader's `maw` over the atlas's `:cavity` region, `cavity_uv`), lit by a lamp in it
-  (`maw-lamp`, at `forge-mouth`). A forging feeds the maw (`feed`, `*maw-feed-glow*`). While a rune is forged
+  unless a roll against the notice passes), and red motes drift in its maw, which stays dark
+  (`*maw-motes*`, `step-maw-motes`: a slow random walk in the cavity's frame, `forge-cavity`, each fading
+  in and out over `*maw-mote-life*`): drawn by its shader where the line of sight through the mouth to
+  the cavity's faces (the atlas's `:cavity` region, `cavity_uv`) passes within `*maw-mote-size*` of one
+  (`maw_motes`, `eye`), flat and unlit, lighting nothing (an ember glow and a lamp in the maw were
+  turned down: it should stay dark). A forging feeding the maw (`feed`) stirs them faster. While a rune is forged
   `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light, and its runes, turning
   to that light by their brightness, leave their cycle at once and fly in to a ring
   `*glyph-ring-radius*` round what hangs over the rune bed (`glyph-ring-step`, over
@@ -1862,7 +1865,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
     `cast-time` run at `*forging-cast-rate*`), motes of the spell's ramp are drawn in to the rune bed from
     the air all round it (`gather-point`, `*gather-reach*`, never in a wall: from the hands too, two
     streams from the player were too many), the arcane dust it costs pours from the hands down into the maw
-    (`*forging-dust-rate*`, the `:ward` ramp's violet), which glows brighter as it is fed (`forge-feed`),
+    (`*forging-dust-rate*`, the `:ward` ramp's violet), its motes stirring as it is fed (`forge-feed`),
     the view narrows to `*forging-push-fov*` and shakes harder (`kick-camera`: the shake shows while
     forging, `camera-shake-view`);
   - **the burn** (`*forging-burn-start*`): the sigil burns into the rune bed as before (`forge-sigil`,

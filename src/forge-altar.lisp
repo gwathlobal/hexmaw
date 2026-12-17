@@ -46,11 +46,13 @@ is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed li
 (defparameter *notice-light* 0.5 "How much brighter its lamp burns when it has noticed the player.")
 (defparameter *kindle-gap* 0.12 "Seconds between its braziers flaring as it notices the player.")
 (defparameter *kindle-flash* 0.8 "How much brighter its lamp flashes as its braziers flare, fading over a second.")
-(defparameter *maw-breath* '(0.45 0.25 1.3)
-  "Its maw's ember glow once it has noticed the player: its mean, how far it swells, and how fast (radians a second).")
-(defparameter *maw-feed-glow* 1.3 "How bright its maw glows, over that, as it is fed the dust of a forging.")
-(defparameter *maw-light-color* (vec 1.0 0.35 0.08) "The lamp in its maw at a glow of 1.")
-(defparameter *maw-light-radius* 1.8)
+(defparameter *maw-motes* 16 "Red motes drifting in its maw's dark once it has noticed the player.")
+(defparameter *maw-mote-life* '(1.6 3.4) "Seconds a mote lasts, least and most, fading in and out.")
+(defparameter *maw-mote-speed* 0.08 "Metres a second a mote drifts at most; a forging feeding the maw stirs them to three times it.")
+(defparameter *maw-mote-size* 0.016 "Metres a mote's radius.")
+(defparameter *maw-mote-color* (vec 0.85 0.12 0.06) "A mote's colour, unlit: it lights nothing.")
+(defvar *maw-mote-names* (coerce (loop for i below 16 collect (format NIL "maw_motes[~d]" i)) 'simple-vector)
+  "The shader's uniform names, made once (at most 16 motes).")
 (defparameter *brazier-size* 0.84 "Metres from a brazier's foot to the top of its strip's cells (54 texels).")
 
 (define-asset (hexmaw forge-atlas) image #p"textures/forge/atlas.png"
@@ -170,7 +172,12 @@ a face. With RING, the ring of runes on the floor round it too."
    (kindled :initform NIL :accessor forge-kindled :documentation "Whether they have, since the player came near.")
    (feed :initform 0.0 :accessor forge-feed :documentation "0 to 1: how far its maw is being fed a forging's dust.")
    (mouth :initform NIL :accessor forge-mouth :documentation "The middle of its maw's cavity.")
-   (maw-lamp :initform NIL :accessor forge-maw-lamp))
+   (cavity :initform NIL :accessor forge-cavity
+           :documentation "Its maw's cavity: its corner, its across and in-to-out axes (units), and its size (width height depth).")
+   (motes :initform (make-array (* 16 8) :element-type 'single-float :initial-element 0f0) :reader forge-motes
+          :documentation "Each mote's place in the cavity's frame, its velocity, its age and its life.")
+   (mote-points :initform (coerce (loop repeat 16 collect (vec4 0 0 0 0)) 'simple-vector) :reader forge-mote-points
+                :documentation "Each mote in the world and how far it shows, for the shader."))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
 (defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring)
@@ -205,21 +212,69 @@ a face. With RING, the ring of runes on the floor round it too."
         (uniform program "fill") (v* *forge-light-color* (* *forge-fill* (- 1.0 *world-light*)))
         (uniform program "wake_centre") (forge-base forge)
         (uniform program "wake_turn") (float (forge-wake forge) 0f0)
-        (uniform program "maw") (float (maw-glow forge) 0f0)
+        (uniform program "eye") (location (camera (scene +main+)))
+        (uniform program "mote_size") (float *maw-mote-size* 0f0)
+        (uniform program "mote_color") *maw-mote-color*
+        (uniform program "mote_count") (min 16 *maw-motes*)
         (uniform program "cavity_uv") (destructuring-bind (x y w h) (forge-region :cavity)
                                         (destructuring-bind (sw sh) (forge-atlas-size)
                                           (vec4 (/ x sw) (/ y sh) (/ (+ x w) sw) (/ (+ y h) sh)))))
+  (let ((points (forge-mote-points forge)))
+    (dotimes (i (min 16 *maw-motes*))
+      (setf (uniform program (svref *maw-mote-names* i)) (svref points i))))
   (render-array (forge-vao forge) :vertex-count (forge-count forge)))
 
 ;;; Its notice: near it, the player wakes it a little. Its braziers flare one after another, its
 ;;; grooves burn brighter, more runes burn in the air (FORGE-GLYPH) and its maw breathes an ember
 ;;; glow, lit by a lamp in it; at a forging its maw glows the more as it is fed (forging.lisp).
 
-(defun maw-glow (forge)
-  "How bright FORGE's maw glows now."
-  (destructuring-bind (mean swing rate) *maw-breath*
-    (+ (* (forge-notice forge) (+ mean (* swing (sin (* rate *light-clock*)))))
-       (* *maw-feed-glow* (forge-feed forge)))))
+;;; Its maw stays dark: what shows of its notice there is red motes drifting in the dark, drawn by
+;;; the forge's shader where the eye looks through the mouth into the cavity (MOTE_COUNT, MAW_MOTES),
+;;; flat and unlit, lighting nothing.
+
+(defun step-maw-motes (forge dt)
+  "Drift FORGE's motes DT seconds in its cavity, born again at random as each life ends, and set
+where each is in the world and how far it shows."
+  (let ((cavity (forge-cavity forge)))
+    (when cavity
+      (destructuring-bind (corner across out size) cavity
+        (let ((m (forge-motes forge))
+              (points (forge-mote-points forge))
+              (w (vx size)) (h (vy size)) (d (vz size))
+              (speed (* *maw-mote-speed* (+ 1.0 (* 2.0 (forge-feed forge)))))
+              (dt (float dt 0f0)))
+          (declare (type (simple-array single-float (*)) m))
+          (destructuring-bind (l0 l1) *maw-mote-life*
+            (dotimes (i (min 16 *maw-motes*))
+              (let ((o (* i 8)))
+                (when (<= (aref m (+ o 7)) (aref m (+ o 6)))
+                  ;; Born again somewhere in the cavity, a little in from its sides.
+                  (setf (aref m o) (float (+ (* 0.05 w) (random (* 0.9 w))) 0f0)
+                        (aref m (+ o 1)) (float (+ (* 0.1 h) (random (* 0.8 h))) 0f0)
+                        (aref m (+ o 2)) (float (+ (* 0.1 d) (random (* 0.7 d))) 0f0)
+                        (aref m (+ o 3)) 0f0 (aref m (+ o 4)) 0f0 (aref m (+ o 5)) 0f0
+                        (aref m (+ o 6)) 0f0
+                        (aref m (+ o 7)) (float (+ l0 (random (- l1 l0))) 0f0)))
+                ;; A slow random walk, a little upward, kept inside.
+                (loop for k from 3 below 6
+                      do (setf (aref m (+ o k))
+                               (max (- speed) (min speed (+ (aref m (+ o k)) (* (- (random 2.0) 1.0) 0.25 dt)
+                                                             (if (= k 4) (* 0.02 dt) 0.0))))))
+                (loop for k below 3
+                      for top = (case k (0 w) (1 h) (T d))
+                      do (let ((p (+ (aref m (+ o k)) (* (aref m (+ o k 3)) dt))))
+                           (when (or (< p (* 0.03 top)) (< (* 0.97 top) p))
+                             (setf (aref m (+ o k 3)) (- (aref m (+ o k 3)))))
+                           (setf (aref m (+ o k)) (float (max (* 0.03 top) (min (* 0.97 top) p)) 0f0))))
+                (incf (aref m (+ o 6)) dt)
+                (let ((point (svref points i))
+                      (x (aref m o)) (y (aref m (+ o 1))) (z (aref m (+ o 2)))
+                      (k (/ (aref m (+ o 6)) (max 0.01 (aref m (+ o 7))))))
+                  (setf (vx point) (+ (vx corner) (* x (vx across)) (* z (vx out)))
+                        (vy point) (+ (vy corner) y)
+                        (vz point) (+ (vz corner) (* x (vz across)) (* z (vz out)))
+                        ;; Fading in and out over its life, as far as the forge has noticed the player.
+                        (vw point) (float (* (max (forge-notice forge) (forge-feed forge)) (sin (* pi (min 1.0 k)))) 0f0)))))))))))
 
 (defun player-near-forge-p (forge)
   (let ((player *player*))
@@ -259,10 +314,7 @@ a face. With RING, the ring of runes on the floor round it too."
           (v<- (color lamp) (v* *forge-light-color*
                                 (+ 1.0 (* *notice-light* (forge-notice forge))
                                    (if (forge-kindle forge) (* *kindle-flash* (max 0.0 (- 1.0 (forge-kindle forge)))) 0.0)))))))
-    ;; The lamp in its maw, as bright as its glow.
-    (let ((lamp (forge-maw-lamp forge)))
-      (when lamp
-        (v<- (color lamp) (v* *maw-light-color* (maw-glow forge)))))))
+    (step-maw-motes forge dt)))
 
 (define-class-shader (forge-altar :vertex-shader)
   "layout (location = 0) in vec3 position;
@@ -294,8 +346,12 @@ uniform vec3 glow_color;
 uniform float glow;
 uniform vec3 wake_centre;
 uniform float wake_turn;
-uniform float maw;
 uniform vec4 cavity_uv;
+uniform vec3 eye;
+uniform vec4 maw_motes[16];
+uniform int mote_count;
+uniform float mote_size;
+uniform vec3 mote_color;
 uniform vec3 fill;
 out vec4 color;
 
@@ -316,10 +372,22 @@ void main(){
     awake = 1.0 + 2.5 * step(turn, wake_turn) * (1.0 - 0.6 * smoothstep(0.0, 0.08, wake_turn - turn));
   }
   vec3 own = rune * glow * awake * glow_color * (0.5 + 0.8 * max(tex.r, max(tex.g, tex.b)));
-  // Its maw's cavity glows embers from within as it breathes, and as it is fed.
-  if(all(greaterThanEqual(v_uv, cavity_uv.xy)) && all(lessThanEqual(v_uv, cavity_uv.zw)))
-    own += maw * glow_color * (0.04 + 1.4 * max(tex.r, max(tex.g, tex.b)));
+  // Through its mouth, red motes drift in the dark of its cavity: each where the line of sight to
+  // this point of the cavity passes within its radius (it shrinks as it fades), flat and unlit.
+  bool mote = false;
+  if(all(greaterThanEqual(v_uv, cavity_uv.xy)) && all(lessThanEqual(v_uv, cavity_uv.zw))){
+    vec3 ray = p - eye;
+    float len = length(ray);
+    vec3 dir = ray / len;
+    for(int i = 0; i < mote_count; i++){
+      vec4 m = maw_motes[i];
+      if(m.w < 0.05) continue;
+      float t = clamp(dot(m.xyz - eye, dir), 0.0, len);
+      if(length(m.xyz - (eye + dir * t)) < mote_size * (0.5 + 0.5 * m.w)) mote = true;
+    }
+  }
   color = vec4(fog_lit(tex.rgb * (light - lamp), tex.rgb * (lamp + fill) + own, length(v_view_position)), 1.0);
+  if(mote) color.rgb = mote_color;
   color.rgb = nova_sweep(color.rgb, p, true);
 }")
 
@@ -559,14 +627,17 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
       (let ((forge (make-instance 'forge-altar :base base :foot (vcopy base) :yaw yaw :bare bare :ring ring :top top)))
         (vector-push-extend forge *forges*)
         (enter forge container)
-        ;; The middle of its maw's cavity, and a lamp there for its glow.
+        ;; The middle of its maw's cavity, and the cavity's frame for its motes.
         (forge-region :front)
         (destructuring-bind (mx0 my0 mx1 my1) (getf *forge-regions* :mouth)
-          (setf (forge-mouth forge)
-                (funcall point (/ (+ mx0 mx1) 2) (+ dh (/ (+ my0 my1) 2))
-                         (- (/ (second *forge-body*) 2) (* 0.5 *forge-mouth-depth*)))
-                (forge-maw-lamp forge)
-                (add-lamp (vcopy (forge-mouth forge)) (vec 0 0 0) *maw-light-radius* :altar T))))
+          (let ((zf (/ (second *forge-body*) 2)))
+            (multiple-value-bind (point direction) (forge-frame base yaw)
+              (setf (forge-mouth forge)
+                    (funcall point (/ (+ mx0 mx1) 2) (+ dh (/ (+ my0 my1) 2)) (- zf (* 0.5 *forge-mouth-depth*)))
+                    (forge-cavity forge)
+                    (list (funcall point mx0 (+ dh my0) (- zf *forge-mouth-depth*))
+                          (funcall direction 1 0 0) (funcall direction 0 0 1)
+                          (vec (- mx1 mx0) (- my1 my0) *forge-mouth-depth*)))))))
       ;; A brazier on each pillar, embers rising from it.
       (destructuring-bind (ps ph px pz) *forge-pillars*
         (declare (ignore ps))

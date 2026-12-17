@@ -627,7 +627,7 @@ shaking harder as it does."
       (loop repeat (floor (+ (* 70 dt) (random 1.0)))
             do (let ((from (gather-point top)))
                  (when from (draw-mote from top (+ 0.35 (random 0.2)) (ceremony-ramp ceremony)))))
-      ;; Its price: the arcane dust poured from the hands down into the maw, which glows as it feeds.
+      ;; Its price: the arcane dust poured from the hands down into the maw, its motes stirring as it feeds.
       (when (and forge (forge-mouth forge))
         (loop repeat (floor (+ (* *forging-dust-rate* (grand-scale ceremony 0.5) dt) (random 1.0)))
               do (draw-mote (v+ (hand-point (if (< (random 1.0) 0.5) -1 1)) (vec 0 -0.1 0))

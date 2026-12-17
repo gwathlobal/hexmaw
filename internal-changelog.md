@@ -8,8 +8,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 ## Unreleased
 
 - **The spellforge, more alive.** Near it the forge notices you: its braziers flare one after
-  another, its grooves burn brighter, more runes burn over it and its maw breathes an ember glow. A
-  forging pours the arcane dust it costs from your hands into the maw, which glows as it feeds, and
+  another, its grooves burn brighter, more runes burn over it and red motes drift in its dark maw. A
+  forging pours the arcane dust it costs from your hands into the maw, stirring them, and
   follows what is forged: a free bolt's is quick and small, a strong mana spell's slower, with more
   runes ringing it, flung further, a taller pillar and a wider sweep. Unweaving a rune or
   disenchanting a weapon has a moment of its own: it flies from its key over the rune bed, strains
