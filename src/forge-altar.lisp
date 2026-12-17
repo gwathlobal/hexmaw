@@ -150,11 +150,20 @@ a face. With RING, the ring of runes on the floor round it too."
             (quad (list (list (- r) y r) (list r y r) (list r y (- r)) (list (- r) y (- r))) '(0 1 0) :ring))))
       (coerce out '(simple-array single-float (*))))))
 
+(defvar *forges* (make-array 0 :adjustable T :fill-pointer T)
+  "Every FORGE-ALTAR on the level, for the forging (forging.lisp). BUILD-LEVEL empties it.")
+
 (define-shader-entity forge-altar (lit-entity renderable listener)
   ((vao :reader forge-vao)
    (count :reader forge-count)
+   ;; Not BASE, which is a slot of Trial's.
+   (foot :initarg :foot :reader forge-base :documentation "Its foot's middle, on the floor.")
    (top :initarg :top :reader forge-top :documentation "Its rune bed's middle.")
-   (glow :initform 1.0 :accessor forge-glow :documentation "Its grooves' glow over *FORGE-GLOW*, for the forging."))
+   (glow :initform 1.0 :accessor forge-glow :documentation "Its grooves' glow over *FORGE-GLOW*, for the forging.")
+   (wake :initform 0.0 :accessor forge-wake
+         :documentation "0 to 1: how far round its floor ring the runes have woken, for the forging.")
+   (braziers :initform () :accessor forge-braziers)
+   (orrery :initform NIL :accessor forge-orrery))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
 (defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring)
@@ -181,10 +190,12 @@ a face. With RING, the ring of runes on the floor round it too."
   (set-fog-uniforms program)
   (setf (uniform program "light_snap") (float *wall-light-snap* 0f0)
         (uniform program "light_bands") (float *wall-light-bands* 0f0)
-        (uniform program "glow_color") (vlerp *forge-glow-color* *forge-flare-color* (* 0.7 *forge-flare*))
+        (uniform program "glow_color") (vlerp *forge-glow-color* *forge-flare-color* *forge-flare*)
         (uniform program "glow") (float (* (forge-glow forge) (+ 1.0 (* *flare-glow* *forge-flare*))
                                            (+ *forge-glow* (* *forge-glow-pulse* (sin (* 1.7 *light-clock*)))))
-                                        0f0))
+                                        0f0)
+        (uniform program "wake_centre") (forge-base forge)
+        (uniform program "wake_turn") (float (forge-wake forge) 0f0))
   (render-array (forge-vao forge) :vertex-count (forge-count forge)))
 
 (define-class-shader (forge-altar :vertex-shader)
@@ -215,6 +226,8 @@ in vec2 v_uv;
 uniform sampler2D texture_image;
 uniform vec3 glow_color;
 uniform float glow;
+uniform vec3 wake_centre;
+uniform float wake_turn;
 out vec4 color;
 
 void main(){
@@ -226,7 +239,14 @@ void main(){
   vec3 lamp = lamp_part(light);
   // A rune's groove (alpha a half) glows, its brightest texels most.
   float rune = step(tex.a, 0.75);
-  vec3 own = rune * glow * glow_color * (0.5 + 0.8 * max(tex.r, max(tex.g, tex.b)));
+  // As the forge wakes, its floor ring's runes light up round it, a texel's angle at a time.
+  float awake = 1.0;
+  if(0.0 < wake_turn && n.y > 0.5 && p.y < wake_centre.y + 0.05){
+    vec2 d = floor((p.xz - wake_centre.xz) * 64.0) + 0.5;
+    float turn = atan(d.y, d.x) / 6.2831853 + 0.5;
+    awake = 1.0 + 2.5 * step(turn, wake_turn) * (1.0 - 0.6 * smoothstep(0.0, 0.08, wake_turn - turn));
+  }
+  vec3 own = rune * glow * awake * glow_color * (0.5 + 0.8 * max(tex.r, max(tex.g, tex.b)));
   color = vec4(fog_lit(tex.rgb * (light - lamp), tex.rgb * lamp + own, length(v_view_position)), 1.0);
   color.rgb = nova_sweep(color.rgb, p, true);
 }")
@@ -399,7 +419,9 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
         (destructuring-bind (x0 y0 z0 x1 y1 z1 &rest _) box
           (declare (ignore _))
           (forge-solid container (funcall point x0 y0 z0) (funcall point x1 y1 z1))))
-      (enter (make-instance 'forge-altar :base base :yaw yaw :bare bare :ring ring :top top) container)
+      (let ((forge (make-instance 'forge-altar :base base :foot (vcopy base) :yaw yaw :bare bare :ring ring :top top)))
+        (vector-push-extend forge *forges*)
+        (enter forge container))
       ;; A brazier on each pillar, embers rising from it.
       (destructuring-bind (ps ph px pz) *forge-pillars*
         (declare (ignore ps))
@@ -410,7 +432,10 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
                                                :location (vec (vx foot) (+ (vy foot) (* 0.5 *brazier-size*)) (vz foot)))))
                    (add-torch-embers (vx foot) (+ (vy foot) (* 0.3 *brazier-size*)) (vz foot) (* 0.6 *brazier-size*))
                    (setf (torch-embers brazier) (aref *ember-sources* (1- (fill-pointer *ember-sources*))))
+                   (push brazier (forge-braziers (aref *forges* (1- (fill-pointer *forges*)))))
                    (enter brazier container))))
-      (enter (make-instance 'forge-orrery :centre (v+ top (vec 0 *orrery-height* 0))) container)
+      (let ((orrery (make-instance 'forge-orrery :centre (v+ top (vec 0 *orrery-height* 0)))))
+        (setf (forge-orrery (aref *forges* (1- (fill-pointer *forges*)))) orrery)
+        (enter orrery container))
       (add-lamp (v+ top (vec 0 0.6 0)) *forge-light-color* *forge-light-radius* :flicker 0.15 :altar T)
       top)))

@@ -187,3 +187,7 @@ boss-wake 1 gain=4
 boss-fall 2 gain=6
 forge-burn 1
 forge-rise 2
+forge-wake 2
+forge-gather 3
+forge-release 1
+forge-rune 2

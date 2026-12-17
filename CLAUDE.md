@@ -1830,25 +1830,49 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   REPL's) only makes it.
 - `src/forging.lisp` (after flask.lisp): **the forging moment**, what the forge shows as it makes a
   rune or enchants a weapon (`start-forging`, from `forge-make-and-show`). The panel gives way
-  (`*game-state*` `:forging`, frozen; `*forging*`, a `forge-ceremony` entity whose tick runs it), the
-  view tilts down to the altar (`forging-altar`: the nearest of `*level-altars*` within
-  `*forging-reach*`, else a point in front, for `*forge-anywhere*`) and narrows to
-  `*forging-zoom-fov*` (the camera's `fov`), the hands cast the new spell (its `last-cast` and a
-  `cast-time` the ceremony runs at `*forging-cast-rate*`; they show and the weapons don't while it
-  runs, hands.lisp and sword.lisp), its round picture burns onto the altar's top (`forge-sigil`, the
-  rune's disc, glyph and gems from the weapon icons at 48 texels a metre, ring first by angle, then
-  the glyph from its middle out, each texel white-hot just behind the front, `sigil-progress`) under
-  a lamp in its look's light flaring to `*forging-lamp-peak*`, sparks off the burning front in its
-  look's ramp (`*forging-ramps*`; the frozen world's spark pool is stepped by the ceremony), the
-  `forge-burn` clip; the rune's pickup (`forge-rune`, `*loot-rune-animations*`) rises
-  `*forging-rise*` out of it to `forge-rise` and flies to its key on the hotbar, shrinking to a
-  slot's size (`slot-world-point`: a HUD point to the world, through the camera's fov), where the
-  slot flashes gold (`*slot-flash*`, inventory.lisp); then the sigil fades a texel at a time, the
-  view turns back and the forge comes up again (`end-forging`). `*forging-time*` (2.95 s) in all; a
-  key or a click ends it at once. The rune is made before it starts, so nothing of it is saved
-  (`level-effects` leaves its sprites out) and a quit mid-way loses nothing. `preload-forging`
-  stages it in `setup-scene`. To see it: `(game (setf *forge-anywhere* t) (open-forge))` with a draft
-  that can be made, then `(game (forge-make-and-show))`; the debug level's altar stands at `(-7.2 0
+  (`*game-state*` `:forging`, frozen; `*forging*`, a `forge-ceremony` entity whose tick runs it), and
+  the view steps back from the forge `*forging-pull*` and up `*forging-lift*`, short of any wall
+  (`forging-pull-offset`, laid on the player's `location`, the camera, after `place-camera`; the player's
+  tick leaves the camera alone while forging), and tilts to the rune bed (`forging-altar`: the nearest
+  of `*level-altars*` within `*forging-reach*`, else a point in front, for `*forge-anywhere*`; its
+  `forge-altar` is `nearest-forge`, of `*forges*`). Then five beats over `*forging-time*` (5 s), each a
+  function the tick runs:
+  - **the wake** (`forging-wake`, `*forging-wake*`): the forge's braziers flare one after another
+    (`torch-kindle`), its floor ring's runes light round it (`forge-wake`, the forge shader's
+    `wake_turn`), embers drawn in from the ring to the rune bed (`draw-mote`, necromancer.lisp);
+  - **the gather** (`forging-gather`, `*forging-gather*`): the hands cast (their `last-cast` and a
+    `cast-time` run at `*forging-cast-rate*`), motes of the spell's ramp stream from them
+    (`hand-point`) into the rune bed, the view narrows to `*forging-push-fov*` and shakes harder
+    (`kick-camera`: the shake shows while forging, `camera-shake-view`);
+  - **the burn** (`*forging-burn-start*`): the sigil burns into the rune bed as before (`forge-sigil`,
+    ring first by angle, then the glyph from its middle out, under a lamp flaring to
+    `*forging-lamp-peak*`, sparks off the burning front in its look's ramp, `*forging-ramps*`), while a
+    curtain of the spell's light rises round the dais and a narrow pillar of it over the rune bed (two
+    `aurora`s, `forging-curtain`, in `touch-colors`), its touch on the forge (`forging-burn-touch`:
+    blood drawn in for a drain, green motes for a heal, a void's pull for an Absorb) and, for shock,
+    lightning between the braziers and down into the rune bed (`forging-lightning`, `bolt-line`, which
+    fades while forging too);
+  - **the release** (`forging-release`, `*forging-release*`): a white flash (`restore-flash`, `:forge`,
+    `*forge-flash-color*`), a camera kick, `forge-release`, sparks off the braziers (fire's a burst), its
+    touch (frost glitter and chips, a ward's gold ring, a force's grit), and a band of light sweeping
+    out over the floor and walls as a nova's does, a fire spell's scorch or a frost one's rime after it
+    (`forging-sweep`, the lit shaders' `*nova-sweep-...*`, `*forging-sweep-reach*`);
+  - **the rune** (`forging-rune`, `*forging-condense*`): motes gather over the rune bed, the rune's
+    pickup (`forge-rune`, `*loot-rune-animations*`) appears there `*forging-rune-scale*` its size with
+    `forge-rune`, hangs `*forging-hang*` over it turning (squashed across as a coin edge-on), and from
+    `*forging-fly-start*` streaks to its key on the hotbar, sparks trailing, shrinking to a slot's size
+    (`slot-world-point`: a HUD point to the world, through the camera's fov), where the slot flashes
+    gold (`*slot-flash*`, inventory.lisp) to `forge-rise`.
+
+  The forge flares all through (`*forge-flare*`, `forging-flare`, at its height at the release), its
+  grooves turning to the spell's light. What a spell's forging looks like where it differs is its
+  `forging-touch` (`:fire`, `:frost`, `:shock`, `:drain`, `:heal`, `:ward`, `:absorb`, else `:force`).
+  Then the sigil fades a texel at a time, the view turns back and the forge comes up again
+  (`end-forging`, which takes away the curtains and the sweep). A key or a click ends it at once. The
+  rune is made before it starts, so nothing of it is saved (`level-effects` leaves its sprites out) and
+  a quit mid-way loses nothing. `preload-forging` stages it in `setup-scene`. `*forging-rate*` below 1
+  plays it slowly, to look at a beat. To see it: `(game (setf *forge-anywhere* t) (open-forge))` with a
+  draft that can be made, then `(game (forge-make-and-show))`; the debug level's altar stands at `(-7.2 0
   -7.2)`, its rune bed at `(-7.2 1.15 -7.2)`.
 - `src/elite.lisp`: elites, a deeper level's stronger monsters. A spawn on a generated level is
   one with the level's `*elite-chance*` (`:elite-chance` in `*run-levels*`): `elite-roll`, from

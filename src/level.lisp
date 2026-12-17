@@ -130,6 +130,7 @@ grudge. Returns them."
         (fill-pointer *level-exits*) 0
         (fill-pointer *level-zones*) 0
         (fill-pointer *level-altars*) 0
+        (fill-pointer *forges*) 0
         (fill-pointer *cache-spots*) 0
         (fill-pointer *captive-spots*) 0
         (fill-pointer *grooves*) 0

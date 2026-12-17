@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The forging plays in beats (`src/forging.lisp`), five seconds: the view steps back to take in the
+  forge, which wakes (its braziers flaring one after another, its floor ring lighting round, embers
+  drawn in); the hands pour the spell's light into it as the view pushes in and shakes; the sigil
+  burns in under a curtain and a pillar of the spell's light; the forge lets go with a flash, a kick,
+  a boom and a band of light sweeping the room (a fire spell's scorch or a frost one's rime after it);
+  and the rune gathers over the forge, hangs turning, and streaks to its key. Each element has its touch
+  (lightning between the braziers for shock, blood drawn in for a drain, and so on). New sounds:
+  `forge-wake`, `forge-gather`, `forge-release`, `forge-rune`.
 - The spellforge's altar is a forge shaped like a maw (`src/forge-altar.lisp`): a carved maw, its mouth a
   dark cavity behind its fangs with an iron lip lying in it, a rune bed on top where the rune's sigil burns, a horned brazier on each corner pillar,
   three bronze rings turning over it and a ring of runes in the floor, all glowing ember red; its

@@ -78,7 +78,11 @@ First-person, so stereo is fine (`:speech`).
 | fire-patch-ignite | 1 | P | 1.2 | 3 | `lay-fire-patch` flask.lisp, the floor catching fire (the spell-secondary branch's `fire-patch` prompt) |
 | fire-patch | 1 | P L | 4 | 2 | `skin-tick` on a `fire-patch` flask.lisp, while the ground burns; volume by its strength |
 | forge-burn | 3 | P | 1.4 | 3 | `forging-tick` forging.lisp, the forged rune's sigil starting to burn onto the altar |
-| forge-rise | 3 | P | 1.0 | 3 | `forging-tick` forging.lisp, the forged rune rising out of the sigil to fly to its key |
+| forge-rise | 3 | P | 1.0 | 3 | `forging-tick` forging.lisp, the forged rune reaching its key |
+| forge-wake | 3 | P | 1.6 | 3 | `start-forging` forging.lisp, the forge waking: its braziers flaring one after another |
+| forge-gather | 3 | P | 1.6 | 3 | `forging-tick` forging.lisp, the gather: the spell's light pouring from the hands into the forge |
+| forge-release | 3 | P | 2.2 | 3 | `forging-release` forging.lisp, the forge letting the spell's power go: the flash and the sweep |
+| forge-rune | 3 | P | 1.0 | 3 | `forging-rune` forging.lisp, the motes gathering into the forged rune over the rune bed |
 
 ## Player: body and movement
 
