@@ -15,7 +15,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   and the rune gathers over the forge, hangs turning, and streaks to its key. Each element has its touch
   (lightning between the braziers for shock, blood drawn in for a drain, and so on). New sounds:
   `forge-wake`, `forge-gather`, `forge-release`, `forge-rune`. Through it the room goes dark, the
-  forge its light (`*world-light*`, lights.lisp), its faces lit by its braziers.
+  forge its light (`*world-light*`, lights.lisp), its faces lit by its braziers. Enchanting lays the
+  weapon on the forge's lip instead: it fills with the sigil's light, its outline and picture glowing
+  in the spell's colour, then lifts and flies to its key.
 - The spellforge's altar is a forge shaped like a maw (`src/forge-altar.lisp`): a carved maw, its mouth a
   dark cavity behind its fangs with an iron lip lying in it, a rune bed on top where the rune's sigil burns, a horned brazier on each corner pillar,
   three bronze rings turning over it and a ring of runes in the floor, all glowing ember red; its

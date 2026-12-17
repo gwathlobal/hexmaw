@@ -128,6 +128,61 @@ void main(){
     (when (typep camera 'fps-camera)
       (face-camera forge-rune camera))))
 
+;;; A weapon being enchanted: its pickup's picture (the shield, which has none, its icon), its outline
+;;; glowing in the spell's colour as the loot's does (RIM-GLOW, monster.lisp).
+
+(define-shader-entity forge-weapon (rim-glow fx-sprite)
+  ((spell :initarg :spell :reader enchanting-spell)
+   (frame :initarg :frame :initform NIL :reader still-frame :documentation "A frame it shows still, or NIL to play its strip.")
+   (strength :initform 0.0 :accessor rim-strength :documentation "How strongly it glows: 0 to about 2.4.")
+   (shade :initform (vec 1 1 1) :reader weapon-shade :documentation "Its whole picture, brightened toward the spell's colour.")))
+
+(defmethod rim-width ((weapon forge-weapon)) 2)
+(defmethod rim-shade ((weapon forge-weapon)) (weapon-shade weapon))
+
+(defparameter *enchant-shade* 0.45 "How far a weapon being enchanted brightens toward its spell's colour at full glow.")
+
+;; Placed by the ceremony: lying on the lip, then turned to the camera as it lifts.
+(define-handler (forge-weapon tick) (dt)
+  (incf (age forge-weapon) dt)
+  (let* ((animation (sprite-animation forge-weapon))
+         (atlas (animation-atlas animation))
+         (count (getf atlas :frames)))
+    (strip-uv (frame-uv forge-weapon) atlas
+              (or (still-frame forge-weapon) (mod (floor (* (age forge-weapon) (animation-fps animation))) count))
+              count))
+  (let ((glow (glow forge-weapon))
+        (shade (weapon-shade forge-weapon))
+        (k (* *enchant-shade* (min 1.0 (rim-strength forge-weapon)))))
+    (spell-tint (enchanting-spell forge-weapon) glow 1.0)
+    (setf (vw glow) (float (min 1.0 (rim-strength forge-weapon)) 0f0)
+          (vx shade) (float (+ 1.0 (* k (vx glow))) 0f0)
+          (vy shade) (float (+ 1.0 (* k (vy glow))) 0f0)
+          (vz shade) (float (+ 1.0 (* k (vz glow))) 0f0))))
+
+(defmethod faces-camera-p ((weapon forge-weapon)) NIL)
+
+(defparameter *forging-icon-size* (/ 20 48.0) "Metres across the shield's icon laid on the lip: as the sigil's.")
+
+(defun make-forge-weapon (sink spell at)
+  "The picture of SINK's weapon being enchanted with SPELL, at AT."
+  (let ((weapon (if (guard-sink-p sink)
+                    (make-instance 'forge-weapon :animation (find-fx-animation 'weapon-icons) :spell spell
+                                                 :frame (getf *spell-icons* :ward) :location (vcopy at))
+                    (make-instance 'forge-weapon :animation (find-fx-animation (weapon-loot-strip (find-weapon (sink-weapon sink))))
+                                                 :spell spell :location (vcopy at)))))
+    (when (guard-sink-p sink)
+      (setf (scaling weapon) (vec *forging-icon-size* *forging-icon-size* 1.0)))
+    weapon))
+
+(defun lay-flat (weapon right)
+  "Lay WEAPON's picture flat, face up, its length (the picture's up) along RIGHT."
+  (let ((across (qfrom-angle +vz+ (float (- (/ pi 2)) 0f0)))
+        (flat (qfrom-angle +vx+ (float (- (/ pi 2)) 0f0)))
+        (turn (qfrom-angle +vy+ (float (atan (- (vz right)) (vx right)) 0f0))))
+    ;; Q* turns by its first quaternion first: across, then flat, then about +Y.
+    (setf (orientation weapon) (q* across (q* flat turn)))))
+
 (defun rune-animation (spell)
   (find-fx-animation (getf *loot-rune-animations* (spell-look spell) 'loot-rune-arcane)))
 
@@ -171,6 +226,10 @@ is left from the wake's end to the rune's flight, so the forge lights the room."
          :documentation "The hotbar slot its rune or weapon is on, or NIL: it flies to the bag.")
    (altar :initarg :altar :reader ceremony-altar :documentation "Where the sigil lies.")
    (forge :initarg :forge :initform NIL :reader ceremony-forge :documentation "The FORGE-ALTAR, or NIL with none near.")
+   (sink :initarg :sink :initform NIL :reader ceremony-sink
+         :documentation "The weapon being enchanted (a weapon's stack or a guard's name), or NIL for a rune.")
+   (weapon :initform NIL :accessor ceremony-weapon :documentation "Its FORGE-WEAPON, once laid.")
+   (weapon-lamp :initform NIL :accessor weapon-lamp :documentation "The spell's light on it, while it lies on the lip.")
    (touch :initarg :touch :reader ceremony-touch :documentation "Its spell's touch (FORGING-TOUCH).")
    (time :initform 0.0 :accessor ceremony-time)
    (pitch :initarg :pitch :reader start-pitch)
@@ -252,6 +311,7 @@ yaw 0 to -Z)."
                                        :spell spell :slot key :altar altar
                                        :forge (nearest-forge altar) :touch (forging-touch spell)
                                        :pull (forging-pull-offset player altar)
+                                       :sink (and (weapon-sink-p sink) sink)
                                        :pitch (vx (rotation player)) :yaw (vy (rotation player))
                                        :fov (fov (camera (scene +main+)))
                                        :look-pitch pitch :look-yaw yaw
@@ -354,10 +414,16 @@ drawn in from it to the rune bed."
       (loop repeat (floor (+ (* 30 dt) (random 1.0)))
             do (draw-mote (ring-point ceremony (random (* 2 pi))) (ceremony-altar ceremony) 0.6 (ceremony-ramp ceremony))))))
 
+(defun enchant-point (ceremony)
+  "Where a weapon being enchanted lies: on the forge's lip, or with no forge just under the sigil."
+  (let ((forge (ceremony-forge ceremony)))
+    (if forge (forge-lip forge) (v- (ceremony-altar ceremony) (vec 0 0.3 0)))))
+
 (defun forging-gather (ceremony time dt)
-  "The spell's light pouring from the hands into the forge, the view shaking harder as it does."
+  "The spell's light pouring from the hands into the forge, or into the weapon on its lip, the view
+shaking harder as it does."
   (let ((k (span-k time *forging-gather*))
-        (top (ceremony-altar ceremony)))
+        (top (if (ceremony-sink ceremony) (enchant-point ceremony) (ceremony-altar ceremony))))
     (when (< 0.0 k 1.0)
       (loop repeat (floor (+ (* 70 dt) (random 1.0)))
             do (draw-mote (hand-point (if (< (random 1.0) 0.5) -1 1)) top (+ 0.25 (random 0.15)) (ceremony-ramp ceremony)))
@@ -513,6 +579,87 @@ its key, a trail of sparks behind it."
                 *slot-flash-left* *slot-flash-time*)
           (play-sound :forge-rise))))))
 
+(defparameter *enchant-lay-time* 0.7 "Seconds the weapon takes from the hands to the lip, from the gather's start.")
+(defparameter *enchant-rim* '(0.25 1.6 2.4)
+  "Its outline's strength as it is laid, at the burn's end, and at the release.")
+(defparameter *enchant-lift* 2.85 "When the weapon lifts off the lip.")
+(defparameter *enchant-span* 0.95 "Metres the weapon spans along the lip, at most 1.3 times its size: a spear is shrunk to fit.")
+
+(defun weapon-size (weapon)
+  (if (still-frame weapon) *forging-icon-size* (float (animation-size (sprite-animation weapon)) 0f0)))
+
+(defun forging-weapon (ceremony time dt burn)
+  "The weapon being enchanted: brought down from the hands and laid on the forge's lip, its outline
+glowing in the spell's colour as the sigil's light pours into it from the rune bed, blazing at the
+release; then lifted over the forge, hanging there turning, and streaking to its key."
+  (let* ((sink (ceremony-sink ceremony))
+         (spell (ceremony-spell ceremony))
+         (ramp (ceremony-ramp ceremony))
+         (top (ceremony-altar ceremony))
+         (hang (v+ top (vec 0 *forging-hang* 0)))
+         (start (first *forging-gather*)))
+    (multiple-value-bind (lip right) (if (ceremony-forge ceremony)
+                                         (forge-lip (ceremony-forge ceremony))
+                                         (values (enchant-point ceremony) (vec 1 0 0)))
+      (when (and (<= start time) (null (ceremony-weapon ceremony)))
+        (let ((weapon (make-forge-weapon sink spell (hand-point 1))))
+          (lay-flat weapon right)
+          (enter weapon (scene +main+))
+          (setf (ceremony-weapon ceremony) weapon
+                (weapon-lamp ceremony) (add-lamp (v+ lip (vec 0 0.2 0)) (vec 0 0 0) 2.5 :altar T))))
+      ;; The hands step out of view once it has left them: low in the view, they hid it on the lip.
+      (setf *hands-forging* (< time (+ start *enchant-lay-time*)))
+      (let ((weapon (ceremony-weapon ceremony)))
+        (when weapon
+          (destructuring-bind (laid burnt released) *enchant-rim*
+            (let* ((lay (ease (/ (- time start) *enchant-lay-time*)))
+                   (lift (ease (span-k time (list *enchant-lift* (second *forging-condense*)))))
+                   (fly (ease (/ (- time *forging-fly-start*) *forging-fly-time*)))
+                   (loc (location weapon)))
+              ;; Its outline: faint as it is laid, filling through the burn, blazing at the release.
+              (setf (rim-strength weapon)
+                    (cond ((< time *forging-release*) (+ laid (* (- burnt laid) (max 0.0 (min 1.0 burn)))))
+                          (T (max burnt (- released (* 2.0 (- time *forging-release*)))))))
+              (cond ((< lift 0.001)
+                     ;; From the hand down onto the lip, spanning it.
+                     (let* ((hand (hand-point 1))
+                            (full (weapon-size weapon))
+                            (s (* full (min 1.3 (/ *enchant-span* full))))
+                            (scale (scaling weapon)))
+                       (v<- loc (v+ hand (v* (v- lip hand) lay)))
+                       (setf (vx scale) (float s 0f0) (vy scale) (float s 0f0))))
+                    (T
+                     ;; Lifted, turned to the camera, hanging and turning, then away to its key.
+                     (multiple-value-bind (target across) (slot-world-point (ceremony-slot ceremony) 0.6)
+                       (let* ((over (v+ lip (v* (v- hang lip) lift)))
+                              (since (max 0.0 (- time (second *forging-condense*)))))
+                         (v<- loc (v+ over (v* (v- target over) fly)))
+                         (let ((camera (camera (scene +main+))))
+                           (when (typep camera 'fps-camera) (face-camera weapon camera)))
+                         (let* ((full (* *forging-rune-scale* (min 1.0 (/ *enchant-span* (weapon-size weapon))) (weapon-size weapon)))
+                                (s (+ (* full (- 1.0 fly)) (* across 0.8 fly)))
+                                (turn (if (< 0.0 fly) 1.0 (max 0.2 (abs (cos (* 2.2 since))))))
+                                (scale (scaling weapon)))
+                           (setf (vx scale) (float (* s turn) 0f0) (vy scale) (float s 0f0)))))))
+              ;; Its light on the lip and the maw round it, with its glow; gone as it lifts.
+              (let ((lamp (weapon-lamp ceremony)))
+                (when lamp
+                  (v<- (color lamp) (v* (ceremony-light ceremony) (* 0.7 (min 2.0 (rim-strength weapon)) (- 1.0 lift))))))
+              ;; The sigil's light poured into it from the rune bed, along its length.
+              (when (and (< 0.0 burn 1.0) (< lift 0.001))
+                (loop repeat (floor (+ (* 45 dt) (random 1.0)))
+                      do (draw-mote top (v+ lip (v* right (- (random 0.9) 0.45))) 0.35 ramp)))
+              (when (and (released-p ceremony) (< (- time *forging-release*) dt))
+                (spray-sparks lip NIL 25 :ramp ramp :speed '(1.0 3.0)))
+              (when (< 0.0 fly 1.0)
+                (spray-sparks (vcopy loc) NIL 2 :ramp ramp :speed '(0.1 0.4)))
+              (when (and (not (flashed-p ceremony)) (<= (+ *forging-fly-start* *forging-fly-time*) time))
+                (setf (flashed-p ceremony) T)
+                (despawn weapon)
+                (setf *slot-flash* (ceremony-slot ceremony)
+                      *slot-flash-left* *slot-flash-time*)
+                (play-sound :forge-rise)))))))))
+
 (defun forging-view (ceremony time)
   "The player's view at TIME: tilting to the forge and taking it in, pushing in on it through the
 gather and the burn, thrown back out at the release, and turning back at the end."
@@ -611,7 +758,9 @@ gather and the burn, thrown back out at the release, and turning back at the end
               (when (< (random 1.0) 0.3)
                 (spray-sparks (vec (vx altar) (+ (vy altar) 0.03) (vz altar)) NIL 1
                               :kind :ember :ramp (ceremony-ramp ceremony) :speed '(0.3 0.7))))))))
-    (forging-rune ceremony time dt)
+    (if (ceremony-sink ceremony)
+        (forging-weapon ceremony time dt burn)
+        (forging-rune ceremony time dt))
     ;; The world is frozen, so the sparks and the lightning are stepped here.
     (when *spark-pool* (step-sparks *spark-pool* (float (min dt 0.05) 0f0)))
     (when (<= *forging-time* time)
@@ -635,14 +784,15 @@ gather and the burn, thrown back out at the release, and turning back at the end
 comes up again."
   (let ((ceremony *forging*))
     (when ceremony
-      (setf *forging* NIL *forge-flare* 0.0 *world-light* 1.0
+      (setf *forging* NIL *forge-flare* 0.0 *world-light* 1.0 *hands-forging* T
             *nova-sweep-radius* 0.0 *nova-sweep-trail* 0.0)
       (let ((forge (ceremony-forge ceremony)))
         (when forge
           (setf (forge-wake forge) 0.0)
           (when (forge-lamp forge) (v<- (color (forge-lamp forge)) *forge-light-color*))))
       (when *player* (setf (restore-flash *player*) 0.0))
-      (dolist (thing (list (ceremony-sigil ceremony) (ceremony-rune ceremony)))
+      (when (weapon-lamp ceremony) (remove-lamp (weapon-lamp ceremony)))
+      (dolist (thing (list (ceremony-sigil ceremony) (ceremony-rune ceremony) (ceremony-weapon ceremony)))
         (when (and thing (container thing)) (despawn thing)))
       (dolist (thing (list (ceremony-curtain ceremony) (ceremony-pillar ceremony)))
         (when (and thing (container thing)) (leave thing (container thing))))
@@ -672,5 +822,7 @@ comes up again."
   "Load what the forging moment shows, which only appears mid-game; a new scene has none under way."
   (setf *forging* NIL)
   (preload (make-instance 'forge-sigil) scene)
+  (dolist (strip (list* 'weapon-icons (mapcar (lambda (name) (weapon-loot-strip (find-weapon name))) (loot-weapons))))
+    (preload (make-instance 'forge-weapon :animation (find-fx-animation strip)) scene))
   (loop for (nil name) on *loot-rune-animations* by #'cddr
         do (preload (make-instance 'forge-rune :animation (find-fx-animation name)) scene)))

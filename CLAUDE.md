@@ -1864,6 +1864,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
     (`slot-world-point`: a HUD point to the world, through the camera's fov), where the slot flashes
     gold (`*slot-flash*`, inventory.lisp) to `forge-rise`.
 
+  **Enchanting** (the ceremony's `sink` a weapon, `weapon-sink-p`) has the same beats with the weapon
+  in the rune's place (`forging-weapon`): in the gather its picture (a `forge-weapon`, a `rim-glow`
+  `fx-sprite` of its loot strip, or for the shield, which has none, its icon) comes down out of the hands
+  and is laid flat along the forge's lip (`forge-lip`, `lay-flat`), spanning it (`*enchant-span*`), the
+  hands then out of view (`*hands-forging*`, hands.lisp, since low in the view they hid it); through
+  the burn the sigil's light pours from the rune bed into it, its outline (two texels, `rim-width`)
+  and its whole picture (`rim-shade`, `*enchant-shade*`) glowing in the spell's colour up to
+  `*enchant-rim*`, under a lamp of its light on the lip (`weapon-lamp`); and from `*enchant-lift*` it
+  lifts over the forge, hangs turning and streaks to its key as a rune does.
   The forge flares all through (`*forge-flare*`, `forging-flare`, at its height at the release), its
   grooves turning to the spell's light, and is the room's light: through the wake the rest goes dark,
   down to `*forging-dark*` of it, until the rune flies (`*world-light*`, lights.lisp: a share of the

@@ -167,6 +167,8 @@ a face. With RING, the ring of runes on the floor round it too."
          :documentation "0 to 1: how far round its floor ring the runes have woken, for the forging.")
    (braziers :initform () :accessor forge-braziers)
    (lamp :initform NIL :accessor forge-lamp :documentation "Its lamp over the rune bed, from the braziers.")
+   (facing :initarg :yaw :reader forge-yaw :documentation "The way its maw faces (the player's convention).")
+   (bare :initarg :bare :initform NIL :reader forge-bare)
    (orrery :initform NIL :accessor forge-orrery))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
@@ -389,6 +391,17 @@ void main(){
   vec3 lamp = lamp_part(light);
   color = vec4(fog_lit(surface * (light - lamp), surface * lamp + glow * glow_color, length(v_view_position)), 1.0);
 }")
+
+;;; Its lip, where a weapon is laid to be enchanted (forging.lisp).
+
+(defun forge-lip (forge)
+  "The middle of the top of FORGE's lip, and the way across it (its right, as one faces its maw)."
+  (destructuring-bind (lw lout lthick ltop lin) *forge-lip*
+    (declare (ignore lw lthick))
+    (multiple-value-bind (point direction) (forge-frame (forge-base forge) (forge-yaw forge))
+      (let ((y (+ (if (forge-bare forge) 0.0 (third *forge-dais*)) ltop 0.004))
+            (z (+ (/ (second *forge-body*) 2) (/ (- lout lin) 2))))
+        (values (funcall point 0 y z) (funcall direction 1 0 0))))))
 
 ;;; Placing one.
 
