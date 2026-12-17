@@ -242,6 +242,11 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The chapel's front room](dungeon-variety/chapel-front.jpg)
 
+    And its nave: braziers on the dais's front corners, candles by the altar, the maw and war tapestries,
+    urns, bones and rubble, moss, lichen and a seep on the rock.
+
+![The chapel's nave](dungeon-variety/chapel-nave.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)
