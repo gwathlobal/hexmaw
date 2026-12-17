@@ -28,7 +28,6 @@ legend
   a box 0 0.4 dais, spawn acolyte|necromancer south
   A box 0 0.4 dais, box 0.4 1.1 cult-altar, pickup reward    ; the altar, 0.7 m over the dais
   E box 0 0.4 dais, box 0.4 1.1 cult-altar, prop candles 30  ; its ends, candles on them
-  C box 0 0.4 dais, prop candles 30
   x floor marble-black                                     ; the dais's ring
   S prop skulls 40                                         ; props (props.lisp)
   U prop urn 40
@@ -48,7 +47,7 @@ plan 0
 #######KK##pp##QQ#######
 #####//SxxxxxxxxU\\#####
 #ooo#...x%EAAE%x...#ooo#
-#tooq...xC%aa%Cx...root#
+#tooq...x%%aa%%x...root#
 #ooo#.B.xxxxxxxx.Bk#ooo#
 #####...LL....LL...#####
 w.c..................h.e

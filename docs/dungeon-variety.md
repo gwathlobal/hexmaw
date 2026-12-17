@@ -263,10 +263,10 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 12. ✅ **Candles give light, and the shrine dressed.** Candles (`:light` in `*prop-kinds*`) have a low,
     flickering lamp and flames that glow. The shrine, the crypt and the vestry lose their torches to
-    candles: on the shrine's dais, the crypt's corner sarcophagi, the vestry's benches. The shrine: a
+    candles, one for each: on the shrine's dais, two of the crypt's corner sarcophagi, a vestry bench. The shrine: a
     plinth and a carved cornice, a mosaic runner from the south doorway to the step, urn and amphora,
     the maw and hunt tapestries, a plaque, a crack and moss, and candles, skulls and bones left as
-    offerings before its false door.
+    offerings before its false door. A prop on a box stays on its top (candles hung off a dais's end).
 
 ![The shrine's dais by candlelight](dungeon-variety/shrine-candles.jpg)
 ![Offerings before the false door](dungeon-variety/shrine-false-door.jpg)

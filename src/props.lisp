@@ -136,6 +136,33 @@ plinth). A fresh vec."
                      (decf (vz p) (* bz out)))))))
     p))
 
+(defun keep-on-top (point half)
+  "POINT moved in so a picture HALF wide (most of it) stays over the top it stands on: a prop in a
+box's edge cell (candles on the end of a dais or an altar) hung over the drop. Only an edge with
+nothing as high beyond it counts, so the seams between a floor's slabs don't move it. A fresh vec."
+  (let* ((p (vcopy point)) (y (vy point)) (h (* 0.8 half)) (top NIL))
+    (flet ((wedge-p (s) (and (< 6 (length s)) (/= 0f0 (aref s 6))))
+           (beyond-p (x z)
+             ;; Something under the prop's height just past an edge: the top goes on.
+             (loop for s across *solids*
+                   thereis (and (<= (aref s 0) x (aref s 3)) (<= (aref s 2) z (aref s 5))
+                                (<= (aref s 1) (- y 0.05) (aref s 4))))))
+      (loop for s across *solids*
+            when (and (not (wedge-p s)) (< (abs (- (aref s 4) y)) 0.01)
+                      (<= (aref s 0) (vx p) (aref s 3)) (<= (aref s 2) (vz p) (aref s 5)))
+              do (setf top s) (return))
+      (when top
+        (let ((x0 (aref top 0)) (x1 (aref top 3)) (z0 (aref top 2)) (z1 (aref top 5)))
+          (when (and (< (- (vx p) x0) h) (< (* 2 h) (- x1 x0)) (not (beyond-p (- x0 0.05) (vz p))))
+            (setf (vx p) (+ x0 h)))
+          (when (and (< (- x1 (vx p)) h) (< (* 2 h) (- x1 x0)) (not (beyond-p (+ x1 0.05) (vz p))))
+            (setf (vx p) (- x1 h)))
+          (when (and (< (- (vz p) z0) h) (< (* 2 h) (- z1 z0)) (not (beyond-p (vx p) (- z0 0.05))))
+            (setf (vz p) (+ z0 h)))
+          (when (and (< (- z1 (vz p)) h) (< (* 2 h) (- z1 z0)) (not (beyond-p (vx p) (+ z1 0.05))))
+            (setf (vz p) (- z1 h))))))
+    p))
+
 (defun add-prop (name point &optional (skip 0))
   "A prop NAME standing at POINT (PLACE-BLOCK, from a block's prop_ empty), unless left out by
 chance (PROP-SKIPPED-P), or one on the floor within *GLOW-CLEARANCE* of a glowing clump (a cave's
@@ -145,8 +172,9 @@ torch turned into one, placed before its scatter). One that blocks the way gets 
   ;; Clear of the walls: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in
   ;; the wall.
   (unless (getf (prop-kind name) :hangs)
-    (setf point (clear-of-walls point (min *prop-wall-clearance*
-                                           (+ *prop-wall-margin* (prop-half-width name))))))
+    (setf point (keep-on-top (clear-of-walls point (min *prop-wall-clearance*
+                                                       (+ *prop-wall-margin* (prop-half-width name))))
+                             (prop-half-width name))))
   (unless (or (getf (prop-kind name) :glow) (getf (prop-kind name) :hangs))
     (when (find-if (lambda (p)
                      (and (getf (prop-kind (prop-name p)) :glow)
