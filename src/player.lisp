@@ -346,11 +346,13 @@ move's delta turned the view a long way (after Esc twice, with no move on the pa
   (show-cursor (context +main+))
   (setf (mouse-look player) NIL))
 
-(defun look-direction (player)
-  "Unit vector the player is looking along, pitch included."
+(defun look-direction (player &optional into)
+  "Unit vector the player is looking along, pitch included: a new one, or written into vec3 INTO."
   (let ((pitch (vx (rotation player)))
         (yaw (vy (rotation player))))
-    (vec (* (sin yaw) (cos pitch)) (- (sin pitch)) (- (* (cos yaw) (cos pitch))))))
+    (if into
+        (vsetf into (* (sin yaw) (cos pitch)) (- (sin pitch)) (- (* (cos yaw) (cos pitch))))
+        (vec (* (sin yaw) (cos pitch)) (- (sin pitch)) (- (* (cos yaw) (cos pitch)))))))
 
 (defun spell-price (spell)
   "What a cast of SPELL takes, by its tier (SPELL-TIER): :STAMINA or :MANA and how much, or NIL

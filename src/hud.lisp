@@ -320,6 +320,24 @@ machine shows whether the frame goes to drawing or to the fixed step catching up
 (defmethod hud-shown-p ((display fps-display))
   *show-fps*)
 
+(defvar *fps-text* (make-array 64 :element-type 'character :fill-pointer 0)
+  "The frame counter's line, written in place: FORMAT made a stream and its string each update.")
+
+(defun put-digits (string n)
+  "Append the non-negative integer N's digits to STRING."
+  (when (<= 10 n) (put-digits string (floor n 10)))
+  (vector-push-extend (digit-char (mod n 10)) string))
+
+(defun put-tenths (string x)
+  "Append the non-negative number X to STRING to one decimal, as ~,1F writes it."
+  (let ((k (round (* 10 x))))
+    (put-digits string (floor k 10))
+    (vector-push-extend #\. string)
+    (vector-push-extend (digit-char (mod k 10)) string)))
+
+(defun put-text (string text)
+  (loop for char across text do (vector-push-extend char string)))
+
 (defmethod render :before ((display fps-display) (program shader-program))
   ;; Render runs once a frame (the tick runs at a fixed rate), so count here.
   (let* ((now (get-internal-real-time))
@@ -331,12 +349,18 @@ machine shows whether the frame goes to drawing or to the fixed step catching up
         (let ((timing *frame-timing*)
               (frames (frames display))
               (ms (/ 1000.0 internal-time-units-per-second)))
-          (setf (text display)
-                (format NIL "~d FPS  tick ~,1f ms x~,1f  draw ~,1f ms"
-                        (round frames elapsed)
-                        (/ (* ms (aref timing 0)) frames)
-                        (/ (aref timing 2) frames)
-                        (/ (* ms (aref timing 1)) frames)))))
+          ;; "~d FPS  tick ~,1f ms x~,1f  draw ~,1f ms", written into *FPS-TEXT*.
+          (let ((line *fps-text*))
+            (setf (fill-pointer line) 0)
+            (put-digits line (round frames elapsed))
+            (put-text line " FPS  tick ")
+            (put-tenths line (/ (* ms (aref timing 0)) frames))
+            (put-text line " ms x")
+            (put-tenths line (/ (aref timing 2) frames))
+            (put-text line "  draw ")
+            (put-tenths line (/ (* ms (aref timing 1)) frames))
+            (put-text line " ms")
+            (setf (text display) line))))
       (fill *frame-timing* 0)
       (setf (frames display) 0
             (since display) now))))

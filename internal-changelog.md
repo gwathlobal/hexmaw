@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The frame counter writes its line into a kept string (`*fps-text*`, `put-digits`, `put-tenths`)
+  instead of `format`, which made a stream and a string twice a second; `aimed-creature` (the elite
+  bar's aim, a few times a second) takes the view's direction and its hit point into kept vectors
+  (`look-direction`'s optional INTO).
+
 - A creature planning a wander, a chase or a flight makes only the path it keeps: the spots a
   wander could go to were collected in a list (hundreds of conses), and every cell along the way got
   a point, a list and a vector before smoothing kept a few. `nav-reachable-spot` counts the spots
