@@ -232,6 +232,11 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![A hall in white and black marble](dungeon-variety/hall-marble.jpg)
 
+9. ✅ **The prisons dressed.** The pit and the cells got a plinth, pilasters and timber ribs, shackles on the
+   walls by the captive, bones, skulls, straw and a stub of candle, cracks, a handprint and a seep.
+
+![The prison pit's alcove](dungeon-variety/prison-pit.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)
