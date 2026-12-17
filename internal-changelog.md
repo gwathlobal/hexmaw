@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The music director's tick allocates nothing: it made its list of tracks afresh every tick
+  (`music-tracks`, an `append` and a `remove-duplicates` whose hash table was most of it), and now
+  keeps it until `*music-moods*`, `*screen-music*` or `*boss-themes*` changes; and it asked each
+  track's voice whether it was paused every tick, which allocates in cl-mixed, and now remembers what
+  it found or set (its `paused` plist).
+
 - Trial's `render` for a `vertex-entity`, every entity's draw, is redefined in `src/uniforms.lisp`
   to set its three matrices through the game's `(setf uniform)`: through Trial's, they were 48 bytes
   an entity a frame, about a quarter of what a running frame allocated. A newer Trial that sets
