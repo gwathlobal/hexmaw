@@ -7,8 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
-- The spellforge's altar is a forge shaped like a maw (`src/forge-altar.lisp`): a carved maw over an
-  iron lip under its lower jaw, a rune bed on top where the rune's sigil burns, a horned brazier on each corner pillar,
+- The spellforge's altar is a forge shaped like a maw (`src/forge-altar.lisp`): a carved maw, its mouth a
+  dark cavity behind its fangs with an iron lip lying in it, a rune bed on top where the rune's sigil burns, a horned brazier on each corner pillar,
   three bronze rings turning over it and a ring of runes in the floor, all glowing ember red; its
   runes flare and its rings spin up while a rune is forged. In the sanctum (`shrine-altar`), the town's
   temple and the debug level, replacing the slab and its floating sigil. A blueprint's `altar` takes

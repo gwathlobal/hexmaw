@@ -1,7 +1,7 @@
 (in-package #:hexmaw)
 
 ;;; The spellforge's altar (forge.lisp): a forge-altar shaped like a maw. A stone body on a low
-;;; dais, its front a carved maw over a black iron lip where a weapon is laid, its top the rune
+;;; dais, its front a carved maw, its fangs round a dark cavity with an iron lip in it where a weapon is laid, its top the rune
 ;;; bed where a rune's sigil burns (forging.lisp), a squat pillar at each corner with a horned
 ;;; brazier on it, three bronze rings turning over it, and a ring of runes cut in the floor round
 ;;; it. Built of boxes, as the levels are, but drawn as one mesh with a texture of its own
@@ -18,10 +18,13 @@
 ;; its maw.
 (defparameter *forge-dais* '(3.4 2.7 0.2) "Width, depth and height of the dais it stands on.")
 (defparameter *forge-body* '(1.8 1.1 0.95) "Width, depth and height of its body: the maw and the rune bed.")
-(defparameter *forge-lip* '(1.3 0.28 0.1 0.21)
-  "The iron lip under its maw, jutting from the face just below the lower jaw (the front panel's
-lower lip is 0.21 m up): width, how far it juts out of the body, thickness, and its top's height over
-the body's foot.")
+(defparameter *forge-lip* '(1.0 0.05 0.09 0.44 0.22)
+  "The iron lip lying in its maw on the lower fangs' tips (where the front panel's painted bar was,
+0.35 to 0.44 m up): width, how far it juts out of the face (barely: further, it hid the lower fangs
+from above), thickness, its top's height over the body's foot, and how far into the mouth it reaches.")
+(defparameter *forge-mouth-depth* 0.35
+  "Metres the mouth's cavity reaches into the body behind the face: the front panel's mouth is cut
+away (its box is the atlas's :MOUTH), so the fangs stand in front of it.")
 (defparameter *forge-pillars* '(0.36 1.2 1.24 0.72)
   "Its corner pillars: side, height, and how far right and out of the middle their middles stand.")
 (defparameter *forge-ring* 2.55 "Metres from its middle to the outside of the ring of runes on the floor.")
@@ -73,14 +76,14 @@ their rings spin up and burn.")
   (destructuring-bind (dw dd dh) *forge-dais*
     (declare (ignore dw dd))
     (destructuring-bind (bw bd bh) *forge-body*
-      (destructuring-bind (lw lout lthick ltop) *forge-lip*
+      (destructuring-bind (lw lout lthick ltop lin) *forge-lip*
         (destructuring-bind (ps ph px pz) *forge-pillars*
           (let ((y (if bare 0.0 dh))
                 (hw (/ bw 2)) (hd (/ bd 2)) (s (/ ps 2)))
             (append
              (list (list (- hw) y (- hd) hw (+ y bh) hd
                          '(:front :front :back :back :left :side :right :side :top :top))
-                   (list (- (/ lw 2)) (+ y ltop (- lthick)) (- hd 0.1) (/ lw 2) (+ y ltop) (+ hd lout)
+                   (list (- (/ lw 2)) (+ y ltop (- lthick)) (- hd lin) (/ lw 2) (+ y ltop) (+ hd lout)
                          '(:front :lip :left :iron :right :iron :top :iron)))
              (loop for (sx sz) in '((-1 -1) (1 -1) (-1 1) (1 1))
                    for cx = (* sx px) for cz = (* sz pz)
@@ -130,6 +133,18 @@ a face. With RING, the ring of runes on the floor round it too."
           (loop for (face region) on (seventh box) by #'cddr
                 do (multiple-value-bind (corners normal) (forge-face-corners box face)
                      (quad corners normal region))))
+        ;; The mouth's cavity, seen through the cut-out face: its back, floor, roof and ends, each
+        ;; facing into it.
+        (forge-region :front)
+        (destructuring-bind (mx0 my0 mx1 my1) (getf *forge-regions* :mouth)
+          (let* ((y (if bare 0.0 (third *forge-dais*)))
+                 (my0 (+ y my0)) (my1 (+ y my1))
+                 (zf (/ (second *forge-body*) 2)) (zb (- zf *forge-mouth-depth*)))
+            (quad (list (list mx0 my0 zb) (list mx1 my0 zb) (list mx1 my1 zb) (list mx0 my1 zb)) '(0 0 1) :cavity)
+            (quad (list (list mx0 my0 zf) (list mx1 my0 zf) (list mx1 my0 zb) (list mx0 my0 zb)) '(0 1 0) :cavity)
+            (quad (list (list mx0 my1 zb) (list mx1 my1 zb) (list mx1 my1 zf) (list mx0 my1 zf)) '(0 -1 0) :cavity)
+            (quad (list (list mx0 my0 zf) (list mx0 my0 zb) (list mx0 my1 zb) (list mx0 my1 zf)) '(1 0 0) :cavity)
+            (quad (list (list mx1 my0 zb) (list mx1 my0 zf) (list mx1 my1 zf) (list mx1 my1 zb)) '(-1 0 0) :cavity)))
         (when ring
           (let ((r *forge-ring*) (y 0.006))
             (quad (list (list (- r) y r) (list r y r) (list r y (- r)) (list (- r) y (- r))) '(0 1 0) :ring))))

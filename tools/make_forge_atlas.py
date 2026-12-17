@@ -15,6 +15,7 @@ the mouth.
 import argparse
 import os
 import sys
+from collections import deque
 
 import numpy as np
 from PIL import Image
@@ -62,6 +63,9 @@ def main():
     p.add_argument("--ring")
     p.add_argument("--back", required=True)
     p.add_argument("--bar", type=int, nargs=4, required=True, metavar=("X0", "Y0", "X1", "Y1"))
+    p.add_argument("--mouth-seed", type=int, nargs=2, default=(862, 450), metavar=("X", "Y"),
+                   help="A pixel inside the front panel's mouth.")
+    p.add_argument("--mouth-dark", type=int, default=45, help="The mouth's pixels: R + G + B under this.")
     p.add_argument("--palette", default="art/style/palette.txt")
     a = p.parse_args()
 
@@ -69,22 +73,41 @@ def main():
     body_w, body_d, body_h = 1.8, 1.1, 0.95
     pillar_s, pillar_h = 0.36, 1.2
     ring = 2.55
-    lip_w, lip_t = 1.3, 0.1
+    lip_w, lip_t, lip_len = 1.0, 0.09, 0.27
+    cavity_w, cavity_h = 1.5, 0.55
 
     regions = {}
     pieces = []
 
-    def add(name, img, glow=True, key=None):
-        pieces.append((name, img, glow, key))
+    def add(name, img, glow=True, key=None, cut=None):
+        pieces.append((name, img, glow, key, cut))
 
     front = Image.open(a.front).convert("RGB")
-    # The bar painted across the mouth is painted out, the mouth's black in its place: the real
-    # lip juts from the face under the lower jaw instead.
+    # The bar painted across the mouth is painted out, and the mouth's black is cut away (alpha 0),
+    # so the fangs stand as cut-outs in front of the cavity the game builds behind them, and the
+    # real lip lies in it. The cut is the dark region round the mouth's middle (--mouth-seed).
     x0, y0, x1, y1 = a.bar
-    mouth = front.copy()
+    painted = front.copy()
     dark = front.getpixel(((x0 + x1) // 2, y0 - 30))
-    mouth.paste(dark, (x0 - 4, y0 - 4, x1 + 4, y1))
-    add("front", fit(mouth, px(body_w), px(body_h)))
+    painted.paste(dark, (x0 - 4, y0 - 4, x1 + 4, y1 + 4))
+    shade = np.asarray(painted).astype(int).sum(2)
+    cut = np.zeros(shade.shape, bool)
+    sx, sy = a.mouth_seed
+    cut[sy, sx] = True
+    todo = deque([(sy, sx)])
+    while todo:
+        cy, cx = todo.popleft()
+        for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+            if 0 <= ny < shade.shape[0] and 0 <= nx < shade.shape[1] and not cut[ny, nx] and shade[ny, nx] < a.mouth_dark:
+                cut[ny, nx] = True
+                todo.append((ny, nx))
+    mouth_img = Image.fromarray((cut * 255).astype(np.uint8))
+    add("front", fit(painted, px(body_w), px(body_h)), cut=fit(mouth_img.convert("RGB"), px(body_w), px(body_h)))
+    ys, xs = np.where(cut)
+    fw, fh = front.size
+    # The mouth's box on the face, in metres from the face's middle (x) and foot (y), a texel out.
+    mouth = ((xs.min() / fw - 0.5) * body_w - 1 / TPM, (1 - ys.max() / fh) * body_h - 1 / TPM,
+             (xs.max() / fw - 0.5) * body_w + 1 / TPM, (1 - ys.min() / fh) * body_h + 1 / TPM)
     add("top", fit(Image.open(a.top), px(body_w), px(body_d)))
     add("side", fit(Image.open(a.side), px(body_d), px(body_h)))
     pil = Image.open(a.pillar)
@@ -95,8 +118,18 @@ def main():
     add("cap", fit(top, px(pillar_s), px(pillar_s), crop=(0, 0, top.height // 6, top.height // 6)), glow=False)
     # The lip's face is the painted bar itself; its other faces a plain stretch of it.
     add("lip", fit(front, px(lip_w), px(lip_t), crop=tuple(a.bar)), glow=False)
-    x0, y0, x1, y1 = a.bar
-    add("iron", fit(front, px(lip_w), px(0.28), crop=(x0 + (x1 - x0) // 6, y0 + 12, x0 + (x1 - x0) // 4, y0 + 40)), glow=False)
+    # Its top and ends: the bar's own texels, its rivet rows tiled, not stretched.
+    bar = fit(front, px(lip_w), px(lip_t), crop=tuple(a.bar))
+    top_img = Image.new("RGB", (px(lip_w), px(lip_len)))
+    for ty in range(0, px(lip_len), px(lip_t)):
+        top_img.paste(bar, (0, ty))
+    add("iron", top_img, glow=False)
+    # The cavity behind the fangs: the back panel's plain lower courses, darkened and greyed.
+    back = Image.open(a.back).convert("RGB")
+    plain = fit(back, px(cavity_w), px(cavity_h), crop=(0, back.height * 2 // 3, back.width, back.height))
+    c = np.asarray(plain).astype(float)
+    c = (c * 0.6 + c.mean(2, keepdims=True) * 0.4) * 0.3
+    add("cavity", Image.fromarray(c.astype(np.uint8)), glow=False)
     if a.ring:
         add("ring", fit(Image.open(a.ring), 2 * px(ring), 2 * px(ring)), key="magenta")
 
@@ -104,12 +137,14 @@ def main():
     size = 512
     atlas = np.zeros((size, size, 4), np.uint8)
     x = y = row = 0
-    for name, img, glow, key in sorted(pieces, key=lambda t: -t[1].height):
+    for name, img, glow, key, cut in sorted(pieces, key=lambda t: -t[1].height):
         w, h = img.size
         if x + w > size:
             x, y, row = 0, y + row, 0
         rgb = np.asarray(img.convert("RGB")).copy()
         alpha = np.full((h, w), 255, np.uint8)
+        if cut is not None:
+            alpha[np.asarray(cut)[..., 0] >= 128] = 0
         if key == "magenta":
             r, g, b = rgb[..., 0].astype(int), rgb[..., 1].astype(int), rgb[..., 2].astype(int)
             # Magenta and the pinkish fringe it leaves round the ring.
@@ -126,7 +161,7 @@ def main():
     Image.fromarray(atlas, "RGBA").save(a.out + ".png")
     with open(a.out + ".lisp", "w") as f:
         f.write(";; Made by tools/make_forge_atlas.py: each region (X Y W H) in texels from the bottom left.\n")
-        f.write("(:size (%d %d)\n :regions (" % (size, size))
+        f.write("(:size (%d %d)\n :mouth (%.3f %.3f %.3f %.3f)\n :regions (" % ((size, size) + mouth))
         f.write("\n            ".join(":%s (%d %d %d %d)" % ((n,) + regions[n]) for n in sorted(regions)))
         f.write("))\n")
     print("wrote %s.png and .lisp: %s" % (a.out, ", ".join("%s %dx%d" % (n, r[2], r[3]) for n, r in sorted(regions.items()))))
