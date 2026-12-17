@@ -16,7 +16,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   `scatter cave` rule (`scatter-spots`), one clump in five glowing with a cyan-green or violet lamp,
   and 70% of a cave's torches swapped for glowing clumps (`add-cave-glow`). Glowing props draw their
   brightest texels unlit. `tools/assemble_props.py` reads several sliced sheets. 28.6 props a level
-  over run seeds 1 to 30, against 10.7.
+  over run seeds 1 to 30, against 10.7. Caves with lava (`scatter lava 12`) get rock only, fewer, and
+  keep their torches. The scorch decal is muted to grey soot (the palette had turned it violet), but still read as a
+  bush, so cracks replace it in the long corridor and the outpost.
 - Wall reliefs, decals and tapestries. Three relief panels, wall surfaces as the descent's arch
   is: a horned skull and a faded mural flanking the chamber's north doorway, standing on its
   plinth (`make_texture.py --lift`), and a false door in the shrine. Decals (`src/decals.lisp`): a

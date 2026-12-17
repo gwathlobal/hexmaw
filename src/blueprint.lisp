@@ -86,10 +86,12 @@ bronze plaque, a seep of damp, a bloody handprint and hanging roots.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2) ("stalagmites" 2) ("boulder" 1) ("stalagmite" 1))
-     ("glowcaps" "crystals")))
+     ("glowcaps" "crystals"))
+    ;; A cave with lava: rock only, nothing that grows, and no glowing clumps, the lava being its light.
+    ("lava" (("stones" 3) ("stalagmites" 2) ("boulder" 1) ("stalagmite" 1)) ()))
   "What a blueprint's `scatter SET [SHARE SKIP]` stands along its walls (SCATTER-SPOTS): each set's
-props with their weights, then its glowing ones: one spot in five (at least one a storey) is a
-glowing clump instead, never left out, the room's light. SHARE percent of the floor cells beside
+props with their weights, then its glowing ones, if it has any: one spot in five (at least one a
+storey) is a glowing clump instead, never left out, the room's light. SHARE percent of the floor cells beside
 a wall (25 by default) get one, none beside another or near a doorway, the solid ones only with room round them; each is left out
 SKIP percent of the time on a generated level (40), as a prop's SKIP is.")
 
@@ -460,7 +462,7 @@ nearest wall, which a pilaster would become.")
                                         (append numbers (nthcdr (length numbers) (second feature)))))))))
           ((string-equal key "scatter")
            ;; scatter SET [SHARE SKIP]: see *SCATTER-SETS*.
-           (need 1)
+           (unless (<= 1 (length args) 3) (fail line NIL "scatter takes a set, then a share and a skip if wanted."))
            (unless (assoc (first args) *scatter-sets* :test #'string-equal)
              (fail line NIL "scatter takes ~{~a~^, ~}." (mapcar #'first *scatter-sets*)))
            (setf (scatter blueprint)
@@ -1072,8 +1074,8 @@ the cells round it (a metre either way) are floor or wall. GLOWS is true for a g
                 (setf (gethash (list r c) chosen) T)
                 (push (list r c name NIL) spots))))))
       ;; One in five (at least one) glows: those the hash puts first.
-      (let ((lights (subseq (sort (copy-list spots) #'< :key (lambda (s) (cell-hash (first s) (second s) 211)))
-                            0 (min (length spots) (max 1 (floor (length spots) 5))))))
+      (let ((lights (if (null glows) () (subseq (sort (copy-list spots) #'< :key (lambda (s) (cell-hash (first s) (second s) 211)))
+                            0 (min (length spots) (max 1 (floor (length spots) 5)))))))
         (dolist (spot lights)
           (setf (third spot) (nth (mod (cell-hash (first spot) (second spot) 307) (length glows)) glows)
                 (fourth spot) T)))

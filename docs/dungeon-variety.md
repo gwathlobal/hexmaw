@@ -191,7 +191,8 @@ flagstones: patterned floors are for edges and accents, not fills.
 6. ✅ **Caves: their own light and props.** A cave prop sheet (stalagmites, a boulder, stones,
    mushrooms, glowing mushrooms and crystals, roots), stood along the rock by a `scatter cave` rule,
    one clump in five glowing cyan-green or violet with a lamp, and 70% of a cave's torches swapped
-   for glowing clumps. *`src/blueprint.lisp` (`scatter`, `scatter-spots`), `src/props.lisp` (glow,
+   for glowing clumps (lava caves get rock only, fewer, and keep their torches: their mushrooms lit
+   gold by the lava were too much). *`src/blueprint.lisp` (`scatter`, `scatter-spots`), `src/props.lisp` (glow,
    `add-cave-glow`), `art/props/cave-1.png`.* Props went from 10.7 to 28.6 a level.
 
 ![A cavern lit violet by crystals](dungeon-variety/cave-cavern.jpg)

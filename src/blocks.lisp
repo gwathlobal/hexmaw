@@ -713,10 +713,11 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
             (let ((a (world lo)) (b (world hi)))
               (add-waterfall container (vmin a b) (vmax a b)))))
         ;; After the solids, so ADD-TORCH finds the walls.
-        ;; A cave's torches are mostly glowing growths instead (props.lisp).
+        ;; A cave's torches are mostly glowing growths instead (props.lisp), but not by lava.
         (dolist (p (getf def :torches))
           (let ((w (world p)))
-            (if (and (member "cave" (getf def :tags) :test #'string-equal) (cave-glow-p w))
+            (if (and (member "cave" (getf def :tags) :test #'string-equal) (null (getf def :liquids))
+                     (cave-glow-p w))
                 (add-cave-glow w)
                 (add-torch container (vx w) (vy w) (vz w)))))
         ;; Props (props.lisp).

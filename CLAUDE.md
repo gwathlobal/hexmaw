@@ -897,7 +897,9 @@ real time instead.
   never left out: `glowcaps` (pale cyan-green) or `crystals` (violet), kinds with `:glow`, whose lamp
   (`*glow-strength*`, `*glow-radius*`) is the cave's light and whose brightest texels the pool draws
   unlit (its vertex's glows flag). A cave's torches are mostly such clumps too (`*cave-glow-chance*`,
-  70, `add-cave-glow` on the floor under the torch, from `place-block`). Over run seeds 1 to 30 a
+  70, `add-cave-glow` on the floor under the torch, from `place-block`), but not in a cave with lava:
+  there `scatter lava 12` stands only rock (stones, stalagmites, a boulder), fewer, and no glowing
+  clumps (the cave, lava lake, lava chasm and magma pool). Mushrooms by lava, lit gold, were too much. Over run seeds 1 to 30 a
   level has 28.6 props (up to 84 with many caves). Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
   its aisles, amphorae and urns in the chamber's corners, bones, a crate and sacks in the cell,
   candles, skulls and bones in the crypt, bones in the corridor and rubble in the long corridor;
@@ -5275,11 +5277,13 @@ tools/restyle.py --house data/sprites/props/props.png
 The decals (src/decals.lisp) are one generated sheet of eight, `art/decals/sheet-1.png`
 (`art/prompts/wall-decals.txt` and `style-common.txt`; the anchor and the wall stone as references),
 assembled as the props are, each cut to its height at 64 px a metre and standing on its cell's bottom
-(`--cold` keeps the plaque's verdigris and the seep's crust):
+(`--cold` keeps the plaque's verdigris and the seep's crust; the scorch is muted to grey soot, which
+the palette otherwise turned violet, but its shape still reads as a dead bush, so no block uses it
+until it is drawn again):
 
 ```bash
 python3 tools/slice_frames.py art/decals/sheet-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom all:8
-tools/assemble_props.py /tmp/decals/all data/sprites/decals/decals moss=0.9 crack=1.1 scorch=1.2 chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9
+tools/assemble_props.py /tmp/decals/all data/sprites/decals/decals moss=0.9 crack=1.1 scorch=1.2 chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9 --mute scorch=0.15,0.6
 tools/restyle.py --house data/sprites/decals/decals.png
 ```
 
