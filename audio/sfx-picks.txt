@@ -187,7 +187,7 @@ boss-wake 1 gain=4
 boss-fall 2 gain=6
 forge-burn 1
 forge-rise 2
-forge-wake 1 gain=12
+forge-wake 4 lowcut=120
 forge-gather 3
 forge-release 1
 forge-rune 2
@@ -198,4 +198,4 @@ forge-strain 6 end=0.75
 forge-crumble 3
 forge-tear 3
 forge-maw 2 even
-forge-notice 2 gain=-6
+forge-notice 3 gain=-3

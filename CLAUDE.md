@@ -1942,7 +1942,9 @@ tools/make_voxels.py data/sprites/voxels $(for l in fire frost shock drain heal 
   shader's `dissolve`, those about to go burning in its light), a weapon's enchantment is torn out of
   it and the plain weapon flies back to its key (`*unweave-return*`); the dust given back streams from
   it into the hands (`*unweave-dust*`). The room goes `*unweave-dark*` as dark as for a forging.
-  **Its sounds** (`audio/sfx.md`): `forge-wake` (the braziers' own crackles, `torch-kindle`, buried it),
+  **Its sounds** (`audio/sfx.md`): `forge-wake` (the braziers' own crackles, `torch-kindle`, buried it,
+  and its first takes were all rumble under 320 Hz, which a headset hardly plays: check a clip's
+  spectrum, not only its level),
   `forge-gather` with `forge-dust` at the maw,
   `forge-ring` (the runes' whirl, cut at the height of its rise and started `*forging-ring-sound*` of
   play before the release, `ceremony-pace`), `forge-burn`, `forge-release` with `forge-scatter`,
