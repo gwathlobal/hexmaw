@@ -565,6 +565,11 @@ to its kind. Whatever won't fit is lost. Harmless on a current one."
 
 (define-shader-entity tooltip-back (tooltip-part inventory-back) ())
 (define-shader-entity tooltip-text (tooltip-part inventory-text) ())
+(define-shader-entity tooltip-icon (tooltip-part inventory-icon) ())
+
+;; ITEM-ICON's SHOWN is the tooltip's too: both must say yes.
+(defmethod hud-shown-p ((icon tooltip-icon))
+  (and (eq *game-state* :inventory) (shown icon)))
 
 ;; After WEAPON-SLOT's :BEFORE, so the cells stand out on it.
 (defmethod render ((back inventory-back) (program shader-program))
@@ -579,6 +584,7 @@ to its kind. Whatever won't fit is lost. Harmless on a current one."
 (defmethod late-rank ((part inventory-drag-icon)) 6)
 (defmethod late-rank ((part tooltip-back)) 7)
 (defmethod late-rank ((part tooltip-text)) 8)
+(defmethod late-rank ((part tooltip-icon)) 8)
 
 (defclass item-cell ()
   ((slot :initarg :slot :reader cell-slot)
@@ -729,7 +735,9 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
 (defun show-stack-icon (icon stack)
   (multiple-value-bind (strip frame) (stack-icon stack)
     (swap-animation icon strip)
-    (setf (frame icon) frame)))
+    (setf (frame icon) frame)
+    ;; A rune's icon is its picture: its delivery's badge and its other effects' pips over it.
+    (set-icon-marks icon (and (eq (first stack) :rune) (stack-spell stack)))))
 
 (defclass inventory-view (entity listener)
   ((name :initform :inventory-view)
@@ -769,6 +777,8 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
           :reader bag-cells)
    (drag-icon :initform (make-instance 'inventory-drag-icon) :reader drag-icon)
    (tooltip-back :initform (make-instance 'tooltip-back) :reader tooltip-back)
+   (tooltip-icon :initform (make-instance 'tooltip-icon) :reader tooltip-icon
+                 :documentation "The picture at the tooltip's head: a rune's, with its marks.")
    (tooltip-lines :initform (loop repeat *tooltip-lines* collect (make-hud-text "" 'tooltip-text))
                   :reader tooltip-lines)
    (shown-tooltip :initform NIL :accessor shown-tooltip
@@ -785,7 +795,7 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
                           (mapcan #'cell-parts (hot-cells view))
                           (mapcan #'cell-parts (off-cells view))
                           (list (quick-key view) (panel-back view) (panel-title-text view)
-                                (drag-icon view) (tooltip-back view))
+                                (drag-icon view) (tooltip-back view) (tooltip-icon view))
                           (panel-hints view)
                           (tooltip-lines view)
                           (mapcan #'cell-parts (bag-cells view))))
@@ -1076,13 +1086,19 @@ is re-uploaded only when the stack under the pointer changes."
               for text = (pop details)
               do (setf (text line) (or text "")
                        (shown line) (and text T)))))
-    (setf (shown back) (and stack T))
+    (setf (shown back) (and stack T)
+          (shown (tooltip-icon view)) (and stack T))
     (when stack
       (let* ((pad *tooltip-padding*)
              (step (+ *glyph-height* *tooltip-line-gap*))
              (count (count-if #'shown lines))
-             (w (+ pad pad (loop for line in lines when (shown line) maximize (text-width (text line)))))
-             (h (+ pad pad (- (* step count) *tooltip-line-gap*)))
+             ;; Its picture at its head, bigger than in its cell, the name beside it.
+             (icon (tooltip-icon view))
+             (icon-size (tooltip-icon-size))
+             (head (- icon-size step))
+             (w (+ pad pad (max (+ icon-size pad (text-width (text (first lines))))
+                                (loop for line in (rest lines) when (shown line) maximize (text-width (text line))))))
+             (h (+ pad pad head (- (* step count) *tooltip-line-gap*)))
              (px (floor (vx (pointer view))))
              (py (floor (vy (pointer view))))
              (sw (width *context*))
@@ -1096,10 +1112,21 @@ is re-uploaded only when the stack under the pointer changes."
         (setf (vx (scaling back)) (float w 0f0)
               (vy (scaling back)) (float h 0f0))
         (place back x (- top h) -0.02)
-        (loop for line in lines
-              for i from 0
+        (show-stack-icon icon stack)
+        (setf (active icon) T
+              (vx (scaling icon)) (float icon-size 0f0)
+              (vy (scaling icon)) (float icon-size 0f0))
+        (place icon (+ x pad) (- top pad icon-size) -0.01)
+        ;; The name level with the picture's middle, the rest under it.
+        (place (first lines) (+ x pad icon-size pad) (- top pad (floor (+ icon-size *glyph-height*) 2)) -0.01)
+        (loop for line in (rest lines)
+              for i from 1
               when (shown line)
-                do (place line (+ x pad) (- top pad *glyph-height* (* i step)) -0.01))))))
+                do (place line (+ x pad) (- top pad head *glyph-height* (* i step)) -0.01))))))
+
+(defun tooltip-icon-size ()
+  "Pixels across the picture at a tooltip's head: an art pixel a screen pixel bigger than a cell's."
+  (* (1+ (hud-pixel-scale)) (getf (animation-atlas (find-fx-animation 'item-icons)) :cell-width)))
 
 (defun name-keys (view)
   "Name the quickslot's and the hotbar's keys as bound, and have the bag cells name theirs again."

@@ -813,6 +813,38 @@ tornado for a vortex."
 
 (defun spell-icon (spell)
   (getf *spell-icons* (spell-icon-key spell) 1))
+
+;;; A rune's picture: its first effect's icon (SPELL-ICON), its delivery's badge in the bottom-right
+;;; corner and a pip in the bottom left for each further effect, the same in the bag, the hotbar, a
+;;; tooltip and the spellforge. The marks are frames of the weapon icons of their own, empty but for
+;;; the mark, which the icon's shader lays over the icon (WEAPON-ICON) and the forge stacks
+;;; (FORGE-RUNE-PICTURE, forge.lisp).
+
+(defparameter *delivery-icons* '(:projectile 13 :seeker 14 :beam 15 :nova 16 :touch 17 :self 18)
+  "Frame of each delivery's icon, the spellforge's tiles.")
+(defparameter *delivery-badges* '(:projectile 19 :seeker 20 :beam 21 :nova 22 :touch 23 :self 24)
+  "Frame of each delivery's badge, for a rune's picture.")
+(defparameter *pip-keys* '(:fire :frost :shock :drain :heal :ward :slow :knockback :absorb)
+  "What a pip can stand for, in the strip's order: an element for damage, else the effect's kind.")
+(defparameter *first-pip-frame* 25
+  "Frame of the first pip for a rune's second effect; its third effect's follow them.")
+
+(defun effect-mark-key (effect)
+  "What stands for EFFECT in a rune's picture: damage as its element (fire without one), any other
+effect as its kind."
+  (if (eq (effect-kind effect) :damage) (or (effect-element effect) :fire) (effect-kind effect)))
+
+(defun pip-frame (effect place)
+  (let ((index (and effect (position (effect-mark-key effect) *pip-keys*))))
+    (and index (+ *first-pip-frame* (* place (length *pip-keys*)) index))))
+
+(defun rune-marks (spell)
+  "Frames of the marks SPELL's rune lays over its icon: its delivery's badge and a pip for its
+second and third effects, each NIL for none (a tornado has no badge)."
+  (let ((effects (spell-effects spell)))
+    (values (getf *delivery-badges* (spell-delivery spell))
+            (pip-frame (second effects) 0)
+            (pip-frame (third effects) 1))))
 (defparameter *weapon-slot-padding* 1 "Art pixels between a slot's edge and its icon.")
 (defparameter *weapon-slot-gap* 2 "Art pixels between slots, and between the slots and the bars.")
 
@@ -875,22 +907,59 @@ void main(){
   ((vertex-array :initform (// 'hexmaw 'hud-quad))
    (animation :initform (find-fx-animation 'weapon-icons))
    (frame :initarg :frame :initform 0 :accessor frame)
-   (active :initform NIL :accessor active)))
+   (active :initform NIL :accessor active)
+   (marks :initform (vec3 -1 -1 -1) :reader icon-marks
+          :documentation "Frames of the marks drawn over it (RUNE-MARKS), -1 for none.")
+   (marks-u :initform (vec3 -1 -1 -1) :reader icon-marks-u
+            :documentation "Where they start in the strip, as texture u, -1 for none.")))
 
 ;; Replaces FX-SPRITE's tick, which would face it into the world and end the strip.
 (define-handler (weapon-icon tick) ()
   (let ((atlas (animation-atlas (sprite-animation weapon-icon))))
     (strip-uv (frame-uv weapon-icon) atlas (frame weapon-icon) (getf atlas :frames))))
 
-(defmethod render :before ((icon weapon-icon) (program shader-program))
-  (setf (uniform program "brightness") (if (active icon) 1.0 (float *weapon-icon-dim* 0f0))))
+(defun set-icon-marks (icon &optional spell)
+  "Have ICON draw the marks of SPELL's rune over it (RUNE-MARKS), or none."
+  (let ((marks (icon-marks icon)))
+    (if spell
+        (multiple-value-bind (badge pip0 pip1) (rune-marks spell)
+          (setf (vx marks) (float (or badge -1) 0f0)
+                (vy marks) (float (or pip0 -1) 0f0)
+                (vz marks) (float (or pip1 -1) 0f0)))
+        (setf (vx marks) -1.0 (vy marks) -1.0 (vz marks) -1.0))))
 
+(defmethod render :before ((icon weapon-icon) (program shader-program))
+  (setf (uniform program "brightness") (if (active icon) 1.0 (float *weapon-icon-dim* 0f0)))
+  (let* ((atlas (animation-atlas (sprite-animation icon)))
+         (step (float (+ (getf atlas :cell-width) (getf atlas :gap)) 0f0))
+         (frames (getf atlas :frames))
+         (width (- (* frames step) (getf atlas :gap)))
+         (marks (icon-marks icon))
+         (u (icon-marks-u icon)))
+    (flet ((u (mark) (if (or (< mark 0) (<= frames mark)) -1.0 (/ (* mark step) width))))
+      (setf (vx u) (u (vx marks)) (vy u) (u (vy marks)) (vz u) (u (vz marks))))
+    (setf (uniform program "marks_u") u)))
+
+;; The whole fragment, not after FX-SPRITE's: that discards the icon's see-through texels, and a
+;; mark (a rune's badge, its pips) may lie over them.
 (define-class-shader (weapon-icon :fragment-shader)
   "uniform float brightness;
+uniform sampler2D texture_image;
+uniform vec4 frame_uv;
+uniform vec3 marks_u;
+in vec2 uv;
 out vec4 color;
 
 void main(){
-  maybe_call_next_method();
+  color = texture(texture_image, uv);
+  float local = uv.x - frame_uv.x;
+  for(int i = 0; i < 3; i++){
+    if(0.0 <= marks_u[i]){
+      vec4 mark = texture(texture_image, vec2(marks_u[i] + local, uv.y));
+      if(0.5 <= mark.a) color = mark;
+    }
+  }
+  if(color.a < 0.5) discard;
   color.rgb *= brightness;
 }")
 

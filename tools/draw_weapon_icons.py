@@ -9,7 +9,12 @@ Frames, in order: the sword, a flame (a rune whose first effect is fire damage),
 tornado (the tornado's rune), then a rune's icon for each other first effect (*SPELL-ICONS*,
 sword.lisp): frost damage a snowflake, shock a lightning bolt, drain a drop of blood, heal a cross,
 ward a shield, slow an hourglass, knockback a shockwave pushing right; then the maul, and absorb
-a whirlpool winding in to a bright point (Absorb Projectiles, magic.lisp). Each is SIZE art pixels
+a whirlpool winding in to a bright point (Absorb Projectiles, magic.lisp); then the spellforge's
+icon for each delivery (projectile, seeker, beam, nova, touch, self), and the marks a rune's
+picture lays over its first effect's icon (RUNE-BADGE-FRAME, forge.lisp): a badge of its
+delivery in the bottom-right corner, one per delivery, and a pip for each further effect in the
+bottom left, one per effect kind or element in the first place and again in the second. A mark's
+frame is empty but for it, so the game draws it over the icon. Each is SIZE art pixels
 square, drawn in the palettes of the sword and bolt sprites, then outlined in near-black so it
 reads on any background. The top-left corner of each icon is left empty: the game draws the slot's key
 number there.
@@ -334,6 +339,162 @@ def whirlpool():
     return px
 
 
+
+# The spellforge's deliveries, element-neutral in pale gold.
+NEUTRAL = ((255, 246, 220), (240, 212, 150), (206, 166, 84), (152, 112, 46), (96, 66, 28))
+
+
+def delivery_projectile():
+    """An orb flying right, three streaks behind it."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for y, length, c in ((7, 6, dark), (10, 9, mid), (13, 6, dark)):
+        for x in range(3, 3 + length):
+            px[(x, y)] = c + (255,)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = math.hypot(x + 0.5 - 14.5, y + 0.5 - 10)
+            if d < 4.6:
+                px[(x, y)] = (pale if d < 1.6 else light if d < 3.0 else mid) + (255,)
+    return px
+
+
+def delivery_seeker():
+    """An orb at the end of a dotted path curving up to a target's corners."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for i in range(0, 15, 2):
+        t = i / 14
+        x, y = 2 + 9 * t, 17 - 12 * math.sin(t * math.pi / 2)
+        px[(int(x), int(y))] = dark + (255,)
+        px[(int(x) + 1, int(y))] = mid + (255,)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = math.hypot(x + 0.5 - 13.5, y + 0.5 - 6.5)
+            if d < 3.3:
+                px[(x, y)] = (pale if d < 1.4 else light) + (255,)
+    for x, y in ((15, 12), (16, 12), (15, 13), (18, 12), (17, 12), (18, 13),
+                 (15, 17), (16, 17), (15, 16), (18, 17), (17, 17), (18, 16)):
+        px[(x, y)] = mid + (255,)
+    return px
+
+
+def delivery_beam():
+    """A ray from the left, splashing where it strikes."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for x in range(2, 16):
+        for y, c in ((8, mid), (9, pale), (10, light), (11, mid)):
+            px[(x, y)] = c + (255,)
+    for (x, y), c in {(16, 9): pale, (16, 10): pale, (17, 9): light, (17, 10): light,
+                      (16, 7): light, (17, 6): mid, (16, 12): light, (17, 13): mid,
+                      (18, 8): mid, (18, 11): mid, (18, 9): light, (18, 10): light}.items():
+        px[(x, y)] = c + (255,)
+    for x, y in ((1, 9), (1, 10), (2, 7), (2, 12)):
+        px[(x, y)] = dark + (255,)
+    return px
+
+
+def delivery_nova():
+    """A ring bursting out of a point, spikes round it."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = math.hypot(x + 0.5 - 10, y + 0.5 - 10)
+            if 5.0 < d < 6.6:
+                px[(x, y)] = (light if (x + y) % 3 else pale) + (255,)
+            elif d < 1.5:
+                px[(x, y)] = pale + (255,)
+    for k in range(8):
+        a = k * math.pi / 4
+        for r in (7.6, 8.6):
+            px[(int(10 + r * math.cos(a)), int(10 + r * math.sin(a)))] = mid + (255,)
+    return px
+
+
+def delivery_touch():
+    """A four-pointed star of contact, strike lines coming in from the left."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for r in range(7):
+        c = pale if r < 2 else light if r < 4 else mid
+        for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)):
+            px[(12 + dx, 10 + dy)] = c + (255,)
+    for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        px[(12 + dx, 10 + dy)] = light + (255,)
+    for y, x0 in ((6, 2), (10, 1), (14, 2)):
+        for x in range(x0, x0 + 4):
+            px[(x, y)] = dark + (255,)
+    return px
+
+
+def delivery_self():
+    """A figure inside a halo: cast on yourself."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = math.hypot(x + 0.5 - 10, (y + 0.5 - 10.5) * 0.9)
+            if 7.6 < d < 9.0 and y < 18:
+                px[(x, y)] = (mid if (x + y) % 2 else light) + (255,)
+    for y in range(4, 8):
+        for x in range(8, 12):
+            if not (x in (8, 11) and y in (4, 7)):
+                px[(x, y)] = pale + (255,)
+    for y in range(9, 17):
+        half = 2 + (y - 9) * 0.45
+        for x in range(int(10 - half), int(10 + half + 0.5)):
+            px[(x, y)] = (light if x < 10 else mid) + (255,)
+    return px
+
+
+DELIVERIES = [("projectile", delivery_projectile), ("seeker", delivery_seeker), ("beam", delivery_beam),
+              ("nova", delivery_nova), ("touch", delivery_touch), ("self", delivery_self)]
+
+# A delivery's glyph on a rune's badge, 7 art pixels across.
+BADGE_GLYPHS = {
+    "projectile": ["...#...", "....#..", "#######", "....#..", "...#..."],
+    "seeker": ["...####", ".....##", "....#.#", "#..#...", ".##...."],
+    "beam": ["......#", "####.#.", "#######", "####.#.", "......#"],
+    "nova": ["..###..", ".#...#.", "#.....#", "#..#..#", "#.....#", ".#...#.", "..###.."],
+    "touch": ["...#...", ".#.#.#.", "..###..", "###.###", "..###..", ".#.#.#.", "...#..."],
+    "self": ["...#...", "..###..", "...#...", ".#####.", "...#...", "..#.#..", ".#...#."],
+}
+BADGE_STONE = (34, 28, 26)
+
+# A pip's colour for each kind or element a rune's further effect can be (RUNE-MARKS, forge.lisp).
+PIPS = [("fire", (252, 160, 40)), ("frost", (84, 170, 246)), ("shock", (240, 222, 60)),
+        ("drain", (232, 60, 104)), ("heal", (100, 220, 80)), ("ward", (222, 182, 70)),
+        ("slow", (206, 166, 84)), ("knockback", (196, 90, 240)), ("absorb", (90, 140, 245))]
+
+
+def badge(name):
+    """The bottom-right corner's badge, 9 art pixels square with its outline, nothing else."""
+    px = {}
+    for y in range(11, 20):
+        for x in range(11, 20):
+            edge = x in (11, 19) or y in (11, 19)
+            px[(x, y)] = OUTLINE if edge else BADGE_STONE + (255,)
+    glyph = BADGE_GLYPHS[name]
+    top = 12 + (7 - len(glyph)) // 2
+    for y, row in enumerate(glyph):
+        for x, ch in enumerate(row):
+            if ch == "#":
+                px[(12 + x, top + y)] = NEUTRAL[1] + (255,)
+    return px
+
+
+def pip(place, color):
+    """A pip in the bottom-left corner, the PLACEth further effect's: 3 art pixels and an outline."""
+    px = {}
+    x0 = place * 4
+    for y in range(15, 20):
+        for x in range(x0, x0 + 5):
+            inner = x0 < x < x0 + 4 and 15 < y < 19
+            px[(x, y)] = color + (255,) if inner else OUTLINE
+    return px
+
 def outlined(px):
     out = dict(px)
     for (x, y) in px:
@@ -348,9 +509,13 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     icons = [sword(), flame(), spear(), tornado(), snowflake(), lightning(), blood_drop(), cross(),
              shield(), hourglass(), shockwave(), maul(), whirlpool()]
+    icons = [outlined(icon) for icon in icons]
+    icons += [outlined(fn()) for _, fn in DELIVERIES]
+    icons += [badge(name) for name, _ in DELIVERIES]
+    icons += [pip(place, color) for place in (0, 1) for _, color in PIPS]
     strip = Image.new("RGBA", (len(icons) * SIZE + (len(icons) - 1) * GAP, SIZE), (0, 0, 0, 0))
     for i, icon in enumerate(icons):
-        for (x, y), c in outlined(icon).items():
+        for (x, y), c in icon.items():
             if 0 <= x < SIZE and 0 <= y < SIZE:
                 strip.putpixel((i * (SIZE + GAP) + x, y), c)
     strip.save(out.with_suffix(".png"))
