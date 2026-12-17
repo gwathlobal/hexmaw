@@ -466,24 +466,73 @@ Only floors within REACH metres of POINT's height count, the nearest in each col
     (multiple-value-bind (k j) (floor jk (nav-depth grid))
       (values i j k))))
 
+;;; NAV-FLOOD's arrays span the whole grid (155,000 cells on a 30-room level, about 1.9 MB), and a
+;;; creature floods every time it plans a wander or a path. So they are kept, one set per grid, and
+;;; only the cells the last flood reached are put back.
+
+(defclass nav-scratch ()
+  ((grid :initarg :grid :reader nav-scratch-grid)
+   (dist :initarg :dist :reader nav-scratch-dist)
+   (parent :initarg :parent :reader nav-scratch-parent)
+   (done :initarg :done :reader nav-scratch-done)
+   (open :initform (make-array 256 :element-type 'fixnum :adjustable T :fill-pointer 0)
+         :reader nav-scratch-open)
+   (touched :initform (make-array 1024 :element-type 'fixnum :adjustable T :fill-pointer 0)
+            :reader nav-scratch-touched
+            :documentation "The cells the last flood gave a distance, to put back before the next.")))
+
+(defvar *nav-scratch* NIL "NAV-FLOOD's arrays for the grid they were made for.")
+
+(defun nav-flood-scratch (grid)
+  "NAV-FLOOD's arrays for GRID, as a flood leaves them unreached: the last flood's cells put back,
+or made afresh for a new grid."
+  (let ((scratch *nav-scratch*)
+        (n (* (nav-width grid) (nav-depth grid) (nav-layers grid))))
+    (cond ((and scratch (eq grid (nav-scratch-grid scratch))
+                (= n (length (nav-scratch-dist scratch))))
+           (let ((dist (nav-scratch-dist scratch))
+                 (parent (nav-scratch-parent scratch))
+                 (done (nav-scratch-done scratch))
+                 (touched (nav-scratch-touched scratch)))
+             (declare (type (simple-array single-float (*)) dist)
+                      (type (simple-array fixnum (*)) parent)
+                      (type simple-bit-vector done))
+             (loop for c across touched
+                   do (setf (aref dist c) most-positive-single-float
+                            (aref parent c) -1
+                            (aref done c) 0))
+             (setf (fill-pointer touched) 0
+                   (fill-pointer (nav-scratch-open scratch)) 0)
+             scratch))
+          (T
+           (setf *nav-scratch*
+                 (make-instance 'nav-scratch
+                                :grid grid
+                                :dist (make-array n :element-type 'single-float
+                                                    :initial-element most-positive-single-float)
+                                :parent (make-array n :element-type 'fixnum :initial-element -1)
+                                :done (make-array n :element-type 'bit :initial-element 0)))))))
+
 (defun nav-flood (si sj sk max-distance radius height step &optional (grid *nav-grid*))
   "Shortest path lengths from cell SI SJ SK to every cell within MAX-DISTANCE metres of
 walking. Returns two arrays indexed by NAV-INDEX: distances (infinity where not
-reached) and each cell's previous cell on its path (-1 for none). While *NAV-HAZARDS* is
+reached) and each cell's previous cell on its path (-1 for none). They are kept for the next
+flood (NAV-FLOOD-SCRATCH), so read them before flooding again. While *NAV-HAZARDS* is
 :WADE, a step into lava counts *NAV-WADE-COST* times its length; while it is :AVOID or :WADE,
 a step onto ice *NAV-ICE-COST* times."
-  (let* ((n (* (nav-width grid) (nav-depth grid) (nav-layers grid)))
-         (cell (nav-cell-size grid))
-         (dist (make-array n :element-type 'single-float :initial-element most-positive-single-float))
-         (parent (make-array n :element-type 'fixnum :initial-element -1))
-         (done (make-array n :element-type 'bit :initial-element 0))
-         (open (make-array 64 :adjustable T :fill-pointer 0))
+  (let* ((cell (nav-cell-size grid))
+         (scratch (nav-flood-scratch grid))
+         (dist (nav-scratch-dist scratch))
+         (parent (nav-scratch-parent scratch))
+         (done (nav-scratch-done scratch))
+         (open (nav-scratch-open scratch))
          (start (nav-index si sj sk grid))
          (hazard (nav-hazard grid))
          (footing (nav-footing grid))
          (wade-cost (if (member *nav-hazards* '(:wade :swim)) (float *nav-wade-cost* 0f0) 1f0))
          (ice-cost (if (member *nav-hazards* '(:avoid :wade)) (float *nav-ice-cost* 0f0) 1f0)))
     (setf (aref dist start) 0.0)
+    (vector-push-extend start (nav-scratch-touched scratch))
     (vector-push-extend start open)
     ;; Dijkstra with a plain list of open cells: a wander radius reaches a few hundred.
     (loop while (< 0 (fill-pointer open))
@@ -509,6 +558,8 @@ a step onto ice *NAV-ICE-COST* times."
                                               (d (+ (aref dist c) (* d0 (if (= 1 (aref hazard ni nj nk)) wade-cost 1f0)
                                                                      (if (< 0 (aref footing ni nj nk)) ice-cost 1f0)))))
                                          (when (and (<= d max-distance) (< d (aref dist nc)))
+                                           (when (= (aref dist nc) most-positive-single-float)
+                                             (vector-push-extend nc (nav-scratch-touched scratch)))
                                            (setf (aref dist nc) d
                                                  (aref parent nc) c)
                                            (vector-push-extend nc open)))))))))

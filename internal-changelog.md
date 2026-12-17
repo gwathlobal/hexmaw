@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A path search no longer allocates the whole nav grid: `nav-flood` made its distance, parent and
+  done arrays afresh, one cell each of the grid (155,000 cells, about 1.9 MB, on seed 12345's first
+  level), every time a creature planned a wander, a chase or a flight, and that was 30% of what a
+  running frame allocated. They are kept per grid now (`nav-flood-scratch`, `*nav-scratch*`), and
+  only the cells the last flood reached are put back; the arrays it returns hold until the next
+  flood. 87 floods from random cells gave the same arrays as before.
+
 - The ogre's back view no longer shows its hands and maul through its back: the slam's impact
   frame and the leap's landing had been drawn as front poses (hands on the haft over the loincloth,
   toes to the viewer). Each was regenerated with `art/prompts/ogre-view-back-strict.txt` and that one
