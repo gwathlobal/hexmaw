@@ -3,6 +3,7 @@
 ; walls near; icicles hang low over it. Its plan is drawn by tools/cave_plans.py.
 cells 2 3
 tags room
+lips
 weight 0.5
 remap wall ice-rock
 remap ceiling ice-rock

@@ -5,6 +5,7 @@
 cells 2 2
 ceiling 3
 tags corridor ice-gate
+lips
 weight 2
 mirror yes
 material rock 0.36 0.32 0.3

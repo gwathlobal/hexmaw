@@ -3,6 +3,7 @@
 cells 2 2
 ceiling 3
 tags corridor
+lips
 weight 0.5
 mirror yes
 remap wall ice-rock

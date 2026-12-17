@@ -3,6 +3,7 @@
 ; Its plan is drawn by tools/cave_plans.py.
 cells 2 3
 tags corridor frozen-river
+lips
 weight 2
 mirror yes
 remap wall ice-rock

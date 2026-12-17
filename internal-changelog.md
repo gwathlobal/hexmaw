@@ -1,12 +1,13 @@
 # Internal changelog
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
-under `## Unreleased`
-, given its date and version when a release is cut. The changelog
+under `## Unreleased`, given its date and version when a release is cut. The changelog
 players get is `CHANGELOG.md`, drafted from this one at each release and approved before it
 ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
+
+- The ice caves, ice gates and frozen rivers get the caves' doorway lips (`lips`), in ice-rock, their top corners cut at 45°.
 
 - Caves, the rest of the list: stalactites, a drip of rock and trailing roots hang from cave roofs
   (props that hang, `:hangs`, stored upside down, `assemble_props.py --flip`); stalactites drip, a

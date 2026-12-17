@@ -3,6 +3,7 @@
 ; Its plan is drawn by tools/cave_plans.py.
 cells 4 3
 tags room
+lips
 weight 0.5
 mirror yes
 remap wall ice-rock

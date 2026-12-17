@@ -2,6 +2,7 @@
 ; and a ledge of snow joins its doorways. Its plan is drawn by tools/cave_plans.py.
 cells 2 2
 tags room
+lips
 weight 0.5
 mirror yes
 remap wall ice-rock

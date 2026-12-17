@@ -2,6 +2,7 @@
 ; Its plan is drawn by tools/cave_plans.py.
 cells 3 3
 tags room frozen-end
+lips
 weight 1
 remap wall ice-rock
 remap ceiling ice-rock
