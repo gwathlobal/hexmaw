@@ -2,27 +2,42 @@
 ; (lancet-warden) at each end of the hall onto sealed niches lit by torches. No tag growth picks:
 ; the generator places it for a cache of the Wardens' on the level (encounters.lisp). Its doorways
 ; plug, so it fits by either end.
+; Dressed: a plinth and a carved cornice, a runner between the doorways, the Wardens' supplies in
+; the corners, skulls, shackles, a plaque and a crack.
 cells 2 3
 tags cache-room cache-deepwardens
 material stone 0.42 0.36 0.38
 material pillar 0.62 0.36 0.30
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+dress plinth stone 0.4 0.1
+dress cornice frieze
 legend
   K glass lancet-warden 1.0
   o box 0 1.0 wall, deco 3.5 top wall
   t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
   d box 0 0.3 stone
   A box 0 0.9 stone, cache
+  + floor mosaic                 ; a runner
+  B banner yard 3.1              ; the Deepwardens' own banner (banner.lisp: the yard is their quarter)
+  r prop barrel 40               ; supplies (props.lisp)
+  c prop crate 40
+  s prop sacks 50
+  k prop skulls 50
+  h decal chain 1.2 50           ; decals (decals.lisp)
+  q decal plaque 1.4 40
+  x decal crack 1.0 50
 
 plan 0
 ################
 #ooootooootoooo#
 ###KK##KK##KK###
 T..............T
-#..............#
-w.....dddd.....e
-w.....dAAd.....e
-w.....dddd.....e
-#..............#
+#r.k.........sx#
+w+++++dddd+++++e
+w+++++dAAd+++++e
+w+++++dddd+++++e
+#qc..........hr#
 T..............T
 ###KK##KK##KK###
 #ooootooootoooo#

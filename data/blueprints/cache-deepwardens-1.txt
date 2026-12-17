@@ -1,24 +1,40 @@
 ; The Deepwardens' cache room: a strongbox on a stone plinth, three of the Wardens' windows
 ; (lancet-warden) behind it onto a sealed gallery of torches. No tag growth picks: the generator
 ; places it for a cache of the Wardens' on the level (encounters.lisp). A dead end: one doorway.
+; Dressed: a plinth and a carved cornice, the Wardens' banners by the doorway, a runner to a step
+; round the plinth, their supplies in the corners, shackles, a plaque and a crack.
 cells 3 2
 tags cache-room cache-deepwardens
 material stone 0.42 0.36 0.38
 material pillar 0.62 0.36 0.30
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+dress plinth stone 0.4 0.1
+dress cornice frieze
 legend
   K glass lancet-warden 1.0
   o box 0 1.0 wall, deco 3.5 top wall
   t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
   P box 0 top pillar
   A box 0 0.9 stone, cache
+  d box 0 0.3 stone              ; a step round the plinth
+  + floor mosaic                 ; a runner
+  B banner yard 3.1              ; the Deepwardens' own banner (banner.lisp: the yard is their quarter)
+  r prop barrel 40               ; supplies (props.lisp)
+  c prop crate 40
+  s prop sacks 50
+  k prop skulls 50
+  h decal chain 1.2 50           ; decals (decals.lisp)
+  q decal plaque 1.4 40
+  x decal crack 1.0 50
 
 plan 0
 #########nnnnnn#########
-#......................#
-#....PP..........PP....#
-#......................#
-T..........AA..........T
-#......................#
+#r..B......++......B..s#
+#h...PP....++....PP...q#
+#.........dddd.........#
+T.........dAAd.........T
+#c...k....dddd....k...r#
 #####KK####KK####KK#####
 #oooootoooootooootooooo#
 ########################

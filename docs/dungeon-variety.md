@@ -285,6 +285,12 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The reliquary's screen](dungeon-variety/reliquary.jpg)
 
+15. ✅ **The Deepwardens' cache rooms dressed.** A plinth and a carved cornice, the Wardens' own banners by
+    the doorway (`banner yard`: their quarter's), a runner, a step round the strongbox's plinth, barrels,
+    crates and sacks in the corners, skulls, shackles, a plaque and a crack.
+
+![The Deepwardens' cache room](dungeon-variety/cache-deepwardens.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)
