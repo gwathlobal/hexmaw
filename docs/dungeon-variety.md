@@ -116,7 +116,7 @@ out where it is only part of the idea.
 | ✅ **Platforms at several heights, steps, sunken areas** (the hall) | Possible now (sample, `vault`). Keep doorways at floor level and a 1.5 m path between them. `check-kit` catches mistakes | ¼ a room | checked |
 | **Ledges over overhangs** (Heretic's green ledge) | A floating slab, `box 1.0 1.5 marble`, over a recess with floor under it: a shelf the player jumps onto. Within one storey's 4 m it has to stay low. A true balcony needs two storeys | ¼ | recess cells too low for bodies are closed, which is fine |
 | **Two-storey rooms with galleries** | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
-| **Windows inside a block** | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
+| ✅ **Windows inside a block** (the chapel, treasury, outpost and the town's buildings) | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
 | **Windows between blocks** | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
 | **Columns that break sight lines** | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
 | **Rooms that aren't rectangles** | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
@@ -133,8 +133,8 @@ header), so 140 blueprints don't each need it drawn by hand:
 - ✅ beams across spans wider than X, or coffers on flat ceilings (ribs between facing pilasters;
   coffers by `remap ceiling coffers`);
 - a border one cell in from the walls in a second floor material;
-- a door frame and lintel trim round every doorway;
-- presets by look (`dress hall`, `dress crypt`, `dress cave` for rubble along cave walls).
+- ✅ a door frame and lintel trim round every doorway (caves only: the rock lip, `lips`);
+- ✅ presets by look (caves only, as `scatter cave`, `scatter lava` and `scatter ice`; no `dress hall` or `dress crypt`).
 
 It can emit boxes of any size, since the `.glb` takes floats, so it gets past the plan grid.
 Everything below 2.5 m is `deco` (no collision), so the nav grid and reachability don't change.
