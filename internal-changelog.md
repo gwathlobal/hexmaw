@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The lamp gathering (and the sight test hit-stop asks) worked out the view's tangent from the double-float PI, and the double result was boxed: 32 bytes a frame. Now in single floats, it allocates nothing.
+
 - Portal culling for lamps: only lamps that light a room the camera could see through doorways in view are sent (`*portal-culling*`, `see-rooms`, `lamp-seen-p`, lights.lisp). Lamps on another storey behind floors were sent whenever their light pointed into the view: in the chapel one view sent 31 lamps, 25 of them a storey up, and the GPU took 8.7 ms a frame; now 6 lamps and 2.6 ms. 60 views on run seed 11 look the same either way; it adds about 4 µs a frame and allocates nothing.
 
 - Debris meets what is drawn only: blood drops, gibs, shards, sparks and grit strike plinths, cave lips and other `deco` pieces (`*debris-solids*`, `debris-solid-at`), which walking and the nav grid still ignore. An urn broken by a wall left its shards half inside the plinth.

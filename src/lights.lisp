@@ -298,7 +298,8 @@ lights nothing on screen. Insertion sort: the order barely changes from frame to
          (pitch (if frustum (vx (rotation camera)) 0f0))
          (yaw (if frustum (vy (rotation camera)) 0f0))
          (context (context +main+))
-         (tan-y (float (tan (* (/ pi 360) (if frustum (fov camera) 180))) 0f0))
+         ;; In single floats: PI is a double, and the double TAN returned was boxed, 32 bytes a frame.
+         (tan-y (tan (* (float (/ pi 360) 0f0) (float (if frustum (fov camera) 180) 0f0))))
          (tan-x (* tan-y (/ (float (max 1 (width context)) 0f0) (max 1 (height context))))))
     (declare (type single-float reach pitch yaw tan-y tan-x))
     (shrink-vector lit)
