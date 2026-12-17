@@ -119,3 +119,61 @@
                  0)
           (error 'org.shirakumo.fraf.mixed.pulse::pulse-error :code (cffi:mem-ref err :int))))
       (mixed:finish size))))
+
+;;; precise-time's posix.lisp: the monotonic clock read its timespec through CFFI's slot accessors,
+;;; functions that box the pointer handed them, 16 bytes a read. It is inline, so Trial's
+;;; CURRENT-TIME inlines it twice a frame into the render loop (ours, main.lisp, compiled after
+;;; this) and its gamepad poll hundreds of times a second (redefined below for that). The same
+;;; read, of the struct's two fields in place: seconds at 0, nanoseconds at 8.
+#+linux
+(progn
+  (declaim (inline org.shirakumo.precise-time:get-monotonic-time))
+  (defun org.shirakumo.precise-time:get-monotonic-time ()
+    (declare (optimize speed (safety 0)))
+    (cffi:with-foreign-object (timespec :int64 2)
+      (if (= 0 (cffi:foreign-funcall "clock_gettime" :int org.shirakumo.precise-time::monotonic-clock
+                                     :pointer timespec :int))
+          (values (cffi:mem-aref timespec :int64 0) (cffi:mem-aref timespec :int64 1))
+          (error 'org.shirakumo.precise-time:query-failed
+                 :function 'org.shirakumo.precise-time:get-monotonic-time)))))
+
+;;; gamepad.lisp: the poll, as Trial's, compiled again here so it inlines the clock above.
+(defmethod poll-input :after ((handler trial::gamepad-input-handler))
+  (trial::with-gamepad-failure-handling ()
+    (labels ((process (event)
+               (typecase event
+                 (org.shirakumo.fraf.gamepad:button-down
+                  (handle (make-event 'trial::gamepad-press
+                                      :button (or (org.shirakumo.fraf.gamepad:event-label event)
+                                                  (org.shirakumo.fraf.gamepad:event-code event))
+                                      :device (org.shirakumo.fraf.gamepad:event-device event))
+                          handler))
+                 (org.shirakumo.fraf.gamepad:button-up
+                  (handle (make-event 'trial::gamepad-release
+                                      :button (or (org.shirakumo.fraf.gamepad:event-label event)
+                                                  (org.shirakumo.fraf.gamepad:event-code event))
+                                      :device (org.shirakumo.fraf.gamepad:event-device event))
+                          handler))
+                 (org.shirakumo.fraf.gamepad:axis-move
+                  (handle (make-event 'trial::gamepad-move
+                                      :pos (org.shirakumo.fraf.gamepad:event-value event)
+                                      :old-pos (org.shirakumo.fraf.gamepad:event-old-value event)
+                                      :axis (or (org.shirakumo.fraf.gamepad:event-label event)
+                                                (org.shirakumo.fraf.gamepad:event-code event))
+                                      :device (org.shirakumo.fraf.gamepad:event-device event))
+                          handler))))
+             (poll (device)
+               (org.shirakumo.fraf.gamepad:poll-events device #'process)))
+      (declare (dynamic-extent #'process #'poll))
+      (org.shirakumo.fraf.gamepad:call-with-devices #'poll))
+    (let ((tt (org.shirakumo.precise-time:get-monotonic-time)))
+      (when (/= tt (the (unsigned-byte 64) (trial::last-device-probe handler)))
+        (setf (trial::last-device-probe handler) tt)
+        (labels ((process (action device)
+                   (ecase action
+                     (:add (v:info :trial.input "New controller:~%  ~a" (trial::describe-gamepad device))
+                      (handle (make-event 'trial::gamepad-added :device device) handler))
+                     (:remove (v:info :trial.input "Lost controller:~%  ~a" (trial::describe-gamepad device))
+                      (handle (make-event 'trial::gamepad-removed :device device) handler)))))
+          (declare (dynamic-extent #'process))
+          (org.shirakumo.fraf.gamepad:poll-devices :function #'process))))))

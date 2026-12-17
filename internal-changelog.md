@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Reading the monotonic clock allocates nothing: precise-time's `get-monotonic-time` read its
+  `timespec` through CFFI's slot accessors, which box the pointer, 16 bytes a read, inlined into
+  Trial's `current-time` (the render loop, twice a frame) and into the gamepad poll on the main
+  thread (about 125 KB a second). `src/patches.lisp` redefines it, inline, reading the two fields in
+  place (Linux; Windows' was already free), and compiles Trial's gamepad `poll-input :after` again so
+  it inlines the new one.
+
 - The sound thread allocates nothing in steady play: it made about 850 KB a second, and its garbage
   stopped every thread for GC like the game's own. In `src/patches.lisp`, cl-mixed's mix callback for
   every segment written in Lisp takes the segment's address as an integer and catches errors with
