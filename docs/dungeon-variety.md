@@ -97,7 +97,7 @@ out where it is only part of the idea.
 | --- | --- | --- | --- | --- |
 | ✅ **Mixed materials in each room** (as the sample) | Blueprint edits only, using `floor MATERIAL` and surfaces that already exist: `stair`'s tread grid, `stone`, `beam`, `pillar`, `dais` | ¼ a room | none | none |
 | ✅ **New surfaces**: green or black marble, a wooden plank or coffered ceiling, mosaic or inlay floor, iron grate, carved frieze (not the planks or the grate) | Generated textures and `make_texture.py`, then an entry in `*surfaces*` and a `define-asset` | ½ (four or five textures) | none | none |
-| **Tinted material variants** (`material marble-red :surface stone :tint ...`) | `enter-piece` keeps the colour for textured pieces, and the blueprint passes a surface and a tint. The tint must stay on the palette, so bake it with `make_texture.py --tone` where it doesn't | ½ | none | none |
+| ✅ **Tinted material variants** (baked: white and black marble; the hall's `look`) (`material marble-red :surface stone :tint ...`) | `enter-piece` keeps the colour for textured pieces, and the blueprint passes a surface and a tint. The tint must stay on the palette, so bake it with `make_texture.py --tone` where it doesn't | ½ | none | none |
 | **Trim painted on the wall**: plinth and frieze bands in the wall texture | A wall texture 5 m tall, the storey's period, with a carved band at 0 to 0.4 m and one under the ceiling. Textures are laid by world height, so the bands line up on every storey (the `descent-arch` and `sarcophagus` trick). Needs one variant for 4 m rooms and one for 3 m corridors | ½ | none | none |
 | ✅ **Trim as geometry**: plinth, chair rail, cornice and string course as thin boxes (plinth and cornice, by the dressing pass) | A blueprint action below the plan grid (`band Y0 Y1 DEPTH MATERIAL` on every wall face of a cell), or the dressing pass in tier 2. As `deco` below 2.5 m and solid above | 1 | none (batched) | none as `deco` |
 | ✅ **Pilasters, buttresses and engaged columns** (pilasters 0.5 × 0.2 m, with no base or capital) | Possible now at 0.5 × 1 m (sample). 0.25 m pilasters with a base and capital need the sub-grid action | as above | none | narrows a passage; skip doorways |
@@ -226,6 +226,11 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The outpost's guardhouse from its yard](dungeon-variety/outpost-guardhouse.jpg)
 ![The chapel's facade](dungeon-variety/chapel-facade.jpg)
+
+8. ✅ **Marble halls.** The green marble baked white and black, and a `look` a block rolls as it is placed:
+   about half the halls have white marble pillars and pilasters with black marble trim.
+
+![A hall in white and black marble](dungeon-variety/hall-marble.jpg)
 
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)

@@ -256,6 +256,8 @@ nearest wall, which a pilaster would become.")
           :documentation "The trim the dressing pass adds (DRESS-PLAN): (FEATURE MATERIAL . NUMBERS) each.")
    (lips :initform NIL :accessor lips
          :documentation "True to give each doorway a ragged lip of its border wall's material (DOOR-LIPS).")
+   (looks :initform () :accessor looks
+          :documentation "(NAME (FROM . TO) ...) each: a look the block may be placed in, drawing TO for FROM (PLACE-BLOCK rolls one, or none).")
    (scatter :initform NIL :accessor scatter
             :documentation "(SET SHARE SKIP): props of *SCATTER-SETS*' SET along the walls (SCATTER-SPOTS), or NIL.")
    (legend :initform (make-hash-table) :accessor legend
@@ -510,6 +512,15 @@ nearest wall, which a pilaster would become.")
                            (list (list* (first feature) (string-downcase (second args))
                                         (append numbers (nthcdr (length numbers) (second feature)))))))))
           ((string-equal key "lips") (need 0) (setf (lips blueprint) T))
+          ((string-equal key "look")
+           ;; look NAME FROM TO [FROM TO ...]: placed, the block rolls one of its looks or none, evenly.
+           (when (or (< (length args) 3) (evenp (length args)))
+             (fail line NIL "look takes a name, then FROM TO material pairs."))
+           (setf (looks blueprint)
+                 (append (looks blueprint)
+                         (list (cons (string-downcase (first args))
+                                     (loop for (from to) on (rest args) by #'cddr
+                                           collect (cons (string-downcase from) (string-downcase to))))))))
           ((string-equal key "scatter")
            ;; scatter SET [SHARE SKIP]: see *SCATTER-SETS*.
            (unless (<= 1 (length args) 3) (fail line NIL "scatter takes a set, then a share and a skip if wanted."))
@@ -1731,6 +1742,11 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                         (gethash "storeys" extras) (storeys blueprint))
                   (when (scatter blueprint)
                     (setf (gethash "scatter" extras) (first (scatter blueprint))))
+                  (when (looks blueprint)
+                    (setf (gethash "looks" extras)
+                          (coerce (loop for (name . pairs) in (looks blueprint)
+                                        collect (coerce (list* name (loop for (from . to) in pairs collect from collect to)) 'vector))
+                                  'vector)))
                   (when (cells blueprint)
                     (setf (gethash "cells" extras) (coerce (cells blueprint) 'vector)))
                   extras))))))
@@ -1750,7 +1766,7 @@ there are floor cells all round it for 2 m but by the one wall it stands against
 
 (defun mirrored (blueprint)
   (let ((m (make-instance 'blueprint :name (format NIL "~a-mirror" (name blueprint)) :path (path blueprint))))
-    (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps dress scatter lips))
+    (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps dress scatter lips looks))
       (setf (slot-value m slot) (slot-value blueprint slot)))
     (maphash (lambda (char entry)
                (setf (gethash (mirror-char char) (legend m))

@@ -180,7 +180,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
   (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
-        (arrivals ()) (npcs ()) (scatter NIL) (zone-corners ()) (falls-corners ()) (glass-corners ())
+        (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
     (org.shirakumo.fraf.gltf:with-gltf (gltf path)
@@ -284,7 +284,11 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
         (when (hash-table-p extras)
           (setf tags (map 'list (lambda (tag) (intern (string-upcase tag) :keyword)) (gethash "tags" extras #()))
                 weight (float (gethash "weight" extras 1.0) 0f0)
-                scatter (gethash "scatter" extras)))))
+                scatter (gethash "scatter" extras)
+                looks (map 'list (lambda (look)
+                                   (let ((parts (coerce look 'list)))
+                                     (cons (first parts) (loop for (from to) on (rest parts) by #'cddr collect (cons from to)))))
+                           (gethash "looks" extras #()))))))
     (setf connectors
           (loop for c in connectors
                 for position = (getf c :position)
@@ -318,7 +322,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                                                               (string= (third c) "hi")))
                                                              zone-corners))))
                                    (list :name zone :bounds (list lo hi))))
-          :bounds (list low high) :tags tags :weight weight :scatter scatter)))
+          :bounds (list low high) :tags tags :weight weight :scatter scatter :looks looks)))
 
 (defvar *blocks* (make-hash-table :test 'equal)
   "Read blocks by file name: (file-date . definition).")
@@ -501,11 +505,25 @@ keeps its look and no random state is drawn. SALT gives another roll for the sam
   "True if block NAME draws any of itself in rock, so its rock choice means something to the next."
   (some (lambda (piece) (string-equal (getf piece :material) "rock")) (getf (find-block name) :pieces)))
 
+(defvar *block-look* NIL
+  "While PLACE-BLOCK enters a block: the (FROM . TO) materials of the look it rolled, or NIL.")
+
+(defun block-look (def at)
+  "The look block DEF is placed in at AT: one of its blueprint's `look`s or none, evenly, rolled from
+where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
+  (let ((looks (getf def :looks)))
+    (when looks
+      ;; Not POINT-ROLL: its low bits are the same for every block on the 4 m grid.
+      (rest (nth (mod (hexmaw.blueprint::cell-hash (round (vx at)) (round (vz at)) (+ 13 (round (vy at))))
+                      (1+ (length looks)))
+                 (cons NIL looks))))))
+
 (defun piece-material (piece world)
-  "The material PIECE is drawn in: its own, but a `relief` wall's is rolled from where it is placed,
-a relief (*RELIEFS*) or, on a generated level, plain wall more than half the time; and its rock is
-banded rock (`rock-strata`) while *BLOCK-STRATA* is true."
-  (let ((material (getf piece :material)))
+  "The material PIECE is drawn in: its own, or what its block's look (*BLOCK-LOOK*) draws for it; but a
+`relief` wall's is rolled from where it is placed, a relief (*RELIEFS*) or, on a generated level, plain
+wall more than half the time; and its rock is banded rock (`rock-strata`) while *BLOCK-STRATA* is true."
+  (let ((material (let ((m (getf piece :material)))
+                    (or (cdr (assoc m *block-look* :test #'string-equal)) m))))
     (when (and *block-strata* (string-equal material "rock"))
       (setf material "rock-strata"))
     (if (string-equal material "relief")
@@ -756,6 +774,8 @@ first cave of a system; the generator passes on the choice of the cave block it 
   (let* ((def (find-block name))
          (*block-strata* (if (eq strata :roll) (< (point-roll at 11) *strata-chance*) strata))
          (strata *block-strata*)
+         (*block-look* (block-look def at))
+         (look *block-look*)
          (rotation (qfrom-angle +vy+ (* turns (float (/ pi 2) 0f0))))
          (*map-block* (multiple-value-call #'add-map-block name (block-world-bounds name at turns)))
          (map-block *map-block*))
@@ -875,7 +895,7 @@ first cave of a system; the generator passes on the choice of the cave block it 
                                                                 ;; Sealed later, but still part of this block's map,
                                                                 ;; in its rock.
                                                                 (let ((*map-block* map-block)
-                                                                      (*block-strata* strata))
+                                                                      (*block-strata* strata) (*block-look* look))
                                                                   (dolist (piece plugs)
                                                                     (enter-piece piece container #'world rotation))))))
                                        *level-doorways*))))))

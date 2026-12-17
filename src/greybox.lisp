@@ -106,6 +106,10 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw marble) image #p"textures/marble.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw marble-white) image #p"textures/marble-white.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw marble-black) image #p"textures/marble-black.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
@@ -156,6 +160,10 @@ toward the whiteout's in one."
     ;; ceiling (remap ceiling coffers) on a 1 m grid, and small inlaid tiles on a 0.5 m one, for
     ;; borders, whose sides (a pit's step) are the floor's.
     (:marble marble marble marble)
+    ;; The green marble baked white and black (a block's `look`, PLACE-BLOCK: the hall's pillars and
+    ;; architrave, some of the time).
+    (:marble-white marble-white marble-white marble-white)
+    (:marble-black marble-black marble-black marble-black)
     (:coffers timber coffers coffers)
     (:mosaic wall-stone mosaic ceiling-stone)))
 

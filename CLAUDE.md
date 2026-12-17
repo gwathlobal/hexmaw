@@ -4282,6 +4282,8 @@ their source is cropped from one joint's middle to the one two (four) tiles on f
 P=art/prompts; tools/gen_image.py art/textures/frieze.png --prompt "$(cat $P/texture-frieze.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/stone-2.png --size 1536x1024 -n 2
 tools/make_texture.py art/textures/frieze-1.png data/textures/frieze --metres 2 --strip 0.5 --period 0.5 --contrast 1.3 --tone 3 8 --palette art/style/palette.txt
 tools/make_texture.py art/textures/marble-1.png data/textures/marble --metres 4 --tone -14 -4 --chroma 1.3 --palette art/style/palette.txt
+tools/make_texture.py data/textures/marble.png data/textures/marble-white --metres 4 --brightness 1.6 --tone 1 4 --chroma 0.3 --palette art/style/palette.txt
+tools/make_texture.py data/textures/marble.png data/textures/marble-black --metres 4 --brightness 0.55 --tone 0 0 --chroma 0.3 --palette art/style/palette.txt
 python3 -c "from PIL import Image; Image.open('art/textures/coffers-1.png').crop((342,362,969,989)).save('/tmp/coffers.png')"
 tools/make_texture.py /tmp/coffers.png data/textures/coffers --metres 2 --contrast 1.3 --palette art/style/palette.txt
 python3 -c "from PIL import Image; Image.open('art/textures/mosaic-band-1.png').crop((205,206,1042,1043)).save('/tmp/mosaic.png')"
@@ -5509,7 +5511,10 @@ pieces standing `*lip-depth*` (8 to 22 cm, in `*lip-depth-levels*` steps: a cent
 prism across the wall `*lip-chamfer*` of the doorway's width along each leg (`chamfer-faces`), drawn only,
 flush with the wall's inner face (set back, a sliver of the reveal showed round it as a bright seam; where a plug fills the doorway the two draw the same rock in the same place) and 1 cm past its outer one, so two lips at a join overlap; the rock caves, creeks, lava rivers, ice caves, ice gates and frozen rivers have it, so where a cave meets a built block
 the rock steps forward of the masonry instead of meeting it flush on one face), `scatter SET [SHARE
-SKIP]` (props along the walls: see "Caves" under `src/props.lisp`) and `dress FEATURE MATERIAL
+SKIP]` (props along the walls: see "Caves" under `src/props.lisp`), `look NAME FROM TO [FROM TO ...]`
+(a look the block may be placed in, drawing material TO for FROM: placed, it rolls one of its looks or
+none, evenly, from where it stands, `block-look`, blocks.lisp; the hall's `look marble pillar marble-white
+marble marble-black`, white marble pillars and black trim in about half the halls) and `dress FEATURE MATERIAL
 [NUMBERS]` (below).
 
 **Dressing**: `dress` lines add trim by rule (`dress-plan`, `*dress-features*`), finer than the

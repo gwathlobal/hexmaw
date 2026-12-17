@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- White and black marble (`marble-white`, `marble-black`), the green marble baked anew, and a blueprint `look` header: a block rolls one of its looks or none as it is placed. About half the halls now have white marble pillars and pilasters with black marble trim.
+
 - The ice caves' snowy rooms (grotto, lake, cavern, frost shrine) get a scatter of their own (`scatter ice`): ice shards and chunks, frosted stones, frozen skulls, ribs and a lost helmet and shield, glowing ice crystals (most of their torches become these) with glitter drifting down over them, icicles, and hoarfrost, a frozen seep, cracks and a skull and hand frozen in the walls. A scatter set may name the floors it takes (the ice set only snow). Torches become the glowing clumps of the block's scatter set (read from the block), and no floor prop stands within 0.7 m of one. Over run seeds 1 to 30, 77.7 props a level.
 
 - A decal lies wholly on its wall: it slides along it up to 0.6 m to fit, solid behind it and nothing in front out to its edges, or is left out (a scorch hung past a pillar's corner into the air). Over run seeds 1 to 30, 23.5 decals a level against 25.2.
