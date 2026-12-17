@@ -1,0 +1,21 @@
+{
+  "prompt": "A magical sigil searing itself into a stone altar: a hissing sizzle of hot embers tracing a circle, a rising shimmering whoosh of arcane fire and a bright crackle as it closes. Retro 1990s first-person fantasy game sound effect, dry, punchy, no music.",
+  "prompt_file": "audio/prompts/sfx-forge-burn.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 1.4,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1797482484,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.36,
+    1.36,
+    1.36
+  ]
+}

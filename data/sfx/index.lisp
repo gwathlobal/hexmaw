@@ -75,6 +75,8 @@
 (:name "flounder" :files ("flounder.ogg") :seconds (2.25) :space T :loop T)
 (:name "footstep-snow" :files ("footstep-snow.ogg") :seconds (0.337) :space NIL :loop NIL)
 (:name "footstep-stone" :files ("footstep-stone.ogg") :seconds (0.15) :space NIL :loop NIL)
+(:name "forge-burn" :files ("forge-burn.ogg") :seconds (1.36) :space T :loop NIL)
+(:name "forge-rise" :files ("forge-rise.ogg") :seconds (1.0) :space T :loop NIL)
 (:name "freeze" :files ("freeze.ogg") :seconds (1.0) :space T :loop NIL)
 (:name "frost-nova" :files ("frost-nova.ogg") :seconds (1.2) :space T :loop NIL)
 (:name "gale-gust" :files ("gale-gust.ogg") :seconds (4.0) :space NIL :loop T)

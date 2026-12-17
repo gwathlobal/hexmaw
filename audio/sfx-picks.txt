@@ -185,3 +185,5 @@ boss-sting 1
 torch-kindle 1
 boss-wake 1 gain=4
 boss-fall 2 gain=6
+forge-burn 1
+forge-rise 2

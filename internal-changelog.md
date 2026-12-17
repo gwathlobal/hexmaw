@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The forging moment (`src/forging.lisp`, `docs/forge-visual.md` tier 3): making a rune or
+  enchanting a weapon at the spellforge now shows it forged, about three seconds that a key or a
+  click ends. The panel gives way, the view tilts down to the altar and narrows, the hands cast the
+  new spell, its round picture burns onto the altar stone ring first, glyph last, under a flare of
+  its light with sparks off the burning front, and the rune rises out of it and flies to its key on
+  the hotbar, which flashes gold. Two new sounds, `forge-burn` and `forge-rise` (ElevenLabs, picked
+  by measurement: re-pick them in the SFX picker). A new game state, `:forging`.
+
 - The spellforge shows pictures instead of most of its words (`docs/forge-visual.md`, tier 1).
   Each rune has one picture, the same in the bag, the hotbar, its off-hand cell, the tooltip and
   the forge: a stone disc ringed by its delivery's frame in its first effect's colours, that effect's

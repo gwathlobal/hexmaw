@@ -653,7 +653,8 @@ whose guard it is (it sinks with that weapon's strip)."
   (:method ((sprite weapon-sprite)) (eq (weapon *player*) (sprite-kind sprite))))
 
 (defmethod render :around ((sprite weapon-sprite) (program shader-program))
-  (when (and *player* (sprite-shown-p sprite))
+  ;; Not while a rune is forged: the hands cast it (forging.lisp).
+  (when (and *player* (not (eq *game-state* :forging)) (sprite-shown-p sprite))
     (call-next-method)))
 
 (defun sword-scale ()

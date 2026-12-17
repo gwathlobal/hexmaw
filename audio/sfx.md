@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-174 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 587.3 s, about 5,873 credits for everything.
+176 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 28 clips, 78.2 s of takes. About 10 credits a second: 594.5 s, about 5,945 credits for everything.
 
 ## Player: weapons and shield
 
@@ -77,6 +77,8 @@ First-person, so stereo is fine (`:speech`).
 | flask-splash | 1 | P | 1.0 | 3 | `douse-projectile` on a `flask-projectile` flask.lisp: a flask put out in water, splash and hiss |
 | fire-patch-ignite | 1 | P | 1.2 | 3 | `lay-fire-patch` flask.lisp, the floor catching fire (the spell-secondary branch's `fire-patch` prompt) |
 | fire-patch | 1 | P L | 4 | 2 | `skin-tick` on a `fire-patch` flask.lisp, while the ground burns; volume by its strength |
+| forge-burn | 3 | P | 1.4 | 3 | `forging-tick` forging.lisp, the forged rune's sigil starting to burn onto the altar |
+| forge-rise | 3 | P | 1.0 | 3 | `forging-tick` forging.lisp, the forged rune rising out of the sigil to fly to its key |
 
 ## Player: body and movement
 

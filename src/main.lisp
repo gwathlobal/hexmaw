@@ -237,6 +237,7 @@ RGBA-ICON would put them. An icon that won't load only logs."
   ;; And an acolyte's firestorm.
   (preload-firestorm scene)
   (preload-flask scene)
+  (preload-forging scene)
   ;; And a bloodroot's seeds and snare.
   (preload-bloodroot scene)
   ;; So are raised skeletons.
@@ -538,6 +539,7 @@ frame rate.")
                   (:inventory "inventory open, world frozen (close with (game (close-inventory)))")
                   (:talk (format NIL "talking to ~a, world frozen (close with (game (end-talk)))" (townsfolk-title *talk-target*)))
                   (:forge "spellforge open, world frozen (close with (game (close-forge)))")
+                  (:forging "forging a rune at the spellforge, world frozen (end with (game (end-forging)))")
                   (:dead "player dead, world frozen (leave with (game (exit-to-title)))")
                   (:victory "boss slain, run won, world frozen (leave with (game (exit-to-title)))")
                   (T "playing"))

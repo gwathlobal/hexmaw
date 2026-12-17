@@ -1758,7 +1758,31 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   bumps `*forge-revision*` and the menu controller remakes the panel (`panel-stale-p`); a dial only
   changes the draft and what `refresh-readout` updates. From the REPL: `(game (setf
   *forge-anywhere* t) (open-forge))`, then `(forge-tab :enchant)`, `(forge-select :sword)`,
-  `(forge-make)`, `(forge-destroy)` twice.
+  `(forge-make)`, `(forge-destroy)` twice. The Make button runs `forge-make-and-show`
+  (forging.lisp), which makes it and then shows it forged; `forge-make` alone (the sweep's, the
+  REPL's) only makes it.
+- `src/forging.lisp` (after flask.lisp): **the forging moment**, what the forge shows as it makes a
+  rune or enchants a weapon (`start-forging`, from `forge-make-and-show`). The panel gives way
+  (`*game-state*` `:forging`, frozen; `*forging*`, a `forge-ceremony` entity whose tick runs it), the
+  view tilts down to the altar (`forging-altar`: the nearest of `*level-altars*` within
+  `*forging-reach*`, else a point in front, for `*forge-anywhere*`) and narrows to
+  `*forging-zoom-fov*` (the camera's `fov`), the hands cast the new spell (its `last-cast` and a
+  `cast-time` the ceremony runs at `*forging-cast-rate*`; they show and the weapons don't while it
+  runs, hands.lisp and sword.lisp), its round picture burns onto the altar's top (`forge-sigil`, the
+  rune's disc, glyph and gems from the weapon icons at 48 texels a metre, ring first by angle, then
+  the glyph from its middle out, each texel white-hot just behind the front, `sigil-progress`) under
+  a lamp in its look's light flaring to `*forging-lamp-peak*`, sparks off the burning front in its
+  look's ramp (`*forging-ramps*`; the frozen world's spark pool is stepped by the ceremony), the
+  `forge-burn` clip; the rune's pickup (`forge-rune`, `*loot-rune-animations*`) rises
+  `*forging-rise*` out of it to `forge-rise` and flies to its key on the hotbar, shrinking to a
+  slot's size (`slot-world-point`: a HUD point to the world, through the camera's fov), where the
+  slot flashes gold (`*slot-flash*`, inventory.lisp); then the sigil fades a texel at a time, the
+  view turns back and the forge comes up again (`end-forging`). `*forging-time*` (2.95 s) in all; a
+  key or a click ends it at once. The rune is made before it starts, so nothing of it is saved
+  (`level-effects` leaves its sprites out) and a quit mid-way loses nothing. `preload-forging`
+  stages it in `setup-scene`. To see it: `(game (setf *forge-anywhere* t) (open-forge))` with a draft
+  that can be made, then `(game (forge-make-and-show))`; the debug level's altar is at `(-8.5 0.9
+  -9)`.
 - `src/elite.lisp`: elites, a deeper level's stronger monsters. A spawn on a generated level is
   one with the level's `*elite-chance*` (`:elite-chance` in `*run-levels*`): `elite-roll`, from
   `place-block`, draws from `*elite-random*`, a state of its own seeded from the level's, twice for
@@ -2115,7 +2139,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   dialogue use; nothing counts characters. To make the atlas again from the TTF:
   `tools/hd '(org.shirakumo.alloy.renderers.opengl.msdf::cache-font (data-path "fonts/Jersey15.ttf") :cache-file (data-path "fonts/Jersey15.json"))'`.
   `*game-state*`
-  (`:title`, `:playing`, `:paused`, `:map`, `:inventory`, `:talk`, `:dead`, `:victory`, defined in creature.lisp) decides which is up;
+  (`:title`, `:playing`, `:paused`, `:map`, `:inventory`, `:talk`, `:forge`, `:forging`, `:dead`, `:victory`, defined in creature.lisp) decides which is up;
   anything but `:playing` makes `frozen-p` true, which stops everything that moves.
   Transitions: `start-game` and `start-debug-level` (both `start-level`: set `*level*`
   to `:generated` or `:test`, put the loading screen up (`:loading`) for

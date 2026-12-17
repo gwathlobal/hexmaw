@@ -1,6 +1,7 @@
 # A visual spellforge: proposals
 
-**Status (2026-12-17): tier 1 is built**, with the round sigils of the first mockup redrawn at 20
+**Status (2026-12-17): tier 1 is built, and tier 3's forging moment** (`src/forging.lisp`; the
+altar slots were turned down; tier 2, the preview, skipped). Tier 1, with the round sigils of the first mockup redrawn at 20
 art pixels as every rune's picture (`forge-visual/mock-round-forge.png` was the try that led there),
 not the square badge and pips below, as "Recommended first slice" below plans it, except
 that resistances are a short line in the element's hint ("Resisted: rime hags 75%, skeleton

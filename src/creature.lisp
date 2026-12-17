@@ -107,7 +107,7 @@ they did after the save.")
 (defvar *game-state* :title
   "What the game is doing: :TITLE (main menu), :LOADING (building a level), :PLAYING,
 :PAUSED, :MAP (the automap, map-view.lisp), :INVENTORY (the inventory panel, inventory.lisp),
-:FORGE (the spellforge at an altar, forge.lisp)
+:FORGE (the spellforge at an altar, forge.lisp), :FORGING (a rune being forged, forging.lisp)
 or :DEAD (the player fell on a generated level, PLAYER-DIES, then the death screen), :VICTORY,
 or :TALK (talking to one of the townsfolk, dialogue.lisp). Menus
 (menu.lisp) change it; anything but :PLAYING

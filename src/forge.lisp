@@ -1696,7 +1696,7 @@ CLASS made with INITARGS. The row, and the text's widget."
            (row (forge-row right (list (max 320 (ceiling (+ (menu-text-width label *forge-label-size*) 28)))
                                        T 200))))
       (if draft
-          (let ((button (forge-button label 'forge-make row 0 focus :class 'forge-make-button)))
+          (let ((button (forge-button label 'forge-make-and-show row 0 focus :class 'forge-make-button)))
             (setf (blocked-p button) (and (draft-problem draft) T)
                   (make-button panel) button))
           (forge-button label 'forge-destroy row 0 focus))

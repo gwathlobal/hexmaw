@@ -1002,6 +1002,15 @@ title, its cells and its hint's lines."
 
 ;;; Keeping it all in line with the player, a tick at a time.
 
+(defvar *slot-flash* NIL
+  "The hotbar slot flashing gold as a rune forged reaches it (forging.lisp), or NIL.")
+(defvar *slot-flash-left* 0.0 "Seconds left of its flash.")
+(defparameter *slot-flash-rate* 8.0 "Times a second the flash blinks on.")
+
+(defun slot-flashing-p (index)
+  (and (eql index *slot-flash*) (< 0.0 *slot-flash-left*)
+       (evenp (floor (* *slot-flash-left* *slot-flash-rate*)))))
+
 (defparameter *tier-colors* '(:stamina (0.35 0.85 0.3) :mana (0.3 0.5 1.0))
   "The border a rune's cell takes by its spell's tier (SPELL-TIER, spells.lisp); a free one's is plain.")
 
@@ -1137,7 +1146,8 @@ is re-uploaded only when the stack under the pointer changes."
   (dolist (cell (bag-cells view))
     (setf (shown-key cell) :stale)))
 
-(define-handler (inventory-view tick) ()
+(define-handler (inventory-view tick) (dt)
+  (setf *slot-flash-left* (max 0.0 (- *slot-flash-left* dt)))
   (when *player*
     (unless (eql (key-revision inventory-view) *bindings-revision*)
       (name-keys inventory-view))
@@ -1157,8 +1167,9 @@ is re-uploaded only when the stack under the pointer changes."
             for index from 0
             for wanted = (eql index (wanted-slot *player*))
             do (multiple-value-bind (hx hy) (hot-position index)
-                 (place-item-cell cell hx hy -0.2 -0.1 -0.08 (or wanted (eq hovered (cell-slot cell)))
-                                  (or open wanted))))
+                 (place-item-cell cell hx hy -0.2 -0.1 -0.08
+                                  (or wanted (eq hovered (cell-slot cell)) (slot-flashing-p index))
+                                  (or open wanted (eql index *slot-flash*)))))
       ;; Each off hand over its slot's corner, in front of it.
       (loop for cell in (off-cells view)
             for index from 0
