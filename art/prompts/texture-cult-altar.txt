@@ -1,0 +1,18 @@
+Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: the FRONT of a blood-stained SACRIFICIAL ALTAR in the shrine of an evil cult that worships a great devouring maw.
+
+REFERENCE IMAGES
+1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.
+2. A stained-glass window from the same cult's shrine: its mood and its crimson and bruised violet. Do not draw glass.
+3. Dressed stone from the same dungeon: its surface. Do not copy its layout.
+
+THE IMAGE
+- One wide horizontal strip, exactly 2.85 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.
+- The strip is the front of the altar seen dead-on and perfectly flat: no perspective, no top or end of the altar visible, no floor, no shadow on the ground.
+- From bottom to top:
+  - The bottom seventh: a plain, slightly projecting base band of near-black stone with a moulded top edge.
+  - The middle: a row of exactly FOUR IDENTICAL CARVED PANELS side by side, all the same width. Each is a sunken panel framed by a raised border of dark stone, and in each the same bold carving that reads at a tiny size: a horned skull whose jaw is a ring of long fangs. The left and right edges of the strip cut exactly through the middle of the raised border between two panels, so strips placed side by side continue seamlessly.
+  - The top fifth: the thick edge of the heavy altar slab, a band of near-black polished stone that overhangs slightly, a thin dark shadow line under it, and old dried blood run down from its edge in a few long dark crimson drips over the panels.
+- The altar is dark basalt, deep charcoal with a faint purple-red cast, much darker than ordinary dungeon stone; dark crimson grime in the recesses of the carving.
+- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper edges, darker recesses.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- No text, runes, letters or numbers. Just the carved front.

@@ -5,6 +5,8 @@
 cells 3 2
 tags augury
 material stone 0.42 0.36 0.38
+material dais 0.45 0.18 0.16
+material cult-altar 0.30 0.16 0.16
 legend
   K glass augury-kind 1.0
   Q glass augury-kind 1.0
@@ -16,7 +18,9 @@ legend
   v box 0 1.0 wall, deco 3.5 top wall, spawn imp north 70     ; an imp in the niche, sometimes: it pounces out once the glass breaks
   L lava
   a spawn acolyte|necromancer north
-  A box 0 0.9 stone, pickup reward                    ; the altar stone, in a jump
+  A box 0 0.4 dais, box 0.4 1.1 cult-altar, pickup reward    ; the cult's altar on its step, in a jump
+  E box 0 0.4 dais, box 0.4 1.1 cult-altar, prop candles 30  ; its ends, candles on them
+  % box 0 0.4 dais                                           ; a step either side, to reach it from
   M spawn any-rime-hag north 30
   $ pickup floor
 
@@ -25,7 +29,7 @@ plan 0
 w......................e
 w..LL......aa......LL..e
 w..$$......MM......$$..e
-#..........AA..........#
+#.......%%EAAE%%.......#
 ###pp##KK##qq##QQ##rr###
 #oooooovooooooooooooooo#
 #tooooootooooootoooooot#

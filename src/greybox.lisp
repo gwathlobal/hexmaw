@@ -110,6 +110,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw marble-black) image #p"textures/marble-black.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw cult-altar) image #p"textures/cult-altar.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
@@ -164,6 +166,10 @@ toward the whiteout's in one."
     ;; architrave, some of the time).
     (:marble-white marble-white marble-white marble-white)
     (:marble-black marble-black marble-black marble-black)
+    ;; The augury shrines' altar: a 0.7 m strip of fanged skulls under a bloodied slab, lifted
+    ;; 0.4 m on a 1.25 m texture, so it fits a box from a 0.4 m dais to 1.1 m; 2 m across, its ends
+    ;; on odd metres, where the shrines' altars end. Its top is black marble.
+    (:cult-altar cult-altar marble-black dressed-stone)
     (:coffers timber coffers coffers)
     (:mosaic wall-stone mosaic ceiling-stone)))
 

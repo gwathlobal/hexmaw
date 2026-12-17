@@ -6,6 +6,7 @@
 cells 3 4
 tags augury
 material stone 0.42 0.36 0.38
+material cult-altar 0.30 0.16 0.16
 material dais 0.45 0.18 0.16
 material pillar 0.36 0.26 0.28
 legend
@@ -22,7 +23,8 @@ legend
   L lava
   % box 0 0.4 dais
   a box 0 0.4 dais, spawn acolyte|necromancer north
-  A box 0 0.4 dais, box 0 1.1 stone, pickup reward    ; the altar stone
+  A box 0 0.4 dais, box 0.4 1.1 cult-altar, pickup reward    ; the cult's altar, 0.7 m over the dais
+  E box 0 0.4 dais, box 0.4 1.1 cult-altar, prop candles 30  ; its ends, candles on them
   M spawn any-rime-hag south 30
   $ pickup floor
 
@@ -40,7 +42,7 @@ plan 0
 #oooop............qoooo#
 #oooo#P..........P#oooo#
 ######...%%aa%%...######
-######...%%AA%%...######
+######...%EAAE%...######
 ###########rr###########
 #########ootooo#########
 ########################

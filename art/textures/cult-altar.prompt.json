@@ -1,0 +1,35 @@
+{
+  "prompt": "Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: the FRONT of a blood-stained SACRIFICIAL ALTAR in the shrine of an evil cult that worships a great devouring maw.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.\n2. A stained-glass window from the same cult's shrine: its mood and its crimson and bruised violet. Do not draw glass.\n3. Dressed stone from the same dungeon: its surface. Do not copy its layout.\n\nTHE IMAGE\n- One wide horizontal strip, exactly 2.85 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.\n- The strip is the front of the altar seen dead-on and perfectly flat: no perspective, no top or end of the altar visible, no floor, no shadow on the ground.\n- From bottom to top:\n  - The bottom seventh: a plain, slightly projecting base band of near-black stone with a moulded top edge.\n  - The middle: a row of exactly FOUR IDENTICAL CARVED PANELS side by side, all the same width. Each is a sunken panel framed by a raised border of dark stone, and in each the same bold carving that reads at a tiny size: a horned skull whose jaw is a ring of long fangs. The left and right edges of the strip cut exactly through the middle of the raised border between two panels, so strips placed side by side continue seamlessly.\n  - The top fifth: the thick edge of the heavy altar slab, a band of near-black polished stone that overhangs slightly, a thin dark shadow line under it, and old dried blood run down from its edge in a few long dark crimson drips over the panels.\n- The altar is dark basalt, deep charcoal with a faint purple-red cast, much darker than ordinary dungeon stone; dark crimson grime in the recesses of the carving.\n- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper edges, darker recesses.\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.\n- No text, runes, letters or numbers. Just the carved front.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/glass/augury-imp-1.png",
+    "art/textures/stone-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 3,
+  "created": 1797532677,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: the FRONT of a blood-stained SACRIFICIAL ALTAR in the shrine of an evil cult that worships a great devouring maw.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.\n2. A stained-glass window from the same cult's shrine: its mood and its crimson and bruised violet. Do not draw glass.\n3. Dressed stone from the same dungeon: its surface. Do not copy its layout.\n\nTHE IMAGE\n- One wide horizontal strip, exactly 2.85 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.\n- The strip is the front of the altar seen dead-on and perfectly flat: no perspective, no top or end of the altar visible, no floor, no shadow on the ground.\n- From bottom to top:\n  - The bottom seventh: a plain, slightly projecting base band of near-black stone with a moulded top edge.\n  - The middle: a row of exactly FOUR IDENTICAL CARVED PANELS side by side, all the same width. Each is a sunken panel framed by a raised border of dark stone, and in each the same bold carving that reads at a tiny size: a horned skull whose jaw is a ring of long fangs. The left and right edges of the strip cut exactly through the middle of the raised border between two panels, so strips placed side by side continue seamlessly.\n  - The top fifth: the thick edge of the heavy altar slab, a band of near-black polished stone that overhangs slightly, a thin dark shadow line under it, and old dried blood run down from its edge in a few long dark crimson drips over the panels.\n- The altar is dark basalt, deep charcoal with a faint purple-red cast, much darker than ordinary dungeon stone; dark crimson grime in the recesses of the carving.\n- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper edges, darker recesses.\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.\n- No text, runes, letters or numbers. Just the carved front.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a28549-6ef1-76f0-accb-f64f756a6796",
+    "01a2854a-38b7-7362-bed7-011f4a6c196d",
+    "01a2854b-18fa-7373-bde0-bf6837e3622e"
+  ],
+  "sizes": [
+    [
+      2117,
+      743
+    ],
+    [
+      2117,
+      743
+    ],
+    [
+      2117,
+      743
+    ]
+  ]
+}

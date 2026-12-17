@@ -252,6 +252,15 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The chapel's nave](dungeon-variety/chapel-nave.jpg)
 
+11. ✅ **The augury shrines' altar and the sanctum dressed.** The cult's altar (`cult-altar`): 2 m of
+    fanged horned skulls under a bloodied black slab, candles on its ends, in all three shrines (the
+    gallery's on a step now, to reach its reward). The sanctum: a plinth and a carved cornice, its dais
+    ringed in black marble, candles on the dais's front corners, skulls, bones and an urn, the maw and
+    descent tapestries by the south doorway, shackles, a handprint and a crack.
+
+![The sanctum](dungeon-variety/augury-sanctum.jpg)
+![The cult's altar](dungeon-variety/augury-altar.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)

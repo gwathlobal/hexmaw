@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The augury shrines' altar is the cult's: a new strip texture (`cult-altar`, fanged horned skulls under a bloodied black slab, black marble on top) on a 2 m altar with candles on its ends, in all three shrines (the gallery's altar on a step, to keep its reward in reach). The sanctum is dressed: plinth, frieze cornice, a black marble ring round the dais, candles, skulls, bones, an urn, two tapestries and wall decals. `make_texture.py --lift` now works for strips.
+
 - The camps (`camp-stockade`, `camp-post`) are dressed: plinth, barrels, sacks, bones, rubble, candles by the captive, shackles on the stockade's back wall and wall decals.
 
 - A depth pre-pass for the level: the world pass draws the level's batches depth-only first (the greybox shader returning at once under `depth_only`), then the frame as ever, so each pixel of the level is lit once. Measured over 56 views of run seed 11, the level was shaded 1.65 times a pixel on average (2.2 in the rock caves, up to 2.9); the pre-pass saves 0.6 to 1.0 ms of a 1.7 to 3.9 ms GPU frame, and 60 views look the same with it on or off.

@@ -2,11 +2,18 @@
 ; boss (augury.lisp). Over the altar stone the north wall holds two lancets (bosses, true or false)
 ; with a power window between them, and the west and east walls a power window each, all in
 ; sealed niches lit by torches. Two fire pits light the room; the doorways open into its foot.
+; The altar is the cult's, carved with fanged skulls and black with old blood, candles at its ends,
+; its dais ringed in black marble; bones and skulls about it, the maw's tapestries by the doorways.
 ; No tag growth picks: the generator places it itself (*RUN-LEVELS* :augury-chance).
 cells 3 3
 tags augury
 material stone 0.42 0.36 0.38
+material cult-altar 0.30 0.16 0.16
+material marble-black 0.12 0.10 0.10
+material frieze 0.60 0.58 0.55
 material dais 0.45 0.18 0.16
+dress plinth stone 0.4 0.1
+dress cornice frieze
 legend
   K glass augury-kind 1.0
   Q glass augury-kind 1.0
@@ -19,7 +26,18 @@ legend
   L lava
   % box 0 0.4 dais
   a box 0 0.4 dais, spawn acolyte|necromancer south
-  A box 0 0.4 dais, box 0 1.1 stone, pickup reward
+  A box 0 0.4 dais, box 0.4 1.1 cult-altar, pickup reward    ; the altar, 0.7 m over the dais
+  E box 0 0.4 dais, box 0.4 1.1 cult-altar, prop candles 30  ; its ends, candles on them
+  C box 0 0.4 dais, prop candles 30
+  x floor marble-black                                     ; the dais's ring
+  S prop skulls 40                                         ; props (props.lisp)
+  U prop urn 40
+  B prop bones 50
+  W banner maw 3.1 40                                      ; tapestries (banner.lisp)
+  X banner descent 3.1 40
+  c decal chain 1.2 50                                     ; decals (decals.lisp)
+  h decal handprint 0.8 50
+  k decal crack 1.0 50
   M spawn any-rime-hag north 30
   $ pickup floor
 
@@ -28,12 +46,12 @@ plan 0
 ######oootooootooo######
 ######oovooooooooo######
 #######KK##pp##QQ#######
-#####//..........\\#####
-#ooo#....%%AA%%....#ooo#
-#tooq....%%aa%%....root#
-#ooo#..............#ooo#
+#####//SxxxxxxxxU\\#####
+#ooo#...x%EAAE%x...#ooo#
+#tooq...xC%aa%Cx...root#
+#ooo#.B.xxxxxxxx.Bk#ooo#
 #####...LL....LL...#####
-w......................e
+w.c..................h.e
 w..$$......MM......$$..e
-w......................e
+w....W..........X......e
 #########ssssss#########

@@ -20,7 +20,8 @@ sarcophagus's side, drawn on a magenta background: it is cropped to what isn't m
 scaled to that size and stood on the bottom of a texture --period metres tall (default
 1), the rows above filled by repeating its top row. Rows start at y = 0, so on a box
 standing on a floor the strip fits the box's sides whatever storey it is on, as long
-as --period divides the storey height.
+as --period divides the storey height. --lift M stands it M metres up, its bottom row
+repeated under it: the cult altar's, over a 0.4 m dais.
 
 A panel (--panel W --on TEXTURE) is one picture on a wall, W metres wide, such as a doorway,
 drawn on a magenta background: it is cropped to what isn't magenta, scaled to that width,
@@ -124,10 +125,14 @@ def make_strip(src, args):
         strip = strip.point(lambda v: min(255, round(v * args.brightness)))
     if args.colors:
         strip = strip.quantize(args.colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    lift = round(args.lift * PIXELS_PER_METRE)
     tex = Image.new("RGB", (width, period))
-    for y in range(period - tall):
+    # Above the strip its top row runs on, and under it (--lift) its bottom row.
+    for y in range(period - tall - lift):
         tex.paste(strip.crop((0, 0, width, 1)), (0, y))
-    tex.paste(strip, (0, period - tall))
+    for y in range(period - lift, period):
+        tex.paste(strip.crop((0, tall - 1, width, tall)), (0, y))
+    tex.paste(strip, (0, period - tall - lift))
     return tex
 
 
@@ -382,7 +387,7 @@ def main():
     ap.add_argument("--period", type=float, default=1.0, help="metres tall a strip's or panel's texture is (default 1)")
     ap.add_argument("--panel", type=float, default=0, help="metres wide: the source is a picture on magenta")
     ap.add_argument("--on", help="the wall texture a panel stands on")
-    ap.add_argument("--lift", type=float, default=0, help="metres up a panel stands (default 0: on the floor)")
+    ap.add_argument("--lift", type=float, default=0, help="metres up a panel or strip stands (default 0: on the floor)")
     ap.add_argument("--brightness", type=float, default=1.0, help="factor every colour is scaled by (default 1)")
     ap.add_argument("--contrast", type=float, default=1.0,
                     help="lightness spread about its mean, times this (CIE L*; house style 1.6)")
