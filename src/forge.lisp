@@ -885,11 +885,17 @@ pips, time as a clock, area as a disc in the ring of its most."))
 (defclass forge-ring-dial (forge-dial) ())
 
 (defmacro define-dial-realization (class &body picture)
+  "A dial of CLASS: filled from the left as far as its value across its whole width, as the menu's
+sliders are, since a click or drag anywhere on it sets it; PICTURE's shapes (each a realization
+and its update) over the fill, and its value at the right."
   `(progn
      (presentations:define-realization (presentations:default-look-and-feel ,class)
        ((:background simple:rectangle)
         (alloy:margins)
         :pattern *menu-button-color*)
+       ((:fill simple:rectangle)
+        (alloy:extent 0 0 0 (alloy:ph))
+        :pattern *menu-slider-fill-color*)
        ,@(mapcar #'first picture)
        ((:border simple:rectangle)
         (alloy:margins)
@@ -904,6 +910,9 @@ pips, time as a clock, area as a disc in the ring of its most."))
      (presentations:define-update (presentations:default-look-and-feel ,class)
        (:background
         :pattern (if (or alloy:focus alloy:hovered-p) *menu-button-hover-color* *menu-button-color*))
+       (:fill
+        :bounds (alloy:extent 0 0 (alloy:pw (alloy:slider-unit alloy:renderable)) (alloy:ph))
+        :pattern *menu-slider-fill-color*)
        ,@(remove NIL (mapcar #'second picture))
        (:border
         :pattern (dial-border alloy:renderable)

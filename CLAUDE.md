@@ -1716,7 +1716,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `data/sprites/icons/single/`): one row of the deliveries with a line saying what the chosen one
   is (`delivery-line`); each effect a row of kind tiles (`offered-kinds`: every kind that lands
   where the draft does, those not known veiled, `locked-p`), its element tiles for damage and its
-  Remove; then its **dials** drawn as what they measure (`forge-dial`, a `forge-slider`): the
+  Remove; then its **dials**, each filled from the left as far as its value across its whole width
+  as the menu's sliders are (a click or drag anywhere on one sets it), drawn over that as what they
+  measure (`forge-dial`, a `forge-slider`, `define-dial-realization`): the
   amount as pips (`forge-pips-dial`, 10 of them, `*dial-pips*`), the time as a clock filling
   (`forge-clock-dial`, "at once" in its place for an instant kind), the area as a disc within the
   ring of its most (`forge-ring-dial`). A click on a tile sets the delivery, kind or element

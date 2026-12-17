@@ -14,7 +14,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   (`tools/draw_weapon_icons.py`), which `weapon-icon`'s shader lays over the icon (`rune-marks`,
   sword.lisp). The tooltip shows the item's picture at its head. In the forge, deliveries, effect
   kinds and elements are tiles, with those not known yet veiled. The dials are drawn as pips
-  (amount), a clock (time) and a disc in a ring (area). The cost is a gem in the tier's colour
+  (amount), a clock (time) and a disc in a ring (area), over a fill across the whole dial, since a
+  click or drag anywhere on it sets it. The cost is a gem in the tier's colour
   beside a tier gauge with a needle at the spell's power. The part that keeps a spell from the tier
   below is outlined in that tier's colour (`tier-fault`'s new second value). The always-on
   explanation box is gone: each control has a hint of at most two lines, shown while it has the
