@@ -1403,7 +1403,7 @@ and look every *LOOK-INTERVAL* for what it sees (LOOK-FOR-TARGET), which keeps i
 
 (defun angle-between (a b)
   "Radians between yaws A and B, the short way round."
-  (abs (- (mod (+ (- a b) pi) (* 2 pi)) pi)))
+  (abs (wrap-angle (- a b))))
 
 (defun open-spot-p (creature spot)
   "True if CREATURE fits on the floor at SPOT, within a step of its height, with no wall
@@ -1779,10 +1779,10 @@ with both taken it doesn't. True if it set off."
                          (T (return-from flank NIL)))))
            (feet (body-feet target))
            (loc (ground-point creature))
-           (from (atan (- (vx loc) (vx feet)) (- (vz feet) (vz loc))))
+           (from (atan2f (- (vx loc) (vx feet)) (- (vz feet) (vz loc))))
            (to (flank-yaw target side))
            ;; The short way round from where it stands to the flank.
-           (turn (- (mod (+ (- to from) pi) (* 2 pi)) pi))
+           (turn (wrap-angle (- to from)))
            (out (max radius (target-distance creature)))
            (r (body-radius creature))
            (h (sprite-height creature))

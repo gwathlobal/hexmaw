@@ -515,7 +515,7 @@ again as it takes off. 0, by default, for none: it lands where the target stood 
          (steps (max 1 (ceiling (sqrt (+ (* dx dx) (* dz dz))) 0.5)))
          (lowest NIL))
     (loop for i from 0 to steps
-          for k = (/ i steps)
+          for k = (/ (float i 0f0) steps)
           for c = (ceiling-above (+ (vx from) (* k dx)) y (+ (vz from) (* k dz)))
           when (and c (or (null lowest) (< c lowest)))
             do (setf lowest c))

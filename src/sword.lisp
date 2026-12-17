@@ -285,7 +285,7 @@ the peak through the hold, then the peak times the square of the share of the re
          (steps (ceiling (sqrt (+ (* dx dx) (* dz dz))) 0.1))
          (y (+ (vy from) height)))
     (loop for i from 1 below steps
-          for k = (/ i steps)
+          for k = (/ (float i 0f0) steps)
           never (solid-overlapping (+ (vx from) (* k dx)) y (+ (vz from) (* k dz)) 0.02 0.02))))
 
 (defun swing-target (player reach arc)

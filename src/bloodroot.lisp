@@ -1215,7 +1215,7 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
                       (min 1.0 (/ (attack-time bloodroot) (attack-hit-time bloodroot)))))
            (k (cond ((dead bloodroot) 0.0)
                     (tell (+ 0.2 (* 0.8 tell tell)))
-                    ((< 0 (glut bloodroot)) (+ 0.06 (* 0.04 (sin (* 2 pi *glut-pulse* (glut bloodroot))))))
+                    ((< 0 (glut bloodroot)) (+ 0.06 (* 0.04 (sin (* #.(float (* 2 pi) 0f0) (float *glut-pulse* 0f0) (float (glut bloodroot) 0f0))))))
                     (T 0.0)))
            (rest (if (dead bloodroot) 0.0 1.0))
            (color (color lamp)))
@@ -1358,7 +1358,7 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
               (vw tint) k))))
   (when (< 0 (glut bloodroot))
     (destructuring-bind (low high) *glut-tint*
-      (let ((k (+ low (* (- high low) (+ 0.5 (* 0.5 (sin (* 2 pi *glut-pulse* (glut bloodroot)))))))))
+      (let ((k (+ low (* (- high low) (+ 0.5 (* 0.5 (sin (* #.(float (* 2 pi) 0f0) (float *glut-pulse* 0f0) (float (glut bloodroot) 0f0)))))))))
         (when (< (vw tint) k)
           (setf (vx tint) (vx *glut-color*) (vy tint) (vy *glut-color*) (vz tint) (vz *glut-color*)
                 (vw tint) k))))))
@@ -2079,9 +2079,6 @@ own footing (HEAD-FLOOR) won't take; a thinner one where that finds none.")
 (defmethod root-spreads-p ((boss bloodroot-boss)) NIL)
 (defmethod seed-patch-time ((boss bloodroot-boss)) *mother-root-patch-time*)
 (defmethod heads-wanted ((boss bloodroot-boss)) (if (has-power-p boss :overgrowth) 2 1))
-
-(defun wrap-angle (a)
-  (let ((a (mod (+ a pi) (* 2 pi)))) (float (- a pi) 0f0)))
 
 (defun head-floor (x y z)
   "The floor a head may run on at X Z from Y, or NIL: the nav grid's floor there, a step from Y, with

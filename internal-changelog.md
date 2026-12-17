@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Sight lines and other per-tick maths allocate nothing: `clear-path-p`, `clear-line-p` and
+  `lowest-ceiling-along` took each sample point's share of the line as a ratio of two integers (a
+  rational made every step), now a single-float division, the same float; a flyer's bob phase was
+  kept as a double (the double `pi`), boxed every tick; `angle-between`, `flank`'s turn, the
+  knight's charge steering, the bloodroot's glut pulse and the boss's ward arc worked in doubles too.
+  They use `wrap-angle` and `atan2f` (sprite.lisp), and bloodroot.lisp's own `wrap-angle`, which the
+  later load replaced sprite.lisp's with, is gone.
+
 - The player's view is turned without allocating: Trial's `rotate` makes a matrix each time, two
   to four a frame; `turn-view` (player.lisp) turns it through a kept one (`*view-turn*`), the same
   matrix to the last bit. HUD text laid out its glyphs through an `&rest` function, a list a vertex

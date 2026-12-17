@@ -288,7 +288,7 @@ across (CLEAR-PATH-P, sword.lisp, looks across at one height only)."
          (dz (- (vz to) (vz from)))
          (steps (ceiling (sqrt (+ (* dx dx) (* dy dy) (* dz dz))) 0.1)))
     (loop for i from 1 below steps
-          for k = (float (/ i steps) 0f0)
+          for k = (/ (float i 0f0) steps)
           never (solid-at (+ (vx from) (* k dx)) (+ (vy from) (* k dy)) (+ (vz from) (* k dz))))))
 
 (defparameter *strike-ray-step* 0.05 "Metres between the points WALL-STRIKE-POINT tries along its ray.")
