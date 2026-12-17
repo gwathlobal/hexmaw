@@ -814,20 +814,25 @@ tornado for a vortex."
 (defun spell-icon (spell)
   (getf *spell-icons* (spell-icon-key spell) 1))
 
-;;; A rune's picture: its first effect's icon (SPELL-ICON), its delivery's badge in the bottom-right
-;;; corner and a pip in the bottom left for each further effect, the same in the bag, the hotbar, a
-;;; tooltip and the spellforge. The marks are frames of the weapon icons of their own, empty but for
-;;; the mark, which the icon's shader lays over the icon (WEAPON-ICON) and the forge stacks
-;;; (FORGE-RUNE-PICTURE, forge.lisp).
+;;; A rune's picture: a stone disc ringed by its delivery's frame in its first effect's colours, that
+;;; effect's glyph in the middle, and a gem on the rim for each further effect; the same in the bag,
+;;; the hotbar, a tooltip and the spellforge. Its parts are frames of the weapon icons, each empty but
+;;; for the part: the disc is the icon (STACK-ICON, inventory.lisp), and the icon's shader lays the
+;;; glyph and gems over it (WEAPON-ICON); the forge stacks the same parts (RUNE-PICTURE, forge.lisp).
 
 (defparameter *delivery-icons* '(:projectile 13 :seeker 14 :beam 15 :nova 16 :touch 17 :self 18)
   "Frame of each delivery's icon, the spellforge's tiles.")
-(defparameter *delivery-badges* '(:projectile 19 :seeker 20 :beam 21 :nova 22 :touch 23 :self 24)
-  "Frame of each delivery's badge, for a rune's picture.")
+(defparameter *rune-deliveries* '(:projectile :seeker :beam :nova :touch :self)
+  "The deliveries a rune's disc has a frame for, in the strip's order.")
 (defparameter *pip-keys* '(:fire :frost :shock :drain :heal :ward :slow :knockback :absorb)
-  "What a pip can stand for, in the strip's order: an element for damage, else the effect's kind.")
-(defparameter *first-pip-frame* 25
-  "Frame of the first pip for a rune's second effect; its third effect's follow them.")
+  "What a rune's first effect (its disc's colours and glyph) or a further one (a gem) can be, in the
+strip's order: an element for damage, else the effect's kind.")
+(defparameter *first-disc-frame* 21
+  "Frame of the first disc: each delivery's discs follow one another, one for each of *PIP-KEYS*.")
+(defparameter *first-glyph-frame* 75 "Frame of the first glyph, one for each of *PIP-KEYS*.")
+(defparameter *first-pip-frame* 84
+  "Frame of the first gem for a rune's second effect, bottom right; its third effect's, bottom left,
+follow them.")
 
 (defun effect-mark-key (effect)
   "What stands for EFFECT in a rune's picture: damage as its element (fire without one), any other
@@ -838,13 +843,19 @@ effect as its kind."
   (let ((index (and effect (position (effect-mark-key effect) *pip-keys*))))
     (and index (+ *first-pip-frame* (* place (length *pip-keys*)) index))))
 
-(defun rune-marks (spell)
-  "Frames of the marks SPELL's rune lays over its icon: its delivery's badge and a pip for its
-second and third effects, each NIL for none (a tornado has no badge)."
-  (let ((effects (spell-effects spell)))
-    (values (getf *delivery-badges* (spell-delivery spell))
-            (pip-frame (second effects) 0)
-            (pip-frame (third effects) 1))))
+(defun rune-picture-frames (spell)
+  "The frames of SPELL's rune's picture: its disc, its glyph and the gems for its second and third
+effects, each NIL for none. A spell whose delivery has no disc (the tornado) is its icon alone."
+  (let* ((effects (spell-effects spell))
+         (delivery (position (spell-delivery spell) *rune-deliveries*))
+         (look (and effects (position (effect-mark-key (first effects)) *pip-keys*))))
+    (if (and delivery look)
+        (values (+ *first-disc-frame* (* delivery (length *pip-keys*)) look)
+                (+ *first-glyph-frame* look)
+                (pip-frame (second effects) 0)
+                (pip-frame (third effects) 1))
+        (values (spell-icon spell) NIL NIL NIL))))
+
 (defparameter *weapon-slot-padding* 1 "Art pixels between a slot's edge and its icon.")
 (defparameter *weapon-slot-gap* 2 "Art pixels between slots, and between the slots and the bars.")
 
@@ -909,7 +920,7 @@ void main(){
    (frame :initarg :frame :initform 0 :accessor frame)
    (active :initform NIL :accessor active)
    (marks :initform (vec3 -1 -1 -1) :reader icon-marks
-          :documentation "Frames of the marks drawn over it (RUNE-MARKS), -1 for none.")
+          :documentation "Frames drawn over it, a rune's glyph and gems (RUNE-PICTURE-FRAMES), -1 for none.")
    (marks-u :initform (vec3 -1 -1 -1) :reader icon-marks-u
             :documentation "Where they start in the strip, as texture u, -1 for none.")))
 
@@ -919,11 +930,13 @@ void main(){
     (strip-uv (frame-uv weapon-icon) atlas (frame weapon-icon) (getf atlas :frames))))
 
 (defun set-icon-marks (icon &optional spell)
-  "Have ICON draw the marks of SPELL's rune over it (RUNE-MARKS), or none."
+  "Have ICON draw the parts of SPELL's rune's picture over its disc (RUNE-PICTURE-FRAMES): its glyph
+and gems. With no SPELL, none."
   (let ((marks (icon-marks icon)))
     (if spell
-        (multiple-value-bind (badge pip0 pip1) (rune-marks spell)
-          (setf (vx marks) (float (or badge -1) 0f0)
+        (multiple-value-bind (disc glyph pip0 pip1) (rune-picture-frames spell)
+          (declare (ignore disc))
+          (setf (vx marks) (float (or glyph -1) 0f0)
                 (vy marks) (float (or pip0 -1) 0f0)
                 (vz marks) (float (or pip1 -1) 0f0)))
         (setf (vx marks) -1.0 (vy marks) -1.0 (vz marks) -1.0))))
@@ -941,7 +954,7 @@ void main(){
     (setf (uniform program "marks_u") u)))
 
 ;; The whole fragment, not after FX-SPRITE's: that discards the icon's see-through texels, and a
-;; mark (a rune's badge, its pips) may lie over them.
+;; mark (a rune's gems) may lie over them.
 (define-class-shader (weapon-icon :fragment-shader)
   "uniform float brightness;
 uniform sampler2D texture_image;

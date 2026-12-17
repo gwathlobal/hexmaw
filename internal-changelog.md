@@ -9,10 +9,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 - The spellforge shows pictures instead of most of its words (`docs/forge-visual.md`, tier 1).
   Each rune has one picture, the same in the bag, the hotbar, its off-hand cell, the tooltip and
-  the forge: its first effect's icon, its delivery's badge in the bottom-right corner and a pip for
-  each further effect in the bottom left. These are new frames of `data/sprites/icons/weapons`
-  (`tools/draw_weapon_icons.py`), which `weapon-icon`'s shader lays over the icon (`rune-marks`,
-  sword.lisp). The tooltip shows the item's picture at its head. In the forge, deliveries, effect
+  the forge: a stone disc ringed by its delivery's frame in its first effect's colours, that effect's
+  glyph in the middle and a gem on the rim for each further effect, all 20 art pixels. These are new
+  frames of `data/sprites/icons/weapons` (`tools/draw_weapon_icons.py`): the disc is the icon, and
+  `weapon-icon`'s shader lays the glyph and gems over it (`rune-picture-frames`, sword.lisp). The tooltip shows the item's picture at its head. In the forge, deliveries, effect
   kinds and elements are tiles, with those not known yet veiled. The dials are drawn as pips
   (amount), a clock (time) and a disc in a ring (area), over a fill across the whole dial, since a
   click or drag anywhere on it sets it. The cost is a gem in the tier's colour

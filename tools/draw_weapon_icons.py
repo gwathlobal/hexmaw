@@ -10,12 +10,12 @@ tornado (the tornado's rune), then a rune's icon for each other first effect (*S
 sword.lisp): frost damage a snowflake, shock a lightning bolt, drain a drop of blood, heal a cross,
 ward a shield, slow an hourglass, knockback a shockwave pushing right; then the maul, and absorb
 a whirlpool winding in to a bright point (Absorb Projectiles, magic.lisp); then the spellforge's
-icon for each delivery (projectile, seeker, beam, nova, touch, self), and the marks a rune's
-picture lays over its first effect's icon (RUNE-BADGE-FRAME, forge.lisp): a badge of its
-delivery in the bottom-right corner, one per delivery, and a pip for each further effect in the
-bottom left, one per effect kind or element in the first place and again in the second (a mark's
-frame is empty but for it, so the game draws it over the icon); then the forge's damage tile, a
-star of impact, and its Remove, a cross. Each is SIZE art pixels
+icon for each delivery (projectile, seeker, beam, nova, touch, self), its damage tile, a star of
+impact, and its Remove, a cross; then the parts of a rune's picture (RUNE-PICTURE-FRAMES,
+sword.lisp), each a frame empty but for the part, which the game lays one over another: a stone
+disc ringed by each delivery's frame in each first effect's colours (delivery by delivery, each
+in LOOK_KEYS' order), each effect's glyph for the disc's middle, and a gem on the rim for a
+further effect, one per kind or element bottom right and again bottom left. Each is SIZE art pixels
 square, drawn in the palettes of the sword and bolt sprites, then outlined in near-black so it
 reads on any background. The top-left corner of each icon is left empty: the game draws the slot's key
 number there.
@@ -453,23 +453,6 @@ def delivery_self():
 DELIVERIES = [("projectile", delivery_projectile), ("seeker", delivery_seeker), ("beam", delivery_beam),
               ("nova", delivery_nova), ("touch", delivery_touch), ("self", delivery_self)]
 
-# A delivery's glyph on a rune's badge, 7 art pixels across.
-BADGE_GLYPHS = {
-    "projectile": ["...#...", "....#..", "#######", "....#..", "...#..."],
-    "seeker": ["...####", ".....##", "....#.#", "#..#...", ".##...."],
-    "beam": ["......#", "####.#.", "#######", "####.#.", "......#"],
-    "nova": ["..###..", ".#...#.", "#.....#", "#..#..#", "#.....#", ".#...#.", "..###.."],
-    "touch": ["...#...", ".#.#.#.", "..###..", "###.###", "..###..", ".#.#.#.", "...#..."],
-    "self": ["...#...", "..###..", "...#...", ".#####.", "...#...", "..#.#..", ".#...#."],
-}
-BADGE_STONE = (34, 28, 26)
-
-# A pip's colour for each kind or element a rune's further effect can be (RUNE-MARKS, forge.lisp).
-PIPS = [("fire", (252, 160, 40)), ("frost", (84, 170, 246)), ("shock", (240, 222, 60)),
-        ("drain", (232, 60, 104)), ("heal", (100, 220, 80)), ("ward", (222, 182, 70)),
-        ("slow", (206, 166, 84)), ("knockback", (196, 90, 240)), ("absorb", (90, 140, 245))]
-
-
 def damage_burst():
     """Damage of no element yet: a star of impact, steel-white heart, rust rim."""
     px = {}
@@ -497,30 +480,217 @@ def remove_mark():
     return px
 
 
-def badge(name):
-    """The bottom-right corner's badge, 9 art pixels square with its outline, nothing else."""
+# A rune's picture (RUNE-PICTURE-FRAMES, sword.lisp): a stone disc ringed by its delivery's frame in
+# its first effect's colours, that effect's glyph in the middle, and a gem on the rim for each
+# further effect. Each part is a frame of its own, empty but for the part, which the game lays one
+# over another.
+
+LOOK_KEYS = ["fire", "frost", "shock", "drain", "heal", "ward", "slow", "knockback", "absorb"]
+GOLD = ((255, 250, 220), (250, 226, 140), (222, 182, 70), (166, 124, 34), (104, 72, 20))
+
+
+def look_shades(key):
+    return {"fire": FIRE, "frost": LOOKS["frost"], "shock": LOOKS["shock"], "drain": LOOKS["drain"],
+            "heal": LOOKS["heal"], "ward": GOLD, "slow": NEUTRAL, "knockback": LOOKS["arcane"],
+            "absorb": LOOKS["absorb"]}[key]
+
+
+STONE = (40, 34, 38)
+STONE_LIGHT = (66, 58, 60)
+CX = CY = 10.0
+
+
+def disc(delivery, key):
+    """The disc and its delivery's frame, in KEY's colours."""
+    pale, light, mid, dark, deep = look_shades(key)
     px = {}
-    for y in range(11, 20):
-        for x in range(11, 20):
-            edge = x in (11, 19) or y in (11, 19)
-            px[(x, y)] = OUTLINE if edge else BADGE_STONE + (255,)
-    glyph = BADGE_GLYPHS[name]
-    top = 12 + (7 - len(glyph)) // 2
-    for y, row in enumerate(glyph):
-        for x, ch in enumerate(row):
-            if ch == "#":
-                px[(12 + x, top + y)] = NEUTRAL[1] + (255,)
+    def put(x, y, c):
+        if 0 <= x < SIZE and 0 <= y < SIZE:
+            px[(x, y)] = c + (255,)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            r = math.hypot(x + 0.5 - CX, y + 0.5 - CY)
+            if r < 9.2:
+                # Lit from the upper left: the rim's top left a shade lighter.
+                rim = r > 8.2
+                lit = (x + y) < 16
+                put(x, y, (STONE_LIGHT if rim and lit else STONE))
+    def ring(radius, color, width=1.0, start=0.0, end=360.0):
+        for y in range(SIZE):
+            for x in range(SIZE):
+                r = math.hypot(x + 0.5 - CX, y + 0.5 - CY)
+                a = math.degrees(math.atan2(y + 0.5 - CY, x + 0.5 - CX)) % 360
+                if abs(r - radius) < width / 2 + 0.2 and start <= a <= end:
+                    put(x, y, color)
+    if delivery == "projectile":
+        ring(7.0, light)
+        for y in (7, 10, 13):
+            for x in range(0, 3):
+                put(x, y, mid if y != 10 else light)
+    elif delivery == "seeker":
+        ring(7.0, dark)
+        ring(7.0, light, start=180, end=330)
+        for x, y in ((16, 4), (17, 4), (17, 5), (17, 6), (16, 5)):
+            put(x, y, pale)
+    elif delivery == "beam":
+        ring(7.0, dark)
+        for x in range(0, SIZE):
+            if not (3 <= x <= 16):
+                put(x, 9, light)
+                put(x, 10, pale)
+    elif delivery == "nova":
+        ring(7.0, light)
+        for k in range(8):
+            a = k * math.pi / 4
+            put(int(CX + 8.6 * math.cos(a)), int(CY + 8.6 * math.sin(a)), mid)
+    elif delivery == "touch":
+        for t in range(-8, 9):
+            for x, y in ((10 + t, 10 - (8 - abs(t))), (10 + t, 10 + (8 - abs(t)) - 1)):
+                put(x, y, light if (t + 8) % 2 == 0 else mid)
+    elif delivery == "self":
+        ring(7.5, light)
+        ring(6.2, dark)
     return px
 
 
-def pip(place, color):
-    """A pip in the bottom-left corner, the PLACEth further effect's: 3 art pixels and an outline."""
+# Each effect's glyph, 11 art pixels square, for the middle of a rune's disc: p pale, l light,
+# m mid, d dark, x deep of its colours.
+GLYPHS = {
+    "fire": ["....d......",
+             "....md.....",
+             "...dmm.....",
+             "...mlmd....",
+             "..dmllm.d..",
+             "..mllplmm..",
+             ".dmlpplmmd.",
+             ".mlppppllm.",
+             ".mlppppplm.",
+             ".dmlpppldd.",
+             "..ddmmmd..."],
+    "frost": [".....l.....",
+              "..l..l..l..",
+              "...l.l.l...",
+              "....lpl....",
+              ".l..ppp..l.",
+              "llllppplll.",
+              ".l..ppp..l.",
+              "....lpl....",
+              "...l.l.l...",
+              "..l..l..l..",
+              ".....l....."],
+    "shock": ["......mll..",
+              ".....mpl...",
+              "....mpl....",
+              "...mpl.....",
+              "..mppppm...",
+              ".....mpl...",
+              "....mpl....",
+              "...mpl.....",
+              "..mpl......",
+              "..ml.......",
+              "..........."],
+    "drain": [".....m.....",
+              "....mlm....",
+              "....mlm....",
+              "...mlplm...",
+              "...mlplm...",
+              "..mlppllm..",
+              "..mlpllmd..",
+              "..mllllmd..",
+              "..dmllmdd..",
+              "...ddddd...",
+              "..........."],
+    "heal": ["...........",
+             "....mmm....",
+             "....mlm....",
+             "....mlm....",
+             ".mmmmlmmmm.",
+             ".mllllpllm.",
+             ".mmmmlmmmm.",
+             "....mlm....",
+             "....mlm....",
+             "....mmm....",
+             "..........."],
+    "ward": ["...........",
+             ".dmmmmmmmd.",
+             ".mlllplllm.",
+             ".mlllplllm.",
+             ".mlppppplm.",
+             ".mlllplllm.",
+             ".dmllpllmd.",
+             "..dmlplmd..",
+             "...dmlmd...",
+             "....dmd....",
+             ".....d....."],
+    "slow": [".xxxxxxxxx.",
+             "..mpppppm..",
+             "..mlpppm...",
+             "...mlpm....",
+             "....mm.....",
+             "....mm.....",
+             "...mlpm....",
+             "..mlpppm...",
+             "..mpppppm..",
+             ".xxxxxxxxx.",
+             "..........."],
+    "knockback": ["...........",
+                  ".mm...mm...",
+                  "..ml...ml..",
+                  "...ml...ml.",
+                  "....lp...lp",
+                  "....lp...lp",
+                  "...ml...ml.",
+                  "..ml...ml..",
+                  ".mm...mm...",
+                  "...........",
+                  "..........."],
+    "absorb": ["...ddddd...",
+               "..d.....d..",
+               ".d..mmm..d.",
+               ".d.m...m.d.",
+               ".d.m.p.l.d.",
+               ".d.m.ll..d.",
+               ".d..m....d.",
+               "..d..mmmd..",
+               "...d.......",
+               "....ddd....",
+               "..........."],
+}
+
+
+def glyph(key):
+    pale, light, mid, dark, deep = look_shades(key)
+    colors = {"p": pale, "l": light, "m": mid, "d": dark, "x": deep}
     px = {}
-    x0 = place * 4
-    for y in range(15, 20):
+    rows = GLYPHS[key]
+    assert len(rows) == 11 and all(len(r) == 11 for r in rows), key
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in colors:
+                px[(5 + x, 5 + y)] = colors[ch] + (255,)
+    return px
+
+
+# A gem's colour for each kind or element a rune's further effect can be.
+PIPS = [("fire", (252, 160, 40)), ("frost", (84, 170, 246)), ("shock", (240, 222, 60)),
+        ("drain", (232, 60, 104)), ("heal", (100, 220, 80)), ("ward", (222, 182, 70)),
+        ("slow", (206, 166, 84)), ("knockback", (196, 90, 240)), ("absorb", (90, 140, 245))]
+
+
+def pip(place, color):
+    """A gem on the disc's rim for the PLACEth further effect: bottom right, then bottom left. Its
+    colour, lit at its top left, in a near-black outline."""
+    px = {}
+    x0 = 14 if place == 0 else 2
+    y0 = 14
+    lit = tuple(min(255, int(c + (255 - c) * 0.5)) for c in color)
+    for y in range(y0, y0 + 5):
         for x in range(x0, x0 + 5):
-            inner = x0 < x < x0 + 4 and 15 < y < 19
-            px[(x, y)] = color + (255,) if inner else OUTLINE
+            corner = (x in (x0, x0 + 4)) and (y in (y0, y0 + 4))
+            if corner:
+                continue
+            edge = x in (x0, x0 + 4) or y in (y0, y0 + 4)
+            px[(x, y)] = OUTLINE if edge else (lit if (x, y) == (x0 + 1, y0 + 1) else color) + (255,)
     return px
 
 def outlined(px):
@@ -539,9 +709,10 @@ def main():
              shield(), hourglass(), shockwave(), maul(), whirlpool()]
     icons = [outlined(icon) for icon in icons]
     icons += [outlined(fn()) for _, fn in DELIVERIES]
-    icons += [badge(name) for name, _ in DELIVERIES]
-    icons += [pip(place, color) for place in (0, 1) for _, color in PIPS]
     icons += [outlined(damage_burst()), outlined(remove_mark())]
+    icons += [outlined(disc(name, key)) for name, _ in DELIVERIES for key in LOOK_KEYS]
+    icons += [glyph(key) for key in LOOK_KEYS]
+    icons += [pip(place, color) for place in (0, 1) for _, color in PIPS]
     strip = Image.new("RGBA", (len(icons) * SIZE + (len(icons) - 1) * GAP, SIZE), (0, 0, 0, 0))
     for i, icon in enumerate(icons):
         for (x, y), c in icon.items():

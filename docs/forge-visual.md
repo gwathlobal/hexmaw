@@ -1,6 +1,8 @@
 # A visual spellforge: proposals
 
-**Status (2026-12-17): tier 1 is built**, as "Recommended first slice" below plans it, except
+**Status (2026-12-17): tier 1 is built**, with the round sigils of the first mockup redrawn at 20
+art pixels as every rune's picture (`forge-visual/mock-round-forge.png` was the try that led there),
+not the square badge and pips below, as "Recommended first slice" below plans it, except
 that resistances are a short line in the element's hint ("Resisted: rime hags 75%, skeleton
 warriors 50%. Weak: …"), not monster faces. Kind and element tiles set what they show directly,
 instead of cycling. What it is now is in CLAUDE.md's `src/forge.lisp` and `src/inventory.lisp`

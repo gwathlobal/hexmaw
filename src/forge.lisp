@@ -612,15 +612,17 @@ call only arms it (*FORGE-ARMED*); a second does it."
 (defun key-name (key) (string-downcase (string key)))
 
 (defun rune-picture (spell)
-  "SPELL's rune's picture as the names of its layers, back to front: its first effect's icon
-(SPELL-ICON-KEY), its delivery's badge and its further effects' pips, NIL for a missing one. The
-same picture as the HUD's (RUNE-MARKS, sword.lisp)."
-  (let ((effects (spell-effects spell)))
-    (list (key-name (spell-icon-key spell))
-          (and (getf *delivery-badges* (spell-delivery spell))
-               (format NIL "badge-~a" (key-name (spell-delivery spell))))
-          (and (second effects) (format NIL "pip0-~a" (key-name (effect-mark-key (second effects)))))
-          (and (third effects) (format NIL "pip1-~a" (key-name (effect-mark-key (third effects))))))))
+  "SPELL's rune's picture as the names of its layers, back to front: its disc, its glyph and its
+further effects' gems, NIL for a missing one; the same picture as the HUD's (RUNE-PICTURE-FRAMES,
+sword.lisp). A tornado's is its icon alone."
+  (let* ((effects (spell-effects spell))
+         (look (key-name (spell-icon-key spell))))
+    (if (and effects (member (spell-delivery spell) *rune-deliveries*))
+        (list (format NIL "disc-~a-~a" (key-name (spell-delivery spell)) look)
+              (format NIL "glyph-~a" look)
+              (and (second effects) (format NIL "pip0-~a" (key-name (effect-mark-key (second effects)))))
+              (and (third effects) (format NIL "pip1-~a" (key-name (effect-mark-key (third effects))))))
+        (list look NIL NIL NIL))))
 
 (defun weapon-picture (sink)
   "A weapon's picture: its icon alone, as the HUD shows it."

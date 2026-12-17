@@ -25,10 +25,11 @@ DELIVERIES = ["projectile", "seeker", "beam", "nova", "touch", "self"]
 WEAPONS = (["sword", "fire", "spear", "storm", "frost", "shock", "drain", "heal", "ward", "slow",
             "knockback", "maul", "absorb"]
            + [f"delivery-{d}" for d in DELIVERIES]
-           + [f"badge-{d}" for d in DELIVERIES]
+           + ["damage", "remove"]
+           + [f"disc-{d}-{k}" for d in DELIVERIES for k in PIPS]
+           + [f"glyph-{k}" for k in PIPS]
            + [f"pip0-{k}" for k in PIPS]
-           + [f"pip1-{k}" for k in PIPS]
-           + ["damage", "remove"])
+           + [f"pip1-{k}" for k in PIPS])
 
 ITEMS = ["health-potion", "mana-potion", "dust", "gold"]
 

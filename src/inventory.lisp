@@ -726,7 +726,7 @@ slot's key."))
 the weapon icons (sword.lisp), a rune's by its spell's look."
   (let ((kind (first stack)))
     (cond ((eq kind :rune)
-           (values (find-fx-animation 'weapon-icons) (spell-icon (stack-spell stack))))
+           (values (find-fx-animation 'weapon-icons) (values (rune-picture-frames (stack-spell stack)))))
           ((item-property kind :weapon)
            (values (find-fx-animation 'weapon-icons) (weapon-icon-frame (find-weapon (item-property kind :weapon)))))
           (T
@@ -736,7 +736,7 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
   (multiple-value-bind (strip frame) (stack-icon stack)
     (swap-animation icon strip)
     (setf (frame icon) frame)
-    ;; A rune's icon is its picture: its delivery's badge and its other effects' pips over it.
+    ;; A rune's icon is its picture's disc; its glyph and gems are drawn over it.
     (set-icon-marks icon (and (eq (first stack) :rune) (stack-spell stack)))))
 
 (defclass inventory-view (entity listener)

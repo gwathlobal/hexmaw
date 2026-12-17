@@ -1965,11 +1965,14 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   rows of `*hotbar-columns*` (5) over the bars (`hot-position`; in one row of nine the hands covered the
   last), each slot with its key, the one asked for framed in gold, the others' icons dimmed in play, an
   enchanted weapon's border in its spell's colour. A rune's icon is its **picture**, the same in the
-  bag, the hotbar, its off-hand cell, the tooltip and the forge: its first effect's icon (`stack-icon`:
-  weapons and runes from the weapon icons, sword.lisp, `swap-animation` when the strip changes), its
-  delivery's badge in the bottom-right corner and a pip in the bottom left for each further effect
-  (`rune-marks`, `set-icon-marks`, from `show-stack-icon`: frames of the same strip, empty but for the
-  mark, which `weapon-icon`'s shader lays over the icon, so no entity more). A save
+  bag, the hotbar, its off-hand cell, the tooltip and the forge: a stone disc ringed by its
+  delivery's frame in its first effect's colours (streaks for a projectile, an arc and arrowhead for a
+  seeker, a ray across for a beam, spikes for a nova, a diamond for touch, a double ring for self),
+  that effect's glyph in the middle, and a gem on the rim for each further effect, bottom right then
+  bottom left (`rune-picture-frames`, sword.lisp). The disc is the icon (`stack-icon`: weapons and
+  runes from the weapon icons, `swap-animation` when the strip changes), and `weapon-icon`'s shader
+  lays the glyph and gems over it (`set-icon-marks`, from `show-stack-icon`: frames of the same
+  strip, empty but for the part, so no entity more). A tornado's rune is its icon alone. A save
   and the stairs keep the hotbar as bag cells (`hotbar-cells`, an accessor in `saved-slots` after
   `inventory`), and `migrate-bindings` brings an older save's held stacks into the bag, and
   `migrate-known-effects` teaches an older save what a run now starts knowing (Absorb). `give-item
@@ -2428,11 +2431,14 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `tools/draw_weapon_icons.py data/sprites/icons/weapons`, then `tools/restyle.py --house
   data/sprites/icons/weapons.png` (the palette; Absorb's whirlpool is frame 12), then
   `tools/split_icons.py data/sprites/icons/single`, which writes each as a picture of its own for the
-  menus (Alloy draws whole images: the spellforge). After the thirteen icons come the forge's
-  delivery icons (`*delivery-icons*`), the rune pictures' delivery badges (`*delivery-badges*`) and
-  pips (`*pip-keys*` from `*first-pip-frame*`, a rune's second effect's, then its third's), and the
-  forge's damage and Remove tiles. A new weapon or effect kind needs a frame there (an effect kind a
-  pip in each place too, and a name in `split_icons.py`).
+  menus (Alloy draws whole images: the spellforge; the menu pass caches each by path for the
+  session, so a re-drawn one shows after a restart). After the thirteen icons come the forge's
+  delivery icons (`*delivery-icons*`), its damage and Remove tiles, then the rune pictures' parts, 20
+  art pixels like every icon: a disc for each delivery of `*rune-deliveries*` in each look of
+  `*pip-keys*` (from `*first-disc-frame*`), a glyph for each look (`*first-glyph-frame*`, drawn for
+  11 pixels in `GLYPHS`: the 20-pixel icons shrunk smear), and a gem for each look bottom right and
+  again bottom left (`*first-pip-frame*`). A new weapon or effect kind needs a frame there (an effect
+  kind a disc per delivery, a glyph and two gems too, and its names in `split_icons.py`).
   The left hand holds a shield, a sprite of its own (a `guard-sprite`, one per guard, its
   `sprite-kind` the weapon it sinks with) against
   the bottom-left corner, at the sword's art pixel size (`sword-scale`), so it doesn't slide
