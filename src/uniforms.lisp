@@ -6,7 +6,8 @@
 ;;; besides the vectors our render methods set, about a third of what a running frame allocated.
 ;;; So the package shadows UNIFORM (package.lisp): this (SETF UNIFORM) passes a vector's components
 ;;; as floats, and a matrix's through a foreign buffer made once, whose pointer is boxed already. Any
-;;; other value goes to Trial's. Reading a uniform is Trial's.
+;;; other value goes to Trial's. Reading a uniform is Trial's. Trial's own methods that set uniforms
+;;; every frame are redefined to use it in patches.lisp.
 
 (defun uniform (asset name &optional container)
   (trial:uniform asset name container))
@@ -65,33 +66,34 @@ a vector or matrix of single floats."
                                                          (symbol (trial::symbol->c-name name)))))
                      ,data)))
 
-;;; Trial's RENDER for a VERTEX-ENTITY, every entity's draw, sets three matrices through its own
-;;; (SETF UNIFORM), 48 bytes an entity a frame: redefined here to set them through ours. A newer
-;;; Trial that sets uniforms without boxing makes this unneeded; check before updating the dists.
-(defmethod render ((entity vertex-entity) (program shader-program))
-  (declare (optimize speed))
-  (setf (uniform program "model_matrix") (model-matrix))
-  (setf (uniform program "view_matrix") (view-matrix))
-  (setf (uniform program "projection_matrix") (projection-matrix))
-  (render (vertex-array entity) program))
-
-;;; The same for two more of Trial's that every frame meets: a COLORED-ENTITY's colour (the greybox
-;;; and HUD quads) and a DEBUG-TEXT's colours (every HUD text).
-(defmethod render :before ((obj colored-entity) (program shader-program))
-  (setf (uniform program "objectcolor") (color obj)))
-
-(defmethod render :before ((text debug-text) (program shader-program))
-  (setf (uniform program "foreground") (foreground text))
-  (setf (uniform program "background") (background text)))
-
 ;;; Streaming vertex data: the blood, sparks, bolts, skins, shards and roots write their buffers
 ;;; every frame. Trial's UPDATE-BUFFER-DATA conses its &REST arguments and a memory region, about
-;;; 95 bytes a call; this pins the array and hands GL its address, 16 (the address, boxed).
+;;; 95 bytes a call, and handing GL the array's address through any Lisp function boxes it, 16
+;;; more. So GL's glNamedBufferSubData is called through its own pointer, in place, with the array
+;;; pinned. Without it (GL before 4.5) the address goes through Trial's UPDATE-BUFFER-DATA/PTR.
+
+(defvar *named-buffer-sub-data* NIL
+  "glNamedBufferSubData's address, :NONE where GL has no direct state access, or NIL before the
+first upload. Forgotten before an image is saved: an address is the process's own.")
+
+(pushnew (lambda () (setf *named-buffer-sub-data* NIL)) sb-ext:*save-hooks*)
+
+(defun named-buffer-sub-data ()
+  (or *named-buffer-sub-data*
+      (setf *named-buffer-sub-data*
+            (if (trial::gl-extension-p :gl-arb-direct-state-access)
+                (%gl::gl-get-proc-address "glNamedBufferSubData")
+                :none))))
 
 (defun stream-vertex-data (vbo data octets)
   "Upload the first OCTETS bytes of DATA, a vector of single floats, to the start of vertex buffer VBO."
   (cond ((typep data '(simple-array single-float (*)))
-         (assert (<= octets (* 4 (length data))))
-         (sb-sys:with-pinned-objects (data)
-           (trial::update-buffer-data/ptr vbo (sb-sys:vector-sap data) octets)))
+         (assert (<= octets (* 4 (length data)) (size vbo)))
+         (let ((function (named-buffer-sub-data)))
+           (sb-sys:with-pinned-objects (data)
+             (if (eq function :none)
+                 (trial::update-buffer-data/ptr vbo (sb-sys:vector-sap data) octets)
+                 (sb-int:with-float-traps-masked (:invalid :divide-by-zero :overflow :inexact)
+                   (cffi:foreign-funcall-pointer function () :uint (gl-name vbo) :intptr 0 :intptr octets
+                                                 :pointer (sb-sys:vector-sap data) :void))))))
         (T (update-buffer-data vbo data :count octets))))

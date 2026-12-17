@@ -7,6 +7,22 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Trial's own per-frame allocation is patched in the game, since its fixes can't go upstream:
+  `src/patches.lisp` (loaded right after `uniforms.lisp`) holds every redefinition of a library's
+  method, named by its file, with what to check when the dists are bumped; the three render methods
+  that set uniforms moved there from `uniforms.lisp`. New in it: the `3d-camera` `project-view
+  :after` inverts the view into a kept matrix (`*inverse-view*`; Trial's `minv` made one a frame),
+  `ping-powersave` compares its timer without boxing a double, and `display`'s `update :after` no
+  longer declares the clock a double. On our own classes (main.lisp, menu.lisp): `main`'s `update`
+  fills Trial's pooled tick events' slots directly (`issue-tick-event`; through `initialize-instance`
+  each consed its keyword list), `main`'s `render-loop` is Trial's with the clock handed to `update`
+  and the frame time stored as single floats (as doubles each was boxed, a tick and a frame; a tick's
+  `tt` is read only by the powersave ping), `layer-pass`'s `construct-frame` walks the bags' vectors
+  (Trial's made a closure a frame and two a bag through their sequence iterators), and the menu pass
+  skips its ticks while no panel is up (Alloy's layout update allocated each). The stream buffers
+  upload through GL's `glNamedBufferSubData` called in place (`stream-vertex-data`), the address no
+  longer boxed; without direct state access, through Trial's as before.
+
 - The lamp gathering (and the sight test hit-stop asks) worked out the view's tangent from the double-float PI, and the double result was boxed: 32 bytes a frame. Now in single floats, it allocates nothing.
 
 - `thanks-due-p` (a skirmish's survivors' thanks, which the E prompt asks every tick while one is
