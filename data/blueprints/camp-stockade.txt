@@ -6,6 +6,8 @@ cells 3 2
 tags camp
 material platform 0.45 0.35 0.25
 material beam 0.35 0.25 0.18
+material stone 0.6 0.58 0.55
+dress plinth stone 0.4 0.1
 legend
   x box 0 0.8 platform                ; a crate
   X box 0 1.6 platform                ; crates stacked
@@ -14,14 +16,23 @@ legend
   L lava                              ; the fire pit
   G captor
   C captive
+  R prop barrel 40                    ; the camp's stores (props.lisp)
+  K prop sacks 40
+  O prop bones 50                     ; scraps of meals
+  Z prop rubble 50
+  V prop candles 40
+  c wall, decal chain 1.2             ; decals (decals.lisp)
+  h wall, decal handprint 0.8 50
+  k wall, decal crack 1.0 50
+  m wall, decal moss 0.4 50
 
 plan 0
-#########nnnnnn#########
-#XX..................XX#
+####h####nnnnnn#########
+#XX.R..............K.XX#
 T.x....bb.....bb.....x.T
-#......G..........G....#
-#..........LL..........#
+#......G......O...G....#
+k.Z........LL..........#
 #..tt......G.......tt..#
-#..tt..............tt..#
-#XX........CC........XX#
-########################
+#..tt.K..........R.tt..m
+#XX......V.CC.O......XX#
+#########c####c#########

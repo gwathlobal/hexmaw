@@ -237,6 +237,11 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The prison pit's alcove](dungeon-variety/prison-pit.jpg)
 
+   And the camps (`camp-stockade`, `camp-post`), where a rival faction holds a captive: a plinth, barrels,
+   sacks, scraps, rubble, a stub of candle by the captive, shackles on the stockade's back wall, wall decals.
+
+![The stockade](dungeon-variety/camp-stockade.jpg)
+
 10. ✅ **The chapel's front room dressed.** A stone plinth, braziers and candles at the facade's foot, urns and
     an amphora, bones and rubble, the descent tapestry on the west wall, a plaque, a crack and moss.
 

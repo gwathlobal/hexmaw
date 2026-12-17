@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The camps (`camp-stockade`, `camp-post`) are dressed: plinth, barrels, sacks, bones, rubble, candles by the captive, shackles on the stockade's back wall and wall decals.
+
 - A depth pre-pass for the level: the world pass draws the level's batches depth-only first (the greybox shader returning at once under `depth_only`), then the frame as ever, so each pixel of the level is lit once. Measured over 56 views of run seed 11, the level was shaded 1.65 times a pixel on average (2.2 in the rock caves, up to 2.9); the pre-pass saves 0.6 to 1.0 ms of a 1.7 to 3.9 ms GPU frame, and 60 views look the same with it on or off.
 
 - The lamp gathering (and the sight test hit-stop asks) worked out the view's tangent from the double-float PI, and the double result was boxed: 32 bytes a frame. Now in single floats, it allocates nothing.
