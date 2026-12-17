@@ -635,14 +635,14 @@ slot's key."))
               (:shock (list (format NIL "  Staggers: +~d% to the pain roll" *shock-pain-bonus*)))))))
 
 (defun spell-cost-text (spell)
-  "What a cast of SPELL takes, for the forge's cost and a tooltip: free, 28 SP per cast, 30 MP per second."
+  "What a cast of SPELL takes, for the forge's cost and a tooltip: free, 28 SP/cast, 30 MP/second."
   (multiple-value-bind (resource amount) (spell-price spell)
     (let ((beam (eq (spell-delivery spell) :beam)))
       (case resource
-        (:stamina (cond (beam (format NIL "~d SP per second" (beam-stamina-rate spell)))
-                        ((absorb-spell-p spell) (format NIL "~d SP per second" amount))
-                        (T (format NIL "~d SP per cast" amount))))
-        (:mana (if beam (format NIL "~d MP per second" (beam-mana-rate spell)) (format NIL "~d MP per cast" amount)))
+        (:stamina (cond (beam (format NIL "~d SP/second" (beam-stamina-rate spell)))
+                        ((absorb-spell-p spell) (format NIL "~d SP/second" amount))
+                        (T (format NIL "~d SP/cast" amount))))
+        (:mana (if beam (format NIL "~d MP/second" (beam-mana-rate spell)) (format NIL "~d MP/cast" amount)))
         (T (format NIL "Free, every ~,1f s" *free-cast-cooldown*))))))
 
 (defun tier-line (spell)
@@ -669,15 +669,17 @@ slot's key."))
                   (+ 1 *overcharge-strength*)))))
 
 (defun spell-lines (spell)
-  "SPELL's delivery and what it takes, why it isn't free, then each effect, for a tooltip."
-  (append (list (format NIL "~a, ~a" (delivery-text spell) (spell-cost-text spell)))
-          (let ((line (tier-line spell))) (when line (list line)))
+  "SPELL's delivery and what it takes, then each effect, for a tooltip. Why it is of its tier isn't
+said: the forge's gauge shows it."
+  (append (list (format NIL "~a, ~a" (delivery-text spell)
+                        (let ((cost (spell-cost-text spell))) ; "Free" goes lower case after a comma
+                          (if (eq :free (spell-tier spell)) (string-downcase cost :end 1) cost))))
           (overcharge-lines spell)
           (mapcan #'effect-lines (spell-effects spell))))
 
 (defun enchantment-lines (label spell)
   (if spell
-      (cons (format NIL "~a: ~a, ~d MP per blow" label (spell-title spell) (enchant-cost spell))
+      (cons (format NIL "~a: ~a, ~d MP/blow" label (spell-title spell) (enchant-cost spell))
             (mapcar (lambda (line) (concatenate 'string "  " line))
                     (mapcan #'effect-lines (spell-effects spell))))
       (list (format NIL "~a: plain (enchant it at an altar)" label))))

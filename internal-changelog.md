@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Costs are written with a slash everywhere, the inventory's tooltip too ("39 SP/cast", "3 MP/blow"),
+  and a rune's tooltip no longer says why it is mana or stamina.
 - The forge's cost line reads "54 MP/cast (999 available)". An instant kind's time is a fixed box
   in the time dial's place, "at once" where the other cards' times are.
 - The forge's description is a line per effect, saying whom it strikes ("Slows targets within 6.5 m

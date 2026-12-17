@@ -1137,7 +1137,7 @@ with a dark back and a border, the dust's icon and its number centred in the row
    (alloy:extent (alloy:un 2) (alloy:un 9) (alloy:un 16) (alloy:un 16))
    :pattern (zone-color :free))
   ((:label simple:text)
-   ;; As far as the dust chip, less a gap: "2058 of 999 MP per second" needs 347.
+   ;; As far as the dust chip, less a gap: "2058 MP/second (999 available)" fits.
    (alloy:extent (alloy:un 26) 0 (alloy:un (- (first *dust-chip*) 34)) (alloy:ph))
    alloy:text
    :pattern *menu-text-color* :size (alloy:un 19) :halign :start :valign :middle)
@@ -1331,14 +1331,14 @@ draft with no effects."
 
 (defun pool-cost-text (cost pool)
   "COST, a cast's or blow's, with the POOL it is paid from after it: \"51 MP/cast (999 available)\"."
-  (format NIL "~a (~d available)" (substitute-string cost " per " "/") pool))
+  (format NIL "~a (~d available)" cost pool))
 
 (defun forge-cost-parts (player)
   "What the cost row shows: its tier (or :ENCHANT), what a cast or blow takes, and the dust."
   (let ((spell (shown-spell player))
         (weapon (weapon-sink-p *forge-sink*)))
     (cond ((null spell) (values :free "" ""))
-          (weapon (values :mana (pool-cost-text (format NIL "~d MP per blow" (enchant-cost spell)) (floor (mana player)))
+          (weapon (values :mana (pool-cost-text (format NIL "~d MP/blow" (enchant-cost spell)) (floor (mana player)))
                           (princ-to-string (enchant-dust spell))))
           (T (let ((tier (spell-tier spell)))
                (values tier

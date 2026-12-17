@@ -1723,7 +1723,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   none to choose (`spell-tier`, spells.lisp). Its header is the rune's picture (`rune-picture`,
   the same as the HUD's: see `src/inventory.lisp`), its name (`draft-name`, "Frost Burst") and its
   cost: a gem in the tier's colour, what a cast takes (`spell-cost-text`, inventory.lisp: "Free,
-  every 0.5 s", "39 SP per cast", "17 MP per cast") and the dust in a chip (`forge-cost`, `*dust-chip*`). Under it is a **tier
+  every 0.5 s", "39 SP/cast", "17 MP/cast") and the dust in a chip (`forge-cost`, `*dust-chip*`). Under it is a **tier
   gauge** (`forge-gauge`), Free, Stamina and Mana by `*gauge-zones*`, with a needle where the power
   falls within its tier's limits (`power-gauge-position`). A weapon's gauge shows the mana a blow
   against `*max-enchant-cost*` instead. **The part to blame** for the tier, the one that keeps the
@@ -2054,8 +2054,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   hud.lisp) up to `*tooltip-lines*`: a rune's delivery, cost and every effect (`spell-lines`,
   `effect-lines`: magnitude, time, area, an element's chill or stagger); a weapon's damage, reach,
   swing time and its enchantment (`enchantment-lines`; the sword's shield too); a potion's restore,
-  this stack and the bag's total; dust's and gold's use (`:about`). A rune's says what it costs and,
-  unless it is free, why (`tier-line`), and whether it overcharges. Its parts are `tooltip-part`s with
+  this stack and the bag's total; dust's and gold's use (`:about`). A rune's says what it costs ("39
+  SP/cast"; not why it is of its tier, which the forge's gauge shows) and whether it overcharges. Its parts are `tooltip-part`s with
   the highest `late-rank`s, at depths in front of the hotbar's and quickslot's labels (which sit at
   -0.08 for it). A new item is an `*item-kinds*` entry and a frame in `tools/draw_item_icons.py`
   (potions, dust, gold, the reliquary, the scroll and flask, the jobs' items), then
