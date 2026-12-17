@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- More of the HUD's and the walk's per-tick allocation: `layout-hud` (every tick) centred texts
+  through ratios of integers and walked its full-screen covers through a list made each time;
+  `show-status-cell` showed its parts through a list; `nav-line-clear-p` took each sample's share
+  of the line as a ratio. `(round (- a b) 2)` gives the same integer as `(round (- (/ a 2) (/ b
+  2)))`, and the sample shares are single floats.
+
 - The stream buffers rewritten every frame (blood, sparks, lightning, skins, glass shards, roots
   and their tufts) upload through `stream-vertex-data` (`src/uniforms.lisp`): the array pinned and
   its address handed to Trial's `update-buffer-data/ptr`, 16 bytes a call, where Trial's

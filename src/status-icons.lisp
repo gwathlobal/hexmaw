@@ -90,8 +90,7 @@ with LEFT of WHOLE seconds to run, showing COUNT. BLINK is :WARN to blink in its
          (pad (slot-padding))
          (left (max 0.0 left))
          (whole (max 0.001 whole)))
-    (dolist (part (status-cell-parts cell))
-      (setf (shown part) T))
+    (setf (shown frame) T (shown icon) T (shown number) T (shown bar) T)
     ;; The border in the status's colour, as an enchanted weapon's is.
     (setf (active frame) NIL
           (enchanted frame) T

@@ -635,7 +635,7 @@ the one it makes for."
          (floor (nav-floor-at (vx a) (vy a) (vz a) grid)))
     (when floor
       (loop for s from 0 to samples
-            for f = (/ s samples)
+            for f = (/ (float s 0f0) samples)
             do (multiple-value-bind (i j) (nav-cell (+ (vx a) (* f dx)) (+ (vz a) (* f dz)) grid)
                  (let ((k (and i (nav-layer-near i j floor radius height step grid))))
                    (unless (and k (loop for body in bodies
