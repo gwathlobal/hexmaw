@@ -1330,12 +1330,8 @@ draft with no effects."
           (T (spell-title (sink-spell player *forge-sink*))))))
 
 (defun pool-cost-text (cost pool)
-  "COST, a cast's or blow's, with the POOL it is paid from after it: \"51 MP per cast (999
-available)\", or \"1200 MP/cast (999 available)\" where that wouldn't fit the cost row."
-  (let ((text (format NIL "~a (~d available)" cost pool)))
-    (if (<= (menu-text-width text 19) (- (first *dust-chip*) 34 4)) ; FORGE-COST's text and room
-        text
-        (substitute-string text " per " "/"))))
+  "COST, a cast's or blow's, with the POOL it is paid from after it: \"51 MP/cast (999 available)\"."
+  (format NIL "~a (~d available)" (substitute-string cost " per " "/") pool))
 
 (defun forge-cost-parts (player)
   "What the cost row shows: its tier (or :ENCHANT), what a cast or blow takes, and the dust."

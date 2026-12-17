@@ -1690,9 +1690,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   blocked out (`world-backdrop`, main.lisp, while `world-veiled-p`: squares `*backdrop-block-rows*` of
   the window's height, each the average of four samples, greyed by `*backdrop-grey*` and multiplied by
   `*backdrop-shade*`, easing in and out over `*backdrop-veil-time*` in its `render :before`, since the
-  HUD pass's quads get no tick). The cost line carries the pool the bars would have shown: "51 MP per
-  cast (999 available)" (`pool-cost-text`; a stamina spell the most stamina; "1200 MP/cast (999
-  available)" where the whole wouldn't fit).
+  HUD pass's quads get no tick). The cost line carries the pool the bars would have shown: "51 MP/cast
+  (999 available)" (`pool-cost-text`; a stamina spell the most stamina).
   **Nothing on it moves**: the work's column is always as tall as a draft with every effect a spell may
   have (`work-height`), its rows tallied as they are entered (`*forge-column-height*`, `tally-row`) and
   the rest an empty row above the buttons (`work-spacer`), so adding or removing an effect, changing
