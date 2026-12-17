@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Trial's `render :before` for a `colored-entity` (its colour) and a `debug-text` (every HUD text's
+  colours) are redefined in `src/uniforms.lisp` beside its `vertex-entity` render, to set their
+  vectors through the game's `(setf uniform)`.
+
 - The HUD's ticks allocate less: a status cell was hidden through a list of its parts made each
   tick (`hide-status-cell`); a hotbar or bag cell holding a rune worked its tier out each tick for
   its border (`spell-tier`, which reckons the spell's power in ratios), and now keeps it with the

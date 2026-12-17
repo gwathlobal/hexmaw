@@ -74,3 +74,12 @@ a vector or matrix of single floats."
   (setf (uniform program "view_matrix") (view-matrix))
   (setf (uniform program "projection_matrix") (projection-matrix))
   (render (vertex-array entity) program))
+
+;;; The same for two more of Trial's that every frame meets: a COLORED-ENTITY's colour (the greybox
+;;; and HUD quads) and a DEBUG-TEXT's colours (every HUD text).
+(defmethod render :before ((obj colored-entity) (program shader-program))
+  (setf (uniform program "objectcolor") (color obj)))
+
+(defmethod render :before ((text debug-text) (program shader-program))
+  (setf (uniform program "foreground") (foreground text))
+  (setf (uniform program "background") (background text)))
