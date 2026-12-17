@@ -1,7 +1,7 @@
 (in-package #:hexmaw)
 
 ;;; The spellforge's altar (forge.lisp): a forge-altar shaped like a maw. A stone body on a low
-;;; dais, its front a carved maw round a black iron lip where a weapon is laid, its top the rune
+;;; dais, its front a carved maw over a black iron lip where a weapon is laid, its top the rune
 ;;; bed where a rune's sigil burns (forging.lisp), a squat pillar at each corner with a horned
 ;;; brazier on it, three bronze rings turning over it, and a ring of runes cut in the floor round
 ;;; it. Built of boxes, as the levels are, but drawn as one mesh with a texture of its own
@@ -18,9 +18,10 @@
 ;; its maw.
 (defparameter *forge-dais* '(3.4 2.7 0.2) "Width, depth and height of the dais it stands on.")
 (defparameter *forge-body* '(1.8 1.1 0.95) "Width, depth and height of its body: the maw and the rune bed.")
-(defparameter *forge-lip* '(1.3 0.28 0.1 0.45)
-  "The iron lip in its maw: width, how far it juts out of the body, thickness, and its top's
-height over the body's foot.")
+(defparameter *forge-lip* '(1.3 0.28 0.1 0.21)
+  "The iron lip under its maw, jutting from the face just below the lower jaw (the front panel's
+lower lip is 0.21 m up): width, how far it juts out of the body, thickness, and its top's height over
+the body's foot.")
 (defparameter *forge-pillars* '(0.36 1.2 1.24 0.72)
   "Its corner pillars: side, height, and how far right and out of the middle their middles stand.")
 (defparameter *forge-ring* 2.55 "Metres from its middle to the outside of the ring of runes on the floor.")

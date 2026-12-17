@@ -9,7 +9,8 @@ into OUT.png; OUT.lisp gives each region as (X Y W H) in texels from the atlas's
 the game reads them. A texel of a rune's ember-red groove gets alpha 128, which the game makes
 glow; the floor ring's magenta background alpha 0, which it cuts away; the rest 255.
 The pillars' caps are cut from the top panel's stone rim; the iron lip's texture from the front
-panel's painted bar (--bar X0 Y0 X1 Y1, in the front panel's pixels).
+panel's painted bar (--bar X0 Y0 X1 Y1, in the front panel's pixels), which is then painted out of
+the mouth.
 """
 import argparse
 import os
@@ -76,8 +77,14 @@ def main():
     def add(name, img, glow=True, key=None):
         pieces.append((name, img, glow, key))
 
-    front = Image.open(a.front)
-    add("front", fit(front, px(body_w), px(body_h)))
+    front = Image.open(a.front).convert("RGB")
+    # The bar painted across the mouth is painted out, the mouth's black in its place: the real
+    # lip juts from the face under the lower jaw instead.
+    x0, y0, x1, y1 = a.bar
+    mouth = front.copy()
+    dark = front.getpixel(((x0 + x1) // 2, y0 - 30))
+    mouth.paste(dark, (x0 - 4, y0 - 4, x1 + 4, y1))
+    add("front", fit(mouth, px(body_w), px(body_h)))
     add("top", fit(Image.open(a.top), px(body_w), px(body_d)))
     add("side", fit(Image.open(a.side), px(body_d), px(body_h)))
     pil = Image.open(a.pillar)

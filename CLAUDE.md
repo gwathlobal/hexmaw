@@ -1681,7 +1681,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   on the debug level, by the hall's west wall.
 - `src/forge-altar.lisp` (after pickups.lisp): the spellforge's altar, a forge-altar shaped like a maw
   (`add-altar`, from a blueprint's `altar FACING [bare]` or the debug level's at `(-7.2 0 -7.2)`):
-  a body on a dais (`*forge-dais*`, a plain `add-box`), its front a carved maw round an iron lip,
+  a body on a dais (`*forge-dais*`, a plain `add-box`), its front a carved maw over an iron lip jutting under its lower jaw,
   its top the rune bed whose middle `*level-altars*` holds, a pillar at each corner with a horned
   brazier on it (`forge-brazier`, a `torch` subclass in no torch's list, so no arena douses it; its
   strip `tools/overlay_strip.py` of the brazier and the torch's flame sliced at 64 a metre), three
