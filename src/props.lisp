@@ -92,19 +92,33 @@ the point, so the same level always has the same props, and the level's random s
   "POINT moved, a little at a time, until no solid is within CLEARANCE of it in any of eight
 directions at 0.2 m over its floor: 45° walls too, which WALL-NEAR skips (an urn by one stood in its
 plinth). A fresh vec."
-  (let ((p (vcopy point)) (y (float (+ (vy point) 0.2) 0f0)))
-    (loop repeat 4
-          do (let ((best NIL) (bx 0.0) (bz 0.0))
-               (dotimes (k 8)
-                 (let* ((a (* k (/ pi 4))) (dx (float (cos a) 0f0)) (dz (float (sin a) 0f0)))
-                   (loop for d from 0.05 to clearance by 0.05
-                         when (solid-at (+ (vx p) (* dx d)) y (+ (vz p) (* dz d)))
-                           do (when (or (null best) (< d best)) (setf best d bx dx bz dz))
-                              (return))))
-               (unless best (return))
-               (let ((out (- clearance best)))
-                 (decf (vx p) (* bx out))
-                 (decf (vz p) (* bz out)))))
+  (let* ((p (vcopy point)) (y (float (+ (vy point) 0.2) 0f0))
+         (reach (+ (* 2 clearance) 0.1))
+         ;; The solids it could meet, found once: the level isn't indexed yet while it's built, and
+         ;; SOLID-AT walks every solid (a sweep took four times as long).
+         (near (loop for s across *solids*
+                     when (and (< (aref s 1) y (aref s 4))
+                               (< (- (aref s 0) reach) (vx p) (+ (aref s 3) reach))
+                               (< (- (aref s 2) reach) (vz p) (+ (aref s 5) reach)))
+                       collect s)))
+    (flet ((solid-p (x z)
+             (dolist (s near)
+               (when (and (< (aref s 0) x (aref s 3)) (< (aref s 2) z (aref s 5))
+                          (< 0f0 (%wedge-depth s x z x z)))
+                 (return T)))))
+      (when near
+        (loop repeat 4
+              do (let ((best NIL) (bx 0.0) (bz 0.0))
+                   (dotimes (k 8)
+                     (let* ((a (* k (/ pi 4))) (dx (float (cos a) 0f0)) (dz (float (sin a) 0f0)))
+                       (loop for d from 0.05 to clearance by 0.05
+                             when (solid-p (float (+ (vx p) (* dx d)) 0f0) (float (+ (vz p) (* dz d)) 0f0))
+                               do (when (or (null best) (< d best)) (setf best d bx dx bz dz))
+                                  (return))))
+                   (unless best (return))
+                   (let ((out (- clearance best)))
+                     (decf (vx p) (* bx out))
+                     (decf (vz p) (* bz out)))))))
     p))
 
 (defun add-prop (name point &optional (skip 0))
