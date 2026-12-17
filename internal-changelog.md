@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Fights allocate less each tick: the pain flash set its colour through a new `vec4` each frame it
+  showed (`*flash-uniform*`); `pane-distance` made the box's nearest point each call, and a growing
+  nova asks it of every pane every tick (it returns the distance alone now, the same number);
+  a body's impact tested the panes with a point made per pane (`*body-glass-point*`); and a leaper's
+  `attack-frame-times` made its list every tick of a leap or pounce (kept in `leap-times`). In the
+  debug hall with every monster fighting the player, about 35 KB a second, from 65 to 100 before
+  this and the carpet pool: what is left is mostly planning (flights, standing bodies) and effects.
+
 - A bloodroot's root carpets reuse their arrays: each carpet's arrays span its window of the nav grid
   (a burrow's patch about 20 KB, a main carpet 300 KB, the Mother Root's 1 MB), and a patch every few
   seconds, or a bulb reviving, made a new set, most of what a fight with one allocated. A carpet

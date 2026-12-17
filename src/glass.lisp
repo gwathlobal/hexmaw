@@ -414,13 +414,16 @@ the blood on it dissolving, its shards thrown and its crash heard, unless QUIET.
     T))
 
 (defun pane-distance (pane point)
-  "Metres from POINT to the nearest point of PANE's box, and that point."
-  (let* ((low (pane-low pane)) (high (pane-high pane))
-         (q (flet ((within (lo x hi) (max lo (min x hi))))
-              (vec (within (vx low) (vx point) (vx high))
-                   (within (vy low) (vy point) (vy high))
-                   (within (vz low) (vz point) (vz high))))))
-    (values (vdistance q point) q)))
+  "Metres from POINT to the nearest point of PANE's box. Allocates nothing: a nova asks it of
+every pane every tick it grows."
+  (let ((low (pane-low pane)) (high (pane-high pane)))
+    (flet ((off (lo x hi)
+             (let ((x (float x 0f0)))
+               (- x (max (float lo 0f0) (min x (float hi 0f0)))))))
+      (let ((dx (off (vx low) (vx point) (vx high)))
+            (dy (off (vy low) (vy point) (vy high)))
+            (dz (off (vz low) (vz point) (vz high))))
+        (sqrt (+ (* dx dx) (* dy dy) (* dz dz)))))))
 
 (defparameter *quake-glass-height* 2.5
   "Metres above the floor a quake shakes out a window at most: a storey up is out of its reach.")
@@ -460,6 +463,8 @@ fly away from FROM."
   "Metres out from a body, the way it was going, a pane may be for its impact to break it: the
 window's sill stops the body short of the glass set into its wall.")
 
+(defvar *body-glass-point* (vec3) "Scratch for STRIKE-PANES-BY-BODY.")
+
 (defun strike-panes-by-body (feet radius height x z)
   "A body with FEET, RADIUS and HEIGHT was stopped going along X Z fast enough to be hurt: break
 the panes it was flung into."
@@ -468,9 +473,10 @@ the panes it was flung into."
       (loop for pane across *panes*
             do (unless (broken pane)
                  (dolist (share '(0.5 0.85))
-                   (let ((point (vec (+ (vx feet) (* radius (/ x len)))
-                                     (+ (vy feet) (* share height))
-                                     (+ (vz feet) (* radius (/ z len))))))
+                   (let ((point (vsetf *body-glass-point*
+                                       (+ (vx feet) (* radius (/ x len)))
+                                       (+ (vy feet) (* share height))
+                                       (+ (vz feet) (* radius (/ z len))))))
                      (when (and (<= (pane-distance pane point) *body-glass-reach*)
                                 (pane-reached-p pane point))
                        (break-pane pane :from feet)

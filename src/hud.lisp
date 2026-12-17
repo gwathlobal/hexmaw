@@ -396,9 +396,12 @@ number or less, rising to the whole at its second.")
           (vw out) (* (vw c) *pain-peak*))
     out))
 
+(defvar *flash-uniform* (vec4) "Scratch: the colour a flash is drawn in this frame.")
+
 (defmethod render :before ((flash pain-flash) (program shader-program))
   (let ((c (flash-color flash)))
-    (setf (uniform program "pain_color") (vec4 (vx c) (vy c) (vz c) (* (vw c) (strength flash))))))
+    (setf (uniform program "pain_color")
+          (vsetf *flash-uniform* (vx c) (vy c) (vz c) (* (vw c) (strength flash))))))
 
 (define-class-shader (pain-flash :fragment-shader)
   "uniform vec4 pain_color;
