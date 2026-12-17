@@ -253,21 +253,31 @@ void main(){
 
 ;;; The runes: the forge's script burnt into the air over the rune bed, a few at a time, each
 ;;; appearing a texel at a time somewhere over it, drifting up, flickering, and dissolving away
-;;; (tools/slice_frames.py of a generated sheet, art/forge/runes-*.png). While a rune is forged they
-;;; come thicker and faster, further out (clear of what hangs over the rune bed), in its light.
+;;; (tools/slice_frames.py of a generated sheet, art/forge/runes-*.png). When a rune is forged they
+;;; fly in to a ring round what hangs over the rune bed, turn round it faster and faster in its light,
+;;; and burst outward at the release, dissolving; when the forging ends they burn in again as at rest.
 
 (defparameter *forge-rune-size* (/ 26 64.0) "Metres a rune's cell is tall: its texels at the house's 64 a metre.")
 (define-fx-animation forge-runes "sprites/forge/runes" :fps 1 :loop T :size *forge-rune-size*)
 (defparameter *forge-rune-count* 6 "How many runes a forge keeps in the air, each on its own cycle.")
 (defparameter *forge-rune-life* '(1.8 3.2) "Seconds a rune lasts, least and most, at rest.")
 (defparameter *forge-rune-reach* '(0.15 0.6) "Metres from the rune bed's middle a rune appears at rest, least and most.")
-(defparameter *forge-rune-spread* 0.45 "Metres further out they appear while a rune is forged (*FORGE-GLYPH-SPREAD*).")
 (defparameter *forge-rune-height* '(0.35 0.75) "Metres over the rune bed a rune appears, least and most.")
 (defparameter *forge-rune-rise* 0.35 "Metres a rune drifts up over its life.")
 (defparameter *forge-rune-fade* '(0.3 0.4) "Shares of its life it takes to burn in and to dissolve.")
-(defvar *forge-glyph-spread* 0.0
-  "0 to 1: how far out and how thick the runes come, set by the forging (forging.lisp) so they keep
-clear of what hangs over the rune bed until it has flown.")
+(defparameter *glyph-ring-radius* 0.65 "Metres from what hangs over the rune bed the runes' ring runs.")
+(defparameter *glyph-ring-gather* 0.7 "Seconds a rune takes to fly in to its place on the ring.")
+(defparameter *glyph-ring-spin* '(1.2 9.0)
+  "Radians a second the ring turns as it forms and at the release, rising as the square of the time.")
+(defparameter *glyph-ring-wave* 0.06 "Metres each rune rises and falls on the ring, out of step with the others.")
+(defparameter *glyph-burst-reach* 1.8 "Metres the runes are flung out at the release, slowing as they go.")
+(defparameter *glyph-burst-time* 0.6 "Seconds they take to dissolve as they are flung.")
+(defvar *glyph-ring-time* NIL
+  "Seconds into the forging at the forge *GLYPH-RING-CENTRE* is over, NIL while none is forged: set by
+the forging (forging.lisp), with *GLYPH-RING-BURST*, the release.")
+(defvar *glyph-ring-burst* 2.7)
+(defvar *glyph-ring-centre* (vec 0 0 0) "Its rune bed's middle; the ring runs round *GLYPH-RING-HEIGHT* over it.")
+(defvar *glyph-ring-height* 0.6)
 
 (define-shader-entity forge-glyph (fx-sprite)
   ((centre :initarg :centre :reader glyph-centre :documentation "The rune bed's middle.")
@@ -275,7 +285,12 @@ clear of what hangs over the rune bed until it has flown.")
    (frame :initform 0 :accessor glyph-frame)
    (life :initform 1.0 :accessor glyph-life)
    (seed :initform 0.0 :accessor glyph-seed :documentation "Which texels go first as it dissolves.")
-   (tint :initform (vec 1 1 1) :reader glyph-tint :documentation "The light of the rune being forged, which it turns to as the forge flares."))
+   (tint :initform (vec 1 1 1) :reader glyph-tint :documentation "The light of the rune being forged, which it turns to as the forge flares.")
+   (slot :initarg :slot :initform 0 :reader glyph-slot :documentation "Its place on the ring, of *FORGE-RUNE-COUNT*.")
+   (from :initform (vec 0 0 0) :reader glyph-from :documentation "Where it was when the forging began.")
+   (gone-from :initform 0.0 :accessor glyph-gone-from :documentation "How far dissolved it was then.")
+   (ringed :initform NIL :accessor glyph-ringed :documentation "Whether it is on the ring (or flung from it).")
+   (gone :initform 0.0 :accessor glyph-gone :documentation "How far dissolved it is drawn."))
   (:documentation "One of the runes burnt into the air over the forge, on its own cycle."))
 
 (defmethod faces-camera-p ((glyph forge-glyph)) NIL)
@@ -285,26 +300,75 @@ clear of what hangs over the rune bed until it has flown.")
   (destructuring-bind (r0 r1) *forge-rune-reach*
     (destructuring-bind (h0 h1) *forge-rune-height*
       (destructuring-bind (l0 l1) *forge-rune-life*
-        (let* ((spread *forge-glyph-spread*)
-               (a (random (* 2 pi)))
-               (r (+ r0 (random (- r1 r0)) (* spread *forge-rune-spread*)))
+        (let* ((a (random (* 2 pi)))
+               (r (+ r0 (random (- r1 r0))))
                (c (glyph-centre glyph))
                (atlas (animation-atlas (sprite-animation glyph))))
           (vsetf (glyph-start glyph) (+ (vx c) (* r (cos a))) (+ (vy c) h0 (random (- h1 h0))) (+ (vz c) (* r (sin a))))
           (setf (glyph-frame glyph) (random (getf atlas :frames))
-                ;; Faster while a rune is forged.
-                (glyph-life glyph) (* (+ l0 (random (- l1 l0))) (- 1.0 (* 0.45 spread)))
+                (glyph-life glyph) (+ l0 (random (- l1 l0)))
                 (glyph-seed glyph) (random 100.0)
                 (age glyph) 0.0))))))
 
 ;; It runs whatever the world does: through the forging, frozen, most of all.
+(defun rest-gone (glyph)
+  "How far GLYPH is dissolved on its cycle at rest: gone at its birth and death, whole between."
+  (destructuring-bind (fin fout) *forge-rune-fade*
+    (let ((k (/ (age glyph) (glyph-life glyph))))
+      (float (min 1.0 (max (- 1.0 (/ k fin)) (/ (- k (- 1.0 fout)) fout) 0.0)) 0f0))))
+
+(defun glyph-ring-step (glyph time)
+  "Place GLYPH on the forging's ring TIME seconds in: flying in to its place, turning with the ring,
+then flung out from it and dissolving from the release."
+  (let* ((loc (location glyph))
+         (c *glyph-ring-centre*)
+         (n *forge-rune-count*)
+         (release *glyph-ring-burst*)
+         (at (min time release))
+         ;; The ring's turn: its speed rises from the first to the last as the square of the time.
+         (phase (destructuring-bind (s0 s1) *glyph-ring-spin*
+                  (+ (* s0 at) (/ (* (- s1 s0) at at at) (* 3.0 release release)))))
+         (a (+ (/ (* 2 pi (glyph-slot glyph)) n) phase))
+         (in (ease (/ time *glyph-ring-gather*)))
+         (after (- time release))
+         (out (if (< after 0.0) 0.0 (* *glyph-burst-reach* (- 1.0 (exp (- (/ after 0.25)))))))
+         (r (+ *glyph-ring-radius* out))
+         (y (+ (vy c) *glyph-ring-height* (* *glyph-ring-wave* (sin (+ (* 3.0 at) (* 2.1 (glyph-slot glyph)))))
+               (* 0.4 out)))
+         (x (+ (vx c) (* r (cos a))))
+         (z (+ (vz c) (* r (sin a))))
+         (from (glyph-from glyph)))
+    (setf (vx loc) (float (+ (vx from) (* in (- x (vx from)))) 0f0)
+          (vy loc) (float (+ (vy from) (* in (- y (vy from)))) 0f0)
+          (vz loc) (float (+ (vz from) (* in (- z (vz from)))) 0f0)
+          ;; Burning in whole as it flies in; dissolving as it is flung.
+          (glyph-gone glyph) (float (if (< after 0.0)
+                                        (* (glyph-gone-from glyph) (- 1.0 in))
+                                        (min 1.0 (/ after *glyph-burst-time*)))
+                                    0f0))))
+
 (define-handler (forge-glyph tick) (dt)
-  (when (< (glyph-life forge-glyph) (incf (age forge-glyph) dt))
-    (rebirth-glyph forge-glyph))
-  (let ((k (/ (age forge-glyph) (glyph-life forge-glyph)))
-        (loc (location forge-glyph))
-        (start (glyph-start forge-glyph)))
-    (setf (vx loc) (vx start) (vy loc) (+ (vy start) (* k *forge-rune-rise*)) (vz loc) (vz start)))
+  (let ((time *glyph-ring-time*))
+    (cond ((and time (< (vdistance (glyph-centre forge-glyph) *glyph-ring-centre*) 0.05))
+           ;; The forging has begun at this forge: off to the ring from wherever it is.
+           (unless (glyph-ringed forge-glyph)
+             (setf (glyph-ringed forge-glyph) T
+                   (glyph-gone-from forge-glyph) (rest-gone forge-glyph))
+             (v<- (glyph-from forge-glyph) (location forge-glyph)))
+           (glyph-ring-step forge-glyph time))
+          (T
+           (when (glyph-ringed forge-glyph)
+             ;; The forging is over: burn in again as at rest, staggered.
+             (setf (glyph-ringed forge-glyph) NIL)
+             (rebirth-glyph forge-glyph)
+             (setf (age forge-glyph) (- (random (* 0.5 (glyph-life forge-glyph))))))
+           (when (< (glyph-life forge-glyph) (incf (age forge-glyph) dt))
+             (rebirth-glyph forge-glyph))
+           (let ((k (max 0.0 (/ (age forge-glyph) (glyph-life forge-glyph))))
+                 (loc (location forge-glyph))
+                 (start (glyph-start forge-glyph)))
+             (setf (vx loc) (vx start) (vy loc) (+ (vy start) (* k *forge-rune-rise*)) (vz loc) (vz start)
+                   (glyph-gone forge-glyph) (if (< (age forge-glyph) 0.0) 1.0 (rest-gone forge-glyph)))))))
   (let ((atlas (animation-atlas (sprite-animation forge-glyph))))
     (strip-uv (frame-uv forge-glyph) atlas (glyph-frame forge-glyph) (getf atlas :frames)))
   (v<- (glyph-tint forge-glyph) *forge-flare-color*)
@@ -314,18 +378,15 @@ clear of what hangs over the rune bed until it has flown.")
       (!qfrom-angle (orientation forge-glyph) +vy+ (- (vy (rotation camera)))))))
 
 (defmethod render :before ((glyph forge-glyph) (program shader-program))
-  (destructuring-bind (fin fout) *forge-rune-fade*
-    (let* ((k (/ (age glyph) (glyph-life glyph)))
-           ;; Gone at its birth and death, whole between: the texels under it are left out.
-           (gone (max (- 1.0 (/ k fin)) (/ (- k (- 1.0 fout)) fout) 0.0))
-           (atlas (animation-atlas (sprite-animation glyph))))
-      (setf (uniform program "dissolve") (float (min 1.0 gone) 0f0)
+  (let ((atlas (animation-atlas (sprite-animation glyph))))
+      ;; The texels under how far it is gone are left out.
+      (setf (uniform program "dissolve") (glyph-gone glyph)
             (uniform program "seed") (float (glyph-seed glyph) 0f0)
             (uniform program "cell") (vec2 (getf atlas :cell-width) (getf atlas :cell-height))
             (uniform program "tint") (glyph-tint glyph)
             ;; Its colour turns to the light of the rune being forged as the forge flares.
             (uniform program "tint_share") (float (* 0.85 *forge-flare*) 0f0)
-            (uniform program "flicker") (float (+ 0.8 (* 0.2 (sin (+ (* 23.0 (age glyph)) (glyph-seed glyph))))) 0f0)))))
+            (uniform program "flicker") (float (+ 0.8 (* 0.2 (sin (+ (* 23.0 (age glyph)) (glyph-seed glyph))))) 0f0))))
 
 ;; The whole fragment, as the sigil's: a texel at a time it burns in and dissolves.
 (define-class-shader (forge-glyph :fragment-shader)
@@ -355,7 +416,7 @@ void main(){
 (defun add-forge-glyphs (container top)
   "The runes burnt into the air over the rune bed at TOP, each on its own cycle, staggered."
   (dotimes (i *forge-rune-count*)
-    (let ((glyph (make-instance 'forge-glyph :animation (find-fx-animation 'forge-runes)
+    (let ((glyph (make-instance 'forge-glyph :animation (find-fx-animation 'forge-runes) :slot i
                                              :centre (vcopy top) :location (vcopy top))))
       (rebirth-glyph glyph)
       (setf (age glyph) (random (glyph-life glyph)))

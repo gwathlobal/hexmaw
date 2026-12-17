@@ -1697,9 +1697,13 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   texturing can't lay a painted panel on a box placed anywhere. Its texels of alpha 128 are runes'
   grooves, which glow (`*forge-glow*`, pulsing), alpha 0 is cut away (the floor ring's background).
   `bare` leaves out the dais and ring (the town's, on the temple's dais). While a rune is forged
-  `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light, and its runes come
-  thicker, faster and further out (`*forge-glyph-spread*`, kept out till what hangs over the rune bed
-  has flown) and turn to the spell's light by their brightness. The panels are generated (`art/prompts/forge-panel-*.txt`, `forge-brazier.txt`,
+  `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light, and its runes, turning
+  to that light by their brightness, leave their cycle at once and fly in to a ring
+  `*glyph-ring-radius*` round what hangs over the rune bed (`glyph-ring-step`, over
+  `*glyph-ring-gather*`, each to its `slot`), which turns faster and faster (`*glyph-ring-spin*`) until
+  the release flings them out `*glyph-burst-reach*`, dissolving over `*glyph-burst-time*`; when the
+  forging ends they burn in again at rest (the forging sets `*glyph-ring-time*` and the rest, NIL out
+  of it). The panels are generated (`art/prompts/forge-panel-*.txt`, `forge-brazier.txt`,
   `forge-floor-ring.txt`, the concept `art/forge/concept-rest-1.png` and the anchor as references;
   the concepts `art/forge/concept-rest-1.png`, `art/forge/concept-burn-1.png`,
   `art/forge/concept-release-1.png` and `art/forge/concept-enchant-1.png` from `forge-altar-*.txt`,
