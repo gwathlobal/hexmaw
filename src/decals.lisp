@@ -32,18 +32,45 @@ edge on the wall, and the wall's outward normal. CLEAR-LEVEL empties it, ADD-DEC
     (unless entry (error "No decal ~s in the decals' strip." name))
     (second entry)))
 
+(defparameter *decal-slide* 0.6 "How far along its wall a decal may move from its spot to lie wholly on it.")
+
+(defun decal-fits-p (x y z nx nz w h)
+  "True if a decal W wide and H tall whose bottom middle is X Y Z, on a face whose outward normal is
+NX NZ, lies wholly on that face: solid just behind it everywhere and nothing just in front of it.
+Laid on the nearest wall alone, one hung past a pillar's corner into the air."
+  (let ((rx nz) (rz (- nx)))
+    ;; To within a centimetre of its edges: the art reaches them.
+    (loop for i from 0 to 8
+          for across = (* (- (/ i 8) 0.5) (- w 0.02))
+          always (loop for j from 0 to 5
+                       for up = (+ 0.01 (* (/ j 5) (- h 0.02)))
+                       for px = (+ x (* rx across)) for pz = (+ z (* rz across)) for py = (+ y up)
+                       always (and (solid-at (float (- px (* nx 0.03)) 0f0) (float py 0f0) (float (- pz (* nz 0.03)) 0f0))
+                                   (not (solid-at (float (+ px (* nx 0.03)) 0f0) (float py 0f0) (float (+ pz (* nz 0.03)) 0f0))))))))
+
 (defun add-decal (name point &optional (skip 0))
   "A decal NAME on the wall nearest POINT (PLACE-BLOCK, from a block's decal_ empty), its bottom at
-POINT's height, unless left out by chance; none without a wall within *DECAL-WALL-REACH*."
+POINT's height, unless left out by chance; none without a wall within *DECAL-WALL-REACH*. It moves
+along the wall, up to *DECAL-SLIDE*, to lie wholly on it (DECAL-FITS-P), and is left out if it can't."
   (unless (prop-skipped-p point skip)
-    (let ((middle (+ (vy point) (* 0.5 (/ (getf (decal-atlas) :cell-height) 64.0)))))
+    (let* ((atlas (decal-atlas))
+           (w (/ (getf atlas :cell-width) 64.0)) (h (/ (getf atlas :cell-height) 64.0))
+           (middle (+ (vy point) (* 0.5 h))))
       (multiple-value-bind (distance nx nz) (wall-near (vx point) middle (vz point) *decal-wall-reach*)
         (when distance
-          (let ((off (- *decal-stand-off* distance)))
-            (vector-push-extend (list (decal-frame name)
-                                      (+ (vx point) (* nx off)) (vy point) (+ (vz point) (* nz off))
-                                      nx nz)
-                                *decal-spots*)))))))
+          (let* ((off (- *decal-stand-off* distance))
+                 (x (+ (vx point) (* nx off))) (z (+ (vz point) (* nz off)))
+                 ;; The face itself, where the fit is tested from.
+                 (fx (- x (* nx *decal-stand-off*))) (fz (- z (* nz *decal-stand-off*)))
+                 (slide (loop for k from 0 to (round *decal-slide* 0.1)
+                              thereis (loop for d in (if (= k 0) '(0.0) (list (* 0.1 k) (* -0.1 k)))
+                                            when (decal-fits-p (+ fx (* nz d)) (vy point) (- fz (* nx d)) nx nz w h)
+                                              return d))))
+            (when slide
+              (vector-push-extend (list (decal-frame name)
+                                        (+ x (* nz slide)) (vy point) (- z (* nx slide))
+                                        nx nz)
+                                  *decal-spots*))))))))
 
 (defparameter *decal-vertex-floats* 8 "Position (3), texel (2), frame (1), the wall's normal X and Z (2).")
 

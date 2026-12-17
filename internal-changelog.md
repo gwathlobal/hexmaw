@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A decal lies wholly on its wall: it slides along it up to 0.6 m to fit, solid behind it and nothing in front out to its edges, or is left out (a scorch hung past a pillar's corner into the air). Over run seeds 1 to 30, 23.5 decals a level against 25.2.
+
 - Two cave lips joined in one doorway agree: each piece's depth is rolled from its world position as the block is placed (`sized-lip-piece`), not in its blueprint, so the join no longer shows as a step down the doorway's side. The corners lost their jitter for the same reason.
 
 - Cave doorway lips are flush with the wall's inner face and overlap at a join and between their own pieces, and their depths come in three steps: set back 2 cm, butted edge to edge and a centimetre or two apart, they showed hairline seams.

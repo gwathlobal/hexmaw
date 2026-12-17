@@ -934,13 +934,13 @@ real time instead.
   (`hexmaw.blueprint:*decal-kinds*`, in the strip's order). A blueprint's `decal NAME Y [SKIP]` lays one
   on the wall nearest its cells (`wall-near`, within `*decal-wall-reach*`; a border cell is moved in off
   the wall first, as a torch's or banner's is, so `c wall, decal chain 1.2` on the border centres it on
-  that cell), its bottom Y over the floor, `*decal-stand-off*` (12 mm) out from the face, left out SKIP
+  that cell), its bottom Y over the floor, `*decal-stand-off*` (12 mm) out from the face, moved along it up to `*decal-slide*` (0.6 m) to lie wholly on it, solid behind and nothing in front to its edges (`decal-fits-p`), else left out (it hung past a pillar's corner), left out SKIP
   percent of the time on a generated level (`prop-skipped-p`, a prop's roll). `*decal-spots*`
   (`clear-level` empties it) is drawn by one `decal-pool` (`add-decal-pool`, `setup-scene`): every quad
   written once into one static buffer, one draw, each lit as the wall it lies on (`light_at` with the
   wall's normal), fogged and swept by a nova. Nothing is saved. In the corridor, cell, corner, long
   corridor, tee, vestry and crypt, each left out a third to two thirds of the time, so no room has the
-  same every time. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20), 1.2 tapestries, 1.8 reliefs
+  same every time. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
   and 10.7 props (`tools/levelcheck --json`'s `decals`, `tapestries`, `reliefs`, `props`). The caves
   have none: their plans are `tools/cave_plans.py`'s. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,
