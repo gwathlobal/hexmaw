@@ -389,7 +389,10 @@ The frame counter also splits a frame: "tick 1.3 ms x5.0" is the time in ticks a
 ran before the frame, "draw" the time in `main`'s render, swap included (`*frame-timing*`,
 kept by `main`'s `update` and `render`).
 
-**Passes.** A frame is three passes (`setup-scene`, main.lisp): `game-pass`, the world, at the
+**Passes.** A frame is three passes (`setup-scene`, main.lisp): `game-pass`, the world (its `render-frame`
+draws the level's batches depth-only first, `*depth-prepass*` cutting the greybox shader short, then the frame as
+ever at Trial's LEQUAL, so each level pixel is lit once: it was 1.65 times on average, 2.2 in the rock caves, and the
+pre-pass saves 0.6 to 1.0 ms of a 1.7 to 3.9 ms GPU frame; `*depth-prepass-enabled*` NIL to compare), at the
 render scale's share of the window (`render-size`, settings.lisp); `menu-ui`, Alloy's, which
 draws only while a panel is up (`main`'s update sets its `active-p`); and `hud-pass`, at the
 window's size and what reaches the screen. It draws the world pass's picture as its background

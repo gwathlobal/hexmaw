@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A depth pre-pass for the level: the world pass draws the level's batches depth-only first (the greybox shader returning at once under `depth_only`), then the frame as ever, so each pixel of the level is lit once. Measured over 56 views of run seed 11, the level was shaded 1.65 times a pixel on average (2.2 in the rock caves, up to 2.9); the pre-pass saves 0.6 to 1.0 ms of a 1.7 to 3.9 ms GPU frame, and 60 views look the same with it on or off.
+
 - The lamp gathering (and the sight test hit-stop asks) worked out the view's tangent from the double-float PI, and the double result was boxed: 32 bytes a frame. Now in single floats, it allocates nothing.
 
 - Portal culling for lamps: only lamps that light a room the camera could see through doorways in view are sent (`*portal-culling*`, `see-rooms`, `lamp-seen-p`, lights.lisp). Lamps on another storey behind floors were sent whenever their light pointed into the view: in the chapel one view sent 31 lamps, 25 of them a storey up, and the GPU took 8.7 ms a frame; now 6 lamps and 2.6 ms. 60 views on run seed 11 look the same either way; it adds about 4 µs a frame and allocates nothing.

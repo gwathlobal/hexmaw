@@ -449,6 +449,9 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
           (uniform program "nova_style") *nova-sweep-style*
           (uniform program "nova_trail") (float *nova-sweep-trail* 0f0))))
 
+(defvar *depth-prepass* NIL
+  "True while the world pass draws the level's batches for depth alone (GAME-PASS's RENDER-FRAME).")
+
 (defmethod render :before ((box greybox) (program shader-program))
   (when (first-this-frame-p program)
     (set-fog-uniforms program)
@@ -459,12 +462,14 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
     (setf (uniform program "top_texture") 1)
     (setf (uniform program "bottom_texture") 2)
     (setf (uniform program "texels_per_metre") (float *texels-per-metre* 0f0)))
-  (setf (uniform program "textured") (if (face-textures box) 1 0)))
+  (setf (uniform program "textured") (if (face-textures box) 1 0)
+        (uniform program "depth_only") (if *depth-prepass* 1 0)))
 
 (define-class-shader (greybox :fragment-shader)
   "in vec3 v_world_position;
 in vec3 v_view_position;
 uniform float grid_strength;
+uniform int depth_only;
 uniform int textured;
 uniform sampler2D side_texture;
 uniform sampler2D top_texture;
@@ -497,6 +502,8 @@ vec3 face_texel(sampler2D tex, vec3 p, vec3 n){
 
 void main(){
   maybe_call_next_method();
+  // The depth pre-pass (GAME-PASS's RENDER-FRAME, main.lisp): only depth, nothing shaded.
+  if(depth_only != 0) return;
   // Flat face normal from screen-space derivatives; no mesh normals needed.
   // Turned toward the camera, since the visible side is the one being lit.
   vec3 face = normalize(cross(dFdx(v_world_position), dFdy(v_world_position)));
