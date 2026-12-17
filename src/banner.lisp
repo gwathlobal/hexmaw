@@ -34,6 +34,8 @@ knights holding a gate against imps, and a map of the way down. Each is sprites/
 (define-asset (hexmaw tapestry-descent) image #p"sprites/banner/tapestry-descent.png"
   :min-filter :nearest :mag-filter :nearest)
 
+(defvar *tapestries-hung* 0 "Tapestries the level built hangs (CLEAR-LEVEL resets it), for its report.")
+
 (define-shader-entity banner (billboard)
   ((faction :initarg :faction :initform NIL :reader banner-faction :documentation "NIL for a tapestry."))
   (:documentation "A faction's banner or a tapestry on a wall: a sprite that never turns."))
@@ -50,11 +52,12 @@ gallery's, the first)."
           ((and *settlement* (string-equal who "watch")) (settlement-faction *settlement*))
           (T (first *banner-factions*)))))
 
-(defun add-banner (container who at)
+(defun add-banner (container who at &optional (skip 0))
   "WHO's banner, or the tapestry WHO names, hung from AT, against the nearest wall within
-*BANNER-WALL-REACH*, facing out from it; none without a wall."
+*BANNER-WALL-REACH*, facing out from it; none without a wall, or when left out by chance (SKIP
+percent of the time on a generated level, PROP-SKIPPED-P)."
   (multiple-value-bind (distance nx nz) (wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)
-    (when distance
+    (when (and distance (not (prop-skipped-p at skip)))
       (let* ((tapestry (find who *tapestries* :test #'string-equal))
              (faction (unless tapestry (banner-who-faction who)))
              (sprite (if tapestry (format NIL "tapestry-~(~a~)" tapestry) (format NIL "~(~a~)" faction)))
@@ -72,6 +75,7 @@ gallery's, the first)."
                                                    (+ (vz at) (* nz (- *banner-stand-off* distance)))))))
         ;; The quad faces +Z; turn it to face out from the wall.
         (!qfrom-angle (orientation banner) +vy+ (float (atan nx nz) 0f0))
+        (when tapestry (incf *tapestries-hung*))
         (enter banner container)
         banner))))
 

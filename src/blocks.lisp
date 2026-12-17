@@ -26,7 +26,7 @@
 ;;;    the stone it stands on (*LEVEL-ALTARS*, forge.lisp), and "cache_<anything>" the top of a
 ;;;    cache room's pedestal (*CACHE-SPOTS*, encounters.lisp), "captive_<anything>" and
 ;;;    "captor_<anything>" a prison's or camp's captive and its captors (*CAPTIVE-SPOTS*), and
-;;;    "banner_<who>_<n>" a faction's banner or a tapestry (banner.lisp), "prop_[skip<n>_]<name>_<n>"
+;;;    "banner_[skip<n>_]<who>_<n>" a faction's banner or a tapestry (banner.lisp), "prop_[skip<n>_]<name>_<n>"
 ;;;    a prop (props.lisp) and "decal_[skip<n>_]<name>_<n>" a decal on the nearest wall (decals.lisp).
 ;;;  - A material named after a surface in *SURFACES* (wall, floor, ceiling, ...) draws
 ;;;    that surface's textures; any other material is flat in its base colour. The
@@ -236,9 +236,11 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                      ((prefixp "cache_" name)
                       (push (vcopy (tlocation transform)) caches))
                      ((prefixp "banner_" name)
-                      ;; banner_<who>_<n>
-                      (let ((rest (subseq name (length "banner_"))))
-                        (push (list (subseq rest 0 (position #\_ rest :from-end T)) (vcopy (tlocation transform)))
+                      ;; banner_[skip<n>_]<who>_<n>
+                      (let* ((rest (subseq name (length "banner_")))
+                             (skip (and (prefixp "skip" rest) (parse-integer rest :start 4 :junk-allowed T)))
+                             (rest (if skip (subseq rest (1+ (position #\_ rest))) rest)))
+                        (push (list (subseq rest 0 (position #\_ rest :from-end T)) (vcopy (tlocation transform)) (or skip 0))
                               banners)))
                      ((or (prefixp "prop_" name) (prefixp "decal_" name))
                       ;; prop_[skip<n>_]<name>_<n>, decal_[skip<n>_]<name>_<n>
@@ -471,19 +473,50 @@ of (vertex-data faces), newest first. NIL enters each piece on its own.")
            *block-batches*)
   (clrhash *block-batches*))
 
+(defparameter *relief-chance* 45
+  "Percent of a blueprint's `relief` walls that show a relief on a generated level; the rest are
+plain wall. Elsewhere (the gallery, the debug level) every one does.")
+(defparameter *reliefs* '("relief-skull" "relief-mural")
+  "The reliefs a `relief` wall may show, each as likely: those standing on a room's plinth.")
+
+(defun point-roll (point salt)
+  "A number from 0 to 99 for POINT, the same every build: a hash of where it is, so a seed's level
+keeps its look and no random state is drawn. SALT gives another roll for the same point."
+  ;; Its own hash, not SXHASH, which may change between SBCL's versions and so builds.
+  (mod (logxor (* 73856093 (round (* 4 (vx point))))
+               (* 19349663 (round (* 4 (vy point))))
+               (* 83492791 (+ salt (round (* 4 (vz point))))))
+       100))
+
+(defun piece-material (piece world)
+  "The material PIECE is drawn in: its own, but a `relief` wall's is rolled from where it is placed,
+a relief (*RELIEFS*) or, on a generated level, plain wall more than half the time."
+  (let ((material (getf piece :material)))
+    (if (string-equal material "relief")
+        (let ((at (funcall world (tlocation (getf piece :transform)))))
+          (if (and (eq *level* :generated) (<= *relief-chance* (point-roll at 0)))
+              "wall"
+              (nth (mod (point-roll at 7) (length *reliefs*)) *reliefs*)))
+        material)))
+
+(defvar *reliefs-shown* 0 "Reliefs the level built shows (CLEAR-LEVEL resets it), for its report.")
+
 (defun enter-piece (piece container world rotation)
   "Enter PIECE of a block, its points placed by WORLD and turned by ROTATION, into
 CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*."
   (let* ((tf (getf piece :transform))
-         (textures (surface-textures (getf piece :material)))
+         (material (piece-material piece world))
+         (textures (surface-textures material))
          (color (if textures (vec4 1 1 1 1) (getf piece :color)))
          (cut (or (getf piece :cut) 0)))
+    (when (and (string-equal (getf piece :material) "relief") (string/= material "wall"))
+      (incf *reliefs-shown*))
     ;; Its twin on the automap, in the block being placed (automap.lisp). Never batched:
     ;; the map shows a block's pieces only once it's revealed.
     (add-map-piece container (getf piece :vertex-array)
                    (funcall world (tlocation tf)) (q* rotation (trotation tf)) (vcopy (tscaling tf))
                    (funcall world (first (getf piece :bounds))) (funcall world (second (getf piece :bounds)))
-                   :surface (getf piece :material) :color (getf piece :color)
+                   :surface material :color (getf piece :color)
                    :cut (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf)))))
     ;; A block read before batching existed (*BLOCKS* outlives reloads) has no :MESH.
     (if (and *block-batches* (getf piece :mesh))
@@ -502,8 +535,8 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                (cut (or (getf piece :cut) 0)))
           (vector-push-extend (make-solid (vx min) (vy min) (vz min) (vx max) (vy max) (vz max)
                                           (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf))))
-                                          (surface-footing (getf piece :material))
-                                          (surface-strike (getf piece :material)))
+                                          (surface-footing material)
+                                          (surface-strike material))
                               *solids*))))))
 
 (defun turn-cut (cut rotation)
@@ -687,8 +720,8 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
         (loop for (prop p skip) in (getf def :props)
               do (add-prop prop (world p) skip))
         ;; A faction's banner, after the solids, so it finds its wall (banner.lisp).
-        (loop for (who p) in (getf def :banners)
-              do (add-banner container who (world p)))
+        (loop for (who p skip) in (getf def :banners)
+              do (add-banner container who (world p) skip))
         ;; Decals, after the solids too: each lies on the wall nearest it (decals.lisp).
         (loop for (decal p skip) in (getf def :decals)
               do (add-decal decal (world p) skip))

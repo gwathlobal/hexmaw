@@ -31,8 +31,8 @@ legend
   i pit, spawn bloodroot|knight|acolyte|harpy|necromancer|ogre south
   m floor mosaic, spawn knight|acolyte|harpy|necromancer|ogre south 30
   $ hang 3.2 beam, pickup floor
-  W hang 3.2 beam, banner maw 3.1     ; tapestries on the south aisles' end walls (banner.lisp)
-  V hang 3.2 beam, banner war 3.1
+  W hang 3.2 beam, banner maw 3.1 40     ; tapestries on the south aisles' end walls (banner.lisp)
+  V hang 3.2 beam, banner war 3.1 40
 
 plan 0
 #################nnnnnn#################

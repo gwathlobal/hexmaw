@@ -19,8 +19,8 @@ legend
   i floor stair, spawn bloodroot|imp|knight east
   m floor stair, spawn imp|knight east 30
   $ pickup floor
-  D banner descent 2.75           ; tapestries (banner.lisp)
-  H banner hunt 2.75
+  D banner descent 2.75 40           ; tapestries (banner.lisp)
+  H banner hunt 2.75 40
   h decal handprint 0.7 60       ; decals (decals.lisp)
   r decal roots 2.0 50
   & box 0 0.8 sarcophagus, pickup reward

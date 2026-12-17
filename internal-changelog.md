@@ -16,7 +16,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   the wall; in the corridors, the cell and the crypt. Tapestries hang as banners do (`banner maw
   3.1`, `*tapestries*`): the Maw's cult, a noble hunt, knights against imps and a map of the
   descent, rotting, in the hall's south aisles and the crypt. Mocked up in the game on thin boxes
-  first.
+  first. Spread thinner: the chamber's reliefs are `relief` walls each placement rolls (45%, a skull
+  or a mural), its pots skip half the time, banners take a SKIP, every tapestry and decal has one, and
+  the tee, vestry and reliquary have some. `tools/levelcheck --json` reports props, decals,
+  tapestries and reliefs (9.3 decals, 1.2 tapestries, 1.8 reliefs a level over run seeds 1 to 30).
 - Props: urns, an amphora, a crate, a barrel, bones, skulls, candles, a burning brazier, rubble, a
   column stump, sacks and a dead tree (src/props.lisp), one generated sheet assembled into a strip
   (`tools/assemble_props.py`, the brazier given the torch's flame). A blueprint's `prop NAME [SKIP]`

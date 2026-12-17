@@ -903,7 +903,10 @@ real time instead.
   (`clear-level` empties it) is drawn by one `decal-pool` (`add-decal-pool`, `setup-scene`): every quad
   written once into one static buffer, one draw, each lit as the wall it lies on (`light_at` with the
   wall's normal), fogged and swept by a nova. Nothing is saved. In the corridor, cell, corner, long
-  corridor and crypt. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
+  corridor, tee, vestry and crypt, each left out a third to two thirds of the time, so no room has the
+  same every time. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20), 1.2 tapestries, 1.8 reliefs
+  and 10.7 props (`tools/levelcheck --json`'s `decals`, `tapestries`, `reliefs`, `props`). The caves
+  have none: their plans are `tools/cave_plans.py`'s. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,
   greybox.lisp, beside `*surfaces*`) belongs to a surface: whatever is drawn with surface
   `:ice` (a blueprint's `ice` material, `add-box :surface :ice`) is slippery, a box, floor slab
@@ -4195,8 +4198,11 @@ The **reliefs** are panels too: a horned skull over a shelf (`relief-skull`), a 
 procession to the Maw (`relief-mural`), both standing 0.4 m up on a room's plinth (`--lift`) and under
 3.4 m, so under a 4 m room's cornice, and a false door, sealed stone carved as a door under a fanged
 tympanum (`relief-door`), on the floor. A blueprint draws one with a wall character of that material
-across a cell's wall (`K wall relief-skull`, the chamber's north-west cell). They are in the chamber
-(skull and mural flanking its north doorway) and the shrine (the false door). Generated from
+across a cell's wall (`D wall relief-door`, the shrine's south-west cell), or of the material `relief`,
+which each placement rolls from where the wall stands (`piece-material`, blocks.lisp, on `point-roll`,
+the hash props' skips use): a skull or a mural (`*reliefs*`) `*relief-chance*` (45) percent of the time
+on a generated level and plain wall otherwise, always a relief elsewhere. The chamber's two north cells
+flanking its doorway are `relief` walls. Generated from
 `art/prompts/relief-common.txt` and `relief-<name>.txt` with the style anchor and the wall stone as
 references:
 
@@ -5520,7 +5526,7 @@ the cell or down in its `pit` (`& box 0 0.8 sarcophagus, pickup reward`, `& wate
 the bottom of a pool). The kit's use `$` and `&`. A floor spot holds a small pickup and must be walked to from a
 doorway; a reward spot holds a large one first and may take a jump (up to 1 m), a swim or a
 risk. `(check-kit)` reports one that can't be reached. No spots in flooded passages, streams or
-on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn. `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y` hangs a faction's banner or one of the tapestries (`banner maw 3.1`: the hall's aisles, the crypt) from Y (src/banner.lisp).
+on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn. `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp).
 `exit` is where the player leaves the
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
 reports if no doorway reaches it. `altar` is a spellforge altar (`*level-altars*`, forge.lisp), one
@@ -6196,7 +6202,7 @@ The E prompt names a keeper's faction, and a guard's whose it is: "Talk to the g
 Deepwardens' quarter)", "(the watch, the Ashen Temple)", or off the settlement its faction.
 **Whose each part is shows**: each quarter hangs its faction's banners and the watch its own over both
 gates and on the barracks' front (`src/banner.lisp`: a blueprint's `banner WHO Y`, WHO a quarter's
-name or `watch`, or a tapestry's, hangs a `banner` from Y on the wall nearest its cells, a sprite lit like the
+name or `watch`, or a tapestry's, and an optional SKIP as a prop's, hangs a `banner` from Y on the wall nearest its cells, a sprite lit like the
 monsters that never turns, from `data/sprites/banner/<faction>`, the Temple's censer and sun of cinders,
 the Wardens' lantern and key, the Company's halved shield and coin); the temple's lancets are all the
 Temple's, and two of the barracks' windows are the watch's, a `watch-window` slot given the holding

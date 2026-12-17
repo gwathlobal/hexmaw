@@ -7,24 +7,22 @@ material frieze 0.60 0.58 0.55
 material pillar 0.62 0.36 0.30
 material mosaic 0.55 0.50 0.45
 material coffers 0.35 0.25 0.18
-material relief-skull 0.60 0.58 0.55
-material relief-mural 0.60 0.58 0.55
+material relief 0.60 0.58 0.55
 remap ceiling coffers
 dress plinth marble 0.4 0.1
 dress cornice frieze
 dress pilasters pillar
 legend
-  K wall relief-skull            ; reliefs on the north cells' walls (panels: greybox.lisp)
-  M wall relief-mural
-  A prop amphora 30             ; props (props.lisp)
-  U prop urn 30
+  K wall relief                  ; reliefs on the north cells' walls, each rolled (blocks.lisp's PIECE-MATERIAL)
+  A prop amphora 50             ; props (props.lisp)
+  U prop urn 50
   | floor mosaic                ; an inlaid frame round the middle
   i spawn any south
   m floor mosaic, spawn any south 30
   $ pickup floor
 
 plan 0
-#KKKKKKK#nnnnnn#MMMMMMM#
+#KKKKKKK#nnnnnn#KKKKKKK#
 #.$$.AA..........AA.$$.#
 T......................T
 #....mm||||||||||||....#

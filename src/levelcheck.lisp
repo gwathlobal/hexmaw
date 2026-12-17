@@ -164,6 +164,10 @@ where it has one, a shrine whose windows aren't AUGURY's five, or a boss that is
      "exits" (length *level-exits*)
      "altars" (length *level-altars*)
      "windows" (length *panes*)
+     "props" (length *prop-spots*)
+     "decals" (length *decal-spots*)
+     "tapestries" *tapestries-hung*
+     "reliefs" *reliefs-shown*
      "unreachable" (length (getf checks :unreachable))
      "stranded" (coerce (mapcar #'class-label (getf checks :stranded)) 'vector)
      "blocked_by_rooted" (length (getf checks :blocked-by-rooted))

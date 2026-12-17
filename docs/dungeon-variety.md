@@ -184,6 +184,10 @@ flagstones: patterned floors are for edges and accents, not fills.
    `src/greybox.lisp` (the relief surfaces), `src/blueprint.lisp` (`decal`), `tools/make_texture.py`
    (`--lift`), `art/relief/`, `art/decals/`, `art/tapestry/`.* They were mocked up in the game first
    on thin boxes in front of the walls. Decals in an unlit corridor barely show; by a torch they read.
+   Played, the chamber had everything every time (both reliefs, four pots) while other rooms had
+   nothing, so the chamber's walls are now `relief` slots rolled per placement (45%), its pots left
+   out half the time, every tapestry and decal has a skip, and the tee, vestry and reliquary have some
+   too: over runs 1 to 30, 9.3 decals, 1.2 tapestries and 1.8 reliefs a level. The caves have none.
 
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)

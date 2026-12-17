@@ -359,9 +359,11 @@ nearest wall, which a pilaster would become.")
             ((string-equal op "altar") (list :altar))
             ((string-equal op "cache") (list :cache))
             ((string-equal op "banner")
-             ;; banner WHO Y: a faction's banner hung from Y on the wall nearest these cells, WHO a
-             ;; town quarter's name or "watch", or a tapestry's name (banner.lisp).
-             (list :banner (string-downcase (arg 0)) (parse-number (arg 1) line)))
+             ;; banner WHO Y [SKIP]: a faction's banner hung from Y on the wall nearest these cells,
+             ;; WHO a town quarter's name or "watch", or a tapestry's name (banner.lisp), left out
+             ;; SKIP percent of the time on a generated level.
+             (list :banner (string-downcase (arg 0)) (parse-number (arg 1) line)
+                   (if (third args) (parse-integer (third args)) 0)))
             ((string-equal op "prop")
              ;; prop NAME [SKIP]: a prop standing on the floor or the cell's highest box, left out
              ;; SKIP percent of the time on a generated level (props.lisp).
@@ -1225,9 +1227,11 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                         ((= c0 0) (setf x (+ (nth-value 1 (col-span blueprint 0)) *torch-inset*)))
                                         ((= c1 (1- nc)) (setf x (- (col-span blueprint c1) *torch-inset*))))
                                   (when banner
-                                    (push (list (format NIL "banner_~a_~d" (second banner) (incf (gethash "banner" counts 0)))
-                                                (list x (+ base (third banner)) z) NIL)
-                                          empties))
+                                    (destructuring-bind (who y skip) (rest banner)
+                                      (push (list (format NIL "banner_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip who
+                                                          (incf (gethash "banner" counts 0)))
+                                                  (list x (+ base y) z) NIL)
+                                            empties)))
                                   (when decal
                                     (destructuring-bind (name y skip) (rest decal)
                                       (push (list (format NIL "decal_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip name

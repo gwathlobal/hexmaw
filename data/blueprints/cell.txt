@@ -13,7 +13,7 @@ dress pilasters pillar
 dress ribs beam
 legend
   B prop bones 30                ; props (props.lisp)
-  c wall, decal chain 1.2        ; decals (decals.lisp): shackles on the west wall
+  c wall, decal chain 1.2 40      ; decals (decals.lisp): shackles on the west wall
   h wall, decal handprint 0.8 50
   k decal crack 1.4 50
   C prop crate 30

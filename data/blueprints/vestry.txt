@@ -13,15 +13,17 @@ legend
   i spawn imp|acolyte south
   m spawn imp|acolyte south 30
   $ pickup floor
+  W banner war 2.8 50            ; a tapestry (banner.lisp)
+  p decal plaque 1.4 50          ; a decal (decals.lisp)
   & box 0 0.5 stone, pickup reward
 
 plan 0
 ##nnnn##########
 #..........%&&%#
-#..mm......%%%%#
+#W.mm......%%%%#
 #..$$..........#
 T......ii......#
 #..........$$..#
-#%%%%......mm..#
+#%%%%......mm.p#
 #%&&%..........#
 ##########ssss##

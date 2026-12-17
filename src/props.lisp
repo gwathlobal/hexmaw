@@ -63,13 +63,7 @@ CLEAR-LEVEL empties it, and ADD-PROP-POOL draws them.")
 (defun prop-skipped-p (point skip)
   "True if a prop at POINT is left out, SKIP percent of the time on a generated level: rolled from
 the point, so the same level always has the same props, and the level's random states untouched."
-  (and (eq *level* :generated) (plusp skip)
-       ;; Its own hash, not SXHASH, which may change between SBCL's versions and so builds.
-       (< (mod (logxor (* 73856093 (round (* 4 (vx point))))
-                       (* 19349663 (round (* 4 (vy point))))
-                       (* 83492791 (round (* 4 (vz point)))))
-               100)
-          skip)))
+  (and (eq *level* :generated) (plusp skip) (< (point-roll point 0) skip)))
 
 (defun add-prop (name point &optional (skip 0))
   "A prop NAME standing at POINT (PLACE-BLOCK, from a block's prop_ empty), unless left out by

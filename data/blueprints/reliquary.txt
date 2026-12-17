@@ -16,11 +16,12 @@ legend
   $ pickup floor
   G glass rose-maw 1.0             ; a rose window in the screen, over the sarcophagus
   & pickup reward
+  W banner maw 3.3 40            ; a tapestry in the sanctum (banner.lisp)
 
 plan 0
 #####T####nnnn####T#####
 #..................&&..#
-#...aa...........MM....#
+#W..aa...........MM....#
 #........%%%%%%........#
 ####....##GGGG##....####
 w......................e
