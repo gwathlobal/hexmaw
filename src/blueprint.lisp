@@ -1054,12 +1054,14 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
   "The boxes (X0 Y0 Z0 X1 Y1 Z1) of a doorway's lip: each jamb in *LIP-PIECES* pieces up its
 height and its lintel in as many across, each standing out a depth of *LIP-DEPTH* from a hash of
 where it is, so the edge is ragged. Drawn only (no collision): the doorway keeps its width for walking.
-They stand 2 cm in from both faces of the wall, so a plug filling the doorway hides them whole."
+They are flush with both faces of the wall, as a plug is: where a plug fills the doorway the two
+draw the same rock in the same place, so whichever wins the depth test looks the same."
   (destructuring-bind (lo hi) *lip-depth*
     (let* ((ns (member side '(:north :south)))
-           ;; Across the wall's thickness, the doorway's depth: inset 2 cm at both faces.
-           (t0 (+ (ecase side (:north (/ d -2)) (:south (- (/ d 2) *border*)) (:west (/ w -2)) (:east (- (/ w 2) *border*))) 0.02))
-           (t1 (- (+ t0 *border*) 0.04))
+           ;; Across the wall's whole thickness, flush with both faces: set back from them, a sliver
+           ;; of the reveal showed round it as a bright seam.
+           (t0 (ecase side (:north (/ d -2)) (:south (- (/ d 2) *border*)) (:west (/ w -2)) (:east (- (/ w 2) *border*))))
+           (t1 (+ t0 *border*))
            (pieces ()))
       (flet ((depth (i salt) (+ lo (* (- hi lo) (/ (cell-hash (round (* 4 centre)) i salt) 99.0))))
              (piece (a0 a1 y0 y1)

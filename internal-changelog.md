@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Cave doorway lips are flush with the wall's faces: set back 2 cm, a sliver of the reveal showed round each doorway as a bright line.
+
 - The ice caves, ice gates and frozen rivers get the caves' doorway lips (`lips`), in ice-rock, their top corners cut at 45°.
 
 - Caves, the rest of the list: stalactites, a drip of rock and trailing roots hang from cave roofs

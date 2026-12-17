@@ -5491,7 +5491,7 @@ cave-floor` the floor slab; not `lava`), `grid free` (skips the grid checks), `l
 gets a ragged lip of its border wall's material, `door-lips`: jambs and a lintel in `*lip-pieces*`
 pieces standing `*lip-depth*` (8 to 22 cm) out of the reveal, and its top corners cut off at 45°, a
 prism across the wall `*lip-chamfer*` of the doorway's width along each leg (`chamfer-faces`), drawn only,
-2 cm in from both faces so a plug hides them; the rock caves, creeks, lava rivers, ice caves, ice gates and frozen rivers have it, so where a cave meets a built block
+flush with both faces (set back, a sliver of the reveal showed round it as a bright seam; where a plug fills the doorway the two draw the same rock in the same place); the rock caves, creeks, lava rivers, ice caves, ice gates and frozen rivers have it, so where a cave meets a built block
 the rock steps forward of the masonry instead of meeting it flush on one face), `scatter SET [SHARE
 SKIP]` (props along the walls: see "Caves" under `src/props.lisp`) and `dress FEATURE MATERIAL
 [NUMBERS]` (below).
