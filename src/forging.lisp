@@ -427,6 +427,20 @@ blow of it costs against the most a blow may."
                (T (+ 0.75 (* 0.25 (min 1.0 (/ (spell-power spell) 80.0)))))))
          0f0))
 
+(defun ceremony-pace (ceremony)
+  "How many of CEREMONY's seconds pass in a second of play (*FORGING-PACE*)."
+  (if (ceremony-undo ceremony)
+      1.0
+      (destructuring-bind (weak strong) *forging-pace*
+        (+ weak (* (- strong weak) (ceremony-grand ceremony))))))
+
+(defun passed-p (time dt at)
+  "True on the tick whose DT took TIME past AT."
+  (and (< (- time dt) at) (<= at time)))
+
+(defparameter *forging-ring-sound* 1.25
+  "Seconds the runes' whirl (FORGE-RING) lasts: it starts that long before the release, at the pace.")
+
 (defun grand-scale (ceremony least)
   "A scale for CEREMONY's grandeur: LEAST for the weakest forging, LEAST + 1.2 (1 - LEAST) for the
 strongest, about 1 for a strong mana spell."
@@ -711,6 +725,7 @@ out (FORGING-SWEEP), and the spell's touch burst out of it."
           (restore-flash *player*) *restore-flash-time*)
     (kick-camera (* 0.7 (grand-scale ceremony 0.5)))
     (play-sound :forge-release top)
+    (play-sound :forge-scatter (v+ top (vec 0 *forging-hang* 0)))
     (spray-sparks top NIL (round (* 40 (grand-scale ceremony 0.4))) :ramp ramp :speed '(2.0 5.0))
     (when forge
       (dolist (brazier (forge-braziers forge))
@@ -923,7 +938,13 @@ gather and the burn, thrown back out at the release, and turning back at the end
     ;; The hands' cast, slowed, through the gather; done, they go back to rest.
     (when (and (null (cast-time player)) (< (first *forging-gather*) time (+ (first *forging-gather*) 0.05)))
       (setf (last-cast player) spell (cast-time player) 0.0)
-      (play-sound :forge-gather (ceremony-altar ceremony)))
+      (play-sound :forge-gather (ceremony-altar ceremony))
+      ;; The dust it costs, trickling into the maw.
+      (let ((forge (ceremony-forge ceremony)))
+        (when (and forge (forge-mouth forge)) (play-sound :forge-dust (forge-mouth forge)))))
+    ;; The runes' whirl, timed to end at the release, rising as the ring spins up.
+    (when (passed-p time dt (max 0.05 (- *forging-release* (* *forging-ring-sound* (ceremony-pace ceremony)))))
+      (play-sound :forge-ring (v+ (ceremony-altar ceremony) (vec 0 *forging-hang* 0))))
     (when (cast-time player)
       (incf (cast-time player) (* dt *forging-cast-rate*))
       (unless (cast-position) (setf (cast-time player) NIL)))
@@ -997,6 +1018,7 @@ gather and the burn, thrown back out at the release, and turning back at the end
 (defparameter *unweave-crumble* 0.45 "Seconds a rune takes to crumble away.")
 (defparameter *unweave-return* '(2.35 2.75) "When a disenchanted weapon flies back to its key.")
 (defparameter *unweave-shake* 0.035 "Metres it shakes either way just before it cracks.")
+(defparameter *unweave-strain-sound* 0.75 "Seconds the strain (FORGE-STRAIN) lasts: it ends at the crack.")
 (defparameter *unweave-dark* 0.5 "How far the room goes dark, against a forging's.")
 (defparameter *unweave-dust* '(0.15 0.9 70.0)
   "The dust given back: from how long after the crack, until when, and motes a second.")
@@ -1040,6 +1062,8 @@ gather and the burn, thrown back out at the release, and turning back at the end
           (restore-flash *player*) (* 0.6 *restore-flash-time*))
     (kick-camera (* 0.5 (grand-scale ceremony 0.5)))
     (play-sound :forge-release at)
+    (play-sound :forge-scatter at)
+    (play-sound (if (eq (ceremony-undo ceremony) :disenchant) :forge-tear :forge-crumble) at)
     (loop repeat 8
           do (spray-sparks (v+ at (vec 0 (* length (- (random 1.0) 0.5)) 0)) NIL
                            (round (* 6 (grand-scale ceremony 0.5))) :ramp ramp :speed '(1.5 4.0)))
@@ -1084,6 +1108,9 @@ gather and the burn, thrown back out at the release, and turning back at the end
       (nv+ (location player) (v* (ceremony-pull ceremony) k)))
     (setf (restore-flash player) (max 0.0 (- (restore-flash player) dt)))
     ;; Its sigil, burnt in under it, fading once it has cracked.
+    ;; Its strain builds to the crack (the clip is cut at its height, *UNWEAVE-STRAIN-SOUND*).
+    (when (passed-p time dt (- crack *unweave-strain-sound*))
+      (play-sound :forge-strain hang))
     (when (and (<= (second *unweave-arrive*) time) (null (ceremony-sigil ceremony)))
       (let ((sigil (make-forge-sigil spell top (look-yaw ceremony))))
         (setf (sigil-progress sigil) 1.0)
@@ -1154,10 +1181,7 @@ gather and the burn, thrown back out at the release, and turning back at the end
   (when (eq *forging* forge-ceremony)
     (forging-tick forge-ceremony
                   (float (* *forging-rate* (min dt 0.05)
-                            (if (ceremony-undo forge-ceremony)
-                                1.0
-                                (destructuring-bind (weak strong) *forging-pace*
-                                  (+ weak (* (- strong weak) (ceremony-grand forge-ceremony))))))
+                            (ceremony-pace forge-ceremony))
                          0f0))))
 
 ;; A key or a click ends it at once.

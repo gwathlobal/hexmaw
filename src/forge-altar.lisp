@@ -47,6 +47,7 @@ is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed li
 (defparameter *kindle-gap* 0.12 "Seconds between its braziers flaring as it notices the player.")
 (defparameter *kindle-flash* 0.8 "How much brighter its lamp flashes as its braziers flare, fading over a second.")
 (defparameter *maw-motes* 16 "Red motes drifting in its maw's dark once it has noticed the player.")
+(defparameter *maw-volume* 0.8 "How loud its maw breathes once it has fully noticed the player.")
 (defparameter *maw-mote-life* '(1.6 3.4) "Seconds a mote lasts, least and most, fading in and out.")
 (defparameter *maw-mote-speed* 0.08 "Metres a second a mote drifts at most; a forging feeding the maw stirs them to three times it.")
 (defparameter *maw-mote-colors* (list (vec 0.996 0.565 0.122) (vec 0.984 0.392 0.012) (vec 0.675 0.059 0.027))
@@ -173,6 +174,7 @@ a face. With RING, the ring of runes on the floor round it too."
    (kindled :initform NIL :accessor forge-kindled :documentation "Whether they have, since the player came near.")
    (feed :initform 0.0 :accessor forge-feed :documentation "0 to 1: how far its maw is being fed a forging's dust.")
    (mouth :initform NIL :accessor forge-mouth :documentation "The middle of its maw's cavity.")
+   (maw-sound :initform NIL :accessor forge-maw-sound :documentation "Its maw's breathing loop while it has noticed the player.")
    (cavity :initform NIL :accessor forge-cavity
            :documentation "Its maw's cavity: its corner, its across and in-to-out axes (units), and its size (width height depth).")
    (motes :initform (make-array (* 16 8) :element-type 'single-float :initial-element 0f0) :reader forge-motes
@@ -286,6 +288,10 @@ where each is in the world and how far it shows."
            (and (< (+ (expt (- (vx feet) (vx base)) 2) (expt (- (vz feet) (vz base)) 2)) (expt *forge-notice-reach* 2))
                 (< (abs (- (vy feet) (vy base))) 2.5))))))
 
+(defmethod leave :after ((forge forge-altar) container)
+  (declare (ignore container))
+  (setf (forge-maw-sound forge) (stop-loop (forge-maw-sound forge))))
+
 ;; It runs whatever the world does.
 (define-handler (forge-altar tick) (dt)
   (let ((forge forge-altar))
@@ -317,7 +323,12 @@ where each is in the world and how far it shows."
           (v<- (color lamp) (v* *forge-light-color*
                                 (+ 1.0 (* *notice-light* (forge-notice forge))
                                    (if (forge-kindle forge) (* *kindle-flash* (max 0.0 (- 1.0 (forge-kindle forge)))) 0.0)))))))
-    (step-maw-motes forge dt)))
+    (step-maw-motes forge dt)
+    ;; Its maw breathes, as loud as it has noticed the player.
+    (when (forge-mouth forge)
+      (setf (forge-maw-sound forge)
+            (hold-loop (forge-maw-sound forge) (and (< 0.02 (forge-notice forge)) :forge-maw)
+                       (forge-mouth forge) (* *maw-volume* (forge-notice forge)))))))
 
 (define-class-shader (forge-altar :vertex-shader)
   "layout (location = 0) in vec3 position;

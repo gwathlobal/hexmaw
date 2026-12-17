@@ -14,7 +14,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   runes ringing it, flung further, a taller pillar and a wider sweep. Unweaving a rune or
   disenchanting a weapon has a moment of its own: it flies from its key over the rune bed, strains
   and cracks, a rune crumbling away texel by texel and a weapon's enchantment torn out of it before
-  it flies back, and the dust given back streams into your hands.
+  it flies back, and the dust given back streams into your hands. New sounds: the runes' rising whirl and their
+  scatter, the dust trickling into the maw, the undoing's strain, a rune's crumble and an
+  enchantment's tearing, and the maw's breathing while the forge has noticed you.
 - The forging plays in beats (`src/forging.lisp`), five seconds: the view steps back to take in the
   forge, which wakes (its braziers flaring one after another, its floor ring lighting round, embers
   drawn in); the hands pour the spell's light into it as the view pushes in and shakes; the sigil

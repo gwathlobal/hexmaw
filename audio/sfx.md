@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-176 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 28 clips, 78.2 s of takes. About 10 credits a second: 594.5 s, about 5,945 credits for everything.
+183 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 35 clips, 110.2 s of takes. About 10 credits a second: 626.5 s, about 6,265 credits for everything.
 
 ## Player: weapons and shield
 
@@ -83,6 +83,13 @@ First-person, so stereo is fine (`:speech`).
 | forge-gather | 3 | P | 1.6 | 3 | `forging-tick` forging.lisp, the gather: the spell's light pouring from the hands into the forge |
 | forge-release | 3 | P | 2.2 | 3 | `forging-release` forging.lisp, the forge letting the spell's power go: the flash and the sweep |
 | forge-rune | 3 | P | 1.0 | 3 | `forging-rune` forging.lisp, the motes gathering into the forged rune over the rune bed |
+| forge-ring | 3 | P | 2.6 | 3 | `forging-tick` forging.lisp, the forge's runes whirling into a ring and spinning up, ending at the release |
+| forge-scatter | 3 | P | 1.2 | 3 | `forging-release` and `unforging-crack` forging.lisp, the runes flung out of the ring |
+| forge-dust | 3 | P | 1.0 | 3 | `forging-tick` forging.lisp, the gather: the dust a forging costs trickling into the maw |
+| forge-strain | 3 | P | 1.2 | 3 | `unforging-tick` forging.lisp, a rune or weapon being undone straining over the rune bed |
+| forge-crumble | 3 | P | 1.0 | 3 | `unforging-crack` forging.lisp, an unweaved rune cracking and crumbling |
+| forge-tear | 3 | P | 1.0 | 3 | `unforging-crack` forging.lisp, a weapon's enchantment torn out of it |
+| forge-maw | 3 | P L | 4 | 2 | forge tick forge-altar.lisp, the forge's maw breathing while it has noticed the player |
 
 ## Player: body and movement
 

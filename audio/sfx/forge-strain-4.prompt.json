@@ -1,0 +1,21 @@
+{
+  "prompt": "A crescendo: a magic stone straining under arcane pressure about to burst, starting quiet and growing steadily louder and tighter, low grinding groan and rising crackles, loudest at the very end, cut off abruptly. No fade out. Retro 1990s first-person fantasy game sound effect, dry, punchy, no music.",
+  "prompt_file": "audio/prompts/sfx-forge-strain.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.6,
+  "loop": false,
+  "duration_seconds": 1.2,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1797538308,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.2,
+    1.2,
+    1.2
+  ]
+}

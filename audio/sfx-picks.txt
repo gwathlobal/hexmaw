@@ -191,3 +191,10 @@ forge-wake 2
 forge-gather 3
 forge-release 1
 forge-rune 2
+forge-ring 5 end=1.25
+forge-scatter 2
+forge-dust 3
+forge-strain 6 end=0.75
+forge-crumble 3
+forge-tear 3
+forge-maw 2 even

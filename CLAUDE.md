@@ -1940,7 +1940,14 @@ tools/make_voxels.py data/sprites/voxels $(for l in fire frost shock drain heal 
   `forge-release`): a rune crumbles away a column of texels at a time (`voxel-dissolve`, the voxel
   shader's `dissolve`, those about to go burning in its light), a weapon's enchantment is torn out of
   it and the plain weapon flies back to its key (`*unweave-return*`); the dust given back streams from
-  it into the hands (`*unweave-dust*`). The room goes `*unweave-dark*` as dark as for a forging. A key or a click ends it at once. The
+  it into the hands (`*unweave-dust*`). The room goes `*unweave-dark*` as dark as for a forging.
+  **Its sounds** (`audio/sfx.md`): `forge-wake`, `forge-gather` with `forge-dust` at the maw,
+  `forge-ring` (the runes' whirl, cut at the height of its rise and started `*forging-ring-sound*` of
+  play before the release, `ceremony-pace`), `forge-burn`, `forge-release` with `forge-scatter`,
+  `forge-rune`, `forge-rise`; undoing, `forge-strain` (`*unweave-strain-sound*` before the crack, cut
+  at its height too), then `forge-release`, `forge-scatter` and `forge-crumble` or `forge-tear`. The
+  maw breathes `forge-maw`, a loop at its mouth as loud as the forge has noticed the player
+  (`*maw-volume*`, `maw-sound`). A key or a click ends it at once. The
   rune is made before it starts, so nothing of it is saved (`level-effects` leaves its sprites out) and
   a quit mid-way loses nothing. `preload-forging` stages it in `setup-scene`. `*forging-rate*` below 1
   plays it slowly, to look at a beat. To see it: `(game (setf *forge-anywhere* t) (open-forge))` with a
