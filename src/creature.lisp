@@ -799,7 +799,7 @@ clear line from the eye to it. True with no player or window."
                  (pitch (vx (rotation player)))
                  (yaw (vy (rotation player)))
                  (cy (cos yaw)) (sy (sin yaw)) (cp (cos pitch)) (sp (sin pitch))
-                 (tan-y (float (tan (* (/ pi 360) (fov player))) 0f0))
+                 (tan-y (tan (* (float (/ pi 360) 0f0) (float (fov player) 0f0))))
                  (tan-x (* tan-y (/ (float (max 1 (width context)) 0f0) (max 1 (height context))))))
             (flet ((seen-at (py)
                      (and (sphere-in-view-p (- x (vx eye)) (- py (vy eye)) (- z (vz eye)) r cy sy cp sp tan-x tan-y)

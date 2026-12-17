@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The lamp gathering (and the sight test hit-stop asks) worked out the view's tangent from the double-float PI, and the double result was boxed: 32 bytes a frame. Now in single floats, it allocates nothing.
+
 - `thanks-due-p` (a skirmish's survivors' thanks, which the E prompt asks every tick while one is
   looked at) walks `*creatures*` instead of making `group-members` lists.
 
