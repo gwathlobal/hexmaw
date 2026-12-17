@@ -264,7 +264,12 @@ Returns the seed and whether EXIT went in."
                (dolist (cell (block-cells name at turns)) (setf (gethash cell cells) name))
                (when (room-block-p name) (incf placed-rooms))
                (let ((run (if (room-block-p name) 0 (1+ run)))
-                     (connectors (place-block name container :at at :turns turns :spawns spawns)))
+                     (connectors (place-block name container :at at :turns turns :spawns spawns
+                                              ;; A cave attached to a cave takes its rock, so a cave
+                                              ;; system is banded or plain throughout.
+                                              :strata (if (and joined (block-has-rock-p (connector-block joined)))
+                                                          (connector-strata joined)
+                                                          :roll))))
                  ;; A network's block joins the network it was reached by, or starts one, for
                  ;; each family its doorways belong to.
                  (let ((here ()))

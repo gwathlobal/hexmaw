@@ -12,7 +12,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   (props that hang, `:hangs`, stored upside down, `assemble_props.py --flip`); stalactites drip, a
   water spark and the new `cave-drip` plink; glowing clumps send up motes; the scatter lays cave
   decals (new mineral veins and lichen, with moss, seeps, roots, cracks) on square rock walls; half
-  the blocks' rock is the new banded `rock-strata`, rolled per block. The scatter no longer places
+  the cave systems' rock is the new banded `rock-strata`, rolled for the first block of a system and
+  handed on through the doorways (rolled per block, it changed at corners mid-cave). The scatter no longer places
   solid props (stalagmites by rule stranded knights and ogres). The scorch decal is redrawn as a flat
   burn stain and is back in the long corridor and the outpost.
 - An `ashlar` texture, squared blocks in courses, for walls built inside the dungeon: the outpost's

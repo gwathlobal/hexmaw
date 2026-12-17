@@ -200,7 +200,8 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![The magma pool's shore](dungeon-variety/cave-magma.jpg)
    Then the rest of the caves list: stalactites and roots hanging from the roofs, dripping onto the
    floor with a plink; motes rising off the glowing clumps; mineral veins, lichen, moss and seeps on
-   the rock; half the caves in banded rock. No solid props by rule: they narrowed passages below a
+   the rock; half the cave systems in banded rock (chosen once a system and handed on through its
+   doorways: chosen per block, it switched at corners mid-cave). No solid props by rule: they narrowed passages below a
    knight's width.
 
 ![Lichen, lit violet by crystals](dungeon-variety/cave-lichen.jpg)

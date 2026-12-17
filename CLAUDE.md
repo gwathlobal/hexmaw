@@ -906,9 +906,15 @@ real time instead.
   of the cells by one. A stalactite (`:drips`) lets fall a drop of water every 2.5 to 7 s while the
   eye is within `*drip-reach*` (12 m), a `:water` spark, and the `cave-drip` plink plays as it reaches
   the floor (`*drip-sources*`, `step-drips`, from the prop pool's tick); a glowing clump sends up motes
-  of its colour as a torch sends up embers (`*spore-ramps*`). Half the blocks' rock is `rock-strata`,
+  of its colour as a torch sends up embers (`*spore-ramps*`). Half the cave systems' rock is `rock-strata`,
   rock in level bands with fossils in the paler ones, laid by world height so the bands run on across
-  blocks (`piece-material`, blocks.lisp, `*strata-chance*`, rolled from where the block is placed). The
+  blocks (`piece-material`, blocks.lisp, while `*block-strata*` is bound true). The first block of a
+  system rolls it from where it is placed (`place-block`'s STRATA, `*strata-chance*`, 50), and the
+  generator hands it on through the doorway each block is attached by (`connector-strata`, when the
+  block it attaches to has rock, `block-has-rock-p`; its plugs are entered in it too), so a run of
+  caves is banded or plain throughout and the rock changes only where caves meet built rooms (rolled
+  per block, it changed on corners mid-cave). Two systems a later loop joins may still differ: on run
+  seeds 5, 11 and 17's first levels none did. The
   scatter places no solid props: stalagmites and boulders by rule kept narrowing a passage below a
   knight's or an ogre's width, so they are for blueprints to place by hand. In a cave with lava:
   there `scatter lava 12` stands only stones, fewer, no glowing

@@ -391,7 +391,9 @@ its origin and its quarter turns."
    (plug :initarg :plug :initform NIL :reader connector-plug
          :documentation "A function of a container that enters the plug, or NIL.")
    (portal :initarg :portal :initform NIL :reader connector-portal
-           :documentation "The portal in its doorway, which sealing it removes."))
+           :documentation "The portal in its doorway, which sealing it removes.")
+   (strata :initarg :strata :initform NIL :reader connector-strata
+           :documentation "True if its block's rock is banded, for a cave block attached here to take."))
   (:documentation "A placed block's doorway, as PLACE-BLOCK returns them."))
 
 (defmethod print-object ((c connector) stream)
@@ -489,15 +491,21 @@ keeps its look and no random state is drawn. SALT gives another roll for the sam
        100))
 
 (defparameter *strata-chance* 50
-  "Percent of blocks whose rock is the banded `rock-strata`, rolled from where each block is placed.")
+  "Percent of cave systems whose rock is the banded `rock-strata` (PLACE-BLOCK's STRATA).")
+
+(defvar *block-strata* NIL
+  "True while PLACE-BLOCK enters a block whose rock is banded: PIECE-MATERIAL reads it.")
+
+(defun block-has-rock-p (name)
+  "True if block NAME draws any of itself in rock, so its rock choice means something to the next."
+  (some (lambda (piece) (string-equal (getf piece :material) "rock")) (getf (find-block name) :pieces)))
 
 (defun piece-material (piece world)
   "The material PIECE is drawn in: its own, but a `relief` wall's is rolled from where it is placed,
-a relief (*RELIEFS*) or, on a generated level, plain wall more than half the time; and a block's
-rock is banded rock (`rock-strata`) in *STRATA-CHANCE* percent of blocks, every piece of one alike."
+a relief (*RELIEFS*) or, on a generated level, plain wall more than half the time; and its rock is
+banded rock (`rock-strata`) while *BLOCK-STRATA* is true."
   (let ((material (getf piece :material)))
-    (when (and (string-equal material "rock")
-               (< (point-roll (funcall world (vec 0 0 0)) 11) *strata-chance*))
+    (when (and *block-strata* (string-equal material "rock"))
       (setf material "rock-strata"))
     (if (string-equal material "relief")
         (let ((at (funcall world (tlocation (getf piece :transform)))))
@@ -688,12 +696,16 @@ a checked block, which look over every spawn, always place it."
              (:test T)
              (T NIL))))))
 
-(defun place-block (name container &key (at (vec 0 0 0)) (turns 0) (spawns T))
+(defun place-block (name container &key (at (vec 0 0 0)) (turns 0) (spawns T) (strata :roll))
   "Place block NAME with its origin at AT, turned TURNS quarter turns counter-clockwise
 seen from above. Enters its pieces into CONTAINER, adds its solids to *SOLIDS*, its room
 and doorway portals, its torches, and spawns its monsters unless SPAWNS is NIL. Its
-doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNECTOR."
+doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNECTOR.
+STRATA says whether its rock is banded: :ROLL rolls it from AT (*STRATA-CHANCE*), as for the
+first cave of a system; the generator passes on the choice of the cave block it attaches to."
   (let* ((def (find-block name))
+         (*block-strata* (if (eq strata :roll) (< (point-roll at 11) *strata-chance*) strata))
+         (strata *block-strata*)
          (rotation (qfrom-angle +vy+ (* turns (float (/ pi 2) 0f0))))
          (*map-block* (multiple-value-call #'add-map-block name (block-world-bounds name at turns)))
          (map-block *map-block*))
@@ -805,10 +817,13 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
                                                       :location (world (getf c :position))
                                                       :direction (turn-direction (getf c :direction) turns)
                                                       :kind (getf c :kind) :storey (getf c :storey) :portal portal
+                                                      :strata strata
                                                       :plug (when plugs
                                                               (lambda (container)
-                                                                ;; Sealed later, but still part of this block's map.
-                                                                (let ((*map-block* map-block))
+                                                                ;; Sealed later, but still part of this block's map,
+                                                                ;; in its rock.
+                                                                (let ((*map-block* map-block)
+                                                                      (*block-strata* strata))
                                                                   (dolist (piece plugs)
                                                                     (enter-piece piece container #'world rotation))))))
                                        *level-doorways*))))))
