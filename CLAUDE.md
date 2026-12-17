@@ -1701,7 +1701,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   tick, `player-near-forge-p`): its braziers flare one after another once (`kindle`, `*kindle-gap*`,
   its lamp flashing `*kindle-flash*`), its grooves burn `*notice-glow*` brighter and its lamp
   `*notice-light*`, `*forge-rune-extra*` more runes burn in the air (each extra rune `hidden` a cycle
-  unless a roll against the notice passes), and red motes drift in its maw, which stays dark
+  unless a roll against the notice passes), and red motes drift in its maw, whose cavity is drawn pitch black (it takes no light, only fog far off)
   (`*maw-motes*`, `step-maw-motes`: a slow random walk in the cavity's frame, `forge-cavity`, each fading
   in and out over `*maw-mote-life*`): drawn by its shader where the line of sight through the mouth to
   the cavity's faces (the atlas's `:cavity` region, `cavity_uv`) passes within `*maw-mote-size*` of one

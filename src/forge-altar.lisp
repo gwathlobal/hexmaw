@@ -375,7 +375,8 @@ void main(){
   // Through its mouth, red motes drift in the dark of its cavity: each where the line of sight to
   // this point of the cavity passes within its radius (it shrinks as it fades), flat and unlit.
   bool mote = false;
-  if(all(greaterThanEqual(v_uv, cavity_uv.xy)) && all(lessThanEqual(v_uv, cavity_uv.zw))){
+  bool cavity = all(greaterThanEqual(v_uv, cavity_uv.xy)) && all(lessThanEqual(v_uv, cavity_uv.zw));
+  if(cavity){
     vec3 ray = p - eye;
     float len = length(ray);
     vec3 dir = ray / len;
@@ -387,6 +388,8 @@ void main(){
     }
   }
   color = vec4(fog_lit(tex.rgb * (light - lamp), tex.rgb * (lamp + fill) + own, length(v_view_position)), 1.0);
+  // Inside, pitch black: it takes no light, only the fog far off.
+  if(cavity) color.rgb = fog_lit(vec3(0.0), vec3(0.0), length(v_view_position));
   if(mote) color.rgb = mote_color;
   color.rgb = nova_sweep(color.rgb, p, true);
 }")
