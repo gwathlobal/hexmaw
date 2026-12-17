@@ -7,7 +7,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
-- Cave doorway lips are flush with the wall's faces: set back 2 cm, a sliver of the reveal showed round each doorway as a bright line.
+- Cave doorway lips are flush with the wall's inner face and overlap at a join and between their own pieces, and their depths come in three steps: set back 2 cm, butted edge to edge and a centimetre or two apart, they showed hairline seams.
 
 - The ice caves, ice gates and frozen rivers get the caves' doorway lips (`lips`), in ice-rock, their top corners cut at 45°.
 
