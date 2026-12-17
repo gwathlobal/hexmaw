@@ -13,6 +13,8 @@
   :min-filter :nearest :mag-filter :nearest)
 
 (defparameter *glow-radius* 6.5 "How far a glowing prop's lamp reaches (*PROP-KINDS*' :GLOW).")
+(defparameter *prop-wall-clearance* 0.42
+  "Metres from a wall a floor prop stands at least: past a plinth (0.1 m) and half an urn.")
 (defparameter *glow-clearance* 0.7 "Metres round a glowing clump no floor prop stands in.")
 (defparameter *glow-strength* 1.2 "A glowing prop's lamp, times its :GLOW colour.")
 (defparameter *cave-glow-chance* 70
@@ -92,6 +94,17 @@ chance (PROP-SKIPPED-P), or one on the floor within *GLOW-CLEARANCE* of a glowin
 torch turned into one, placed before its scatter). One that blocks the way gets its box; a brazier burns."
   (when (prop-skipped-p point skip)
     (return-from add-prop))
+  ;; Clear of the walls: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in
+  ;; the wall. Twice, for a corner's two walls.
+  (unless (or (getf (prop-kind name) :hangs) (getf (prop-kind name) :solid))
+    (setf point (vcopy point))
+    (loop repeat 2
+          do (multiple-value-bind (distance nx nz)
+                 (wall-near (vx point) (+ (vy point) 0.2) (vz point) *prop-wall-clearance*)
+               (when distance
+                 (let ((out (- *prop-wall-clearance* distance)))
+                   (incf (vx point) (* nx out))
+                   (incf (vz point) (* nz out)))))))
   (unless (or (getf (prop-kind name) :glow) (getf (prop-kind name) :hangs))
     (when (find-if (lambda (p)
                      (and (getf (prop-kind (prop-name p)) :glow)

@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A floor prop steps out to 0.42 m from a wall it stands closer to: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in the wall.
+
 - A dressed room's plinth runs on along its 45° walls (the chapel's nave). The chapel's braziers stand inside its dais instead of over its edge, and the two torches behind the dais are gone, the braziers lighting it.
 
 - Every level built since launch stayed in memory: emptying `*creatures*` and the other level vectors only lowered their fill pointers, and the old creatures in the slots given up held their scenes; `*letter-factions*` held old letters. `shrink-vector` clears what it gives up, and the letters' table is weak. A long session had 27 scenes and a 1 GB heap, and a level change's full GC took 7.6 s; now the heap stays near 300 MB over many levels. Level sweeps run about five times as fast.
