@@ -111,6 +111,7 @@ grudge. Returns them."
         *reliefs-shown* 0
         *tapestries-hung* 0
         *unlit-torch-points* ()
+        *debris-solids* (make-hash-table)
         *level-doorways* ()
         *arena* NIL
         *settlement* NIL

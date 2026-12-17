@@ -482,7 +482,7 @@ REST-SPEED (and so stays on it), :GONE if it was inside already, else NIL."
                (let* ((nx (+ (aref p b) (* dt (aref v b))))
                       (ny (+ (aref p (+ b 1)) (* dt (aref v (+ b 1)))))
                       (nz (+ (aref p (+ b 2)) (* dt (aref v (+ b 2)))))
-                      (s (solid-at nx ny nz)))
+                      (s (debris-solid-at nx ny nz)))
                  (cond ((< (aref lives i) age) (setf (aref state i) 0))
                        ((liquid-at nx ny nz) (setf (aref state i) 0))
                        ((null s) (setf (aref p b) nx (aref p (+ b 1)) ny (aref p (+ b 2)) nz))

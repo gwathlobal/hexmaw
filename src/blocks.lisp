@@ -45,10 +45,11 @@
   (org.shirakumo.fraf.trial.gltf::gltf-node-transform* node))
 
 (defun wedge-name-cut (name)
-  "The corner a piece named wedge_<n>_... has cut away (1 to 4), or 0."
-  (if (and (< 7 (length name)) (string-equal "wedge_" name :end2 6) (digit-char-p (char name 6)))
-      (digit-char-p (char name 6))
-      0))
+  "The corner a piece named wedge_<n>_... (or deco_wedge_<n>_..., drawn only) has cut away (1 to 4), or 0."
+  (let ((name (if (and (< 5 (length name)) (string-equal "deco_" name :end2 5)) (subseq name 5) name)))
+    (if (and (< 7 (length name)) (string-equal "wedge_" name :end2 6) (digit-char-p (char name 6)))
+        (digit-char-p (char name 6))
+        0)))
 
 (defun prefixp (prefix string)
   (and (<= (length prefix) (length string))
@@ -552,7 +553,7 @@ stands out: one of HEXMAW.BLUEPRINT::*LIP-DEPTH-LEVELS* steps from the least to 
 doorway runs along, in the block's frame), cut to a depth rolled from where it stands in the world,
 its wall-thickness axis left out. Two blocks joined in a doorway lay their lips' pieces on the same
 spots either side of the join, so they get the same depths: rolled in each blueprint, the two met
-in a step all down the join. Only its :MESH changes, for its batch."
+in a step all down the join. Its :MESH changes, for its batch, and its :BOUNDS, for debris."
   (let* ((name (getf piece :name))
          (free (subseq name 9 11)) (along (subseq name 12 13))
          (axis (position (char free 1) "xyz"))
@@ -577,9 +578,14 @@ in a step all down the join. Only its :MESH changes, for its batch."
     (loop for i from offset below (length data) by stride
           when (< 1e-4 (* sign (aref data i)))
             do (setf (aref data i) free-at))
-    (list* :mesh (make-instance 'mesh-data :vertex-data data :faces (faces mesh) :vertex-form :triangles
-                                           :vertex-attributes (vertex-attributes mesh))
-           piece)))
+    (let ((lo (vcopy lo)) (hi (vcopy hi)))
+      (if (plusp sign)
+          (setf (vaxis hi axis) (+ (vaxis centre axis) free-at))
+          (setf (vaxis lo axis) (+ (vaxis centre axis) free-at)))
+      (list* :mesh (make-instance 'mesh-data :vertex-data data :faces (faces mesh) :vertex-form :triangles
+                                             :vertex-attributes (vertex-attributes mesh))
+             :bounds (list lo hi)
+             piece))))
 
 (defvar *reliefs-shown* 0 "Reliefs the level built shows (CLEAR-LEVEL resets it), for its report.")
 
@@ -587,6 +593,7 @@ in a step all down the join. Only its :MESH changes, for its batch."
   "Enter PIECE of a block, its points placed by WORLD and turned by ROTATION, into
 CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*."
   (let* ((tf (getf piece :transform))
+         (sized (when (prefixp "deco_lip_" (getf piece :name)) (sized-lip-piece piece world rotation)))
          (material (piece-material piece world))
          (textures (surface-textures material))
          (color (if textures (vec4 1 1 1 1) (getf piece :color)))
@@ -602,8 +609,7 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                    :cut (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf)))))
     ;; A block read before batching existed (*BLOCKS* outlives reloads) has no :MESH.
     (if (and *block-batches* (getf piece :mesh))
-        (batch-piece (if (prefixp "deco_lip_" (getf piece :name)) (sized-lip-piece piece world rotation) piece)
-                     textures color world rotation)
+        (batch-piece (or sized piece) textures color world rotation)
         (enter (make-instance 'block-piece :vertex-array (getf piece :vertex-array)
                                            :color color
                                            :face-textures textures
@@ -611,6 +617,12 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                                            :orientation (q* rotation (trotation tf))
                                            :scaling (vcopy (tscaling tf)))
                container))
+    ;; Drawn only: no collision, but debris (blood, shards, sparks, grit) meets it (gore.lisp).
+    (unless (or (getf piece :solid) (prefixp "deco_chamfer_" (getf piece :name)))
+      (destructuring-bind (lo hi) (getf (or sized piece) :bounds)
+        (let ((a (funcall world lo)) (b (funcall world hi)))
+          (add-debris-solid (vmin a b) (vmax a b)
+                            (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf))))))))
     (when (getf piece :solid)
       (destructuring-bind (lo hi) (getf piece :bounds)
         (let* ((a (funcall world lo)) (b (funcall world hi))

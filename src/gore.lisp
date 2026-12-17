@@ -269,6 +269,37 @@ A creature whose DEATH-BLOOD is 0 does neither."
 
 ;;; Flight and landing.
 
+(defvar *debris-solids* (make-hash-table)
+  "What only debris meets: the drawn-only pieces of the level (a plinth, a cave doorway's lip), as
+solids, filed by the 4 m column they reach into (DEBRIS-COLUMN). CLEAR-LEVEL empties it.")
+
+(declaim (inline trim-column))
+(defun trim-column (x z)
+  (declare (type single-float x z))
+  (+ (* 65536 (+ 16384 (floor x 4f0))) (+ 16384 (floor z 4f0))))
+
+(defun add-debris-solid (lo hi &optional (cut 0))
+  "File a drawn-only box from LO to HI (with corner CUT cut away, as MAKE-SOLID's) for debris."
+  (let ((s (make-solid (vx lo) (vy lo) (vz lo) (vx hi) (vy hi) (vz hi) cut)))
+    (loop for ix from (floor (vx lo) 4.0) to (floor (vx hi) 4.0)
+          do (loop for iz from (floor (vz lo) 4.0) to (floor (vz hi) 4.0)
+                   do (push s (gethash (+ (* 65536 (+ 16384 ix)) (+ 16384 iz)) *debris-solids*))))
+    s))
+
+(defun debris-solid-at (x y z)
+  "The solid box, or drawn-only piece, that point X Y Z is inside, or NIL: what a drop, a gib, a
+shard, a spark or grit strikes. A plinth is drawn only, so walking and the nav grid ignore it, but an
+urn's shards came to rest half inside it."
+  (declare (type single-float x y z))
+  (or (solid-at x y z)
+      (dolist (s (gethash (trim-column x z) *debris-solids*))
+        (declare (type (simple-array single-float (*)) s))
+        (when (and (< (aref s 0) x (aref s 3))
+                   (< (aref s 1) y (aref s 4))
+                   (< (aref s 2) z (aref s 5))
+                   (< 0f0 (%wedge-depth s x z x z)))
+          (return s)))))
+
 (defun solid-at (x y z)
   "The solid box that point X Y Z is inside, or NIL."
   (declare (type single-float x y z))
@@ -641,7 +672,7 @@ the way it was going; a bigger one may run down a wall."
           (let* ((nx (+ (aref p b) (* dt (aref v b))))
                  (ny (+ (aref p (+ b 1)) (* dt (aref v (+ b 1)))))
                  (nz (+ (aref p (+ b 2)) (* dt (aref v (+ b 2)))))
-                 (s (solid-at nx ny nz)))
+                 (s (debris-solid-at nx ny nz)))
             (cond ((liquid-at nx ny nz) (setf (aref state i) 0)) ; Sunk, or burnt off.
                   (s (land-drop pool i s nx ny nz))
                   ((< *blood-drop-life* (aref ages i)) (setf (aref state i) 0))
@@ -787,7 +818,7 @@ bounces off what it hits, leaving a splat, and rests on the floor once slow enou
     (let* ((nx (+ (aref p b) (* dt (aref v b))))
            (ny (+ (aref p (+ b 1)) (* dt (aref v (+ b 1)))))
            (nz (+ (aref p (+ b 2)) (* dt (aref v (+ b 2)))))
-           (s (solid-at nx ny nz)))
+           (s (debris-solid-at nx ny nz)))
       (cond ((liquid-at nx ny nz)
              (setf (aref (pool-state pool) i) 0))
             ((null s)

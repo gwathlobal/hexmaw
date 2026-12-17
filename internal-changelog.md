@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Debris meets what is drawn only: blood drops, gibs, shards, sparks and grit strike plinths, cave lips and other `deco` pieces (`*debris-solids*`, `debris-solid-at`), which walking and the nav grid still ignore. An urn broken by a wall left its shards half inside the plinth.
+
 - A prop on the floor steps out from any solid it stands closer to than half its picture's width (the props strip's index now records it) and 0.12 m, 45° walls and its own kind's solid ones (urns, crates) too: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in the wall.
 
 - A dressed room's plinth runs on along its 45° walls (the chapel's nave). The chapel's braziers stand inside its dais instead of over its edge, and the two torches behind the dais are gone, the braziers lighting it.

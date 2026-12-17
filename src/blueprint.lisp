@@ -1605,7 +1605,7 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                                                        (2 (decf px0 e) (decf pz0 e))
                                                        (3 (decf px0 e) (incf pz1 e))
                                                        (4 (incf px1 e) (incf pz1 e)))
-                                                     (box "deco_" material NIL px0 base pz0 px1 (+ base height) pz1 cut)))))))))))
+                                                     (box (format NIL "deco_wedge_~d_" cut) material NIL px0 base pz0 px1 (+ base height) pz1 cut)))))))))))
                                  (incf c 2)))))))
             ;; Props along the walls, by rule (scatter).
             (when (scatter blueprint)
@@ -1691,7 +1691,8 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                           do (if (eq (first cut) :lip)
                                  (box (format NIL "deco_lip_~(~a~)_~(~a~)_" (second cut) (third cut)) material NIL
                                       x0 y0 z0 x1 y1 z1)
-                                 (box "deco_" material NIL x0 y0 z0 x1 y1 z1 cut))))
+                                 ;; deco_chamfer_: its box is twice the prism, so debris leaves it be.
+                                 (box "deco_chamfer_" material NIL x0 y0 z0 x1 y1 z1 cut))))
                   (push (list :storey k :side side :kind kind :along centre :width (second spec)
                               :wall (border-wall blueprint rows (first start) (second start))
                               :position (ecase side
