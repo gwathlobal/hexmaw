@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Costs read "51 MP per cast", "36 SP per second", "5 MP per blow" (were "a cast" and the like), a
+  nova "around you", a full bag "No free inventory slot for the rune.", and the forge's Add button
+  counts "+ Add an effect (2/3)". The forge shows the dust a draft costs in a chip, its icon and
+  number centred in the cost row.
+
 - The forging moment (`src/forging.lisp`, `docs/forge-visual.md` tier 3): making a rune or
   enchanting a weapon at the spellforge now shows it forged, about three seconds that a key or a
   click ends. The panel gives way, the view tilts down to the altar and narrows, the hands cast the

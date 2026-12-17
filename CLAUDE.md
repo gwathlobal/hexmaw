@@ -1705,7 +1705,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   none to choose (`spell-tier`, spells.lisp). Its header is the rune's picture (`rune-picture`,
   the same as the HUD's: see `src/inventory.lisp`), its name (`draft-name`, "Frost Burst") and its
   cost: a gem in the tier's colour, what a cast takes (`spell-cost-text`, inventory.lisp: "Free,
-  every 0.5 s", "39 SP a cast", "17 MP a cast") and the dust (`forge-cost`). Under it is a **tier
+  every 0.5 s", "39 SP per cast", "17 MP per cast") and the dust in a chip (`forge-cost`, `*dust-chip*`). Under it is a **tier
   gauge** (`forge-gauge`), Free, Stamina and Mana by `*gauge-zones*`, with a needle where the power
   falls within its tier's limits (`power-gauge-position`). A weapon's gauge shows the mana a blow
   against `*max-enchant-cost*` instead. **The part to blame** for the tier, the one that keeps the
@@ -1715,7 +1715,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   gauge. Deliveries, effect kinds and elements are **tiles** (`forge-tile`, icons from
   `data/sprites/icons/single/`): one row of the deliveries with a line saying what the chosen one
   is (`delivery-line`, kept current by `refresh-readout`: a nova's is its reach, `nova-reach`, its
-  `*nova-radius*` and the most area of its effects, "Nova: round you, 6.5 m"); each effect a row of kind tiles (`offered-kinds`: every kind that lands
+  `*nova-radius*` and the most area of its effects, "Nova: around you, 6.5 m"); each effect a row of kind tiles (`offered-kinds`: every kind that lands
   where the draft does, those not known veiled, `locked-p`), its element tiles for damage and its
   Remove; then its **dials**, each filled from the left as far as its value across its whole width
   as the menu's sliders are (a click or drag anywhere on one sets it), drawn over that as what they

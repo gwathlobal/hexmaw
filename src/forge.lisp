@@ -347,7 +347,7 @@ what it holds, not what making it takes (DRAFT-PROBLEM). Generated loot asks it 
           ((and weapon (< *max-enchant-effects* (length effects)))
            (format NIL "A weapon holds at most ~d effects." *max-enchant-effects*))
           ((and weapon (< *max-enchant-cost* (enchant-cost spell)))
-           (format NIL "Too strong for a weapon: at most ~d mana a blow." *max-enchant-cost*))
+           (format NIL "Too strong for a weapon: at most ~d mana per blow." *max-enchant-cost*))
           ((and (not weapon) (eq (draft-delivery draft) :self) strikes)
            "Cast on yourself, it strikes nothing: deliver it, or keep to self effects.")
           ((and (not weapon) (not (eq (draft-delivery draft) :self)) (not strikes))
@@ -367,7 +367,7 @@ what it holds, not what making it takes (DRAFT-PROBLEM). Generated loot asks it 
           ((< (player-dust player) (sink-dust sink (draft-spell draft)))
            (dust-problem (sink-dust sink (draft-spell draft)) (player-dust player)))
           ((and (not weapon) (null (position NIL (inventory player))))
-           "No free bag cell for the rune."))))
+           "No free inventory slot for the rune."))))
 
 ;;; Commands: each changes the draft or what the player holds, and says the screen is stale.
 
@@ -1064,7 +1064,9 @@ it is between the tier's limits."
    :pattern (if (blamed-p alloy:renderable) (blame-color) *menu-border-color*)
    :line-width (alloy:un (if (blamed-p alloy:renderable) 2 1))
    :hidden-p NIL)
-  (:free-label :text (if (eq (gauge-tier alloy:renderable) :enchant) "Mana a blow" "Free"))
+  (:free-label :text (if (eq (gauge-tier alloy:renderable) :enchant) "Mana per blow" "Free")
+               ;; A weapon's gauge has one zone, so its label has half the row.
+               :bounds (alloy:extent (alloy:un 2) 0 (alloy:pw (if (eq (gauge-tier alloy:renderable) :enchant) 0.5 0.2)) (alloy:ph 0.6)))
   (:stamina-label :hidden-p (eq (gauge-tier alloy:renderable) :enchant))
   (:mana-label :text (if (eq (gauge-tier alloy:renderable) :enchant)
                          (format NIL "at most ~d" *max-enchant-cost*)
@@ -1080,29 +1082,43 @@ it is between the tier's limits."
   ((tier :initform :free :accessor cost-tier)
    (dust :initform "" :accessor cost-dust)))
 
+(defparameter *dust-chip* '(440 112)
+  "Where the dust it costs is drawn in the cost row, in UI units from its left, and how wide: a chip
+with a dark back and a border, the dust's icon and its number centred in the row.")
+
 (presentations:define-realization (presentations:default-look-and-feel forge-cost)
   ((:gem simple:ellipse)
-   (alloy:extent (alloy:un 2) (alloy:un 8) (alloy:un 16) (alloy:un 16))
+   (alloy:extent (alloy:un 2) (alloy:un 9) (alloy:un 16) (alloy:un 16))
    :pattern (zone-color :free))
   ((:label simple:text)
    (alloy:extent (alloy:un 26) 0 (alloy:pw 0.6) (alloy:ph))
    alloy:text
    :pattern *menu-text-color* :size (alloy:un 19) :halign :start :valign :middle)
+  ((:dust-back simple:rectangle)
+   (alloy:extent (alloy:un (first *dust-chip*)) (alloy:un 3) (alloy:un (second *dust-chip*)) (alloy:un 28))
+   :pattern *menu-button-color*)
+  ((:dust-border simple:rectangle)
+   (alloy:extent (alloy:un (first *dust-chip*)) (alloy:un 3) (alloy:un (second *dust-chip*)) (alloy:un 28))
+   :line-width (alloy:un 2)
+   :pattern *menu-border-color*)
   ((:dust-icon simple:icon)
-   (alloy:extent (alloy:pw 0.7) (alloy:un 1) (alloy:un 30) (alloy:un 30))
+   ;; The pile lies in its picture's lower half: raised so it, not the picture, is centred.
+   (alloy:extent (alloy:un (+ (first *dust-chip*) 5)) (alloy:un 10) (alloy:un 24) (alloy:un 24))
    (forge-image alloy:renderer "dust")
    :sizing :fit :halign :middle :valign :middle)
   ((:dust simple:text)
-   (alloy:extent (alloy:pw 0.7) 0 (alloy:pw 0.3) (alloy:ph))
+   (alloy:extent (alloy:un (+ (first *dust-chip*) 34)) 0 (alloy:un (- (second *dust-chip*) 38)) (alloy:ph))
    ""
-   :pattern *menu-text-color* :size (alloy:un 19) :halign :start :valign :middle))
+   :pattern *menu-text-color* :size (alloy:un 19) :halign :end :valign :middle))
 
 (presentations:define-update (presentations:default-look-and-feel forge-cost)
   (:gem :pattern (zone-color (cost-tier alloy:renderable))
         :hidden-p (string= "" (alloy:text alloy:renderable)))
   (:label :text alloy:text)
+  (:dust-back :hidden-p (string= "" (cost-dust alloy:renderable)))
+  (:dust-border :hidden-p (string= "" (cost-dust alloy:renderable)))
   (:dust-icon :hidden-p (string= "" (cost-dust alloy:renderable)))
-  (:dust :text (if (string= "" (cost-dust alloy:renderable)) "" (format NIL "      ~a" (cost-dust alloy:renderable)))))
+  (:dust :text (cost-dust alloy:renderable)))
 
 (defmethod presentations::compute-sizing-strategy ((renderer presentations:default-look-and-feel) (cost forge-cost))
   presentations::*fit-to-all-shapes*)
@@ -1259,7 +1275,7 @@ draft with no effects."
   (let ((spell (shown-spell player))
         (weapon (weapon-sink-p *forge-sink*)))
     (cond ((null spell) (values :free "" ""))
-          (weapon (values :mana (format NIL "~d MP a blow" (enchant-cost spell))
+          (weapon (values :mana (format NIL "~d MP per blow" (enchant-cost spell))
                           (princ-to-string (enchant-dust spell))))
           (T (values (spell-tier spell) (spell-cost-text spell) (princ-to-string (spell-dust spell)))))))
 
@@ -1342,7 +1358,7 @@ and the Make button's greying."
               (:seeker "Seeker: a projectile that turns after what you aim at.")
               (:beam (format NIL "Beam: held, striking what it reaches to ~d m ~d times a second."
                              (round *beam-range*) (round (/ 1 *beam-pulse*))))
-              (:nova (format NIL "Nova: bursts round you, ~d m and each effect's area further, and spares you."
+              (:nova (format NIL "Nova: bursts around you, ~d m and each effect's area further, and spares you."
                              (round *nova-radius*)))
               (:touch "Touch: strikes what is in reach in front of you.")
               (:self "Self: cast on yourself, with heal, ward or absorb."))
@@ -1366,7 +1382,7 @@ effects has, as SPELL-NOVA-RADIUS and NOVA-STRIKE-BODY reckon it (spells.lisp)."
     (:projectile "Projectile")
     (:seeker "Seeker: homes in")
     (:beam (format NIL "Beam: held, ~d m" (round *beam-range*)))
-    (:nova (format NIL "Nova: round you, ~a m" (metres-text (nova-reach draft))))
+    (:nova (format NIL "Nova: around you, ~a m" (metres-text (nova-reach draft))))
     (:touch "Touch: in reach")
     (:self "Self: on you")))
 
@@ -1707,11 +1723,14 @@ CLASS made with INITARGS. The row, and the text's widget."
                  do (build-effect-rows panel right effect index focus player))
            (when (and (draft-kinds draft player)
                       (< (length (draft-effects draft)) (if weapon *max-enchant-effects* *max-spell-effects*)))
-             (let ((button (alloy:represent-with 'forge-hinted-button
-                                                 (make-instance 'alloy:value-data :value "+ Add an effect")
-                                                 :focus-parent focus :hint-panel panel
-                                                 :hint (format NIL "Add an effect: up to ~d~:[ in a spell~; on a weapon~]."
-                                                               (if weapon *max-enchant-effects* *max-spell-effects*) weapon))))
+             (let* ((most (if weapon *max-enchant-effects* *max-spell-effects*))
+                    (count (format NIL "(~d/~d)" (length (draft-effects draft)) most))
+                    (button (alloy:represent-with 'forge-hinted-button
+                                                  (make-instance 'alloy:value-data
+                                                                 :value (format NIL "+ Add an effect ~a" count))
+                                                  :focus-parent focus :hint-panel panel
+                                                  :hint (format NIL "Add an effect ~a: each adds to the ~:[spell's power~;mana a blow costs~]."
+                                                                count weapon))))
                (alloy:enter button (forge-row right '(T)) :row 0 :col 0)
                (alloy:on (alloy:activate button) () (queue-menu-action 'forge-add-effect))
                (push button (panel-hints panel))))

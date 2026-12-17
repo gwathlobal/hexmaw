@@ -635,14 +635,14 @@ slot's key."))
               (:shock (list (format NIL "  Staggers: +~d% to the pain roll" *shock-pain-bonus*)))))))
 
 (defun spell-cost-text (spell)
-  "What a cast of SPELL takes, for the forge's readout and a tooltip: free, 28 SP a cast, 30 MP a second."
+  "What a cast of SPELL takes, for the forge's cost and a tooltip: free, 28 SP per cast, 30 MP per second."
   (multiple-value-bind (resource amount) (spell-price spell)
     (let ((beam (eq (spell-delivery spell) :beam)))
       (case resource
-        (:stamina (cond (beam (format NIL "~d SP a second" (beam-stamina-rate spell)))
-                        ((absorb-spell-p spell) (format NIL "~d SP a second" amount))
-                        (T (format NIL "~d SP a cast" amount))))
-        (:mana (if beam (format NIL "~d MP a second" (beam-mana-rate spell)) (format NIL "~d MP a cast" amount)))
+        (:stamina (cond (beam (format NIL "~d SP per second" (beam-stamina-rate spell)))
+                        ((absorb-spell-p spell) (format NIL "~d SP per second" amount))
+                        (T (format NIL "~d SP per cast" amount))))
+        (:mana (if beam (format NIL "~d MP per second" (beam-mana-rate spell)) (format NIL "~d MP per cast" amount)))
         (T (format NIL "Free, every ~,1f s" *free-cast-cooldown*))))))
 
 (defun tier-line (spell)
@@ -658,7 +658,7 @@ slot's key."))
                           (:projectile "Projectile")
                           (:seeker "Seeker, homing on what you aim at")
                           (:beam "Beam held, to 12 m")
-                          (:nova (format NIL "Nova, ~,1f m round you" (+ (spell-nova-radius spell) (spell-burst-radius spell))))
+                          (:nova (format NIL "Nova, ~,1f m around you" (+ (spell-nova-radius spell) (spell-burst-radius spell))))
                           (:touch "Touch")
                           (:self (if (absorb-spell-p spell) "Held on yourself" "Cast on yourself"))
                           (:vortex (format NIL "Tornado for ~d s" (round (effect-duration (first (spell-effects spell))))))
@@ -672,7 +672,7 @@ slot's key."))
 
 (defun enchantment-lines (label spell)
   (if spell
-      (cons (format NIL "~a: ~a, ~d MP a blow" label (spell-title spell) (enchant-cost spell))
+      (cons (format NIL "~a: ~a, ~d MP per blow" label (spell-title spell) (enchant-cost spell))
             (mapcar (lambda (line) (concatenate 'string "  " line))
                     (mapcan #'effect-lines (spell-effects spell))))
       (list (format NIL "~a: plain (enchant it at an altar)" label))))

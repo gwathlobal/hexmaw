@@ -175,7 +175,7 @@ once the button has been held its CRY-DELAY, and the blow cuts it off."
 
 (defmethod second-blow-lines ((blow earthshake))
   (list (format NIL "Right button: earthshake, ~d SP" (round (blow-stamina blow)))
-        "  staggers all standing round you"))
+        "  staggers all standing around you"))
 
 (defun shaken-p (player creature shake)
   "True if CREATURE, alive, stands on the floor PLAYER shakes with SHAKE (an earthshake), within its
