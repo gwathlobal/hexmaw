@@ -450,7 +450,11 @@ real time instead.
   Each frame `gather-lights` (from `main`'s render) drops the lamps that could only light
   fogged-out surfaces (further than `*lamp-fog-end*` plus their radius) and those whose
   light lies wholly outside the view (`sphere-in-view-p`, exact, so nothing on screen
-  changes), sorts the rest nearest first, and writes up to `*max-lights*` of them (128, the
+  changes), and, with `*portal-culling*`, those that light no room the camera could see (`see-rooms`: its own room and
+  those beyond each doorway that reaches into the view within the fog, walked on from there; `lamp-seen-p`: a
+  lamp's own rooms and those beyond its doorways within its radius. Lamps on another storey behind floors were sent
+  whenever their light pointed into the view: in one view 25 of 31, 6 ms of GPU a frame; 8.7 ms became 2.6, the
+  picture the same over 60 views), sorts the rest nearest first, and writes up to `*max-lights*` of them (128, the
   size of `lamp-block`'s array in greybox.lisp) into the `lamp-block` uniform buffer that
   every lit shader reads. A lamp whose room doesn't fit in the rooms sent (`*max-rooms*`) is
   left out, since a lamp with no room lights everything. It writes

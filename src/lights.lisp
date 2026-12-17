@@ -230,6 +230,62 @@ TAN-Y out per metre ahead. The near and far planes don't count."
          (< (- (abs x) (* ahead tan-x)) (* r (sqrt (+ 1 (* tan-x tan-x)))))
          (< (- (abs y) (* ahead tan-y)) (* r (sqrt (+ 1 (* tan-y tan-y))))))))
 
+(defparameter *portal-culling* T
+  "True to send only lamps that light a room the camera could see through doorways (SEE-ROOMS). Lamps
+on another storey, behind floors and walls, were sent whenever their light pointed into the view:
+25 of the 31 sent in one view, 6 ms of GPU a frame.")
+(defvar *view-stamp* 0 "Counts SEE-ROOMS's walks: a room whose SEEN is this one could be seen now.")
+(defvar *view-queue* (make-array 64 :adjustable T :fill-pointer 0) "SEE-ROOMS's rooms to walk from.")
+
+(defun see-rooms (eye reach cos-yaw sin-yaw cos-pitch sin-pitch tan-x tan-y)
+  "Mark (SEEN) every room the camera at EYE could see: its own, and those beyond each doorway that
+reaches into the view within REACH, walked on from there. Conservative: a doorway in view behind a wall
+still counts. NIL if the camera is in no room, so nothing is culled."
+  (declare (type single-float reach cos-yaw sin-yaw cos-pitch sin-pitch tan-x tan-y))
+  (multiple-value-bind (a b) (rooms-at (vx eye) (vy eye) (vz eye))
+    (unless (or a b) (return-from see-rooms NIL))
+    (let ((stamp (incf *view-stamp*)) (queue *view-queue*))
+      (shrink-vector queue)
+      (when a (setf (seen a) stamp) (vector-push-extend a queue))
+      (when b (setf (seen b) stamp) (vector-push-extend b queue))
+      (loop with i = 0
+            while (< i (fill-pointer queue))
+            do (let ((room (aref queue i)))
+                 (incf i)
+                 (dolist (portal (portals room))
+                   (let* ((box (box portal))
+                          (cx (* 0.5 (+ (aref box 0) (aref box 3))))
+                          (cy (* 0.5 (+ (aref box 1) (aref box 4))))
+                          (cz (* 0.5 (+ (aref box 2) (aref box 5))))
+                          (r (* 0.5 (sqrt (+ (expt (- (aref box 3) (aref box 0)) 2)
+                                             (expt (- (aref box 4) (aref box 1)) 2)
+                                             (expt (- (aref box 5) (aref box 2)) 2))))))
+                     (declare (type single-float cx cy cz r))
+                     (when (and (loop for other in (rooms portal) thereis (/= stamp (seen other)))
+                                (< (box-distance box eye) reach)
+                                (sphere-in-view-p (- cx (vx eye)) (- cy (vy eye)) (- cz (vz eye)) r
+                                                  cos-yaw sin-yaw cos-pitch sin-pitch tan-x tan-y))
+                       (dolist (other (rooms portal))
+                         (unless (= stamp (seen other))
+                           (setf (seen other) stamp)
+                           (vector-push-extend other queue))))))))
+      T)))
+
+(defun lamp-seen-p (lamp)
+  "True if LAMP can light a room SEE-ROOMS marked: one it stands in, or one beyond a doorway out of
+those within its radius (as PUT-LAMP-ROOMS sends them). One in no room lights everything."
+  (let ((a (room-a lamp)) (b (room-b lamp)) (stamp *view-stamp*))
+    (or (not (or a b))
+        (and a (= stamp (seen a)))
+        (and b (= stamp (seen b)))
+        (flet ((beyond (room)
+                 (and room
+                      (dolist (portal (portals room))
+                        (when (and (< (box-distance (box portal) (location lamp)) (radius lamp))
+                                   (loop for other in (rooms portal) thereis (= stamp (seen other))))
+                          (return T))))))
+          (or (beyond a) (beyond b))))))
+
 (defun sort-lit-lamps (camera)
   "Fill *LIT-LAMPS* with the lamps that can light something CAMERA sees closer than the
 fog's far end for lamp light, nearest first. A lamp further than that plus its radius
@@ -248,6 +304,8 @@ lights nothing on screen. Insertion sort: the order barely changes from frame to
     (shrink-vector lit)
     (loop with cos-yaw = (cos yaw) and sin-yaw = (sin yaw)
           and cos-pitch = (cos pitch) and sin-pitch = (sin pitch)
+          with culling = (and frustum *portal-culling*
+                              (see-rooms eye reach cos-yaw sin-yaw cos-pitch sin-pitch tan-x tan-y))
           for lamp across *lamps*
           for at = (location lamp)
           for dx = (- (vx at) (vx eye))
@@ -258,10 +316,11 @@ lights nothing on screen. Insertion sort: the order barely changes from frame to
              (when (and (< d (+ reach (radius lamp)))
                         (or (not frustum)
                             (sphere-in-view-p dx dy dz (float (radius lamp) 0f0) cos-yaw sin-yaw cos-pitch sin-pitch tan-x tan-y)))
-               (vector-push-extend lamp lit)
-               (loop for j downfrom (1- (fill-pointer lit)) above 0
-                     while (< (camera-distance (aref lit j)) (camera-distance (aref lit (1- j))))
-                     do (rotatef (aref lit j) (aref lit (1- j))))))
+               (when (or (not culling) (lamp-seen-p lamp))
+                 (vector-push-extend lamp lit)
+                 (loop for j downfrom (1- (fill-pointer lit)) above 0
+                       while (< (camera-distance (aref lit j)) (camera-distance (aref lit (1- j))))
+                       do (rotatef (aref lit j) (aref lit (1- j)))))))
     lit))
 
 (defun slot-offset (struct slot)

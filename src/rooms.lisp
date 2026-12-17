@@ -22,7 +22,9 @@
         :documentation "#(min-x min-y min-z max-x max-y max-z), as a solid.")
    (portals :initform () :accessor portals :documentation "The portals out of it.")
    (buffer-index :initform -1 :accessor buffer-index
-                 :documentation "Its index in LAMP-BLOCK's rooms this frame, or -1.")))
+                 :documentation "Its index in LAMP-BLOCK's rooms this frame, or -1.")
+   (seen :initform -1 :accessor seen
+         :documentation "The last *VIEW-STAMP* it could be seen in (SEE-ROOMS, lights.lisp).")))
 
 (defclass portal ()
   ((box :initarg :box :reader box)
