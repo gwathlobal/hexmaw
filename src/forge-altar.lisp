@@ -272,12 +272,14 @@ void main(){
 (defparameter *glyph-ring-wave* 0.06 "Metres each rune rises and falls on the ring, out of step with the others.")
 (defparameter *glyph-burst-reach* 1.8 "Metres the runes are flung out at the release, slowing as they go.")
 (defparameter *glyph-burst-time* 0.6 "Seconds they take to dissolve as they are flung.")
+(defparameter *glyph-burst-sparks* 70 "Sparks a second each rune sheds behind it as it is flung, fewer as it slows.")
 (defvar *glyph-ring-time* NIL
   "Seconds into the forging at the forge *GLYPH-RING-CENTRE* is over, NIL while none is forged: set by
 the forging (forging.lisp), with *GLYPH-RING-BURST*, the release.")
 (defvar *glyph-ring-burst* 2.7)
 (defvar *glyph-ring-centre* (vec 0 0 0) "Its rune bed's middle; the ring runs round *GLYPH-RING-HEIGHT* over it.")
 (defvar *glyph-ring-height* 0.6)
+(defvar *glyph-ring-ramp* :fire "The spark ramp (*SPARK-RAMPS*) of the rune being forged.")
 
 (define-shader-entity forge-glyph (fx-sprite)
   ((centre :initarg :centre :reader glyph-centre :documentation "The rune bed's middle.")
@@ -317,9 +319,9 @@ the forging (forging.lisp), with *GLYPH-RING-BURST*, the release.")
     (let ((k (/ (age glyph) (glyph-life glyph))))
       (float (min 1.0 (max (- 1.0 (/ k fin)) (/ (- k (- 1.0 fout)) fout) 0.0)) 0f0))))
 
-(defun glyph-ring-step (glyph time)
+(defun glyph-ring-step (glyph time dt)
   "Place GLYPH on the forging's ring TIME seconds in: flying in to its place, turning with the ring,
-then flung out from it and dissolving from the release."
+then flung out from it, dissolving, a trail of sparks behind it, from the release."
   (let* ((loc (location glyph))
          (c *glyph-ring-centre*)
          (n *forge-rune-count*)
@@ -345,7 +347,11 @@ then flung out from it and dissolving from the release."
           (glyph-gone glyph) (float (if (< after 0.0)
                                         (* (glyph-gone-from glyph) (- 1.0 in))
                                         (min 1.0 (/ after *glyph-burst-time*)))
-                                    0f0))))
+                                    0f0))
+    ;; Sparks shed behind it as it flies out, fewer as it slows; they fall and cool where they are.
+    (when (< 0.0 after *glyph-burst-time*)
+      (loop repeat (floor (+ (* *glyph-burst-sparks* dt (exp (- (/ after 0.3)))) (random 1.0)))
+            do (spray-sparks loc NIL 1 :ramp *glyph-ring-ramp* :speed '(0.05 0.4))))))
 
 (define-handler (forge-glyph tick) (dt)
   (let ((time *glyph-ring-time*))
@@ -355,7 +361,7 @@ then flung out from it and dissolving from the release."
              (setf (glyph-ringed forge-glyph) T
                    (glyph-gone-from forge-glyph) (rest-gone forge-glyph))
              (v<- (glyph-from forge-glyph) (location forge-glyph)))
-           (glyph-ring-step forge-glyph time))
+           (glyph-ring-step forge-glyph time dt))
           (T
            (when (glyph-ringed forge-glyph)
              ;; The forging is over: burn in again as at rest, staggered.

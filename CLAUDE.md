@@ -1701,7 +1701,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   to that light by their brightness, leave their cycle at once and fly in to a ring
   `*glyph-ring-radius*` round what hangs over the rune bed (`glyph-ring-step`, over
   `*glyph-ring-gather*`, each to its `slot`), which turns faster and faster (`*glyph-ring-spin*`) until
-  the release flings them out `*glyph-burst-reach*`, dissolving over `*glyph-burst-time*`; when the
+  the release flings them out `*glyph-burst-reach*`, dissolving over `*glyph-burst-time*`, each
+  shedding sparks of the spell's ramp behind it (`*glyph-burst-sparks*`); when the
   forging ends they burn in again at rest (the forging sets `*glyph-ring-time*` and the rest, NIL out
   of it). The panels are generated (`art/prompts/forge-panel-*.txt`, `forge-brazier.txt`,
   `forge-floor-ring.txt`, the concept `art/forge/concept-rest-1.png` and the anchor as references;
@@ -1867,16 +1868,19 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
     out over the floor and walls as a nova's does, a fire spell's scorch or a frost one's rime after it
     (`forging-sweep`, the lit shaders' `*nova-sweep-...*`, `*forging-sweep-reach*`);
   - **the rune** (`forging-rune`, `*forging-condense*`): motes gather over the rune bed, the rune's
-    pickup (`forge-rune`, `*loot-rune-animations*`) appears there `*forging-rune-scale*` its size with
-    `forge-rune`, hangs `*forging-hang*` over it turning (squashed across as a coin edge-on), and from
-    `*forging-fly-start*` streaks to its key on the hotbar, sparks trailing, shrinking to a slot's size
+    stone appears there `*forging-rune-scale*` its pickup's size with the `forge-rune` sound, texel cubes as an
+    enchanted weapon is (below; its look's, `rune-voxel`, four texels deep: a flat sprite turned showed
+    as a coin squashed edge-on), hangs `*forging-hang*` over it, upright, turning about its upright
+    (`forging-spin`), glowing in its light (`*forging-rune-glow*`), and from `*forging-fly-start*`
+    streaks to its key on the hotbar, turning still, sparks trailing, shrinking to a slot's size
     (`slot-world-point`: a HUD point to the world, through the camera's fov), where the slot flashes
     gold (`*slot-flash*`, inventory.lisp) to `forge-rise`.
 
   **Enchanting** (the ceremony's `sink` a weapon, `weapon-sink-p`) has the same beats with the weapon
   in the rune's place (`forging-weapon`). The weapon is a `voxel-weapon`: its pickup's picture (the
   shield, which has none, its icon) extruded into texel cubes one texel deep, at the house's density
-  (`*voxel-weapons*`: its texels a metre, and whether it hangs upside down), a mesh made once per
+  (`*voxel-weapons*`, which has the runes' stones too: its texels a metre, whether it hangs upside down,
+  and its depth in texels), a mesh made once per
   weapon (`voxel-mesh`, `*voxel-meshes*`, staged by `preload-forging`) and drawn turned and placed by
   uniforms, lit as the level is, its rim cubes (an empty side) glowing in the spell's colour, the whole
   of it brightened toward it (`*enchant-shade*`) and lit by it and the braziers (`*voxel-fill*`): a flat
@@ -1885,6 +1889,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
 
   ```bash
   tools/make_voxels.py data/sprites/voxels sword=data/sprites/pickups/loot-sword spear=data/sprites/pickups/loot-spear maul=data/sprites/pickups/loot-maul shield=data/sprites/icons/weapons:8
+tools/make_voxels.py data/sprites/voxels $(for l in fire frost shock drain heal arcane storm; do echo rune-$l=data/sprites/pickups/loot-rune-$l; done)
   ```
 
   ). In the gather it comes down out of the hands to hang upright `*forging-hang*` over the rune bed,

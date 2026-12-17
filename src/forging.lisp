@@ -113,31 +113,20 @@ void main(){
   color.a = 1.0;
 }")
 
-;;; The rune rising out of it: its pickup's picture, turned to the camera.
-
-(define-shader-entity forge-rune (fx-sprite) ())
-
-;; Placed by the ceremony; it only turns to the camera and plays its loop.
-(define-handler (forge-rune tick) (dt)
-  (incf (age forge-rune) dt)
-  (let* ((animation (sprite-animation forge-rune))
-         (atlas (animation-atlas animation))
-         (count (getf atlas :frames)))
-    (strip-uv (frame-uv forge-rune) atlas (mod (floor (* (age forge-rune) (animation-fps animation))) count) count))
-  (let ((camera (camera (scene +main+))))
-    (when (typep camera 'fps-camera)
-      (face-camera forge-rune camera))))
-
-;;; A weapon being enchanted: its pickup's picture (the shield, which has none, its icon) extruded into
-;;; texel cubes, one texel thick (tools/make_voxels.py writes their texels to data/sprites/voxels/),
+;;; A weapon being enchanted, or the rune being forged: its pickup's picture (the shield, which has
+;;; none, its icon) extruded into texel cubes, a texel thick (a rune's stone four) (tools/make_voxels.py writes their texels to data/sprites/voxels/),
 ;;; so laid on the rune bed and turned over it it stays as crisp as the room's art: a flat sprite
 ;;; turned in 3D smeared into slivers. Drawn at the house's density, lit as the level is; its rim (the
 ;;; cubes with an empty side) glows in the spell's colour and the whole of it brightens toward it.
 
-(defparameter *voxel-weapons* '(:sword (:sword 64) :spear (:spear 64) :maul (:maul 64 T) :shield (:shield 48))
-  "Each weapon the forge enchants: its texels' file in data/sprites/voxels/, its texels a metre (the
-shield's icon at the house's least, as the sigil is), and true if it hangs upside down (the maul's
-pickup lies head down).")
+(defparameter *voxel-weapons*
+  '(:sword (:sword 64) :spear (:spear 64) :maul (:maul 64 T) :shield (:shield 48)
+    :rune-fire (:rune-fire 64 NIL 4) :rune-frost (:rune-frost 64 NIL 4) :rune-shock (:rune-shock 64 NIL 4)
+    :rune-drain (:rune-drain 64 NIL 4) :rune-heal (:rune-heal 64 NIL 4) :rune-arcane (:rune-arcane 64 NIL 4)
+    :rune-storm (:rune-storm 64 NIL 4))
+  "Each picture the forge extrudes: its texels' file in data/sprites/voxels/, its texels a metre (the
+shield's icon at the house's least, as the sigil is), true if it hangs upside down (the maul's pickup
+lies head down), and how many texels deep it is, 1 if not given (a rune's stone is a disc 4 deep).")
 (defparameter *voxel-fill* 0.6
   "How much of its spell's colour lights a weapon being enchanted, at full glow: hanging before the
 forge, the forge's lamp behind it, it was a dark shape.")
@@ -145,18 +134,19 @@ forge, the forge's lamp behind it, it was a dark shape.")
 (defvar *voxel-meshes* NIL "Each weapon's mesh, made once (VOXEL-MESH): (vertex-array . corners), by name.")
 
 (defun voxel-vertices (name)
-  "NAME's texels as cubes a texel a side and deep, the picture's middle at the origin, in texels:
+  "NAME's texels as boxes a texel a side and its depth (*VOXEL-WEAPONS*) deep, the picture's middle at the origin, in texels:
 10 floats a corner (position, normal, colour, rim), only the faces with nothing beside them."
   (let* ((data (with-open-file (in (data-path (format NIL "sprites/voxels/~(~a~).lisp" name)))
                  (let ((*read-eval* NIL)) (read in))))
          (w (getf data :width)) (h (getf data :height))
+         (depth (or (fourth (getf *voxel-weapons* name)) 1))
          (cells (make-hash-table :test 'equal))
          (out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T)))
     (dolist (c (getf data :texels)) (setf (gethash (list (first c) (second c)) cells) (cddr c)))
     (maphash
      (lambda (key color)
        (destructuring-bind (x y) key
-         (let* ((x0 (- x (/ w 2.0))) (x1 (+ x0 1)) (y0 (- y (/ h 2.0))) (y1 (+ y0 1)) (z0 -0.5) (z1 0.5)
+         (let* ((x0 (- x (/ w 2.0))) (x1 (+ x0 1)) (y0 (- y (/ h 2.0))) (y1 (+ y0 1)) (z0 (/ depth -2.0)) (z1 (/ depth 2.0))
                 (rim (if (every (lambda (d) (gethash (list (+ x (first d)) (+ y (second d))) cells))
                                 '((1 0) (-1 0) (0 1) (0 -1)))
                          0.0 1.0)))
@@ -282,12 +272,18 @@ void main(){
   color = vec4(mix(lit, max(glow.rgb * 0.9 * (0.6 + 0.4 * min(1.0, glow.a)), lit), edge), 1.0);
 }")
 
+(defun make-voxel-rune (spell)
+  "The texel-cube stone of SPELL's rune, being forged."
+  (make-instance 'voxel-weapon :name (rune-voxel spell) :spell spell))
+
 (defun make-voxel-weapon (sink spell)
   "The texel-cube picture of SINK's weapon being enchanted with SPELL."
   (make-instance 'voxel-weapon :name (if (guard-sink-p sink) :shield (sink-weapon sink)) :spell spell))
 
-(defun rune-animation (spell)
-  (find-fx-animation (getf *loot-rune-animations* (spell-look spell) 'loot-rune-arcane)))
+(defun rune-voxel (spell)
+  "The name of SPELL's rune's texel cubes in *VOXEL-WEAPONS*, by its look."
+  (let ((name (intern (format NIL "RUNE-~a" (spell-look spell)) :keyword)))
+    (if (getf *voxel-weapons* name) name :rune-arcane)))
 
 ;;; The ceremony, in beats (the times are seconds in):
 ;;;  - the wake (*FORGING-WAKE*): the forge's braziers flare one after another and its floor ring's
@@ -315,6 +311,7 @@ void main(){
 is left from the wake's end to the rune's flight, so the forge lights the room.")
 (defparameter *forging-forge-light* 1.6 "How much brighter the forge's lamp burns at the release.")
 (defparameter *forging-rune-scale* 1.6 "How much bigger than its pickup the rune hangs over the forge.")
+(defparameter *forging-rune-glow* 1.6 "How strongly the forged rune's outline glows in its light as it hangs.")
 (defparameter *forging-pull* 1.1 "Metres the view steps back from the forge, as far as no wall is in the way.")
 (defparameter *forging-lift* 0.3 "Metres the view rises as it steps back.")
 (defparameter *forging-push-fov* 52.0 "Degrees the view narrows to through the gather and the burn.")
@@ -641,8 +638,9 @@ shaders' NOVA_SWEEP), a fire spell's scorch or a frost one's rime after it."
                                      0.0))))))
 
 (defun forging-rune (ceremony time dt)
-  "The rune: motes gathering into it over the rune bed, then hanging there turning, then streaking to
-its key, a trail of sparks behind it."
+  "The rune: motes gathering into it over the rune bed, then its stone (texel cubes, as an enchanted
+weapon's) hanging there upright turning about its upright, then streaking to its key, turning still,
+a trail of sparks behind it."
   (let* ((top (ceremony-altar ceremony))
          (hang (v+ top (vec 0 *forging-hang* 0)))
          (spell (ceremony-spell ceremony))
@@ -653,31 +651,31 @@ its key, a trail of sparks behind it."
                  (draw-mote (v+ hang (vec (* 0.9 (cos a) (cos b)) (* 0.9 (sin b)) (* 0.9 (sin a) (cos b)))) hang
                             (+ 0.12 (random 0.12)) ramp))))
     (when (and (<= (second *forging-condense*) time) (null (ceremony-rune ceremony)))
-      (let ((rune (make-instance 'forge-rune :animation (rune-animation spell) :location (vcopy hang))))
+      (let ((rune (make-voxel-rune spell)))
+        (v<- (voxel-place rune) hang)
         (enter rune (scene +main+))
         (setf (ceremony-rune ceremony) rune)
         (spray-sparks hang NIL 20 :ramp ramp :speed '(0.8 2.0))
         (play-sound :forge-rune hang)))
     (let ((rune (ceremony-rune ceremony)))
       (when rune
-        (let* ((full (float (animation-size (sprite-animation rune)) 0f0))
-               (since (- time (second *forging-condense*)))
+        (let* ((since (- time (second *forging-condense*)))
                (grow (ease (/ since 0.18)))
                (fly (ease (/ (- time *forging-fly-start*) *forging-fly-time*)))
-               (loc (location rune))
-               (scale (scaling rune)))
+               (loc (voxel-place rune)))
           (multiple-value-bind (target across) (slot-world-point (ceremony-slot ceremony) 0.6)
             (let ((over (v+ hang (vec 0 (* 0.05 (sin (* 3.0 since))) 0))))
               (v<- loc (v+ over (v* (v- target over) fly)))
-              ;; Turning as it hangs, a coin seen edge-on now and then; flat again as it flies.
-              (let* ((s (+ (* *forging-rune-scale* full grow (- 1.0 fly)) (* across 0.8 fly)))
-                     (turn (if (< 0.0 fly) 1.0 (max 0.2 (abs (cos (* 2.2 since)))))))
-                (setf (vx scale) (float (* s turn) 0f0) (vy scale) (float s 0f0)))))
+              (setf (voxel-turn rune) (qfrom-angle +vy+ (float (- (forging-spin time) (vy (rotation *player*))) 0f0))
+                    (rim-strength rune) (* *forging-rune-glow* grow)
+                    (voxel-size rune) (float (+ (* *forging-rune-scale* grow (- 1.0 fly))
+                                                (* (/ (* across 0.8) (voxel-length rune)) fly))
+                                             0f0))))
           (when (< 0.0 fly 1.0)
             (spray-sparks (vcopy loc) NIL 2 :ramp ramp :speed '(0.1 0.4))))
         (when (and (not (flashed-p ceremony)) (<= (+ *forging-fly-start* *forging-fly-time*) time))
           (setf (flashed-p ceremony) T)
-          (despawn rune)
+          (leave rune (container rune))
           (setf *slot-flash* (ceremony-slot ceremony)
                 *slot-flash-left* *slot-flash-time*)
           (play-sound :forge-rise))))))
@@ -689,6 +687,14 @@ its key, a trail of sparks behind it."
 (defparameter *enchant-spin* 1.4 "Radians a second the weapon turns about its upright as it hangs.")
 (defparameter *enchant-spin-release* 2.5
   "Radians a second more it turns from the release, easing in over a quarter of a second.")
+
+(defun forging-spin (time)
+  "The angle the weapon or rune over the rune bed has turned through TIME seconds in: from the
+gather's start, faster from the release."
+  (let ((since (max 0.0 (- time (first *forging-gather*))))
+        (after (max 0.0 (- time *forging-release*))))
+    (+ (* *enchant-spin* since)
+       (* *enchant-spin-release* (- after (* 0.25 (- 1.0 (exp (- (/ after 0.25))))))))))
 
 (defun forging-weapon (ceremony time dt burn)
   "The weapon being enchanted: brought down out of the hands to hang upright over the rune bed, turning
@@ -712,10 +718,8 @@ into it, blazing at the release; then carried to its key, turning still and shri
                  (length (min *enchant-span* (voxel-length weapon)))
                  (fit (/ length (voxel-length weapon)))
                  (since (max 0.0 (- time start)))
-                 (after (max 0.0 (- time *forging-release*)))
                  ;; Facing the viewer as it comes out of the hands, then turning, faster from the release.
-                 (angle (+ (* *enchant-spin* since)
-                           (* *enchant-spin-release* (- after (* 0.25 (- 1.0 (exp (- (/ after 0.25)))))))))
+                 (angle (forging-spin time))
                  (loc (voxel-place weapon)))
             ;; Its outline: faint as it comes down, filling through the burn, blazing at the release.
             (setf (rim-strength weapon)
@@ -781,7 +785,8 @@ gather and the burn, thrown back out at the release, and turning back at the end
           ;; The forge's runes ring what hangs over the rune bed (forge-altar.lisp).
           *glyph-ring-time* time
           *glyph-ring-burst* *forging-release*
-          *glyph-ring-height* *forging-hang*)
+          *glyph-ring-height* *forging-hang*
+          *glyph-ring-ramp* (ceremony-ramp ceremony))
     (v<- *glyph-ring-centre* (ceremony-altar ceremony))
     ;; The room goes dark as the forge wakes and comes back as the rune flies; the forge's lamp
     ;; burns brighter as it flares.
@@ -888,9 +893,10 @@ comes up again."
           (setf (forge-wake forge) 0.0)
           (when (forge-lamp forge) (v<- (color (forge-lamp forge)) *forge-light-color*))))
       (when *player* (setf (restore-flash *player*) 0.0))
-      (dolist (thing (list (ceremony-sigil ceremony) (ceremony-rune ceremony)))
-        (when (and thing (container thing)) (despawn thing)))
-      (dolist (thing (list (ceremony-curtain ceremony) (ceremony-pillar ceremony) (ceremony-weapon ceremony)))
+      (let ((sigil (ceremony-sigil ceremony)))
+        (when (and sigil (container sigil)) (despawn sigil)))
+      (dolist (thing (list (ceremony-curtain ceremony) (ceremony-pillar ceremony) (ceremony-weapon ceremony)
+                           (ceremony-rune ceremony)))
         (when (and thing (container thing)) (leave thing (container thing))))
       (when (ceremony-lamp ceremony) (remove-lamp (ceremony-lamp ceremony)))
       (unless (flashed-p ceremony)
@@ -918,8 +924,6 @@ comes up again."
   "Load what the forging moment shows, which only appears mid-game; a new scene has none under way."
   (setf *forging* NIL)
   (preload (make-instance 'forge-sigil) scene)
-  ;; Each weapon's texel cubes, made once and staged with every scene.
+  ;; Each weapon's and rune's texel cubes, made once and staged with every scene.
   (loop for (name) on *voxel-weapons* by #'cddr
-        do (preload (make-instance 'voxel-weapon :name name) scene))
-  (loop for (nil name) on *loot-rune-animations* by #'cddr
-        do (preload (make-instance 'forge-rune :animation (find-fx-animation name)) scene)))
+        do (preload (make-instance 'voxel-weapon :name name) scene)))
