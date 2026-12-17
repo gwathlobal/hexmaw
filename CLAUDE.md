@@ -1880,7 +1880,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   in the rune's place (`forging-weapon`). The weapon is a `voxel-weapon`: its pickup's picture (the
   shield, which has none, its icon) extruded into texel cubes one texel deep, at the house's density
   (`*voxel-weapons*`, which has the runes' stones too: its texels a metre, whether it hangs upside down,
-  and its depth in texels), a mesh made once per
+  and its depth in texels, or `(:runs CAP :rows ...)`, each texel as deep as the picture is narrow
+  through it, at most CAP (`voxel-depths`): the spear's haft round and its head a blade two deep, the
+  maul's haft three deep and its head a block of nine, its bands standing out; each texel's sides drawn
+  only past its neighbours' depth; one texel deep, the hafts were sticks of card), a mesh made once per
   weapon (`voxel-mesh`, `*voxel-meshes*`, staged by `preload-forging`) and drawn turned and placed by
   uniforms, lit as the level is, its rim cubes (an empty side) glowing in the spell's colour, the whole
   of it brightened toward it (`*enchant-shade*`) and lit by it and the braziers (`*voxel-fill*`): a flat

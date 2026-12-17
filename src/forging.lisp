@@ -122,13 +122,34 @@ void main(){
 ;;; cubes with an empty side) glows in the spell's colour and the whole of it brightens toward it.
 
 (defparameter *voxel-weapons*
-  '(:sword (:sword 64) :spear (:spear 64) :maul (:maul 64 T) :shield (:shield 48)
+  '(:sword (:sword 64) :spear (:spear 64 NIL (:runs 3 :rows ((62 79 2)))) :maul (:maul 64 T (:runs 9))
+    :shield (:shield 48)
     :rune-fire (:rune-fire 64 NIL 2) :rune-frost (:rune-frost 64 NIL 2) :rune-shock (:rune-shock 64 NIL 2)
     :rune-drain (:rune-drain 64 NIL 2) :rune-heal (:rune-heal 64 NIL 2) :rune-arcane (:rune-arcane 64 NIL 2)
     :rune-storm (:rune-storm 64 NIL 2))
   "Each picture the forge extrudes: its texels' file in data/sprites/voxels/, its texels a metre (the
 shield's icon at the house's least, as the sigil is), true if it hangs upside down (the maul's pickup
-lies head down), and how many texels deep it is, 1 if not given (a rune's stone is a disc 2 deep).")
+lies head down), and how many texels deep it is, 1 if not given (a rune's stone is a disc 2 deep), or
+(:RUNS CAP :ROWS ((Y0 Y1 CAP) ...)): each texel as deep as the picture is narrow through it (its
+shortest run of texels across or up), at most CAP, or a row's CAP for rows Y0 to Y1 from the bottom,
+so a haft is as deep as it is wide and the maul's head a block (the spear's head stays a blade).")
+
+(defun voxel-depths (cells spec)
+  "Each texel's depth in CELLS (a table by (X Y)) under SPEC, the fourth of a *VOXEL-WEAPONS* entry."
+  (let ((depths (make-hash-table :test 'equal)))
+    (flet ((run (x y dx dy)
+             (1+ (loop for i from 1 while (gethash (list (+ x (* i dx)) (+ y (* i dy))) cells) count T))))
+      (maphash (lambda (key color)
+                 (declare (ignore color))
+                 (destructuring-bind (x y) key
+                   (setf (gethash key depths)
+                         (if (listp spec)
+                             (let ((cap (or (loop for (y0 y1 c) in (getf spec :rows) when (<= y0 y y1) return c)
+                                            (getf spec :runs))))
+                               (min cap (+ (run x y 1 0) (run x y -1 0) -1) (+ (run x y 0 1) (run x y 0 -1) -1)))
+                             spec))))
+               cells))
+    depths))
 (defparameter *voxel-fill* 0.6
   "How much of its spell's colour lights a weapon being enchanted, at full glow: hanging before the
 forge, the forge's lamp behind it, it was a dark shape.")
@@ -136,36 +157,51 @@ forge, the forge's lamp behind it, it was a dark shape.")
 (defvar *voxel-meshes* NIL "Each weapon's mesh, made once (VOXEL-MESH): (vertex-array . corners), by name.")
 
 (defun voxel-vertices (name)
-  "NAME's texels as boxes a texel a side and its depth (*VOXEL-WEAPONS*) deep, the picture's middle at the origin, in texels:
-10 floats a corner (position, normal, colour, rim), only the faces with nothing beside them."
+  "NAME's texels as boxes a texel a side and their depth (*VOXEL-WEAPONS*, VOXEL-DEPTHS) deep, the
+picture's middle at the origin, in texels: 10 floats a corner (position, normal, colour, rim), only
+the faces and the parts of sides nothing beside them covers."
   (let* ((data (with-open-file (in (data-path (format NIL "sprites/voxels/~(~a~).lisp" name)))
                  (let ((*read-eval* NIL)) (read in))))
          (w (getf data :width)) (h (getf data :height))
-         (depth (or (fourth (getf *voxel-weapons* name)) 1))
+         (depths NIL)
          (cells (make-hash-table :test 'equal))
          (out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T)))
     (dolist (c (getf data :texels)) (setf (gethash (list (first c) (second c)) cells) (cddr c)))
+    (setf depths (voxel-depths cells (or (fourth (getf *voxel-weapons* name)) 1)))
     (maphash
      (lambda (key color)
        (destructuring-bind (x y) key
-         (let* ((x0 (- x (/ w 2.0))) (x1 (+ x0 1)) (y0 (- y (/ h 2.0))) (y1 (+ y0 1)) (z0 (/ depth -2.0)) (z1 (/ depth 2.0))
+         (let* ((x0 (- x (/ w 2.0))) (x1 (+ x0 1)) (y0 (- y (/ h 2.0))) (y1 (+ y0 1))
+                (z1 (/ (gethash key depths) 2.0)) (z0 (- z1))
                 (rim (if (every (lambda (d) (gethash (list (+ x (first d)) (+ y (second d))) cells))
                                 '((1 0) (-1 0) (0 1) (0 -1)))
                          0.0 1.0)))
            (flet ((quad (corners normal shade)
                     (dolist (i '(0 1 2 0 2 3))
                       (dolist (v (append (nth i corners) normal (mapcar (lambda (c) (* shade c)) color) (list rim)))
-                        (vector-push-extend (float v 0f0) out)))))
+                        (vector-push-extend (float v 0f0) out))))
+                  (beside (dx dy)
+                    ;; How far the neighbour reaches either way in depth: its sides hide ours that far.
+                    (/ (or (gethash (list (+ x dx) (+ y dy)) depths) 0) 2.0)))
              (quad (list (list x0 y0 z1) (list x1 y0 z1) (list x1 y1 z1) (list x0 y1 z1)) '(0 0 1) 1.0)
              (quad (list (list x1 y0 z0) (list x0 y0 z0) (list x0 y1 z0) (list x1 y1 z0)) '(0 0 -1) 1.0)
-             (unless (gethash (list (1- x) y) cells)
-               (quad (list (list x0 y0 z0) (list x0 y0 z1) (list x0 y1 z1) (list x0 y1 z0)) '(-1 0 0) 0.8))
-             (unless (gethash (list (1+ x) y) cells)
-               (quad (list (list x1 y0 z1) (list x1 y0 z0) (list x1 y1 z0) (list x1 y1 z1)) '(1 0 0) 0.8))
-             (unless (gethash (list x (1+ y)) cells)
-               (quad (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0) 0.9))
-             (unless (gethash (list x (1- y)) cells)
-               (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7))))))
+             ;; Each side shows only past its neighbour's depth: front and back strips of it.
+             (let ((n (beside -1 0)))
+               (when (< n z1)
+                 (quad (list (list x0 y0 n) (list x0 y0 z1) (list x0 y1 z1) (list x0 y1 n)) '(-1 0 0) 0.8)
+                 (quad (list (list x0 y0 z0) (list x0 y0 (- n)) (list x0 y1 (- n)) (list x0 y1 z0)) '(-1 0 0) 0.8)))
+             (let ((n (beside 1 0)))
+               (when (< n z1)
+                 (quad (list (list x1 y0 z1) (list x1 y0 n) (list x1 y1 n) (list x1 y1 z1)) '(1 0 0) 0.8)
+                 (quad (list (list x1 y0 (- n)) (list x1 y0 z0) (list x1 y1 z0) (list x1 y1 (- n))) '(1 0 0) 0.8)))
+             (let ((n (beside 0 1)))
+               (when (< n z1)
+                 (quad (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 n) (list x0 y1 n)) '(0 1 0) 0.9)
+                 (quad (list (list x0 y1 (- n)) (list x1 y1 (- n)) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0) 0.9)))
+             (let ((n (beside 0 -1)))
+               (when (< n z1)
+                 (quad (list (list x0 y0 n) (list x1 y0 n) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7)
+                 (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 (- n)) (list x0 y0 (- n))) '(0 -1 0) 0.7)))))))
      cells)
     (values (coerce out '(simple-array single-float (*))) h)))
 
