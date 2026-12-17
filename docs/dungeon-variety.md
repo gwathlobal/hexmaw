@@ -279,6 +279,12 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![The augury nave](dungeon-variety/augury-nave.jpg)
 ![Its narthex](dungeon-variety/augury-narthex.jpg)
 
+14. ✅ **The reliquary dressed.** A plinth and a carved cornice, a mosaic runner from the south doorway to
+    the screen, skulls either side of the screen's gaps, urns and amphorae along the walls, the hunt and
+    the war on the front room's south wall, a plaque, a crack and moss; in the sanctum urns and bones.
+
+![The reliquary's screen](dungeon-variety/reliquary.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)

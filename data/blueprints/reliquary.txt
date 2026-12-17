@@ -1,11 +1,18 @@
 ; A front room with full doorways, then a stone screen with two gaps 2 m wide, too tight for
 ; an ogre, then a shallow sanctum: a sarcophagus against the screen and a narrow doorway out
 ; the back, and a rose window of stained glass in the screen. What joins narrow passages to the
-; rest of the dungeon without a narrowing.
+; rest of the dungeon without a narrowing. Dressed: a plinth and a carved cornice; a mosaic runner
+; from the south doorway to the screen, urns, amphorae and skulls along the front room's walls, the
+; hunt and the war on its south wall, a plaque, a crack and moss; in the sanctum urns and bones.
 cells 3 3
 tags room
 weight 2
 material sarcophagus 0.40 0.40 0.42
+material stone 0.60 0.58 0.55
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+dress plinth stone 0.4 0.1
+dress cornice frieze
 legend
   n door narrow
   % box 0 0.8 sarcophagus
@@ -17,18 +24,29 @@ legend
   G glass rose-maw 1.0             ; a rose window in the screen, over the sarcophagus
   & pickup reward
   W banner maw 3.3 40            ; a tapestry in the sanctum (banner.lisp)
+  H banner hunt 3.1 40           ; tapestries on the front room's south wall
+  X banner war 3.1 40
+  + floor mosaic                 ; the runner to the screen
+  K floor mosaic, spawn imp|knight north
+  U prop urn 40                  ; props (props.lisp)
+  P prop amphora 50
+  S prop skulls 40
+  B prop bones 50
+  q decal plaque 1.4 40          ; decals (decals.lisp)
+  x decal crack 1.0 50
+  g decal moss 0.4 50
 
 plan 0
 #####T####nnnn####T#####
-#..................&&..#
+#U.................&&.P#
 #W..aa...........MM....#
-#........%%%%%%........#
+#B.......%%%%%%.......B#
 ####....##GGGG##....####
-w......................e
-w.................mm...e
-w......................e
-#..........kk..........#
-T......................T
-#......................#
-#..$$..............$$..#
+w.......S..++..S.......e
+w..........++.....mm...e
+w..........++..........e
+#U.........KK.........x#
+T..........++..........T
+#q.........++..........#
+#P.$$.H....++....X.$$gU#
 #########ssssss#########
