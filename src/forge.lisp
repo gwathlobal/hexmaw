@@ -602,7 +602,8 @@ call only arms it (*FORGE-ARMED*); a second does it."
 (defparameter *forge-tile-size* 46 "UI units across a tile: a delivery's, an effect kind's, an element's.")
 (defparameter *forge-header-height* 80 "The rune's picture's row: its picture, name and cost.")
 (defparameter *forge-hint-size* 17 "The hint's text's size (FORGE-HINT).")
-(defparameter *forge-hint-lines* 2 "Lines the hint row holds: a hint must fit them (FORGE-HINT-PROBLEMS).")
+(defparameter *forge-hint-lines* 3
+  "Lines the hint row holds: a hint, or the draft's description, must fit them (FORGE-HINT-PROBLEMS).")
 (defparameter *forge-selected-color* (chroma:color 0.30 0.22 0.07 0.95) "A selected choice's fill.")
 (defparameter *forge-selected-border* (chroma:color 0.98 0.80 0.32) "A selected choice's border.")
 (defparameter *forge-selected-text* (chroma:color 1.0 0.88 0.5) "A selected choice's label.")
@@ -683,18 +684,34 @@ four layers inside BOUNDS-FORM."
 
 (defmethod (setf alloy:focus) :after (value (control hinted))
   (when (and value (hint-panel control))
-    (show-hint (hint-panel control) (hint-text control))))
+    (show-hint (hint-panel control) (hint-text control) control)))
 
-(defun padded-hint (text)
-  "TEXT as the hint row shows it: always *FORGE-HINT-LINES* lines, a shorter one padded with line
-breaks. Alloy keeps a wrapped text's first height when its text changes, and grows it upward, so a
-two-line hint after a one-line one was drawn over the row above."
-  (let* ((text (or text ""))
-         (lines (if (string= text "") 0 (note-lines text (forge-hint-width) *forge-hint-size*))))
-    (concatenate 'string text (make-string (max 0 (- *forge-hint-lines* (max 1 lines))) :initial-element #\Newline))))
+;; Left by the pointer, the control whose hint shows gives the row back to the spell's description.
+(defmethod (setf alloy:hovered-p) :after (value (control hinted))
+  (let ((panel (hint-panel control)))
+    (when (and (not value) panel (eq control (hint-owner panel)))
+      (show-description panel))))
 
-(defun show-hint (panel text)
-  (setf (alloy:value (forge-hint-data panel)) (padded-hint text)))
+(defun show-hint (panel text &optional owner)
+  "Show TEXT in PANEL's hint row: OWNER's hint, or with none the draft's description. A new label
+each time the text changes: Alloy keeps a wrapped label's first size and place when its text
+changes, so a two-line hint after a one-line one was drawn over the row above, and a short one
+after a long one sat low."
+  (let ((text (or text "")))
+    (setf (hint-owner panel) owner)
+    (unless (string= text (alloy:value (forge-hint-data panel)))
+      (setf (alloy:value (forge-hint-data panel)) text)
+      (let ((row (hint-row panel)))
+        (when row
+          (when (hint-widget panel)
+            (alloy:leave (hint-widget panel) row))
+          (let ((label (alloy:represent-with 'forge-hint (make-instance 'alloy:value-data :value text))))
+            (alloy:enter label row :row 0 :col 0)
+            (setf (hint-widget panel) label)))))))
+
+(defun show-description (panel)
+  "Show the draft's description in PANEL's hint row: what nothing hovered shows."
+  (show-hint panel (if *forge-draft* (draft-description *forge-draft*) "")))
 
 ;;; Blame: the part of a draft that keeps it from the tier below (TIER-FAULT's second value) shows
 ;;; in its tier's colour.
@@ -1217,6 +1234,10 @@ then only refuses (FORGE-MAKE)."))
   ((revision :initform *forge-revision* :reader panel-revision)
    (name :initform (make-instance 'alloy:value-data :value "") :reader forge-name-data
          :documentation "The draft's or spell's name: a dial may change it.")
+   (hint-owner :initform NIL :accessor hint-owner
+               :documentation "The control whose hint the hint row shows, or NIL for the description.")
+   (hint-row :initform NIL :accessor hint-row :documentation "The hint row's layout.")
+   (hint-widget :initform NIL :accessor hint-widget :documentation "The label in it now.")
    (hint :initform (make-instance 'alloy:value-data :value "") :reader forge-hint-data
          :documentation "The hint of the control in hand.")
    (hints :initform () :accessor panel-hints
@@ -1296,6 +1317,8 @@ and the Make button's greying."
          (spell (shown-spell player))
          (weapon (weapon-sink-p *forge-sink*)))
     (setf (alloy:value (forge-name-data panel)) (forge-shown-name player))
+    (when (and *forge-draft* (null (hint-owner panel)))
+      (show-description panel))
     (when (and *forge-draft* (not weapon))
       (setf (alloy:value (delivery-data panel)) (delivery-line *forge-draft*)))
     (setf *forge-blame* (and spell (not weapon) (nth-value 1 (tier-reason spell))))
@@ -1337,8 +1360,78 @@ and the Make button's greying."
   (setf *forge-about-index* index)
   (let ((effect (nth index (draft-effects *forge-draft*))))
     (when effect
-      (show-hint panel (kind-hint (draft-kind effect)))))
+      (show-hint panel (kind-hint (draft-kind effect)) effect)))
   (refresh-readout panel))
+
+;;; The draft's description: what it does, in a sentence, shown while no control is hovered.
+
+(defun en-range (low high)
+  "LOW to HIGH as the dials write it, \"10-14\". A plain hyphen, not an en dash: Alloy may break a
+line after an en dash, which split \"25-35%\" over two lines; never between a hyphen and a number."
+  (if (= low high) (format NIL "~d" high) (format NIL "~d-~d" low high)))
+
+(defun seconds-text (n)
+  (format NIL "~d second~:p" n))
+
+(defun effect-phrase (effect delivery)
+  "What EFFECT, an effect draft of a spell delivered by DELIVERY, does, as a clause."
+  (let* ((kind (draft-kind effect))
+         (top (draft-magnitude effect))
+         (range (en-range (max 1 (ceiling (* *magnitude-spread* top))) top))
+         (time (draft-duration effect))
+         (over-time (and (< 0 time) (eq :over-time (kind-property kind :timing))))
+         (burst (if (and (< 0 (draft-area effect)) (not (eq delivery :nova)))
+                    (format NIL " in a ~a m burst" (metres-text (draft-area effect)))
+                    "")))
+    (ecase kind
+      (:damage (format NIL "deals ~a ~(~a~) damage~:[~*~; a second for ~a~]~a"
+                       range (or (draft-element effect) :fire) over-time (seconds-text time) burst))
+      (:heal (format NIL "heals you ~a~:[~*~; a second for ~a~]" range over-time (seconds-text time)))
+      (:knockback (format NIL "knocks targets back at ~a m/s~a" range burst))
+      (:slow (format NIL "slows targets by ~a% for ~a~a" range (seconds-text time) burst))
+      (:drain (format NIL "drains ~a health, half of it to you" range))
+      (:ward (format NIL "wards off ~a damage for ~a" range (seconds-text time)))
+      (:absorb "turns projectiles from in front into mana while you hold it"))))
+
+(defun short-effect-phrase (effect delivery)
+  "EFFECT as few words as say it: \"11-15 fire damage/s for 4 s in 1.5 m\"."
+  (let* ((kind (draft-kind effect))
+         (top (draft-magnitude effect))
+         (range (en-range (max 1 (ceiling (* *magnitude-spread* top))) top))
+         (time (draft-duration effect))
+         (over-time (and (< 0 time) (eq :over-time (kind-property kind :timing))))
+         (area (and (< 0 (draft-area effect)) (not (eq delivery :nova)) (metres-text (draft-area effect)))))
+    (ecase kind
+      (:damage (format NIL "~a ~(~a~) damage~:[~*~;/s for ~d s~]~@[ in ~a m~]"
+                       range (or (draft-element effect) :fire) over-time time area))
+      (:heal (format NIL "heals ~a~:[~*~;/s for ~d s~]" range over-time time))
+      (:knockback (format NIL "knockback ~a m/s~@[ in ~a m~]" range area))
+      (:slow (format NIL "slows ~a% for ~d s~@[ in ~a m~]" range time area))
+      (:drain (format NIL "drains ~a, half to you" range))
+      (:ward (format NIL "wards ~a for ~d s" range time))
+      (:absorb "turns projectiles into mana"))))
+
+(defun capitalized (text)
+  (if (string= text "") text (concatenate 'string (string-upcase (subseq text 0 1)) (subseq text 1))))
+
+(defun draft-description (draft)
+  "DRAFT's effects as a sentence: \"Deals 10-14 frost damage and slows targets by 25-35% for 4
+seconds.\" A weapon's begin \"Each blow\". One too long for the hint row is said in short:
+\"11-15 fire damage/s for 4 s in 1.5 m; ...\"."
+  (let* ((weapon (weapon-sink-p (draft-sink draft)))
+         (delivery (if weapon :touch (draft-delivery draft)))
+         (effects (draft-effects draft)))
+    (if (null effects)
+        ""
+        (let* ((text (format NIL "~{~a~#[~; and ~:;, ~]~}." (mapcar (lambda (e) (effect-phrase e delivery)) effects)))
+               (full (if weapon (concatenate 'string "Each blow " text) (capitalized text))))
+          ;; Measured a little narrow: near the edge Alloy may break a line a word sooner.
+          (if (<= (note-lines full (* 0.92 (forge-hint-width)) *forge-hint-size*) *forge-hint-lines*)
+              full
+              (let ((short (format NIL "~{~a~^; ~}." (mapcar (lambda (e) (short-effect-phrase e delivery)) effects))))
+                (if weapon
+                    (concatenate 'string "Each blow: " short)
+                    (capitalized short))))))))
 
 ;;; Hints' text, from the parameters, so it stays true when they're tuned.
 
@@ -1439,9 +1532,10 @@ effects has, as SPELL-NOVA-RADIUS and NOVA-STRIKE-BODY reckon it (spells.lisp)."
                "Area: bursts over this radius, everything there in a clear line but you."))))
 
 (defun forge-hint-problems (panel)
-  "The hints PANEL's controls can show that are longer than the hint row holds."
-  (loop for control in (panel-hints panel)
-        for text = (hint-text control)
+  "The hints PANEL's controls can show, and the draft's description as its dials are now, that are
+longer than the hint row holds."
+  (loop for text in (cons (and *forge-draft* (draft-description *forge-draft*))
+                          (mapcar #'hint-text (panel-hints panel)))
         when (and text (< *forge-hint-lines* (note-lines text (forge-hint-width) *forge-hint-size*)))
           collect text))
 
@@ -1539,8 +1633,26 @@ CLASS made with INITARGS. The row, and the text's widget."
           when (if strikes (not (self-kind-p kind)) (self-kind-p kind))
             collect kind)))
 
+(defclass forge-card (alloy:vertical-linear-layout) ()
+  (:documentation "An effect's rows on a darker back, so each effect reads as one."))
+
+(defparameter *forge-card-color* (chroma:color 0.0 0.0 0.0 0.38) "An effect card's back.")
+(defparameter *forge-card-border* (chroma:color 0.36 0.29 0.18) "Its edge.")
+
+(presentations:define-realization (presentations:default-look-and-feel forge-card)
+  ((:back simple:rectangle)
+   (alloy:margins)
+   :pattern *forge-card-color*)
+  ((:edge simple:rectangle)
+   (alloy:margins)
+   :line-width (alloy:un 1)
+   :pattern *forge-card-border*))
+
 (defun build-effect-rows (panel column effect index focus player)
   (let* ((draft *forge-draft*)
+         (column (let ((card (make-instance 'forge-card :cell-margins (alloy:margins 3 2))))
+                   (alloy:enter card column)
+                   card))
          (kind (draft-kind effect))
          (kinds (offered-kinds draft))
          (elements (and (eq kind :damage) *forge-elements*))
@@ -1736,16 +1848,14 @@ CLASS made with INITARGS. The row, and the text's widget."
                (push button (panel-hints panel))))
            ;; What the control in hand does: its hint, in a row as tall as the longest can need.
            (let ((row (forge-row right '(T) (+ (ceiling (text-height *forge-hint-lines* *forge-hint-size*)) 4))))
-             (alloy:enter (alloy:represent-with 'forge-hint (forge-hint-data panel)) row :row 0 :col 0)))
+             (setf (hint-row panel) row)))
           (T
            (dolist (line (shown-spell-lines player sink))
              (forge-note-row right line (note-lines line)))))
     (setf (note-widget panel)
           (nth-value 1 (forge-note-row right (note panel) (status-lines draft) 'forge-status-note
                                        :warns (nth-value 1 (forge-note-text)))))
-    (let ((effect (and draft (nth *forge-about-index* (draft-effects draft)))))
-      (show-hint panel (cond (effect (kind-hint (draft-kind effect)))
-                             (draft (and (not weapon) (delivery-hint (draft-delivery draft)))))))
+    (show-description panel)
     (refresh-readout panel)
     (let* ((label (if draft
                       (if weapon "Enchant it" "Forge it")

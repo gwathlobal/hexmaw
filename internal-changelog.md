@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The forge sets each effect on a darker card, and while nothing is hovered its hint row describes
+  the draft ("Deals 10-14 frost damage and slows targets by 25-35% for 4 seconds."), kept current as
+  the dials move; a hover shows that control's hint, as before. The hint row is three lines and gets
+  a new label each time its text changes: Alloy keeps a label's first size and place, which drew a
+  longer hint over the row above.
+
 - Costs read "51 MP per cast", "36 SP per second", "5 MP per blow" (were "a cast" and the like), a
   nova "around you", a full bag "No free inventory slot for the rune.", and the forge's Add button
   counts "+ Add an effect (2/3)". The forge shows the dust a draft costs in a chip, its icon and

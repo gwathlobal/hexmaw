@@ -1717,7 +1717,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   is (`delivery-line`, kept current by `refresh-readout`: a nova's is its reach, `nova-reach`, its
   `*nova-radius*` and the most area of its effects, "Nova: around you, 6.5 m"); each effect a row of kind tiles (`offered-kinds`: every kind that lands
   where the draft does, those not known veiled, `locked-p`), its element tiles for damage and its
-  Remove; then its **dials**, each filled from the left as far as its value across its whole width
+  Remove, the effect's rows on a darker card (`forge-card`, a layout with a back and an edge); then its **dials**, each filled from the left as far as its value across its whole width
   as the menu's sliders are (a click or drag anywhere on one sets it), drawn over that as what they
   measure (`forge-dial`, a `forge-slider`, `define-dial-realization`): the
   amount as pips (`forge-pips-dial`, 10 of them, `*dial-pips*`), the time as a clock filling
@@ -1728,8 +1728,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the effects that no longer fit into the first kind that does (`fit-effects`). **Words are hints**:
   every tile, dial, the gauge and Add an effect has a hint (`hinted`: `kind-hint`, `element-hint` with
   who resists it, `resist-phrase`, `dial-hint`, `delivery-hint`, `gauge-hint`, `locked-hint`, all
-  built from the parameters) shown in a hint row (`forge-hint`) of `*forge-hint-lines*` (2) lines at
-  `*forge-hint-size*` while the control has the focus. A hover gives the focus. An effect's controls
+  built from the parameters) shown in a hint row (`forge-hint`) of `*forge-hint-lines*` (3) lines at
+  `*forge-hint-size*` while the control has the focus. A hover gives the focus; the pointer leaving
+  the control whose hint shows (`hint-owner`) gives the row back to the **draft's description**
+  (`draft-description`, kept current by `refresh-readout`: "Deals 10-14 frost damage and slows
+  targets by 25-35% for 4 seconds.", a weapon's "Each blow ...", or in short, "11-15 fire damage/s
+  for 4 s in 1.5 m; ...", where the full one wouldn't fit). Ranges take a plain hyphen: Alloy breaks
+  a line after an en dash. **Alloy keeps a wrapped label's first size and place when its text
+  changes**, so the hint row gets a new label each time (`show-hint`, `hint-row`, `hint-widget`); a
+  label whose text changes in place drew a longer text over the row above. An effect's controls
   also make it the one in hand (`effect-control`, `*forge-about-index*`). `draft-problem` says why a
   draft can't be made (self delivery with something to strike, a delivery with nothing to, an
   Absorb beside another effect, a mana cast over the pool, a weapon's more than
