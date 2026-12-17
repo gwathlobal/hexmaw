@@ -268,6 +268,9 @@ metres across a slot is at that distance."
          (time (incf (ceremony-time ceremony) dt))
          (burn (/ (- time *forging-burn-start*) *forging-burn-time*))
          (spell (ceremony-spell ceremony)))
+    ;; The forge flares with it, most at the moment's middle (forge-altar.lisp).
+    (setf *forge-flare* (float (sin (* pi (min 1.0 (/ time *forging-time*)))) 0f0)
+          *forge-flare-color* (ceremony-light ceremony))
     (forging-view ceremony time)
     (place-camera player)
     ;; The hands' cast, slowed; done, they go back to rest.
@@ -351,7 +354,7 @@ metres across a slot is at that distance."
 comes up again."
   (let ((ceremony *forging*))
     (when ceremony
-      (setf *forging* NIL)
+      (setf *forging* NIL *forge-flare* 0.0)
       (dolist (thing (list (ceremony-sigil ceremony) (ceremony-rune ceremony)))
         (when (and thing (container thing)) (despawn thing)))
       (when (ceremony-lamp ceremony) (remove-lamp (ceremony-lamp ceremony)))

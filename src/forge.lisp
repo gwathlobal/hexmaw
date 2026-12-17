@@ -16,7 +16,9 @@
 ;;; panel (PANEL-STALE-P); a slider only changes the draft and the readout.
 
 (defparameter *altar-reach* 1.8 "Metres across from an altar's middle the player can use it from.")
-(defparameter *altar-height* 1.3 "Metres up or down from an altar's top the player's feet may be.")
+(defparameter *altar-height* 1.45
+  "Metres up or down from an altar's top the player's feet may be: the town's rune bed is 1.35 m over
+the temple's step in front of it (forge-altar.lisp).")
 (defvar *forge-anywhere* NIL "True to open the forge anywhere with E, in a debug version.")
 
 (defparameter *max-spell-effects* 3)

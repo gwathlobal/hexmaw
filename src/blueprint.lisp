@@ -306,7 +306,13 @@ pool stands this far out of the water, within a step.")
                    (fail line NIL "A window's sill is ~a m up at least, not ~a: a broken one mustn't open a walk." *glass-min-sill* y0))
                  (list :glass (first design) y0 (or (third args) "wall")))))
             ((string-equal op "exit") (list :exit))
-            ((string-equal op "altar") (list :altar))
+            ((string-equal op "altar")
+             ;; altar [FACING] [bare]: the spellforge's (forge-altar.lisp), standing on the floor of
+             ;; these cells (or the box in them) with its maw toward FACING; bare, with no dais or
+             ;; floor ring of its own.
+             (let ((bare (find "bare" args :test #'string-equal))
+                   (facing (find "bare" args :test-not #'string-equal)))
+               (list :altar (if facing (parse-direction facing line) :south) (and bare T))))
             ((string-equal op "cache") (list :cache))
             ((string-equal op "banner")
              ;; banner WHO Y: a faction's banner hung from Y on the wall nearest these cells, WHO a
@@ -909,11 +915,13 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
                                                   NIL)
                                             empties)))))
                               (when altar
-                                ;; On top of the box it stands on, if any: the spellforge's (forge.lisp).
+                                ;; Its foot, on top of the box it stands on, if any, facing its maw's way:
+                                ;; the spellforge's (forge-altar.lisp).
                                 (let ((y (reduce #'max (remove :box actions :key #'first :test-not #'eq)
                                                  :key (lambda (a) (height (third a))) :initial-value base)))
-                                  (push (list (format NIL "altar_~d" (incf (gethash "altar" counts 0)))
-                                              (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
+                                  (push (list (format NIL "altar_~:[~;bare_~]~d" (third altar) (incf (gethash "altar" counts 0)))
+                                              (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2))
+                                              (facing-rotation (second altar)))
                                         empties)))
                               (when cache
                                 ;; On top of its pedestal, as an altar: a faction's cache (encounters.lisp).

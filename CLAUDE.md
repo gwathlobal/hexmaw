@@ -1679,13 +1679,43 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the spell-secondary branch. A spell's own landing hook is `spell-impact` (spells.lisp), on its name.
   To look at one: `(game (lay-frost-patch (vec -8.5 0.5 2.0) (scene +main+) :radius 3.5 :time 60.0))`
   on the debug level, by the hall's west wall.
-- `src/forge.lisp`: the spellforge, used at an altar (`add-altar`, pickups.lisp; `near-altar-p`, within
+- `src/forge-altar.lisp` (after pickups.lisp): the spellforge's altar, a forge-altar shaped like a maw
+  (`add-altar`, from a blueprint's `altar FACING [bare]` or the debug level's at `(-7.2 0 -7.2)`):
+  a body on a dais (`*forge-dais*`, a plain `add-box`), its front a carved maw round an iron lip,
+  its top the rune bed whose middle `*level-altars*` holds, a pillar at each corner with a horned
+  brazier on it (`forge-brazier`, a `torch` subclass in no torch's list, so no arena douses it; its
+  strip `tools/overlay_strip.py` of the brazier and the torch's flame sliced at 64 a metre), three
+  bronze rings turning over it (`forge-orrery`, a mesh in code, its rings tilted in the vertex shader)
+  and a ring of runes in the floor round it (left out where a wall is within `*forge-ring*`,
+  `forge-ring-fits-p`). Built of boxes in its own frame (`forge-boxes`; solids and automap twins,
+  `forge-solid`) but drawn as one mesh (`forge-vertices`, `forge-altar`) with its own atlas,
+  `data/textures/forge/atlas.png`, a panel a face at 64 texels a metre: the levels' world-space
+  texturing can't lay a painted panel on a box placed anywhere. Its texels of alpha 128 are runes'
+  grooves, which glow (`*forge-glow*`, pulsing), alpha 0 is cut away (the floor ring's background).
+  `bare` leaves out the dais and ring (the town's, on the temple's dais). While a rune is forged
+  `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light and spins the rings
+  up and lights them. The panels are generated (`art/prompts/forge-panel-*.txt`, `forge-brazier.txt`,
+  `forge-floor-ring.txt`, the concept `art/forge/concept-rest-1.png` and the anchor as references;
+  the concepts `art/forge/concept-rest-1.png`, `art/forge/concept-burn-1.png`,
+  `art/forge/concept-release-1.png` and `art/forge/concept-enchant-1.png` from `forge-altar-*.txt`,
+  with a screenshot of the old altar, `art/forge/ref-altar-now.png`) and packed by `tools/make_forge_atlas.py`, whose sizes must
+  match the forge's parameters:
+
+  ```bash
+  tools/make_forge_atlas.py data/textures/forge/atlas --front art/forge/panel-front-1.png --top art/forge/panel-top.png --side art/forge/panel-side.png --back art/forge/panel-back.png --pillar art/forge/panel-pillar.png --bar 245 488 1480 580 --ring art/forge/floor-ring.png
+  S=/tmp/brazier; python3 tools/slice_frames.py art/forge/brazier-1.png $S --pixel 17.7 --filter box --anchor bottom bowl:1
+  python3 tools/slice_frames.py art/torch/flame-2.png $S --pixel 13.5 --filter box --colors 16 --anchor bottom flame:8
+  tools/overlay_strip.py $S/bowl $S/flame data/sprites/forge/brazier --sink 0.5 && tools/restyle.py --house data/sprites/forge/brazier.png
+  ```
+
+  A changed atlas needs `(setf *forge-regions* NIL)` before the reload.
+- `src/forge.lisp`: the spellforge, used at an altar (`add-altar`, forge-altar.lisp; `near-altar-p`, within
   `*altar-reach*` across and `*altar-height*` of its top; the HUD's prompt line says "[E] Spellforge"
   there, the altar being one of E's targets, `interact-target`, townsfolk.lisp). E opens it (`open-forge`, `*game-state*`
   `:forge`, frozen; Esc or Leave closes it; `*forge-anywhere*` opens it anywhere in a debug version).
   **Nothing competes with it**: while it is up the HUD, the weapons and the hands don't draw
   (`forge-screen-p`, in `hud-element`'s `render :around`, hud.lisp; only the `layer-quad`s do), the
-  altar's sigil is hidden and its lamp out (`lamp-altar`, `lamp-brightness`; through the forging too,
+  altar's lamp is out (`lamp-altar`, `lamp-brightness`; through the forging too,
   `src/forging.lisp`), the panel has no veil (`menu-backdrop`'s `dim`, 0 for it), and the world behind is
   blocked out (`world-backdrop`, main.lisp, while `world-veiled-p`: squares `*backdrop-block-rows*` of
   the window's height, each the average of four samples, greyed by `*backdrop-grey*` and multiplied by
@@ -1818,8 +1848,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   key or a click ends it at once. The rune is made before it starts, so nothing of it is saved
   (`level-effects` leaves its sprites out) and a quit mid-way loses nothing. `preload-forging`
   stages it in `setup-scene`. To see it: `(game (setf *forge-anywhere* t) (open-forge))` with a draft
-  that can be made, then `(game (forge-make-and-show))`; the debug level's altar is at `(-8.5 0.9
-  -9)`.
+  that can be made, then `(game (forge-make-and-show))`; the debug level's altar stands at `(-7.2 0
+  -7.2)`, its rune bed at `(-7.2 1.15 -7.2)`.
 - `src/elite.lisp`: elites, a deeper level's stronger monsters. A spawn on a generated level is
   one with the level's `*elite-chance*` (`:elite-chance` in `*run-levels*`): `elite-roll`, from
   `place-block`, draws from `*elite-random*`, a state of its own seeded from the level's, twice for
@@ -1904,10 +1934,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (8 to 20; bigger where few spots are left, so a level gets its whole budget while it has a spot:
   about 60 to 120, three to six spells). Over run seeds 1 to 30 every level got its whole gold and
   dust; one that can't logs "No spot for ...". Sprites:
-  `tools/draw_glyphs.py data/sprites/pickups` (a rune tablet per glyph, and `altar-sigil`).
-  **Altars**: `add-altar` notes a point in `*level-altars*` (blocks.lisp; a blueprint's `altar`) and
-  hangs an `altar-sigil` over it with a lamp; `reset-run` keeps it. The test level has one on a dais
-  in the hall's north-west corner.
+  `tools/draw_glyphs.py data/sprites/pickups` (a rune tablet per glyph, and `altar-sigil`, no longer
+  used). **Altars** are `src/forge-altar.lisp`'s; `reset-run` keeps them.
 - `src/loot.lisp`: found weapons and runes. A run starts with the sword, the fire bolt (with Absorb
   Projectiles in its off hand) and heal; the rest is loot. Each level's `:loot` (`*run-levels*`, run.lisp; `loot-property`, which takes the
   settlement's own `(:weapons 0 :runes 1)` before the level it borrows the rest from) gives its
@@ -5450,9 +5478,11 @@ doorway; a reward spot holds a large one first and may take a jump (up to 1 m), 
 risk. `(check-kit)` reports one that can't be reached. No spots in flooded passages, streams or
 on `high-hall`'s perch, which the player can't jump to. `exit` is where the player leaves the
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
-reports if no doorway reaches it. `altar` is a spellforge altar (`*level-altars*`, forge.lisp), one
-per group, on top of the `box` in its cells (`A box 0 0.9 dais, altar`; the town's blueprint uses it
-too); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'), and
+reports if no doorway reaches it. `altar FACING [bare]` is the spellforge's altar (forge-altar.lisp),
+one per group, standing on the floor of its cells (or the `box` in them) with its maw toward FACING:
+it brings its own body, dais and solids, so the cells are plain floor round it (`A altar south` in
+the sanctum, 2.6 by 1.8 m with its pillars, 3.4 by 2.7 with its dais and 5.1 across its floor ring;
+the town's `altar south bare` on the temple's dais); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'), and
 `captive` and `captor` a prison's or camp's captive and its guards (`*captive-spots*`). Characters with the same
 column merge into as few boxes as possible. No two faces may lie in one plane facing one
 way, or they flicker: so a wall gets no floor slab under it, and a wall or full-height box

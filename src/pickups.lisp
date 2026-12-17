@@ -347,34 +347,6 @@ picture. Imps carry the stealable ones, so those are loaded carried too."
     (when (< i (length *pickups*))
       (setf (taken (aref *pickups* i)) T))))
 
-;;; Altars: where the spellforge (forge.lisp) is used. A blueprint's `altar` marks the top of
-;;; the stone it stands on (*LEVEL-ALTARS*, blocks.lisp); a sigil hangs over it, turning, with a
-;;; lamp, so it shows across a room. Here, beside the pickups, since RESET-RUN (menu.lisp) keeps
-;;; it as it keeps them.
-
-(define-fx-animation altar-sigil "sprites/pickups/altar-sigil" :fps 6 :loop T :size 0.75)
-
-(defparameter *altar-sigil-lift* 0.8 "Metres over the altar's top the middle of its sigil hangs.")
-(defparameter *altar-light-color* (vec 1.1 0.6 1.6))
-(defparameter *altar-light-radius* 5.0)
-
-(define-shader-entity altar-sigil (upright-fx) ())
-
-(defmethod render :around ((sigil altar-sigil) (program shader-program))
-  ;; Hidden while the spellforge is used: it hung in the middle of the view behind the panel, and
-  ;; the forging burns its rune onto the altar's top beneath it.
-  (unless (member *game-state* '(:forge :forging))
-    (call-next-method)))
-
-(defun add-altar (container top)
-  "An altar whose top is point TOP: noted in *LEVEL-ALTARS*, with its sigil and lamp."
-  (vector-push-extend (vcopy top) *level-altars*)
-  (let ((sigil (make-instance 'altar-sigil :animation (find-fx-animation 'altar-sigil)
-                                           :location (vec (vx top) (+ (vy top) *altar-sigil-lift*) (vz top)))))
-    (enter sigil container)
-    (add-lamp (location sigil) *altar-light-color* *altar-light-radius* :flicker 0.15 :altar T)
-    sigil))
-
 ;;; Where they go.
 
 (defun spot-reached-p (spot seen)

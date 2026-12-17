@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The spellforge's altar is a forge shaped like a maw (`src/forge-altar.lisp`): a carved maw round an
+  iron lip, a rune bed on top where the rune's sigil burns, a horned brazier on each corner pillar,
+  three bronze rings turning over it and a ring of runes in the floor, all glowing ember red; its
+  runes flare and its rings spin up while a rune is forged. In the sanctum (`shrine-altar`), the town's
+  temple and the debug level, replacing the slab and its floating sigil. A blueprint's `altar` takes
+  the way its maw faces, and `bare` for one with no dais. E reaches an altar's top from 1.45 m below
+  (was 1.3), for the town's from the temple's step.
 - Costs are written with a slash everywhere, the inventory's tooltip too ("39 SP/cast", "3 MP/blow"),
   and a rune's tooltip no longer says why it is mana or stamina.
 - The forge's cost line reads "54 MP/cast (999 available)". An instant kind's time is a fixed box

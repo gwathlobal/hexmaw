@@ -65,6 +65,7 @@
                (:file "settlement")
                (:file "townsfolk")
                (:file "pickups")
+               (:file "forge-altar")
                (:file "hud")
                (:file "low-health")
                (:file "weapons")

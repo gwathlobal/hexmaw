@@ -1,0 +1,24 @@
+{
+  "prompt": "A TEXTURE on a flat magenta (#ff00ff) background, seen from STRAIGHT ABOVE, orthographic: a ring of runes cut into stone flagstones, as on the floor round the Hexmaw spellforge in reference 1: a circular band about a tenth of the image's width wide, filling the image (the ring's outside touches the image's edges), made of two thin carved circles with a ring of about 24 angular rune glyphs between them, every groove glowing ember red; only the grooves and the thin stone lip beside them are drawn, everything else (inside, outside and between the glyphs) is flat magenta. Reference 2 is the house style: crisp pixel art, hard edges, no anti-aliasing. Generate it square, 1024x1024.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/forge/concept-rest-1.png",
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 1,
+  "created": 1797524354,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "A TEXTURE on a flat magenta (#ff00ff) background, seen from STRAIGHT ABOVE, orthographic: a ring of runes cut into stone flagstones, as on the floor round the Hexmaw spellforge in reference 1: a circular band about a tenth of the image's width wide, filling the image (the ring's outside touches the image's edges), made of two thin carved circles with a ring of about 24 angular rune glyphs between them, every groove glowing ember red; only the grooves and the thin stone lip beside them are drawn, everything else (inside, outside and between the glyphs) is flat magenta. Reference 2 is the house style: crisp pixel art, hard edges, no anti-aliasing. Generate it square, 1024x1024.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a284cc-584d-7822-9b72-d2cbc1e17f73"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ]
+  ]
+}
