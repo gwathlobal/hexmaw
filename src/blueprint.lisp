@@ -1048,8 +1048,7 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
 ;; proud of the cave's reveal turns that seam into an edge.
 (defparameter *lip-depth* '(0.08 0.22) "Least and most metres a lip's pieces stand out of the reveal.")
 (defparameter *lip-pieces* 5 "Pieces a lip's jamb is made of up its height, and its lintel across.")
-(defparameter *lip-round* 0.3 "A lip's rounded top corners: their radius, of the doorway's width (at most a third of its height).")
-(defparameter *lip-round-steps* 6 "Courses a rounded corner is stepped in.")
+(defparameter *lip-chamfer* 0.3 "A lip's top corners, cut off at 45°: how far along the lintel and down the jamb, of the doorway's width (at most a third of its height).")
 
 (defun door-lips (side centre half base height w d)
   "The boxes (X0 Y0 Z0 X1 Y1 Z1) of a doorway's lip: each jamb in *LIP-PIECES* pieces up its
@@ -1075,21 +1074,18 @@ They stand 2 cm in from both faces of the wall, so a plug filling the doorway hi
           (let ((a0 (+ (- centre half) (* 2 half (/ i *lip-pieces*))))
                 (a1 (+ (- centre half) (* 2 half (/ (1+ i) *lip-pieces*)))))
             (piece a0 a1 (- (+ base height) (depth i 3)) (+ base height 0.01))))
-        ;; Each top corner rounded: a quarter circle cut out of a square of rock, stepped in courses,
-        ;; each course as far out as the circle at its middle, a little more or less by hash.
-        (let* ((r (min (* *lip-round* 2 half) (/ height 3)))
-               (top (+ base height 0.01)))
-          (dotimes (j *lip-round-steps*)
-            (let* ((y0 (- top (* r (/ (1+ j) *lip-round-steps*))))
-                   (y1 (- top (* r (/ j *lip-round-steps*))))
-                   ;; How far the circle, centred R in and R down from the corner, leaves rock at
-                   ;; the course's middle.
-                   (dy (- (/ (+ y0 y1) 2) (- top r)))
-                   (out (- r (sqrt (max 0.0 (- (* r r) (* dy dy))))))
-                   (jitter (* 0.04 (- (/ (cell-hash (round (* 4 centre)) j 5) 99.0) 0.5))))
-              (when (< 0.02 (+ out jitter))
-                (piece (- centre half 0.01) (+ (- centre half) out jitter) y0 y1)
-                (piece (- (+ centre half) out (- jitter)) (+ centre half 0.01) y0 y1))))))
+                ;; Each top corner cut off at 45°: a prism across the wall's thickness, its legs along
+        ;; the lintel and down the jamb, a little longer or shorter by hash.
+        (dolist (left '(T NIL))
+          (let* ((r (+ (min (* *lip-chamfer* 2 half) (/ height 3))
+                       (* 0.16 (- (/ (cell-hash (round (* 4 centre)) (if left 0 1) 5) 99.0) 0.5))))
+                 (top (+ base height 0.01))
+                 (edge (if left (- centre half) (+ centre half)))
+                 (a0 (if left (- edge 0.01) (- edge r)))
+                 (a1 (if left (+ edge r) (+ edge 0.01))))
+            (push (append (if ns (list a0 (- top r) t0 a1 top t1) (list t0 (- top r) a0 t1 top a1))
+                          (list (list :chamfer (if ns :z :x) (if left :left :right))))
+                  pieces))))
       pieces)))
 
 (defparameter *hang-share* 7 "Percent of a scatter's open floor cells with something hanging over them.")
@@ -1233,10 +1229,10 @@ there are floor cells all round it for 2 m but by the one wall it stands against
          (boxes ()) (empties ()) (doors ()) (plug-dress ()) (counts (make-hash-table :test 'equal))
          (w (block-width blueprint)) (d (block-depth blueprint)))
     (multiple-value-bind (nr nc) (plan-size blueprint)
-      (labels ((box (prefix material solid x0 y0 z0 x1 y1 z1)
+      (labels ((box (prefix material solid x0 y0 z0 x1 y1 z1 &optional cut)
                  (let* ((material (remapped blueprint material))
                         (name (format NIL "~a~a_~d" prefix material (incf (gethash (list prefix material) counts 0)))))
-                   (push (list name material solid x0 y0 z0 x1 y1 z1) boxes)))
+                   (push (list* name material solid x0 y0 z0 x1 y1 z1 (and cut (list cut))) boxes)))
                (wedge (material cut x0 y0 z0 x1 y1 z1)
                  ;; A wedge is a box with a corner cut: wedge_<cut>_..., its cut the
                  ;; corner's number (1 north-east, 2 north-west, 3 south-west, 4 south-east).
@@ -1622,9 +1618,9 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                                      (<= (second spec) (fourth spec)) kind (fourth spec) what (not lava) what))))
                   ;; A cave's ragged lip in its doorway (`lips`).
                   (when (lips blueprint)
-                    (loop for (x0 y0 z0 x1 y1 z1) in (door-lips side centre half base (third spec) w d)
+                    (loop for (x0 y0 z0 x1 y1 z1 cut) in (door-lips side centre half base (third spec) w d)
                           do (box "deco_" (border-wall blueprint rows (first start) (second start)) NIL
-                                  x0 y0 z0 x1 y1 z1)))
+                                  x0 y0 z0 x1 y1 z1 cut)))
                   (push (list :storey k :side side :kind kind :along centre :width (second spec)
                               :wall (border-wall blueprint rows (first start) (second start))
                               :position (ecase side
@@ -1763,6 +1759,36 @@ north-west, 3 south-west, 4 south-east): its normal and corners, counter-clockwi
                        faces))))
     faces))
 
+(defun chamfer-faces (sx sy sz axis corner)
+  "Each face of a box with half-sizes SX SY SZ cut along its diagonal across AXIS (:X or :Z, the
+way the prism runs), keeping the half at its top and its CORNER side (:LEFT toward -X, or -Z for
+an :X prism; :RIGHT the other): a doorway's corner cut off at 45°. Normal and corners, counter-clockwise outside."
+  (let* ((su (if (eq axis :z) sx sz)) (sw (if (eq axis :z) sz sx))
+         (side (if (eq corner :left) -1 1))
+         (tri (list (list (* side su) sy) (list (* side (- su)) sy) (list (* side su) (- sy))))
+         (point (lambda (u v w) (if (eq axis :z) (list u v w) (list w v u))))
+         (centre (list (/ (* side su) 3) (/ sy 3)))
+         (faces ()))
+    (flet ((face (corners)
+             (let* ((p0 (first corners)) (p1 (second corners)) (p2 (third corners))
+                    (a (mapcar #'- p1 p0)) (b (mapcar #'- p2 p0))
+                    (n (list (- (* (second a) (third b)) (* (third a) (second b)))
+                             (- (* (third a) (first b)) (* (first a) (third b)))
+                             (- (* (first a) (second b)) (* (second a) (first b)))))
+                    (mid (apply #'mapcar (lambda (&rest xs) (/ (reduce #'+ xs) (length xs))) corners))
+                    (out (mapcar #'- mid (funcall point (first centre) (second centre) 0))))
+               (when (< (reduce #'+ (mapcar #'* n out)) 0)
+                 (setf corners (reverse corners) n (mapcar #'- n)))
+               (let ((len (sqrt (reduce #'+ (mapcar #'* n n)))))
+                 (push (list (mapcar (lambda (x) (/ x len)) n) corners) faces)))))
+      (face (loop for (u v) in tri collect (funcall point u v sw)))
+      (face (loop for (u v) in tri collect (funcall point u v (- sw))))
+      (loop for (p q) on (append tri (list (first tri)))
+            while q
+            do (face (list (funcall point (first p) (second p) (- sw)) (funcall point (first q) (second q) (- sw))
+                           (funcall point (first q) (second q) sw) (funcall point (first p) (second p) sw)))))
+    faces))
+
 (defun write-glb (path blueprint boxes empties extras)
   (let ((blob (octets))
         (views ()) (accessors ()) (meshes ()) (nodes ())
@@ -1781,7 +1807,9 @@ north-west, 3 south-west, 4 south-east): its normal and corners, counter-clockwi
           (let ((sx (/ (- x1 x0) 2)) (sy (/ (- y1 y0) 2)) (sz (/ (- z1 z0) 2))
                 (positions (octets)) (normals (octets)) (indices (octets))
                 (vertices 0) (index-count 0))
-            (loop for (normal corners) in (if cut (wedge-faces sx sy sz cut) (box-faces sx sy sz))
+            (loop for (normal corners) in (cond ((consp cut) (chamfer-faces sx sy sz (second cut) (third cut)))
+                                                (cut (wedge-faces sx sy sz cut))
+                                                (T (box-faces sx sy sz)))
                   for n = (length corners)
                   do (dolist (p corners) (dolist (x p) (put-f32 positions x)))
                      (dotimes (k n) (dolist (x normal) (put-f32 normals x)))

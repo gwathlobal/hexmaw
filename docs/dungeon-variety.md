@@ -204,7 +204,7 @@ flagstones: patterned floors are for edges and accents, not fills.
    doorways: chosen per block, it switched at corners mid-cave). Where a cave meets a built block the
    two doorway reveals lay flush, half rock and half brick on one face; the caves' doorways now have a
    ragged rock lip (`lips`) standing out of the reveal, so the change of material happens at an edge, its top
-   corners rounded.
+   corners cut off at 45°.
 
 ![A cave's doorway seen from a corridor](dungeon-variety/cave-doorway.jpg) No solid props by rule: they narrowed passages below a
    knight's width.

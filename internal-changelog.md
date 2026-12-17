@@ -18,7 +18,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   lava 12`) and creeks (`scatter cave`) have it too. A blueprint's `lips` gives each doorway a
   ragged lip of rock standing out of its reveal, drawn only: where a cave met a built block the two
   reveals lay flush, half rock and half brick on one face; now the rock steps forward of the brick,
-  its top corners rounded in stepped courses, so a cave's doorway reads as a mouth in the rock. The scatter no longer places
+  its top corners cut off at 45°, so a cave's doorway reads as a mouth in the rock. The scatter no longer places
   solid props (stalagmites by rule stranded knights and ogres). The scorch decal is redrawn as a flat
   burn stain and is back in the long corridor and the outpost.
 - An `ashlar` texture, squared blocks in courses, for walls built inside the dungeon: the outpost's
