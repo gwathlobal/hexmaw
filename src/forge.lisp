@@ -677,8 +677,16 @@ four layers inside BOUNDS-FORM."
   (when (and value (hint-panel control))
     (show-hint (hint-panel control) (hint-text control))))
 
+(defun padded-hint (text)
+  "TEXT as the hint row shows it: always *FORGE-HINT-LINES* lines, a shorter one padded with line
+breaks. Alloy keeps a wrapped text's first height when its text changes, and grows it upward, so a
+two-line hint after a one-line one was drawn over the row above."
+  (let* ((text (or text ""))
+         (lines (if (string= text "") 0 (note-lines text (forge-hint-width) *forge-hint-size*))))
+    (concatenate 'string text (make-string (max 0 (- *forge-hint-lines* (max 1 lines))) :initial-element #\Newline))))
+
 (defun show-hint (panel text)
-  (setf (alloy:value (forge-hint-data panel)) (or text "")))
+  (setf (alloy:value (forge-hint-data panel)) (padded-hint text)))
 
 ;;; Blame: the part of a draft that keeps it from the tier below (TIER-FAULT's second value) shows
 ;;; in its tier's colour.
