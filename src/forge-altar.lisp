@@ -44,6 +44,8 @@ is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed li
 (defparameter *forge-notice-rate* '(1.6 0.6) "How fast its notice rises and falls, a second.")
 (defparameter *notice-glow* 0.7 "How much brighter its grooves glow when it has noticed the player.")
 (defparameter *notice-light* 0.5 "How much brighter its lamp burns when it has noticed the player.")
+(defparameter *forge-notice-sound* NIL
+  "The clip its notice flare plays, NIL for none: none for now (the clip, :FORGE-NOTICE, is kept).")
 (defparameter *kindle-gap* 0.12 "Seconds between its braziers flaring as it notices the player.")
 (defparameter *kindle-flash* 0.8 "How much brighter its lamp flashes as its braziers flare, fading over a second.")
 (defparameter *maw-motes* 16 "Red motes drifting in its maw's dark once it has noticed the player.")
@@ -317,7 +319,7 @@ where each is in the world and how far it shows."
                 when (<= kindle at now)
                   do (spray-sparks (location brazier) NIL 10 :ramp :fire :speed '(1.2 3.0) :spread 0.5)
                      (spray-sparks (location brazier) NIL 4 :kind :ember :ramp :fire :speed '(0.5 1.2)))
-          (when (<= kindle 0.0 now) (play-sound :forge-notice (forge-top forge)))
+          (when (and *forge-notice-sound* (<= kindle 0.0 now)) (play-sound *forge-notice-sound* (forge-top forge)))
           (setf (forge-kindle forge) (if (< now 1.5) now NIL)))))
     ;; The lamp over its rune bed, brighter for its notice (the forging sets it while one runs).
     (unless *forging*
