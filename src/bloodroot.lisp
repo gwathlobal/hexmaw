@@ -270,6 +270,54 @@ the cell's centre and its top over the floor, both -1 for none; found when it ro
    (queued :reader carpet-queued :documentation "A bit per cell: in the frontier.")
    (rooted :initform 0 :accessor rooted-count)))
 
+;;; A carpet's arrays span its whole window of the nav grid: a burrow's patch about 20 KB, a main
+;;; carpet 300 KB, the Mother Root's 1 MB. Patches come and go every few seconds and a bulb that
+;;; dies and revives grows a new carpet, so a dropped carpet's arrays are kept (RELEASE-CARPET) and
+;;; the next carpet of the same window takes them, cleared, rather than the heap making them anew.
+;;; A carpet given back has no arrays, so anything still using it fails at once.
+
+(defparameter *carpet-pool-depth* 4 "The most spare sets of arrays kept for each window size.")
+
+(defvar *carpet-pool* (make-hash-table)
+  "Spare carpet arrays by window size (cells): lists of vectors of STATE BORN HOLD FROST FLOORS
+WALLS QUEUED FRONTIER NEXT.")
+
+(defparameter *carpet-arrays* '(state born hold frost floors walls queued frontier next))
+
+(defun carpet-arrays (size)
+  "A set of arrays for a carpet of SIZE cells, as a new carpet starts: a spare one cleared, or new."
+  (let ((spare (pop (gethash size *carpet-pool*))))
+    (cond (spare
+           (destructuring-bind (state born hold frost floors walls queued frontier next) (coerce spare 'list)
+             (fill state 0) (fill born 0f0) (fill hold 0f0) (fill frost 0f0) (fill floors 0f0)
+             (fill walls -1f0) (fill queued 0)
+             (setf (fill-pointer frontier) 0 (fill-pointer next) 0))
+           spare)
+          (T
+           (vector (make-array size :element-type '(unsigned-byte 8) :initial-element 0)
+                   (make-array size :element-type 'single-float :initial-element 0f0)
+                   (make-array size :element-type 'single-float :initial-element 0f0)
+                   (make-array size :element-type 'single-float :initial-element 0f0)
+                   (make-array size :element-type 'single-float :initial-element 0f0)
+                   (make-array (* 8 size) :element-type 'single-float :initial-element -1f0)
+                   (make-array size :element-type 'bit :initial-element 0)
+                   (make-array 256 :element-type 'fixnum :adjustable T :fill-pointer 0)
+                   (make-array 256 :element-type 'fixnum :adjustable T :fill-pointer 0))))))
+
+(defun release-carpet (carpet)
+  "Give CARPET's arrays back for the next carpet of its size; CARPET is done with. Twice is harmless."
+  (when (and carpet (slot-value carpet 'state))
+    (let* ((size (length (slot-value carpet 'state)))
+           (spares (gethash size *carpet-pool*)))
+      (when (< (length spares) *carpet-pool-depth*)
+        (push (map 'vector (lambda (slot) (slot-value carpet slot)) *carpet-arrays*)
+              (gethash size *carpet-pool*)))
+      (dolist (slot *carpet-arrays*)
+        (setf (slot-value carpet slot) NIL)))))
+
+(defun release-carpets (carpets)
+  (mapc #'release-carpet carpets))
+
 (defmethod initialize-instance :after ((carpet root-carpet) &key)
   (let* ((grid *nav-grid*)
          (c (nav-cell-size grid))
@@ -282,16 +330,10 @@ the cell's centre and its top over the floor, both -1 for none; found when it ro
       (setf (slot-value carpet 'i0) (- (or ci 0) half)
             (slot-value carpet 'j0) (- (or cj 0) half)))
     (setf (slot-value carpet 'n) n
-          (slot-value carpet 'layers) layers
-          (slot-value carpet 'state) (make-array size :element-type '(unsigned-byte 8) :initial-element 0)
-          (slot-value carpet 'born) (make-array size :element-type 'single-float :initial-element 0f0)
-          (slot-value carpet 'hold) (make-array size :element-type 'single-float :initial-element 0f0)
-          (slot-value carpet 'frost) (make-array size :element-type 'single-float :initial-element 0f0)
-          (slot-value carpet 'floors) (make-array size :element-type 'single-float :initial-element 0f0)
-          (slot-value carpet 'walls) (make-array (* 8 size) :element-type 'single-float :initial-element -1f0)
-          (slot-value carpet 'frontier) (make-array 256 :element-type 'fixnum :adjustable T :fill-pointer 0)
-          (slot-value carpet 'next) (make-array 256 :element-type 'fixnum :adjustable T :fill-pointer 0)
-          (slot-value carpet 'queued) (make-array size :element-type 'bit :initial-element 0))))
+          (slot-value carpet 'layers) layers)
+    (loop for slot in *carpet-arrays*
+          for array across (carpet-arrays size)
+          do (setf (slot-value carpet slot) array))))
 
 (declaim (inline cell-index))
 (defun cell-index (carpet a b k)
@@ -383,11 +425,12 @@ arena's gate (a solid the nav grid doesn't know of)."
     (let* ((carpet (make-instance 'root-carpet :owner owner :kind kind :centre (vcopy at) :reach reach
                                                :life life :ring-time ring-time))
            (w (carpet-cell-at carpet (vx at) (vy at) (vz at))))
-      (when w
-        (multiple-value-bind (a b k) (cell-coords carpet w)
-          (root-cell carpet a b k)
-          (swap-frontier carpet)
-          carpet)))))
+      (cond (w
+             (multiple-value-bind (a b k) (cell-coords carpet w)
+               (root-cell carpet a b k)
+               (swap-frontier carpet)
+               carpet))
+            (T (release-carpet carpet) NIL)))))
 
 (defun swap-frontier (carpet)
   "The cells queued become the frontier."
@@ -640,6 +683,7 @@ them, :TEAR tears them up."
         :patches (mapcar #'carpet-record (patches bloodroot))))
 
 (defun (setf root-state) (state bloodroot)
+  (release-carpets (all-carpets bloodroot))
   (setf (carpet bloodroot) (and (getf state :main) *nav-grid* (restore-carpet bloodroot (getf state :main)))
         (patches bloodroot) (and *nav-grid* (mapcar (lambda (r) (restore-carpet bloodroot r)) (getf state :patches)))
         *roots-dirty* T)
@@ -680,7 +724,8 @@ them, :TEAR tears them up."
           (setf (carpet-wither patch) (max 0.0 (- 1.0 (carpet-life patch)))
                 *roots-dirty* T))))
     (when (find-if (lambda (p) (<= (carpet-life p) 0)) (patches bloodroot))
-      (setf (patches bloodroot) (delete-if (lambda (p) (<= (carpet-life p) 0)) (patches bloodroot))
+      (setf (patches bloodroot) (delete-if (lambda (p) (when (<= (carpet-life p) 0) (release-carpet p) T))
+                                           (patches bloodroot))
             *roots-dirty* T))))
 
 (defun feed-on (bloodroot dt)
@@ -997,6 +1042,7 @@ patch, or NIL."
         (when patch
           (push patch (patches bloodroot))
           (when (< *max-seed-patches* (length (patches bloodroot)))
+            (release-carpets (nthcdr *max-seed-patches* (patches bloodroot)))
             (setf (patches bloodroot) (subseq (patches bloodroot) 0 *max-seed-patches*)
                   *roots-dirty* T))
           patch)))))
@@ -1252,6 +1298,7 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
                        *roots-dirty* T)))
              (when (heads bloodroot) (clear-heads bloodroot))
              (when (and (carpet bloodroot) (<= 1.0 (carpet-wither (carpet bloodroot))))
+               (release-carpets (all-carpets bloodroot))
                (setf (carpet bloodroot) NIL (patches bloodroot) () *roots-dirty* T)))
             ((not (dormant-p bloodroot))
              ;; One view: it notices all round, turned always to what it would hunt.
@@ -1306,6 +1353,7 @@ little to one side, or every *BURROW-SPIKE-EVERY*th a tall thorned root on its l
     (break-snare *player*)))
 
 (defmethod creature-revived ((bloodroot bloodroot))
+  (release-carpets (all-carpets bloodroot))
   (setf *roots-dirty* T
         (carpet bloodroot) NIL (patches bloodroot) () (glut bloodroot) 0.0 (stand bloodroot) 0.0
         (drain-carry bloodroot) 0.0 (heal-carry bloodroot) 0.0 (last-bloom bloodroot) 100.0

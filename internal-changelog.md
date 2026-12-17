@@ -7,6 +7,16 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A bloodroot's root carpets reuse their arrays: each carpet's arrays span its window of the nav grid
+  (a burrow's patch about 20 KB, a main carpet 300 KB, the Mother Root's 1 MB), and a patch every few
+  seconds, or a bulb reviving, made a new set, most of what a fight with one allocated. A carpet
+  dropped (a patch run out or past the cap, a dead bulb's carpets withered, a revival, a save's
+  restore, a seed with no floor) gives them back (`release-carpet`, `*carpet-pool*`, at most
+  `*carpet-pool-depth*` spares a size), and the next carpet of that size takes them cleared
+  (`carpet-arrays`). A carpet given back has no arrays left, so a stale use fails at once. Tried on
+  the debug level: patches cycling, a bulb killed and revived taking its old arrays with only its new
+  cells set, and a save round trip keeping every root.
+
 - The frame counter writes its line into a kept string (`*fps-text*`, `put-digits`, `put-tenths`)
   instead of `format`, which made a stream and a string twice a second; `aimed-creature` (the elite
   bar's aim, a few times a second) takes the view's direction and its hit point into kept vectors
