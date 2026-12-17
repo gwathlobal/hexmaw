@@ -36,7 +36,7 @@
   "UI units a column's rows lose at their sides before their widgets: the columns' grid's cell
 margins (5 a side) and a row's (3 a side).")
 (defparameter *forge-label-size* 20 "A button's label's size (MENU-BUTTON, FORGE-CHOICE).")
-(defparameter *forge-note-size* 19 "A FORGE-NOTE's text's size.")
+(defparameter *forge-note-size* 17 "A FORGE-NOTE's text's size: the hint's, so a note keeps to one line.")
 
 (defun forge-label-width ()
   "UI units a left-column button's label has: its margins are 1 a side."
@@ -349,15 +349,14 @@ what it holds, not what making it takes (DRAFT-PROBLEM). Generated loot asks it 
           ((and weapon (< *max-enchant-cost* (enchant-cost spell)))
            (format NIL "Too strong for a weapon: at most ~d mana per blow." *max-enchant-cost*))
           ((and (not weapon) (eq (draft-delivery draft) :self) strikes)
-           "Cast on yourself, it strikes nothing: deliver it, or keep to self effects.")
+           "On yourself it strikes nothing: change its delivery.")
           ((and (not weapon) (not (eq (draft-delivery draft) :self)) (not strikes))
            "Nothing in it strikes: cast it on yourself.")
           ((and (not weapon) (< max-mana (spell-cost spell)))
            (format NIL "It costs more mana than you can hold (~d)." (floor max-mana))))))
 
 (defun dust-problem (need have)
-  (format NIL "It needs ~d arcane dust and you have ~d: find more in the dungeon, or unweave a spell."
-          need have))
+  (format NIL "Needs ~d dust, you have ~d: find or unweave some." need have))
 
 (defun draft-problem (draft &optional (player *player*))
   "Why DRAFT can't be made, as a sentence, or NIL."
@@ -480,7 +479,7 @@ teaches it."
   (let ((effect (nth index (draft-effects *forge-draft*))))
     (setf *forge-about-index* index)
     (cond ((not (member kind (known-kinds player)))
-           (setf *forge-note* (format NIL "You don't know ~(~a~) yet: glyphs in the dungeon teach it." kind)))
+           (setf *forge-note* (format NIL "You don't know ~(~a~) yet: glyphs teach it." kind)))
           ((not (eq kind (draft-kind effect)))
            (let ((fresh (new-effect kind)))
              (setf (draft-kind effect) kind
@@ -499,7 +498,7 @@ teaches it."
       (if (member element (known-elements player))
           (setf (draft-element effect) element
                 *forge-note* NIL)
-          (setf *forge-note* (format NIL "You don't know ~(~a~) yet: glyphs in the dungeon teach it." element))))
+          (setf *forge-note* (format NIL "You don't know ~(~a~) yet: glyphs teach it." element))))
     (forge-changed)))
 
 (defun forge-set-delivery (delivery &optional (player *player*))
@@ -538,12 +537,12 @@ weapon's enchantment. The spell, or NIL (and the note says why) if it can't be m
                  (progn
                    (setf (sink-spell player sink) spell)
                    (forge-select sink player)
-                   (setf *forge-note* (format NIL "~a enchanted with ~a, for ~d dust."
-                                              (sink-title sink) (spell-title spell) cost)))
+                   (setf *forge-note* (note-with-title (spell-title spell) "~a enchanted with ~a, for ~d dust."
+                                                       (sink-title sink) :title cost)))
                  (multiple-value-bind (cell key) (give-rune player spell)
                    (forge-select (nth cell (inventory player)) player)
-                   (setf *forge-note* (format NIL "Made ~a for ~d dust: ~:[in the bag~;on key ~:*~d~]."
-                                              (spell-title spell) cost (and key (1+ key))))))
+                   (setf *forge-note* (note-with-title (spell-title spell) "Made ~a for ~d dust: ~:[in the bag~;on key ~:*~d~]."
+                                                       :title cost (and key (1+ key))))))
              spell)))))
 
 (defun forge-destroy (&optional (player *player*))
@@ -565,7 +564,7 @@ call only arms it (*FORGE-ARMED*); a second does it."
                  (destroy-stack player sink))
              (give-item player :dust back)
              (forge-select (if weapon sink :new) player)
-             (setf *forge-note* (format NIL "~:[Unweaved~;Disenchanted~] ~a: ~d dust back." weapon title back))
+             (setf *forge-note* (note-with-title title "~:[Unweaved~;Disenchanted~] ~a: ~d dust back." weapon :title back))
              T)))))
 
 (defun near-altar-p (player)
@@ -1269,17 +1268,25 @@ then only refuses (FORGE-MAKE)."))
   (let ((problem (and *forge-draft* (draft-problem *forge-draft*))))
     (cond (*forge-note* (values *forge-note* NIL))
           (*forge-armed*
-           (values (format NIL "~:[Unweave~;Disenchant~] ~a? Click again to do it."
-                           (weapon-sink-p *forge-armed*) (spell-title (sink-spell *player* *forge-armed*)))
+           (values (note-with-title (spell-title (sink-spell *player* *forge-armed*))
+                                    "~:[Unweave~;Disenchant~] ~a? Click again to do it."
+                                    (weapon-sink-p *forge-armed*) :title)
                    NIL))
-          (problem (values problem T))
+          (problem (values (fit-to-width problem (forge-note-width) *forge-note-size*) T))
           (T (values "" NIL)))))
 
+(defun note-with-title (title control &rest args)
+  "CONTROL formatted with ARGS, :TITLE among them standing for TITLE, a spell's name, cut short
+with an ellipsis as far as the note keeps to one line."
+  (flet ((note (title) (apply #'format NIL control (substitute title :title args))))
+    (let* ((width (forge-note-width))
+           (room (- width (menu-text-width (note "") *forge-note-size*))))
+      (fit-to-width (note (fit-to-width title room *forge-note-size*)) width *forge-note-size*))))
+
 (defun status-lines (draft)
-  "Lines the note under the work can need: two at least, and more for what it says now or, with
-a draft, its longest problem a dial can bring (the dust's: the dials change what it needs)."
-  (max 2 (note-lines (forge-note-text))
-       (if draft (note-lines (dust-problem 9999 99999)) 0)))
+  "Lines the note under the work needs: one, since every note is cut to one (FORGE-NOTE-TEXT)."
+  (declare (ignore draft))
+  (max 1 (note-lines (forge-note-text))))
 
 (defun shown-spell (player)
   "The spell the forge shows: its draft's, or the rune's or enchantment it only shows; NIL for a
@@ -1592,7 +1599,7 @@ read as apart.")
 (defparameter *forge-card-gap* 7
   "UI units between one effect's card and the next, its row's gap included, so each reads as one.")
 
-(defparameter *forge-card-pad* 4 "UI units between a card's edge and its rows.")
+(defparameter *forge-card-pad* 7 "UI units between a card's edge and its rows.")
 (defparameter *forge-card-inner* 2 "UI units between a card's tiles and its dials.")
 
 (defun card-height ()
@@ -1620,7 +1627,7 @@ gauge, the deliveries, every effect a spell may have, the hint row and the note.
      (* *max-spell-effects* (card-height))
      (* (1- *max-spell-effects*) *forge-card-gap*)
      (+ (hint-row-height) *forge-gap*)
-     (+ (note-row-height (max 2 (note-lines (dust-problem 9999 99999)))) *forge-gap*)))
+     (+ (note-row-height 1) *forge-gap*)))
 
 (defun work-spacer (column)
   "Fill COLUMN, the work's, down to WORK-HEIGHT with an empty row, so its buttons stay put."

@@ -1781,8 +1781,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the menu font, never counted in characters** (`menu-text-width`, `wrap-to-width`, `text-height`,
   menu.lisp: Jersey 15 is about 13 px a character at 20 and not fixed-width). Its `forge-note`s wrap
   (Alloy's `:wrap`) in rows as tall as `note-lines` measures; **a row too short for its text draws
-  none of it**, and a dial changes text without a remake, so the note's row is as tall as what it
-  says now or the dust's longest problem (`status-lines`), and every hint must fit the hint row
+  none of it**, and a dial changes text without a remake, so the note under the work keeps to one
+  line at the hint's size: its texts are short, a spell's name in one is cut to fit
+  (`note-with-title`) and anything still too wide ends in an ellipsis (`forge-note-text`), which
+  leaves the cards their room (`status-lines`); every hint must fit the hint row
   (`forge-hint-problems`). The Unweave or Disenchant button is as wide as its label, which the
   second click lengthens. `tools/forge_text.sh` checks every text it can show: every delivery with
   up to three effects and every weapon with up to two, dials at their ends, each effect in hand,
