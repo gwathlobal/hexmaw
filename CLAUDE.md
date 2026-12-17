@@ -1859,8 +1859,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
     (`torch-kindle`), its floor ring's runes light round it (`forge-wake`, the forge shader's
     `wake_turn`), embers drawn in from the ring to the rune bed (`draw-mote`, necromancer.lisp);
   - **the gather** (`forging-gather`, `*forging-gather*`): the hands cast (their `last-cast` and a
-    `cast-time` run at `*forging-cast-rate*`), motes of the spell's ramp stream from them
-    (`hand-point`) into the rune bed, the arcane dust it costs pours from them down into the maw
+    `cast-time` run at `*forging-cast-rate*`), motes of the spell's ramp are drawn in to the rune bed from
+    the air all round it (`gather-point`, `*gather-reach*`, never in a wall: from the hands too, two
+    streams from the player were too many), the arcane dust it costs pours from the hands down into the maw
     (`*forging-dust-rate*`, the `:ward` ramp's violet), which glows brighter as it is fed (`forge-feed`),
     the view narrows to `*forging-push-fov*` and shakes harder (`kick-camera`: the shake shows while
     forging, `camera-shake-view`);

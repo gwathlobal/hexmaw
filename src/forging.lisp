@@ -600,6 +600,21 @@ drawn in from it to the rune bed."
   "Where a weapon being enchanted lies: on the rune bed, over the sigil."
   (ceremony-altar ceremony))
 
+(defparameter *gather-reach* '(1.2 2.4) "Metres from the rune bed the spell's light is drawn in from, least and most.")
+
+(defun gather-point (top)
+  "A point in the open round TOP, *GATHER-REACH* off and mostly above it, or NIL after a few tries."
+  (destructuring-bind (r0 r1) *gather-reach*
+    (loop repeat 4
+          do (let* ((a (random (* 2 pi)))
+                    (b (- (random 1.3) 0.3))
+                    (r (+ r0 (random (- r1 r0))))
+                    (x (float (+ (vx top) (* r (cos a) (cos b))) 0f0))
+                    (y (float (+ (vy top) (* r (sin b))) 0f0))
+                    (z (float (+ (vz top) (* r (sin a) (cos b))) 0f0)))
+               (unless (solid-at x y z)
+                 (return (vec x y z)))))))
+
 (defun forging-gather (ceremony time dt)
   "The spell's light pouring from the hands into the forge, or into the weapon on its rune bed, the view
 shaking harder as it does."
@@ -607,8 +622,11 @@ shaking harder as it does."
         (top (if (ceremony-sink ceremony) (enchant-point ceremony) (ceremony-altar ceremony)))
         (forge (ceremony-forge ceremony)))
     (when (< 0.0 k 1.0)
+      ;; The spell's light drawn in to the rune bed from the air all round it (the hands give only
+      ;; the dust, below): from a point in the open, not in a wall.
       (loop repeat (floor (+ (* 70 dt) (random 1.0)))
-            do (draw-mote (hand-point (if (< (random 1.0) 0.5) -1 1)) top (+ 0.25 (random 0.15)) (ceremony-ramp ceremony)))
+            do (let ((from (gather-point top)))
+                 (when from (draw-mote from top (+ 0.35 (random 0.2)) (ceremony-ramp ceremony)))))
       ;; Its price: the arcane dust poured from the hands down into the maw, which glows as it feeds.
       (when (and forge (forge-mouth forge))
         (loop repeat (floor (+ (* *forging-dust-rate* (grand-scale ceremony 0.5) dt) (random 1.0)))
