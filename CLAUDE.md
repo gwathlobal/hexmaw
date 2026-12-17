@@ -1865,14 +1865,26 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
     gold (`*slot-flash*`, inventory.lisp) to `forge-rise`.
 
   **Enchanting** (the ceremony's `sink` a weapon, `weapon-sink-p`) has the same beats with the weapon
-  in the rune's place (`forging-weapon`): in the gather its picture (a `forge-weapon`, a `rim-glow`
-  `fx-sprite` of its loot strip, or for the shield, which has none, its icon) comes down out of the hands
-  and is laid flat along the forge's lip (`forge-lip`, `lay-flat`), spanning it (`*enchant-span*`), the
-  hands then out of view (`*hands-forging*`, hands.lisp, since low in the view they hid it); through
-  the burn the sigil's light pours from the rune bed into it, its outline (two texels, `rim-width`)
-  and its whole picture (`rim-shade`, `*enchant-shade*`) glowing in the spell's colour up to
-  `*enchant-rim*`, under a lamp of its light on the lip (`weapon-lamp`); and from `*enchant-lift*` it
-  lifts over the forge, hangs turning and streaks to its key as a rune does.
+  in the rune's place (`forging-weapon`). The weapon is a `voxel-weapon`: its pickup's picture (the
+  shield, which has none, its icon) extruded into texel cubes one texel deep, at the house's density
+  (`*voxel-weapons*`: its texels a metre, and whether it hangs upside down), a mesh made once per
+  weapon (`voxel-mesh`, `*voxel-meshes*`, staged by `preload-forging`) and drawn turned and placed by
+  uniforms, lit as the level is, its rim cubes (an empty side) glowing in the spell's colour, the whole
+  of it brightened toward it (`*enchant-shade*`) and lit by it and the braziers (`*voxel-fill*`): a flat
+  sprite turned in 3D smeared into slivers, and scaled it broke the house's density. Its texels come
+  from `tools/make_voxels.py` (`data/sprites/voxels/`; run it again after redrawing a pickup:
+
+  ```bash
+  tools/make_voxels.py data/sprites/voxels sword=data/sprites/pickups/loot-sword spear=data/sprites/pickups/loot-spear maul=data/sprites/pickups/loot-maul shield=data/sprites/icons/weapons:8
+  ```
+
+  ). In the gather it comes down out of the hands and is laid flat along the forge's lip
+  (`forge-lip`, `lay-flat-turn`), never larger than its own size and shrunk to `*enchant-span*` (the
+  spear), the hands then out of view (`*hands-forging*`, hands.lisp, since low in the view they hid
+  it); through the burn the sigil's light pours from the rune bed into it, up to `*enchant-rim*`, under
+  a lamp of its light on the lip (`weapon-lamp`); from `*enchant-lift*` it rises upright,
+  `*enchant-hang-out*` out over the lip, swaying `*enchant-sway*` either way as it faces the viewer
+  (turned further, its edge showed), and streaks to its key as a rune does.
   The forge flares all through (`*forge-flare*`, `forging-flare`, at its height at the release), its
   grooves turning to the spell's light, and is the room's light: through the wake the rest goes dark,
   down to `*forging-dark*` of it, until the rune flies (`*world-light*`, lights.lisp: a share of the

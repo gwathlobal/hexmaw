@@ -128,60 +128,170 @@ void main(){
     (when (typep camera 'fps-camera)
       (face-camera forge-rune camera))))
 
-;;; A weapon being enchanted: its pickup's picture (the shield, which has none, its icon), its outline
-;;; glowing in the spell's colour as the loot's does (RIM-GLOW, monster.lisp).
+;;; A weapon being enchanted: its pickup's picture (the shield, which has none, its icon) extruded into
+;;; texel cubes, one texel thick (tools/make_voxels.py writes their texels to data/sprites/voxels/),
+;;; so laid on the lip and turned over the forge it stays as crisp as the room's art: a flat sprite
+;;; turned in 3D smeared into slivers. Drawn at the house's density, lit as the level is; its rim (the
+;;; cubes with an empty side) glows in the spell's colour and the whole of it brightens toward it.
 
-(define-shader-entity forge-weapon (rim-glow fx-sprite)
-  ((spell :initarg :spell :reader enchanting-spell)
-   (frame :initarg :frame :initform NIL :reader still-frame :documentation "A frame it shows still, or NIL to play its strip.")
+(defparameter *voxel-weapons* '(:sword (:sword 64) :spear (:spear 64) :maul (:maul 64 T) :shield (:shield 48))
+  "Each weapon the forge enchants: its texels' file in data/sprites/voxels/, its texels a metre (the
+shield's icon at the house's least, as the sigil is), and true if it hangs upside down (the maul's
+pickup lies head down).")
+(defparameter *voxel-fill* 0.6
+  "How much of its spell's colour lights a weapon being enchanted, at full glow: hanging before the
+forge, the forge's lamp behind it, it was a dark shape.")
+
+(defvar *voxel-meshes* NIL "Each weapon's mesh, made once (VOXEL-MESH): (vertex-array . corners), by name.")
+
+(defun voxel-vertices (name)
+  "NAME's texels as cubes a texel a side and deep, the picture's middle at the origin, in texels:
+10 floats a corner (position, normal, colour, rim), only the faces with nothing beside them."
+  (let* ((data (with-open-file (in (data-path (format NIL "sprites/voxels/~(~a~).lisp" name)))
+                 (let ((*read-eval* NIL)) (read in))))
+         (w (getf data :width)) (h (getf data :height))
+         (cells (make-hash-table :test 'equal))
+         (out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T)))
+    (dolist (c (getf data :texels)) (setf (gethash (list (first c) (second c)) cells) (cddr c)))
+    (maphash
+     (lambda (key color)
+       (destructuring-bind (x y) key
+         (let* ((x0 (- x (/ w 2.0))) (x1 (+ x0 1)) (y0 (- y (/ h 2.0))) (y1 (+ y0 1)) (z0 -0.5) (z1 0.5)
+                (rim (if (every (lambda (d) (gethash (list (+ x (first d)) (+ y (second d))) cells))
+                                '((1 0) (-1 0) (0 1) (0 -1)))
+                         0.0 1.0)))
+           (flet ((quad (corners normal shade)
+                    (dolist (i '(0 1 2 0 2 3))
+                      (dolist (v (append (nth i corners) normal (mapcar (lambda (c) (* shade c)) color) (list rim)))
+                        (vector-push-extend (float v 0f0) out)))))
+             (quad (list (list x0 y0 z1) (list x1 y0 z1) (list x1 y1 z1) (list x0 y1 z1)) '(0 0 1) 1.0)
+             (quad (list (list x1 y0 z0) (list x0 y0 z0) (list x0 y1 z0) (list x1 y1 z0)) '(0 0 -1) 1.0)
+             (unless (gethash (list (1- x) y) cells)
+               (quad (list (list x0 y0 z0) (list x0 y0 z1) (list x0 y1 z1) (list x0 y1 z0)) '(-1 0 0) 0.8))
+             (unless (gethash (list (1+ x) y) cells)
+               (quad (list (list x1 y0 z1) (list x1 y0 z0) (list x1 y1 z0) (list x1 y1 z1)) '(1 0 0) 0.8))
+             (unless (gethash (list x (1+ y)) cells)
+               (quad (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0) 0.9))
+             (unless (gethash (list x (1- y)) cells)
+               (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7))))))
+     cells)
+    (values (coerce out '(simple-array single-float (*))) h)))
+
+(defun voxel-mesh (name)
+  "NAME's mesh, made once: its vertex array, its corners, and its height in texels."
+  (or (getf *voxel-meshes* name)
+      (multiple-value-bind (data height) (voxel-vertices name)
+        (let* ((vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw))
+               (stride (* 4 10))
+               (vao (make-instance 'vertex-array :vertex-form :triangles
+                                                 :bindings `((,vbo :size 3 :offset 0 :stride ,stride :index 0)
+                                                             (,vbo :size 3 :offset 12 :stride ,stride :index 1)
+                                                             (,vbo :size 3 :offset 24 :stride ,stride :index 2)
+                                                             (,vbo :size 1 :offset 36 :stride ,stride :index 3)))))
+          (setf (getf *voxel-meshes* name) (list vao (floor (length data) 10) height))))))
+
+(define-shader-entity voxel-weapon (lit-entity renderable listener)
+  ((name :initarg :name :reader voxel-name)
+   (spell :initarg :spell :initform NIL :reader enchanting-spell)
+   (place :initform (vec 0 0 0) :reader voxel-place :documentation "Where its middle is.")
+   (turn :initform (quat) :accessor voxel-turn)
+   (size :initform 1.0 :accessor voxel-size :documentation "Its scale over its texels' own size.")
    (strength :initform 0.0 :accessor rim-strength :documentation "How strongly it glows: 0 to about 2.4.")
-   (shade :initform (vec 1 1 1) :reader weapon-shade :documentation "Its whole picture, brightened toward the spell's colour.")))
+   (glow :initform (vec4 0 0 0 0) :reader voxel-glow))
+  (:documentation "A weapon being enchanted, its picture extruded into texel cubes."))
 
-(defmethod rim-width ((weapon forge-weapon)) 2)
-(defmethod rim-shade ((weapon forge-weapon)) (weapon-shade weapon))
+(defun voxel-texel (weapon)
+  (/ 1.0 (second (getf *voxel-weapons* (voxel-name weapon)))))
+
+(defun voxel-length (weapon)
+  "Metres from its picture's foot to its top, at its own size."
+  (* (third (voxel-mesh (voxel-name weapon))) (voxel-texel weapon)))
+
+(defmethod stage :after ((weapon voxel-weapon) (area staging-area))
+  (stage (first (voxel-mesh (voxel-name weapon))) area))
 
 (defparameter *enchant-shade* 0.45 "How far a weapon being enchanted brightens toward its spell's colour at full glow.")
 
-;; Placed by the ceremony: lying on the lip, then turned to the camera as it lifts.
-(define-handler (forge-weapon tick) (dt)
-  (incf (age forge-weapon) dt)
-  (let* ((animation (sprite-animation forge-weapon))
-         (atlas (animation-atlas animation))
-         (count (getf atlas :frames)))
-    (strip-uv (frame-uv forge-weapon) atlas
-              (or (still-frame forge-weapon) (mod (floor (* (age forge-weapon) (animation-fps animation))) count))
-              count))
-  (let ((glow (glow forge-weapon))
-        (shade (weapon-shade forge-weapon))
-        (k (* *enchant-shade* (min 1.0 (rim-strength forge-weapon)))))
-    (spell-tint (enchanting-spell forge-weapon) glow 1.0)
-    (setf (vw glow) (float (min 1.0 (rim-strength forge-weapon)) 0f0)
-          (vx shade) (float (+ 1.0 (* k (vx glow))) 0f0)
-          (vy shade) (float (+ 1.0 (* k (vy glow))) 0f0)
-          (vz shade) (float (+ 1.0 (* k (vz glow))) 0f0))))
+(defmethod render ((weapon voxel-weapon) (program shader-program))
+  (destructuring-bind (vao count height) (voxel-mesh (voxel-name weapon))
+    (declare (ignore height))
+    (let ((glow (voxel-glow weapon)))
+      (if (enchanting-spell weapon) (spell-tint (enchanting-spell weapon) glow 1.0) (vsetf glow 1 1 1 0))
+      (setf (vw glow) (float (rim-strength weapon) 0f0)))
+    (setf (uniform program "view_matrix") (view-matrix)
+          (uniform program "projection_matrix") (projection-matrix))
+    (set-fog-uniforms program)
+    (setf (uniform program "light_snap") 0.0 (uniform program "light_bands") 0.0
+          (uniform program "model_offset") (voxel-place weapon)
+          (uniform program "model_turn") (qmat (voxel-turn weapon))
+          (uniform program "model_scale") (float (* (voxel-texel weapon) (voxel-size weapon)) 0f0)
+          (uniform program "glow") (voxel-glow weapon)
+          (uniform program "shade") (float (* *enchant-shade* (min 1.0 (rim-strength weapon))) 0f0)
+          ;; Lit by its spell's glow and, while the room is dark, by the forge's braziers.
+          (uniform program "fill") (v+ (v* (vxyz (voxel-glow weapon)) (* *voxel-fill* (min 1.0 (rim-strength weapon))))
+                                       (v* *forge-light-color* (* *forge-fill* (- 1.0 *world-light*)))))
+    (render-array vao :vertex-count count)))
 
-(defmethod faces-camera-p ((weapon forge-weapon)) NIL)
+(define-class-shader (voxel-weapon :vertex-shader)
+  "layout (location = 0) in vec3 position;
+layout (location = 1) in vec3 in_normal;
+layout (location = 2) in vec3 in_color;
+layout (location = 3) in float in_rim;
+uniform mat4 view_matrix;
+uniform mat4 projection_matrix;
+uniform vec3 model_offset;
+uniform mat3 model_turn;
+uniform float model_scale;
+out vec3 v_world_position;
+out vec3 v_view_position;
+out vec3 v_normal;
+out vec3 v_color;
+out float v_rim;
 
-(defparameter *forging-icon-size* (/ 20 48.0) "Metres across the shield's icon laid on the lip: as the sigil's.")
+void main(){
+  vec3 world = model_offset + model_turn * (position * model_scale);
+  vec4 view_position = view_matrix * vec4(world, 1.0);
+  gl_Position = projection_matrix * view_position;
+  v_world_position = world;
+  v_view_position = view_position.xyz;
+  v_normal = model_turn * in_normal;
+  v_color = in_color;
+  v_rim = in_rim;
+}")
 
-(defun make-forge-weapon (sink spell at)
-  "The picture of SINK's weapon being enchanted with SPELL, at AT."
-  (let ((weapon (if (guard-sink-p sink)
-                    (make-instance 'forge-weapon :animation (find-fx-animation 'weapon-icons) :spell spell
-                                                 :frame (getf *spell-icons* :ward) :location (vcopy at))
-                    (make-instance 'forge-weapon :animation (find-fx-animation (weapon-loot-strip (find-weapon (sink-weapon sink))))
-                                                 :spell spell :location (vcopy at)))))
-    (when (guard-sink-p sink)
-      (setf (scaling weapon) (vec *forging-icon-size* *forging-icon-size* 1.0)))
-    weapon))
+(define-class-shader (voxel-weapon :fragment-shader)
+  "in vec3 v_world_position;
+in vec3 v_view_position;
+in vec3 v_normal;
+in vec3 v_color;
+in float v_rim;
+uniform vec4 glow;
+uniform float shade;
+uniform vec3 fill;
+out vec4 color;
 
-(defun lay-flat (weapon right)
-  "Lay WEAPON's picture flat, face up, its length (the picture's up) along RIGHT."
-  (let ((across (qfrom-angle +vz+ (float (- (/ pi 2)) 0f0)))
-        (flat (qfrom-angle +vx+ (float (- (/ pi 2)) 0f0)))
-        (turn (qfrom-angle +vy+ (float (atan (- (vz right)) (vx right)) 0f0))))
-    ;; Q* turns by its first quaternion first: across, then flat, then about +Y.
-    (setf (orientation weapon) (q* across (q* flat turn)))))
+void main(){
+  vec3 n = normalize(v_normal);
+  vec3 p = v_world_position;
+  vec3 light = band_light(light_at(snap_position(p), n, 1.0, p + n * 0.05));
+  vec3 lamp = lamp_part(light);
+  // Brightened toward its spell's colour, its rim lit in it: a lit edge, as RIM-GLOW's is.
+  vec3 surface = v_color * (vec3(1.0) + shade * glow.rgb);
+  vec3 lit = fog_lit(surface * (light - lamp), surface * (lamp + fill), length(v_view_position));
+  float edge = v_rim * min(1.0, glow.a) * 0.85;
+  color = vec4(mix(lit, max(glow.rgb * 0.9 * (0.6 + 0.4 * min(1.0, glow.a)), lit), edge), 1.0);
+}")
+
+(defun make-voxel-weapon (sink spell)
+  "The texel-cube picture of SINK's weapon being enchanted with SPELL."
+  (make-instance 'voxel-weapon :name (if (guard-sink-p sink) :shield (sink-weapon sink)) :spell spell))
+
+(defun lay-flat-turn (right)
+  "The turn that lays a picture flat, face up, its length (the picture's up) along RIGHT.
+Q* turns by its first quaternion first: across, then flat, then about +Y."
+  (q* (qfrom-angle +vz+ (float (- (/ pi 2)) 0f0))
+      (q* (qfrom-angle +vx+ (float (- (/ pi 2)) 0f0))
+          (qfrom-angle +vy+ (float (atan (- (vz right)) (vx right)) 0f0)))))
 
 (defun rune-animation (spell)
   (find-fx-animation (getf *loot-rune-animations* (spell-look spell) 'loot-rune-arcane)))
@@ -583,27 +693,28 @@ its key, a trail of sparks behind it."
 (defparameter *enchant-rim* '(0.25 1.6 2.4)
   "Its outline's strength as it is laid, at the burn's end, and at the release.")
 (defparameter *enchant-lift* 2.85 "When the weapon lifts off the lip.")
-(defparameter *enchant-span* 0.95 "Metres the weapon spans along the lip, at most 1.3 times its size: a spear is shrunk to fit.")
-
-(defun weapon-size (weapon)
-  (if (still-frame weapon) *forging-icon-size* (float (animation-size (sprite-animation weapon)) 0f0)))
+(defparameter *enchant-span* 0.95 "Metres the weapon spans along the lip at most: a spear is shrunk to fit.")
+(defparameter *enchant-sway* 0.5 "Radians the weapon sways either way as it hangs, facing the viewer: turned further, its edge showed.")
+(defparameter *enchant-hang-out* 0.55 "Metres toward the viewer from over the rune bed the weapon hangs, out over the lip.")
 
 (defun forging-weapon (ceremony time dt burn)
   "The weapon being enchanted: brought down from the hands and laid on the forge's lip, its outline
 glowing in the spell's colour as the sigil's light pours into it from the rune bed, blazing at the
-release; then lifted over the forge, hanging there turning, and streaking to its key."
+release; then lifted out over the lip, upright and swaying, and streaking to its key."
   (let* ((sink (ceremony-sink ceremony))
          (spell (ceremony-spell ceremony))
          (ramp (ceremony-ramp ceremony))
          (top (ceremony-altar ceremony))
-         (hang (v+ top (vec 0 *forging-hang* 0)))
-         (start (first *forging-gather*)))
+         (start (first *forging-gather*))
+         (hang (let* ((eye (location *player*))
+                      (dx (- (vx eye) (vx top))) (dz (- (vz eye) (vz top)))
+                      (d (max 0.01 (sqrt (+ (* dx dx) (* dz dz))))))
+                 (v+ top (vec (* *enchant-hang-out* (/ dx d)) *forging-hang* (* *enchant-hang-out* (/ dz d)))))))
     (multiple-value-bind (lip right) (if (ceremony-forge ceremony)
                                          (forge-lip (ceremony-forge ceremony))
                                          (values (enchant-point ceremony) (vec 1 0 0)))
       (when (and (<= start time) (null (ceremony-weapon ceremony)))
-        (let ((weapon (make-forge-weapon sink spell (hand-point 1))))
-          (lay-flat weapon right)
+        (let ((weapon (make-voxel-weapon sink spell)))
           (enter weapon (scene +main+))
           (setf (ceremony-weapon ceremony) weapon
                 (weapon-lamp ceremony) (add-lamp (v+ lip (vec 0 0.2 0)) (vec 0 0 0) 2.5 :altar T))))
@@ -615,32 +726,34 @@ release; then lifted over the forge, hanging there turning, and streaking to its
             (let* ((lay (ease (/ (- time start) *enchant-lay-time*)))
                    (lift (ease (span-k time (list *enchant-lift* (second *forging-condense*)))))
                    (fly (ease (/ (- time *forging-fly-start*) *forging-fly-time*)))
-                   (loc (location weapon)))
+                   (fit (min 1.0 (/ *enchant-span* (voxel-length weapon))))
+                   (loc (voxel-place weapon)))
               ;; Its outline: faint as it is laid, filling through the burn, blazing at the release.
               (setf (rim-strength weapon)
                     (cond ((< time *forging-release*) (+ laid (* (- burnt laid) (max 0.0 (min 1.0 burn)))))
                           (T (max burnt (- released (* 2.0 (- time *forging-release*)))))))
               (cond ((< lift 0.001)
-                     ;; From the hand down onto the lip, spanning it.
-                     (let* ((hand (hand-point 1))
-                            (full (weapon-size weapon))
-                            (s (* full (min 1.3 (/ *enchant-span* full))))
-                            (scale (scaling weapon)))
-                       (v<- loc (v+ hand (v* (v- lip hand) lay)))
-                       (setf (vx scale) (float s 0f0) (vy scale) (float s 0f0))))
+                     ;; From the hand down onto the lip, lying along it, a texel's half over it.
+                     (let ((hand (hand-point 1))
+                           (rest (v+ lip (vec 0 (* 0.5 (voxel-texel weapon) fit) 0))))
+                       (v<- loc (v+ hand (v* (v- rest hand) lay)))
+                       (setf (voxel-turn weapon) (lay-flat-turn right)
+                             (voxel-size weapon) fit)))
                     (T
-                     ;; Lifted, turned to the camera, hanging and turning, then away to its key.
+                     ;; Lifted upright over the forge, turning about +Y, then away to its key,
+                     ;; shrinking to a slot's size.
                      (multiple-value-bind (target across) (slot-world-point (ceremony-slot ceremony) 0.6)
                        (let* ((over (v+ lip (v* (v- hang lip) lift)))
-                              (since (max 0.0 (- time (second *forging-condense*)))))
+                              (since (max 0.0 (- time *enchant-lift*)))
+                              (camera-yaw (vy (rotation *player*)))
+                              (stand (let ((sway (qfrom-angle +vy+ (float (- (* *enchant-sway* (sin (* 1.8 since))) camera-yaw) 0f0))))
+                                       ;; The maul's picture lies head down: turned head up about its depth first.
+                                       (if (third (getf *voxel-weapons* (voxel-name weapon)))
+                                           (q* (qfrom-angle +vz+ (float pi 0f0)) sway)
+                                           sway))))
                          (v<- loc (v+ over (v* (v- target over) fly)))
-                         (let ((camera (camera (scene +main+))))
-                           (when (typep camera 'fps-camera) (face-camera weapon camera)))
-                         (let* ((full (* *forging-rune-scale* (min 1.0 (/ *enchant-span* (weapon-size weapon))) (weapon-size weapon)))
-                                (s (+ (* full (- 1.0 fly)) (* across 0.8 fly)))
-                                (turn (if (< 0.0 fly) 1.0 (max 0.2 (abs (cos (* 2.2 since))))))
-                                (scale (scaling weapon)))
-                           (setf (vx scale) (float (* s turn) 0f0) (vy scale) (float s 0f0)))))))
+                         (setf (voxel-turn weapon) (if (< lift 1.0) (qslerp (lay-flat-turn right) stand lift) stand)
+                               (voxel-size weapon) (float (+ (* fit (- 1.0 fly)) (* (/ (* across 0.8) (voxel-length weapon)) fly)) 0f0))))))
               ;; Its light on the lip and the maw round it, with its glow; gone as it lifts.
               (let ((lamp (weapon-lamp ceremony)))
                 (when lamp
@@ -655,7 +768,7 @@ release; then lifted over the forge, hanging there turning, and streaking to its
                 (spray-sparks (vcopy loc) NIL 2 :ramp ramp :speed '(0.1 0.4)))
               (when (and (not (flashed-p ceremony)) (<= (+ *forging-fly-start* *forging-fly-time*) time))
                 (setf (flashed-p ceremony) T)
-                (despawn weapon)
+                (leave weapon (container weapon))
                 (setf *slot-flash* (ceremony-slot ceremony)
                       *slot-flash-left* *slot-flash-time*)
                 (play-sound :forge-rise)))))))))
@@ -792,9 +905,9 @@ comes up again."
           (when (forge-lamp forge) (v<- (color (forge-lamp forge)) *forge-light-color*))))
       (when *player* (setf (restore-flash *player*) 0.0))
       (when (weapon-lamp ceremony) (remove-lamp (weapon-lamp ceremony)))
-      (dolist (thing (list (ceremony-sigil ceremony) (ceremony-rune ceremony) (ceremony-weapon ceremony)))
+      (dolist (thing (list (ceremony-sigil ceremony) (ceremony-rune ceremony)))
         (when (and thing (container thing)) (despawn thing)))
-      (dolist (thing (list (ceremony-curtain ceremony) (ceremony-pillar ceremony)))
+      (dolist (thing (list (ceremony-curtain ceremony) (ceremony-pillar ceremony) (ceremony-weapon ceremony)))
         (when (and thing (container thing)) (leave thing (container thing))))
       (when (ceremony-lamp ceremony) (remove-lamp (ceremony-lamp ceremony)))
       (unless (flashed-p ceremony)
@@ -822,7 +935,8 @@ comes up again."
   "Load what the forging moment shows, which only appears mid-game; a new scene has none under way."
   (setf *forging* NIL)
   (preload (make-instance 'forge-sigil) scene)
-  (dolist (strip (list* 'weapon-icons (mapcar (lambda (name) (weapon-loot-strip (find-weapon name))) (loot-weapons))))
-    (preload (make-instance 'forge-weapon :animation (find-fx-animation strip)) scene))
+  ;; Each weapon's texel cubes, made once and staged with every scene.
+  (loop for (name) on *voxel-weapons* by #'cddr
+        do (preload (make-instance 'voxel-weapon :name name) scene))
   (loop for (nil name) on *loot-rune-animations* by #'cddr
         do (preload (make-instance 'forge-rune :animation (find-fx-animation name)) scene)))
