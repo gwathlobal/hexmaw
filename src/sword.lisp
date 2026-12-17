@@ -489,6 +489,15 @@ Its enchantment is its guard's, the shield's."
 (defun enchant-cost (spell)
   (max 1 (ceiling (* *enchant-cost-scale* (spell-power spell)))))
 
+(defparameter *shown-enchant-costs* (make-hash-table :test 'eq :weakness :key)
+  "ENCHANT-COST by spell, for what the HUD shows each tick: working it out allocates. Only for a
+weapon's own enchantment, which never changes; a reload starts it afresh.")
+
+(defun shown-enchant-cost (spell)
+  "ENCHANT-COST of SPELL, an enchantment in the bag, remembered."
+  (or (gethash spell *shown-enchant-costs*)
+      (setf (gethash spell *shown-enchant-costs*) (enchant-cost spell))))
+
 (defun held-weapon-stack (player)
   "The bag stack of the weapon PLAYER holds: the wanted hotbar slot's, while it is that weapon."
   (let ((stack (nth (wanted-slot player) (hotbar player))))
@@ -742,7 +751,7 @@ a guard's own for a guard.")
     (if spell
         (progn
           (spell-tint spell glow 1.0)
-          (setf (vw glow) (* (if (<= (enchant-cost spell) (mana *player*)) 1.0 *enchant-dim*)
+          (setf (vw glow) (* (if (<= (shown-enchant-cost spell) (mana *player*)) 1.0 *enchant-dim*)
                              (- *weapon-rim-strength*
                                 (* *weapon-rim-pulse* 0.5 (+ 1.0 (sin (* *weapon-rim-rate* *light-clock*))))))))
         (setf (vw glow) 0.0))))

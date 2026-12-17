@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The HUD's ticks allocate less: a status cell was hidden through a list of its parts made each
+  tick (`hide-status-cell`); a hotbar or bag cell holding a rune worked its tier out each tick for
+  its border (`spell-tier`, which reckons the spell's power in ratios), and now keeps it with the
+  rune it was for (the cell's `tier-spell`, `tier-color`); and an enchanted weapon's border and its
+  sprite's rim worked its cost a blow out each tick, now remembered by spell (`shown-enchant-cost`,
+  sword.lisp, only for what is shown: a stack's enchantment never changes).
+
 - Creatures' facing maths allocates nothing: `billboard-view` (every sprite, every tick) and the
   walks' and `face-target`'s `atan` took arguments the compiler didn't know were single floats, so
   `atan` worked in a boxed double; `turn-to` wrapped angles with the double `pi`. `atan2f` and
