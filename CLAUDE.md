@@ -359,6 +359,24 @@ Tick handlers and render methods run 100 times a second. Avoid allocating in the
 no `vec`/`v+`/`list` per frame. Mutate existing vectors with `(setf (vx v) ...)`,
 `nv+`, or reuse preallocated ones. SBCL's GC pauses show up as hitches.
 
+The usual leaks, all found in a running frame: **`pi` is a double**, so `(* 2 pi)` or
+`(mod a (* 2 pi))` boxes one (use `#.(float pi 0f0)`, or `wrap-angle`, sprite.lisp); `atan`
+on arguments the compiler can't tell are single floats boxes a double (`atan2f`);
+`(/ i n)` of two integers is a ratio, made afresh (`(/ (float i 0f0) n)`, the same float);
+an `&rest` function or `list*` called a tick makes a list; Trial's `rotate` makes a matrix
+(`turn-view`, player.lisp), its `update-buffer-data` an `&rest` list and a memory region
+(`stream-vertex-data`, uniforms.lisp). **`uniform` is the game's, not Trial's**: the package
+shadows it (`src/uniforms.lisp`), so `(setf (uniform ...))` passes vectors as floats and
+matrices through a kept buffer; Trial's own setter boxed 16 bytes a vector or matrix, and
+three of Trial's methods every frame meets (a `vertex-entity`'s render, a `colored-entity`'s
+and a `debug-text`'s `render :before`) are redefined there to use it. What a frame still
+allocates is Trial's and Alloy's: its tick event's `&rest` initargs, `map-visible`'s bag
+iterator, the `3d-camera` `project-view :after`'s `minv`, `construct-frame`, Alloy's layout
+update; about 0.6 MB in 6 s standing on seed 12345's first level, against 13.8 MB before.
+To find more, profile the render thread with `sb-sprof` in `:alloc` mode (`:threads` the
+thread named "render-loop", `:report :graph` for callers), and time a single call with
+`sb-ext:get-bytes-consed` around many of it inside `(game ...)`.
+
 Every GL call costs on the CPU: cl-opengl saves and restores the float modes around each
 one, and a uniform set by name is a string-hash lookup. An entity is about 20 calls a
 frame whatever its size, so the level's block boxes aren't entities (they're batched,
@@ -409,6 +427,8 @@ real time instead.
 
 ## Layout and conventions
 
+- `src/uniforms.lisp` (first after package.lisp): the game's `uniform`, which sets one without
+  allocating, Trial's methods redefined to use it, and `stream-vertex-data`; see "Per-frame code".
 - `src/dev.lisp`: eval server, reload, runtime-error guard, screenshots. Dev only.
 - `src/input.lisp`: key bindings. Every key and mouse button the game reacts to is an
   action's input in `*bindings*` (a `defvar`, so a reload keeps a rebinding; the defaults and
