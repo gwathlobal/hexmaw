@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`, given its date and version when a release is cut. The changelog
+- The Free Company's cache pedestal is carved oak like the others' carved stone: its shield and coin were painted red and gold.
 players get is `CHANGELOG.md`, drafted from this one at each release and approved before it
 ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 

@@ -4345,7 +4345,7 @@ python3 -c "from PIL import Image; Image.open('art/textures/pedestal-warden-2.pn
 tools/make_texture.py /tmp/pedestal-warden.png data/textures/pedestal-warden --metres 2 --strip 0.9 --palette art/style/palette.txt
 python3 -c "from PIL import Image; Image.open('art/textures/pedestal-ash-1.png').crop((42,0,1818,846)).save('/tmp/pedestal-ash.png')"
 tools/make_texture.py /tmp/pedestal-ash.png data/textures/pedestal-ash --metres 2 --strip 0.9 --palette art/style/palette.txt
-python3 -c "from PIL import Image; Image.open('art/textures/pedestal-company-1.png').crop((51,0,1811,846)).save('/tmp/pedestal-company.png')"
+python3 -c "from PIL import Image; Image.open('art/textures/pedestal-company-carved-1.png').crop((43,0,1793,846)).save('/tmp/pedestal-company.png')"
 tools/make_texture.py /tmp/pedestal-company.png data/textures/pedestal-company --metres 2 --strip 0.9 --palette art/style/palette.txt
 python3 -c "from PIL import Image; Image.open('art/textures/coffers-1.png').crop((342,362,969,989)).save('/tmp/coffers.png')"
 tools/make_texture.py /tmp/coffers.png data/textures/coffers --metres 2 --contrast 1.3 --palette art/style/palette.txt
