@@ -13,8 +13,10 @@
   :min-filter :nearest :mag-filter :nearest)
 
 (defparameter *glow-radius* 6.5 "How far a glowing prop's lamp reaches (*PROP-KINDS*' :GLOW).")
-(defparameter *prop-wall-clearance* 0.42
-  "Metres from a wall a floor prop stands at least: past a plinth (0.1 m) and half an urn.")
+(defparameter *prop-wall-margin* 0.12
+  "Metres between a floor prop's picture, turned to face along a wall, and the wall: past a plinth (0.1 m).")
+(defparameter *prop-wall-clearance* 0.65
+  "The most a floor prop is moved off a wall to: its half-width (PROP-HALF-WIDTH) and *PROP-WALL-MARGIN*.")
 (defparameter *glow-clearance* 0.7 "Metres round a glowing clump no floor prop stands in.")
 (defparameter *glow-strength* 1.2 "A glowing prop's lamp, times its :GLOW colour.")
 (defparameter *cave-glow-chance* 70
@@ -80,6 +82,10 @@ CLEAR-LEVEL empties it, and ADD-PROP-POOL draws them.")
     (unless entry (error "No prop ~s in the props' strip." name))
     (values (second entry) (third entry))))
 
+(defun prop-half-width (name)
+  "How far NAME's picture reaches either side of its middle, in metres (the strip's index), or 0.3."
+  (or (fourth (assoc name (getf (prop-atlas) :props) :test #'string-equal)) 0.3))
+
 (defun prop-kind (name)
   (rest (assoc name hexmaw.blueprint:*prop-kinds* :test #'string-equal)))
 
@@ -111,9 +117,17 @@ plinth). A fresh vec."
               do (let ((best NIL) (bx 0.0) (bz 0.0))
                    (dotimes (k 8)
                      (let* ((a (* k (/ pi 4))) (dx (float (cos a) 0f0)) (dz (float (sin a) 0f0)))
-                       (loop for d from 0.05 to clearance by 0.05
+                       (loop for d from 0.05 to (+ clearance 0.05) by 0.05
                              when (solid-p (float (+ (vx p) (* dx d)) 0f0) (float (+ (vz p) (* dz d)) 0f0))
-                               do (when (or (null best) (< d best)) (setf best d bx dx bz dz))
+                               do ;; Down to the centimetre: a 5 cm step left an urn in the plinth.
+                                  (let ((lo (- d 0.05)) (hi d))
+                                    (dotimes (i 3)
+                                      (let ((mid (/ (+ lo hi) 2)))
+                                        (if (solid-p (float (+ (vx p) (* dx mid)) 0f0) (float (+ (vz p) (* dz mid)) 0f0))
+                                            (setf hi mid)
+                                            (setf lo mid))))
+                                    (when (and (< hi clearance) (or (null best) (< hi best)))
+                                      (setf best hi bx dx bz dz)))
                                   (return))))
                    (unless best (return))
                    (let ((out (- clearance best)))
@@ -130,7 +144,8 @@ torch turned into one, placed before its scatter). One that blocks the way gets 
   ;; Clear of the walls: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in
   ;; the wall.
   (unless (getf (prop-kind name) :hangs)
-    (setf point (clear-of-walls point *prop-wall-clearance*)))
+    (setf point (clear-of-walls point (min *prop-wall-clearance*
+                                           (+ *prop-wall-margin* (prop-half-width name))))))
   (unless (or (getf (prop-kind name) :glow) (getf (prop-kind name) :hangs))
     (when (find-if (lambda (p)
                      (and (getf (prop-kind (prop-name p)) :glow)

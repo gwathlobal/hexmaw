@@ -10,8 +10,8 @@ Each NAME=HEIGHT takes the next frame of the sliced strip, crops it to what is d
 --flame, the prop named by --flame-on gets the torch's flame strip, scaled to the same density
 times --flame-scale, laid on its top, as many frames as the flame has (the torch's way,
 tools/overlay_strip.py). The strip has one row of cells, all the props' size, no gaps, each prop
-centred and standing on its cell's bottom; the .lisp index names each prop's first frame and how
-many it has. Several sliced strips joined by commas are read one after another (the cave props'
+centred and standing on its cell's bottom; the .lisp index names each prop's first frame, how
+many it has, and how far its picture reaches either side of its middle, in metres. Several sliced strips joined by commas are read one after another (the cave props'
 sheet after the dungeon's). --flip NAME stores a prop upside down (one that hangs from a ceiling,
 src/props.lisp draws it from its point down). Run tools/restyle.py --house on the PNG after.
 """
@@ -137,20 +137,26 @@ def main():
     index = []
     k = 0
     for name, imgs in pictures:
-        index.append((name, k, len(imgs)))
+        # Its widest frame's half-width in metres (64 px a metre, centred), for keeping it off walls.
+        half = 0.0
+        for img in imgs:
+            box = img.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox()
+            if box:
+                half = max(half, img.width / 2 - box[0], box[2] - img.width / 2)
+        index.append((name, k, len(imgs), round(half / 64.0, 3)))
         for img in imgs:
             sheet.alpha_composite(img, (k * cw + (cw - img.width) // 2, ch - img.height))
             k += 1
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out.with_suffix(".png"))
-    props = "\n          ".join(f'("{n}" {first} {count})' for n, first, count in index)
+    props = "\n          ".join(f'("{n}" {first} {count} {half})' for n, first, count, half in index)
     out.with_suffix(".lisp").write_text(
         f";;; Written by tools/assemble_props.py from {Path(args.strip).name}; do not edit.\n"
         f'(:image "{out.name}.png"\n :cell-width {cw} :cell-height {ch} :gap 0\n :frames {total}\n'
         f" :props ({props}))\n")
-    for name, first, count in index:
-        print(f"{name}: frame {first}, {count} frame(s)")
+    for name, first, count, half in index:
+        print(f"{name}: frame {first}, {count} frame(s), {half} m either side")
     print(f"{out.with_suffix('.png')}: {cw} x {ch} cells, {total} frames")
 
 
