@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Nothing competes with the forge's panel: the HUD, the weapons and the hands are hidden while it is
+  up, the altar's floating sigil too and its purple lamp put out, and the world behind is blocked out
+  in big greyed, darkened squares (`world-backdrop`) in place of the menu's veil. The cost line gives
+  the pool the bars showed: "51 of 999 MP per cast". The forge text sweep runs with a full pool.
 - The forge sets each effect on a darker card, and while nothing is hovered its hint row describes
   the draft ("Deals 10-14 frost damage and slows targets by 25-35% for 4 seconds."), kept current as
   the dials move; a hover shows that control's hint, as before. The hint row is three lines and gets

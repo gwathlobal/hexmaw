@@ -7,7 +7,9 @@ not the square badge and pips below, as "Recommended first slice" below plans it
 that resistances are a short line in the element's hint ("Resisted: rime hags 75%, skeleton
 warriors 50%. Weak: …"), not monster faces. Kind and element tiles set what they show directly,
 instead of cycling. What it is now is in CLAUDE.md's `src/forge.lisp` and `src/inventory.lisp`
-entries. Screenshots of the built screen: `forge-visual/built-*.png`.
+entries. Screenshots of the built screen: `forge-visual/built-*.png`. Later the world behind the panel was
+calmed (the HUD, weapons and the altar's sigil hidden, the world blocked out):
+`forge-visual/before-calm.png` against `built-calm-altar.png` and `built-calm-hall.png`.
 
 The spellforge works, but it reads like a form. This is a set of ideas for making it show
 pictures in place of most of its words, so players take it in faster and so it looks good in a

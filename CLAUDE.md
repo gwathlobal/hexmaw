@@ -385,7 +385,8 @@ kept by `main`'s `update` and `render`).
 render scale's share of the window (`render-size`, settings.lisp); `menu-ui`, Alloy's, which
 draws only while a panel is up (`main`'s update sets its `active-p`); and `hud-pass`, at the
 window's size and what reaches the screen. It draws the world pass's picture as its background
-(`world-backdrop`, nearest filtering, `late-rank` -1, so first), every `hud-element` (they draw
+(`world-backdrop`, nearest filtering, `late-rank` -1, so first; blocked out behind the spellforge,
+`world-veiled-p`), every `hud-element` (they draw
 there only, `object-renderable-p`; the hands and weapons with them, so they stay sharp), and
 the menu pass's picture over all (`menu-overlay`, rank 100). Both are `layer-quad`s, which
 must be `renderable` or the pass never sets their samplers. A pass that reads full-window
@@ -1682,6 +1683,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `*altar-reach*` across and `*altar-height*` of its top; the HUD's prompt line says "[E] Spellforge"
   there, the altar being one of E's targets, `interact-target`, townsfolk.lisp). E opens it (`open-forge`, `*game-state*`
   `:forge`, frozen; Esc or Leave closes it; `*forge-anywhere*` opens it anywhere in a debug version).
+  **Nothing competes with it**: while it is up the HUD, the weapons and the hands don't draw
+  (`forge-screen-p`, in `hud-element`'s `render :around`, hud.lisp; only the `layer-quad`s do), the
+  altar's sigil is hidden and its lamp out (`lamp-altar`, `lamp-brightness`; through the forging too,
+  `src/forging.lisp`), the panel has no veil (`menu-backdrop`'s `dim`, 0 for it), and the world behind is
+  blocked out (`world-backdrop`, main.lisp, while `world-veiled-p`: squares `*backdrop-block-rows*` of
+  the window's height, each the average of four samples, greyed by `*backdrop-grey*` and multiplied by
+  `*backdrop-shade*`, easing in and out over `*backdrop-veil-time*` in its `render :before`, since the
+  HUD pass's quads get no tick). The cost line carries the pool the bars would have shown: "51 of 999
+  MP per cast" (`pool-cost-text`; a stamina spell the most stamina).
   Making costs arcane dust (an item, `:dust`): a spell `*dust-per-mana*` (1) a point of its power
   (`spell-dust`, `spell-power`), an enchantment `*enchant-dust-scale*` (3) a point of its mana per blow
   (`enchant-dust`); destroying one gives back `*dust-refund*` (0.5) of that (`refund-dust`). Two tabs

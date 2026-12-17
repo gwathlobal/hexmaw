@@ -47,8 +47,14 @@ the rest of the art's pixels as the window grows (the weapons' are 3 and 5).")
   ;; No HUD on the main menu; the pause menu dims it instead.
   (not (eq *game-state* :title)))
 
+(defun forge-screen-p ()
+  "True while the spellforge's panel is up: the HUD, the weapons and the hands give way to it, and
+only the world (blocked out, WORLD-BACKDROP) and the panel draw."
+  (eq *game-state* :forge))
+
 (defmethod render :around ((element hud-element) (program shader-program))
-  (when (hud-shown-p element)
+  (when (and (hud-shown-p element)
+             (or (not (forge-screen-p)) (typep element 'layer-quad)))
     (with-pushed-matrix ((view-matrix :identity)
                          (projection-matrix :identity))
       ;; Pixel coordinates with the origin at the bottom left; z 0 is the near plane.

@@ -360,13 +360,19 @@ picture. Imps carry the stealable ones, so those are loaded carried too."
 
 (define-shader-entity altar-sigil (upright-fx) ())
 
+(defmethod render :around ((sigil altar-sigil) (program shader-program))
+  ;; Hidden while the spellforge is used: it hung in the middle of the view behind the panel, and
+  ;; the forging burns its rune onto the altar's top beneath it.
+  (unless (member *game-state* '(:forge :forging))
+    (call-next-method)))
+
 (defun add-altar (container top)
   "An altar whose top is point TOP: noted in *LEVEL-ALTARS*, with its sigil and lamp."
   (vector-push-extend (vcopy top) *level-altars*)
   (let ((sigil (make-instance 'altar-sigil :animation (find-fx-animation 'altar-sigil)
                                            :location (vec (vx top) (+ (vy top) *altar-sigil-lift*) (vz top)))))
     (enter sigil container)
-    (add-lamp (location sigil) *altar-light-color* *altar-light-radius* :flicker 0.15)
+    (add-lamp (location sigil) *altar-light-color* *altar-light-radius* :flicker 0.15 :altar T)
     sigil))
 
 ;;; Where they go.

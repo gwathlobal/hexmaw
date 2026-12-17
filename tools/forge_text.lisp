@@ -27,7 +27,9 @@ that no draft is refused for it, and the forge open. Run it in (GAME ...)."
         (remove-duplicates (append (known-effects *player*) (mapcar #'first *effect-kinds*) *forge-elements* (list :area))))
   (loop while (< (player-dust *player*) 5000)
         while (< 0 (give-item *player* :dust 999)))
+  ;; A full three-digit pool, the longest the cost line's "you have" gets.
   (setf (max-mana *player*) 999
+        (mana *player*) 999.0
         *forge-anywhere* T)
   (unless (eq *game-state* :forge) (open-forge))
   T)

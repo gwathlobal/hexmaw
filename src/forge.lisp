@@ -1108,7 +1108,8 @@ with a dark back and a border, the dust's icon and its number centred in the row
    (alloy:extent (alloy:un 2) (alloy:un 9) (alloy:un 16) (alloy:un 16))
    :pattern (zone-color :free))
   ((:label simple:text)
-   (alloy:extent (alloy:un 26) 0 (alloy:pw 0.6) (alloy:ph))
+   ;; As far as the dust chip, less a gap: "2058 of 999 MP per second" needs 347.
+   (alloy:extent (alloy:un 26) 0 (alloy:un (- (first *dust-chip*) 34)) (alloy:ph))
    alloy:text
    :pattern *menu-text-color* :size (alloy:un 19) :halign :start :valign :middle)
   ((:dust-back simple:rectangle)
@@ -1291,14 +1292,27 @@ draft with no effects."
           (draft (sink-title (draft-sink draft)))
           (T (spell-title (sink-spell player *forge-sink*))))))
 
+(defun pool-cost-text (spell pool)
+  "SPELL's cost with the POOL it is paid from in it: 51 of 999 MP per cast."
+  (let ((text (spell-cost-text spell)))
+    (let ((space (position #\Space text)))
+      (format NIL "~a of ~d~a" (subseq text 0 space) pool (subseq text space)))))
+
 (defun forge-cost-parts (player)
   "What the cost row shows: its tier (or :ENCHANT), what a cast or blow takes, and the dust."
   (let ((spell (shown-spell player))
         (weapon (weapon-sink-p *forge-sink*)))
     (cond ((null spell) (values :free "" ""))
-          (weapon (values :mana (format NIL "~d MP per blow" (enchant-cost spell))
+          (weapon (values :mana (format NIL "~d of ~d MP per blow" (enchant-cost spell) (floor (mana player)))
                           (princ-to-string (enchant-dust spell))))
-          (T (values (spell-tier spell) (spell-cost-text spell) (princ-to-string (spell-dust spell)))))))
+          (T (let ((tier (spell-tier spell)))
+               (values tier
+                       (case tier
+                         ;; The pool beside it: the HUD's bars are hidden while the forge is open.
+                         (:mana (pool-cost-text spell (floor (mana player))))
+                         (:stamina (pool-cost-text spell (floor (max-stamina player))))
+                         (T (spell-cost-text spell)))
+                       (princ-to-string (spell-dust spell))))))))
 
 (defun gauge-hint ()
   "The gauge's hint: the power and why it is of its tier, not the one below (the gauge shows the
@@ -1758,7 +1772,7 @@ CLASS made with INITARGS. The row, and the text's widget."
          ;; The two columns side by side in one row as tall as the taller, so their tops are
          ;; level, and that row centred in a cell the screen's height (PANEL-BACKDROP).
          (backdrop (panel-backdrop panel (+ *forge-left-width* 24 *forge-right-width*)
-                                   :cell-margins (alloy:margins 0)))
+                                   :cell-margins (alloy:margins 0) :dim 0.0))
          (frame (make-instance 'alloy:vertical-linear-layout :align :middle :cell-margins (alloy:margins 0)))
          (sides (make-instance 'alloy:grid-layout :col-sizes `(,*forge-left-width* 24 ,*forge-right-width*)
                                                   :row-sizes '(T)))

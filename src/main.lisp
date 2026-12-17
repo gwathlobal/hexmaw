@@ -358,20 +358,83 @@ void main(){
   layer_uv = in_uv;
 }")
 
-(define-shader-entity world-backdrop (layer-quad) ()
+(define-shader-entity world-backdrop (layer-quad)
+  ((veil :initform 0.0 :accessor backdrop-veil
+         :documentation "0 to 1: how far the world is blocked out behind a screen that wants it
+calm (WORLD-VEILED-P), eased over *BACKDROP-VEIL-TIME*.")
+   (clock :initform 0 :accessor backdrop-clock :documentation "GET-INTERNAL-REAL-TIME at the last frame.")
+   (screen :initform (vec2 1 1) :reader backdrop-screen))
   (:documentation "The world pass's picture, the window's background, each of its pixels a square
-of the window's (nearest filtering) at a render scale below 1."))
+of the window's (nearest filtering) at a render scale below 1. Behind the spellforge it is blocked
+out: big squares of its colours, greyed and darkened, so the room is still there but no edge or
+colour of it fights the panel."))
 
 (defmethod hud-shown-p ((backdrop world-backdrop)) T)
 (defmethod late-rank ((backdrop world-backdrop)) -1)
 
+(defparameter *backdrop-veil-time* 0.2 "Seconds the world takes to block out, or come back.")
+(defparameter *backdrop-block-rows* 90
+  "The blocked-out world's squares: the window's height over this, in screen pixels (8 at 720 rows).")
+(defparameter *backdrop-grey* 0.85 "How far the blocked-out world's colours go to grey.")
+(defparameter *backdrop-shade* (vec3 0.42 0.39 0.35)
+  "What the blocked-out world is multiplied by: dark, and a little warm, toward the panel's browns.")
+
+(defun world-veiled-p ()
+  "True while the world behind the screen should be blocked out: the spellforge's panel."
+  (eq *game-state* :forge))
+
+(defun step-backdrop-veil (backdrop)
+  "Ease BACKDROP's veil toward 1 while WORLD-VEILED-P, else 0, by the real time since the last
+frame. Here, not in a tick: the HUD pass's quads get none."
+  (let* ((now (get-internal-real-time))
+         (dt (min 0.1 (/ (- now (backdrop-clock backdrop)) (float internal-time-units-per-second 0f0))))
+         (target (if (world-veiled-p) 1.0 0.0))
+         (step (/ dt *backdrop-veil-time*))
+         (veil (backdrop-veil backdrop)))
+    (setf (backdrop-clock backdrop) now
+          (backdrop-veil backdrop) (if (< veil target) (min target (+ veil step)) (max target (- veil step))))))
+
+(defmethod render :before ((backdrop world-backdrop) (program shader-program))
+  (step-backdrop-veil backdrop)
+  (let ((veil (backdrop-veil backdrop))
+        (screen (backdrop-screen backdrop)))
+    (setf (uniform program "veil") veil)
+    (when (< 0.0 veil)
+      (setf (vx screen) (float (width *context*) 0f0)
+            (vy screen) (float (height *context*) 0f0))
+      (setf (uniform program "screen") screen
+            (uniform program "block") (* veil (max 1.0 (float (round (height *context*) *backdrop-block-rows*) 0f0)))
+            (uniform program "grey") (float *backdrop-grey* 0f0)
+            (uniform program "shade") *backdrop-shade*))))
+
 (define-class-shader (world-backdrop :fragment-shader)
   "uniform sampler2D world_layer;
+uniform float veil;
+uniform float block;
+uniform float grey;
+uniform vec2 screen;
+uniform vec3 shade;
 in vec2 layer_uv;
 out vec4 color;
 
 void main(){
-  color = vec4(texture(world_layer, layer_uv).rgb, 1.0);
+  vec3 c = texture(world_layer, layer_uv).rgb;
+  if(veil > 0.0){
+    // Each square the average of four samples in it, so it is its area's colour, not one pixel's.
+    float b = max(1.0, block);
+    vec2 cell = floor(gl_FragCoord.xy / b) * b;
+    vec3 m = vec3(0.0);
+    for(int i = 0; i < 2; i++){
+      for(int j = 0; j < 2; j++){
+        m += texture(world_layer, (cell + b * vec2(0.25 + 0.5 * float(i), 0.25 + 0.5 * float(j))) / screen).rgb;
+      }
+    }
+    m = m * 0.25;
+    float l = dot(m, vec3(0.299, 0.587, 0.114));
+    vec3 v = mix(m, vec3(l), grey) * shade;
+    c = mix(c, v, veil);
+  }
+  color = vec4(c, 1.0);
 }")
 
 (define-shader-entity menu-overlay (layer-quad) ()

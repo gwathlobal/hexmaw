@@ -88,13 +88,16 @@ cut loose from the old scene's passes."
 
 ;;; Panels.
 
-(defclass menu-backdrop (alloy:grid-layout) ()
+(defclass menu-backdrop (alloy:grid-layout)
+  ((dim :initarg :dim :initform *menu-dim* :reader backdrop-dim
+        :documentation "Its veil's opacity: the spellforge's is none, since the world behind it is
+blocked out (WORLD-BACKDROP)."))
   (:documentation "Fills the screen with a dark veil and holds the menu in its centre cell."))
 
 (presentations:define-realization (presentations:default-look-and-feel menu-backdrop)
   ((:veil simple:rectangle)
    (alloy:margins)
-   :pattern (chroma:color 0 0 0 *menu-dim*)))
+   :pattern (chroma:color 0 0 0 (backdrop-dim alloy:renderable))))
 
 ;; The main menu and the loading screen cover the game with a splash picture
 ;; (data/splash/, from tools/make_splash.py) instead of the veil.
