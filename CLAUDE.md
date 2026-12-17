@@ -5532,7 +5532,8 @@ or flowing in it; a `hang` is allowed). `dress plinth MATERIAL [HEIGHT DEPTH]` (
 along the foot of the walls, drawn only (`deco`), so the nav grid never sees it; `dress cornice
 MATERIAL [HEIGHT DEPTH]` (0.5, 0.25) under the ceiling, over a doorway whose lintel reaches it,
 solid but above every head (it needs a ceiling: the block's, the slab of the storey above or a wall
-over the cell; not under a `hang`); both wrap round a pillar's outer corners. `dress pilasters
+over the cell; not under a `hang`); both wrap round a pillar's outer corners, and the plinth runs on along a 45° wall the full storey tall
+(the wall's wedge again, its diagonal moved the plinth's depth out). `dress pilasters
 MATERIAL [SPACING WIDTH DEPTH OFFSET]` (4, 0.5, 0.2, 0) stand floor to ceiling at OFFSET plus whole
 SPACINGs from the block's corner along each wall, solid, never within `*pilaster-torch-reach*`
 (1 m) of a torch (which would stand off the pilaster) nor on a wall shorter than the pilaster and

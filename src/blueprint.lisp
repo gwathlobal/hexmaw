@@ -1591,7 +1591,21 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                                            (let ((x1 (nth-value 1 (col-span blueprint (1+ c))))
                                                  (cap (if (slab-cell-p blueprint (1+ k) r c) (- top *border*) top)))
                                              (wedge (remapped blueprint (second diagonal)) cut
-                                                    x0 (+ base y0) z0 x1 (min cap (+ base y1)) z1)))))))
+                                                    x0 (+ base y0) z0 x1 (min cap (+ base y1)) z1)
+                                             ;; A dressed room's plinth runs on along a 45° wall: the
+                                             ;; wedge again, its diagonal moved the plinth's depth out
+                                             ;; (its two sides at the cut corner pushed out by depth √2).
+                                             (let ((plinth (find "plinth" (dress blueprint) :key #'first :test #'string-equal)))
+                                               (when (and plinth (<= y0 1e-3) (<= 2.5 y1)
+                                                          (every (lambda (a) (member (first a) '(:diagonal :floor))) actions))
+                                                 (destructuring-bind (material height depth) (rest plinth)
+                                                   (let ((e (* depth (sqrt 2.0))) (px0 x0) (px1 x1) (pz0 z0) (pz1 z1))
+                                                     (ecase cut
+                                                       (1 (incf px1 e) (decf pz0 e))
+                                                       (2 (decf px0 e) (decf pz0 e))
+                                                       (3 (decf px0 e) (incf pz1 e))
+                                                       (4 (incf px1 e) (incf pz1 e)))
+                                                     (box "deco_" material NIL px0 base pz0 px1 (+ base height) pz1 cut)))))))))))
                                  (incf c 2)))))))
             ;; Props along the walls, by rule (scatter).
             (when (scatter blueprint)

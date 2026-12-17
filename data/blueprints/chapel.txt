@@ -22,7 +22,6 @@ legend
   j glass lancet-ash 1.2 ashlar        ; the Ashen Temple's
   y glass lancet-warden 1.2 ashlar     ; the Deepwardens'
   % box 0 0.4 dais
-  u box 0 0.4 dais, torch 2.4
   A box 0 1.2 stone, pickup reward    ; the altar stone, 0.8 m over the dais
   b box 0 0.5 beam                    ; a bench
   t torch 2.2
@@ -41,7 +40,7 @@ legend
   K wall, decal crack 1.0 50          ; decals (decals.lisp)
   Q wall, decal plaque 1.4 40
   G wall, decal moss 0.4 50
-  D box 0 0.4 dais, prop brazier      ; the nave: braziers on the dais's front corners
+  D box 0 0.4 dais, prop brazier      ; the nave: braziers on the dais, its light with the side torches
   C box 0 0.4 dais, prop candles 30   ; candles either side of the altar
   W banner maw 3.1 40                 ; tapestries on the nave's walls
   X banner war 3.1 40
@@ -51,9 +50,9 @@ legend
 
 plan 0
 ########################
-#RRR[[.u%%%%%%%%u.]]RRR#
-#R[[...%%C%AA%C%%...]]R#
-#RU....D%%%%%%%%D....UR#
+#RRR[[.%%%%%%%%%%.]]RRR#
+#R[[...%D%CAAC%D%...]]R#
+#RU....%%%%%%%%%%....UR#
 #Rt.........aa.......tR#
 #R...bbbb......bbbb...q#
 #RWo........MM......rXR#
