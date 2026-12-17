@@ -1697,7 +1697,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the rest an empty row above the buttons (`work-spacer`), so adding or removing an effect, changing
   tab or looking at a rune leaves the header and buttons where they are. The column has no minimum row
   height, which stretched those small rows. `*forge-section-gap*` sets the deliveries apart from the
-  first effect's card, `*forge-card-gap*` each card from the next. A rune it only shows lists its
+  first effect's card, `*forge-card-gap*` each card from the next, `*forge-card-pad*` a card's edge from its rows (empty rows, `card-pad`: a layout's cell margins pad every row alike). A rune it only shows lists its
   delivery (`delivery-text`, inventory.lisp), overcharge and effects, not why it is of its tier (the
   gauge shows it; the tooltip still says).
   Making costs arcane dust (an item, `:dust`): a spell `*dust-per-mana*` (1) a point of its power

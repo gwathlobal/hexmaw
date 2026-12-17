@@ -1589,13 +1589,20 @@ longer than the hint row holds."
   "Extra UI units between the deliveries (or the weapon) and the first effect's card, so the two
 read as apart.")
 
-(defparameter *forge-card-gap* 10
+(defparameter *forge-card-gap* 7
   "UI units between one effect's card and the next, its row's gap included, so each reads as one.")
 
+(defparameter *forge-card-pad* 4 "UI units between a card's edge and its rows.")
+(defparameter *forge-card-inner* 2 "UI units between a card's tiles and its dials.")
+
 (defun card-height ()
-  "UI units an effect's card takes in the column: its tiles' and dials' rows, each with the card's
-margin of 2 above and below, and the column's gap."
-  (+ (+ *forge-tile-size* 4) (+ *forge-row-height* 4) *forge-gap*))
+  "UI units an effect's card takes in the column: its tiles' and dials' rows, its pads above and below
+them and between them, and the column's gap."
+  (+ *forge-tile-size* *forge-row-height* (* 2 *forge-card-pad*) *forge-card-inner* *forge-gap*))
+
+(defun card-pad (card &optional (height *forge-card-pad*))
+  "An empty row HEIGHT tall in CARD."
+  (forge-row card '(T) height))
 
 (defun hint-row-height ()
   (+ (ceiling (text-height *forge-hint-lines* *forge-hint-size*)) 4))
@@ -1731,7 +1738,8 @@ CLASS made with INITARGS. The row, and the text's widget."
   (when (< 0 index)
     (forge-row column '(T) (- *forge-card-gap* *forge-gap*)))
   (let* ((draft *forge-draft*)
-         (column (let ((card (make-instance 'forge-card :cell-margins (alloy:margins 3 2))))
+         (column (let ((card (make-instance 'forge-card :cell-margins (alloy:margins 3 0)
+                                                    :min-size (alloy:size 1 1))))
                    (alloy:enter card column)
                    (when (eq column *forge-column*)
                      (incf *forge-column-height* (card-height)))
@@ -1740,7 +1748,7 @@ CLASS made with INITARGS. The row, and the text's widget."
          (kinds (offered-kinds draft))
          (elements (and (eq kind :damage) *forge-elements*))
          (tile *forge-tile-size*)
-         (row (forge-row column (append (make-list (length kinds) :initial-element tile)
+         (row (forge-row (progn (card-pad column) column) (append (make-list (length kinds) :initial-element tile)
                                         '(12)
                                         (make-list (length elements) :initial-element tile)
                                         (list T tile))
@@ -1762,6 +1770,7 @@ CLASS made with INITARGS. The row, and the text's widget."
                            :hint (if known (element-hint e) (locked-hint e)))))
     (forge-tile panel "remove" (lambda () (forge-remove-effect index)) row (+ 2 (length kinds) (length elements)) focus
                 :effect index :hint "Remove this effect.")
+    (card-pad column *forge-card-inner*)
     (let ((dials (forge-row column '(250 180 T))))
       (forge-dial panel 'forge-pips-dial
                   (lambda () (draft-magnitude effect))
@@ -1792,7 +1801,8 @@ CLASS made with INITARGS. The row, and the text's widget."
                           (lambda (v) (format NIL "+~a m" (metres-text v)))
                           (lambda (v) (if (< 0 v) (format NIL "~,1f m" (/ (round (* 2 v)) 2)) "1 target")))
                       dials 2 focus index (list :area index) (dial-hint kind :area (draft-delivery draft)))
-          (forge-text "" dials 2)))))
+          (forge-text "" dials 2)))
+    (card-pad column)))
 
 (defun shown-spell-lines (player sink)
   "What the forge says of a rune or an enchanted weapon it only shows: its effects."
