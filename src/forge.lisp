@@ -37,7 +37,6 @@
 margins (5 a side) and a row's (3 a side).")
 (defparameter *forge-label-size* 20 "A button's label's size (MENU-BUTTON, FORGE-CHOICE).")
 (defparameter *forge-note-size* 19 "A FORGE-NOTE's text's size.")
-(defparameter *forge-about-size* 15 "An effect's explanation's text's size (FORGE-ABOUT).")
 
 (defun forge-label-width ()
   "UI units a left-column button's label has: its margins are 1 a side."
@@ -46,10 +45,6 @@ margins (5 a side) and a row's (3 a side).")
 (defun forge-note-width ()
   "UI units a line of a FORGE-NOTE in the right column has: its margins are 4 a side."
   (- *forge-right-width* *forge-column-inset* 8))
-
-(defun forge-about-width ()
-  "UI units a line of an effect's explanation has: its margins are 6 and 4."
-  (- *forge-right-width* *forge-column-inset* 10))
 
 ;;; The draft.
 
@@ -154,10 +149,6 @@ with a sword), by name."
 (defun default-sink (player tab)
   "What a tab opens on: a new spell, or the first weapon carried."
   (if (eq tab :enchant) (or (first (carried-weapons player)) (first *guards*)) :new))
-
-(defun fit-label (text)
-  "TEXT cut, ending in .., to what a left-column button's label holds (FORGE-LABEL-WIDTH)."
-  (fit-to-width text (forge-label-width) *forge-label-size*))
 
 (defun known-kinds (player)
   (loop for (kind) in *effect-kinds* when (member kind (known-effects player)) collect kind))
@@ -370,15 +361,6 @@ what it holds, not what making it takes (DRAFT-PROBLEM). Generated loot asks it 
           ((and (not weapon) (null (position NIL (inventory player))))
            "No free bag cell for the rune."))))
 
-(defun draft-cost-text (draft player)
-  (declare (ignore player))
-  (if (null (draft-effects draft))
-      ""
-      (let ((spell (draft-spell draft)))
-        (if (weapon-sink-p (draft-sink draft))
-            (format NIL "~d MP a blow, ~d dust to enchant" (enchant-cost spell) (enchant-dust spell))
-            (format NIL "~a, ~d dust to make.~@[ ~a~]" (spell-cost-text spell) (spell-dust spell) (tier-line spell))))))
-
 ;;; Commands: each changes the draft or what the player holds, and says the screen is stale.
 
 (defun forge-changed ()
@@ -484,6 +466,40 @@ glyphs would teach more."
                   *forge-note* NIL)))
       (forge-changed))))
 
+(defun forge-set-kind (index kind &optional (player *player*))
+  "Turn the draft's effect INDEX into KIND; one PLAYER doesn't know only leaves a note of what
+teaches it."
+  (let ((effect (nth index (draft-effects *forge-draft*))))
+    (setf *forge-about-index* index)
+    (cond ((not (member kind (known-kinds player)))
+           (setf *forge-note* (format NIL "You don't know ~(~a~) yet: glyphs in the dungeon teach it." kind)))
+          ((not (eq kind (draft-kind effect)))
+           (let ((fresh (new-effect kind)))
+             (setf (draft-kind effect) kind
+                   (draft-magnitude effect) (draft-magnitude fresh)
+                   (draft-duration effect) (draft-duration fresh)
+                   (draft-element effect) (draft-element fresh)
+                   *forge-note* NIL)
+             (clamp-effect effect player))))
+    (forge-changed)))
+
+(defun forge-set-element (index element &optional (player *player*))
+  "Give the draft's damage effect INDEX ELEMENT; one PLAYER doesn't know only leaves a note."
+  (let ((effect (nth index (draft-effects *forge-draft*))))
+    (setf *forge-about-index* index)
+    (when (eq :damage (draft-kind effect))
+      (if (member element (known-elements player))
+          (setf (draft-element effect) element
+                *forge-note* NIL)
+          (setf *forge-note* (format NIL "You don't know ~(~a~) yet: glyphs in the dungeon teach it." element))))
+    (forge-changed)))
+
+(defun forge-set-delivery (delivery &optional (player *player*))
+  "Deliver the draft by DELIVERY; effects that can't land where it does become ones that can."
+  (setf (draft-delivery *forge-draft*) delivery)
+  (fit-effects *forge-draft* player)
+  (forge-changed))
+
 (defun forge-cycle-delivery (&optional (player *player*))
   "The next delivery; effects that can't land where it does become ones that can."
   (setf (draft-delivery *forge-draft*) (next-in *forge-deliveries* (draft-delivery *forge-draft*)))
@@ -574,7 +590,225 @@ call only arms it (*FORGE-ARMED*); a second does it."
 ;;; The screen: the tabs, what the player holds down the left, the work on the right.
 
 (defparameter *forge-row-height* 34)
-(defparameter *forge-gap* 5 "UI units between the rows of a column: the tallest draft's fill a 720-row screen.")
+(defparameter *forge-gap* 5 "UI units between the rows of a column.")
+(defparameter *forge-tile-size* 46 "UI units across a tile: a delivery's, an effect kind's, an element's.")
+(defparameter *forge-header-height* 80 "The rune's picture's row: its picture, name and cost.")
+(defparameter *forge-hint-size* 17 "The hint's text's size (FORGE-HINT).")
+(defparameter *forge-hint-lines* 2 "Lines the hint row holds: a hint must fit them (FORGE-HINT-PROBLEMS).")
+(defparameter *forge-selected-color* (chroma:color 0.30 0.22 0.07 0.95) "A selected choice's fill.")
+(defparameter *forge-selected-border* (chroma:color 0.98 0.80 0.32) "A selected choice's border.")
+(defparameter *forge-selected-text* (chroma:color 1.0 0.88 0.5) "A selected choice's label.")
+
+;;; Pictures. Alloy draws a whole image, not a cell of a strip, so the icons are pictures of their
+;;; own, cut from the HUD's strips (tools/split_icons.py).
+
+(defun forge-icon-path (name)
+  (data-path (format NIL "sprites/icons/single/~a.png" (or name "none"))))
+
+(defun forge-image (renderer name)
+  ;; Cached by path, as the splash is: each picture read once.
+  (simple:request-image renderer (forge-icon-path name) :filtering :nearest))
+
+(defun key-name (key) (string-downcase (string key)))
+
+(defun rune-picture (spell)
+  "SPELL's rune's picture as the names of its layers, back to front: its first effect's icon
+(SPELL-ICON-KEY), its delivery's badge and its further effects' pips, NIL for a missing one. The
+same picture as the HUD's (RUNE-MARKS, sword.lisp)."
+  (let ((effects (spell-effects spell)))
+    (list (key-name (spell-icon-key spell))
+          (and (getf *delivery-badges* (spell-delivery spell))
+               (format NIL "badge-~a" (key-name (spell-delivery spell))))
+          (and (second effects) (format NIL "pip0-~a" (key-name (effect-mark-key (second effects)))))
+          (and (third effects) (format NIL "pip1-~a" (key-name (effect-mark-key (third effects))))))))
+
+(defun weapon-picture (sink)
+  "A weapon's picture: its icon alone, as the HUD shows it."
+  (list (if (guard-sink-p sink) "ward" (key-name (sink-weapon sink))) NIL NIL NIL))
+
+(defun sink-picture (player sink)
+  "The picture of what SINK holds now: its draft's spell, its rune or enchantment, or a weapon's."
+  (let* ((draft (and (eq sink *forge-sink*) *forge-draft*))
+         (spell (if draft
+                    (and (draft-effects draft) (not (weapon-sink-p sink)) (draft-spell draft))
+                    (and (not (weapon-sink-p sink)) (sink-spell player sink)))))
+    (cond (spell (rune-picture spell))
+          ((weapon-sink-p sink) (weapon-picture sink))
+          (T (list NIL NIL NIL NIL)))))
+
+(defclass forge-picture (alloy:label)
+  ((layers :initarg :layers :reader picture-layers
+           :documentation "Its layers' icon names, back to front, four of them, NIL for none."))
+  (:documentation "A rune's picture, or an item's, drawn as large as its cell lets it."))
+
+(defmacro define-picture-realization (class &body other-shapes)
+  "The realization of CLASS, whose element has PICTURE-LAYERS: OTHER-SHAPES, then its picture's
+four layers inside BOUNDS-FORM."
+  (let ((bounds (if (eq (first other-shapes) :bounds) (second other-shapes) '(alloy:margins)))
+        (shapes (if (eq (first other-shapes) :bounds) (cddr other-shapes) other-shapes)))
+    `(presentations:define-realization (presentations:default-look-and-feel ,class)
+       ,@shapes
+       ,@(loop for i below 4
+               collect `((,(intern (format NIL "LAYER-~d" i) :keyword) simple:icon)
+                         ,bounds
+                         (forge-image alloy:renderer (nth ,i (picture-layers alloy:renderable)))
+                         :sizing :fit :halign :middle :valign :middle)))))
+
+(define-picture-realization forge-picture)
+
+(defmethod presentations::compute-sizing-strategy ((renderer presentations:default-look-and-feel) (picture forge-picture))
+  presentations::*fit-to-all-shapes*)
+
+;;; Hints: what a control does, in a line or two under the work, while it has the focus (a hover
+;;; gives it). They stand for the explanation box the forge had, which was always on and long.
+
+(defclass hinted ()
+  ((hint :initarg :hint :initform NIL :reader control-hint
+         :documentation "Its hint, a string or a function of no arguments giving one, or NIL.")
+   (hint-panel :initarg :hint-panel :initform NIL :reader hint-panel)))
+
+(defun hint-text (control)
+  (let ((hint (control-hint control)))
+    (if (functionp hint) (funcall hint) hint)))
+
+(defmethod (setf alloy:focus) :after (value (control hinted))
+  (when (and value (hint-panel control))
+    (show-hint (hint-panel control) (hint-text control))))
+
+(defun show-hint (panel text)
+  (setf (alloy:value (forge-hint-data panel)) (or text "")))
+
+;;; Blame: the part of a draft that keeps it from the tier below (TIER-FAULT's second value) shows
+;;; in its tier's colour.
+
+(defvar *forge-blame* NIL "What the draft on the forge is blamed for (TIER-REASON's second value).")
+
+(defclass blamable ()
+  ((blame-key :initarg :blame-key :initform NIL :reader blame-key
+              :documentation "What it stands for: :DELIVERY, :POWER, or (DIAL INDEX).")
+   (shown-blame :initform NIL :accessor shown-blame)))
+
+(defun blamed-p (control)
+  (and (blame-key control) (equal (blame-key control) *forge-blame*)))
+
+(defun blame-color ()
+  (let ((rgb (getf *tier-colors* (if *forge-draft*
+                                     (and (draft-effects *forge-draft*) (spell-tier (draft-spell *forge-draft*)))
+                                     :mana))))
+    (if rgb (apply #'chroma:color rgb) *forge-selected-border*)))
+
+;;; Buttons, tiles and dials.
+
+(defparameter *forge-locked-veil* (chroma:color 0.06 0.05 0.05 0.7) "Over the icon of a tile not known yet.")
+
+(defclass forge-choice (menu-button)
+  ((selected :initarg :selected :initform NIL :reader selected-p))
+  (:documentation "A button for one of a set (a tab, a rune, a weapon): the one chosen has a gold
+border, a warm fill and a gold label, apart from the hover's orange."))
+
+(presentations:define-realization (presentations:default-look-and-feel forge-choice)
+  ((:background simple:rectangle)
+   (alloy:margins)
+   :pattern *menu-button-color*)
+  ((:border simple:rectangle)
+   (alloy:margins)
+   :line-width (alloy:un 2)
+   :pattern *menu-border-color*)
+  ((:label simple:text)
+   (alloy:margins 1)
+   alloy:text
+   :pattern *menu-text-color*
+   :size (alloy:un 20)
+   :halign :middle :valign :middle))
+
+(defun choice-fill (button)
+  (cond ((or (alloy:focus button) (alloy:hovered-p button)) *menu-button-hover-color*)
+        ((selected-p button) *forge-selected-color*)
+        (T *menu-button-color*)))
+
+(defun choice-border (button)
+  (cond ((and (typep button 'blamable) (blamed-p button)) (blame-color))
+        ((selected-p button) *forge-selected-border*)
+        (T *menu-border-color*)))
+
+(defun choice-border-width (button)
+  (alloy:un (if (or (selected-p button) (and (typep button 'blamable) (blamed-p button))) 3 2)))
+
+(presentations:define-update (presentations:default-look-and-feel forge-choice)
+  (:background :pattern (choice-fill alloy:renderable))
+  (:border
+   :pattern (choice-border alloy:renderable)
+   :line-width (choice-border-width alloy:renderable)
+   :hidden-p NIL)
+  (:label
+   :text alloy:text
+   :pattern (if (selected-p alloy:renderable) *forge-selected-text* *menu-text-color*)))
+
+(defclass forge-picture-choice (forge-choice)
+  ((layers :initarg :layers :reader picture-layers))
+  (:documentation "A choice with a picture at its left, its label beside it: a rune, a weapon."))
+
+(define-picture-realization forge-picture-choice
+  :bounds (alloy:extent (alloy:un 3) (alloy:un 2) (alloy:un 40) (alloy:ph 0.9))
+  ((:background simple:rectangle)
+   (alloy:margins)
+   :pattern *menu-button-color*)
+  ((:border simple:rectangle)
+   (alloy:margins)
+   :line-width (alloy:un 2)
+   :pattern *menu-border-color*)
+  ((:label simple:text)
+   (alloy:margins 48 1 4 1)
+   alloy:text
+   :pattern *menu-text-color*
+   :size (alloy:un 20)
+   :halign :start :valign :middle))
+
+(presentations:define-update (presentations:default-look-and-feel forge-picture-choice)
+  (:background :pattern (choice-fill alloy:renderable))
+  (:border
+   :pattern (choice-border alloy:renderable)
+   :line-width (choice-border-width alloy:renderable)
+   :hidden-p NIL)
+  (:label
+   :text alloy:text
+   :pattern (if (selected-p alloy:renderable) *forge-selected-text* *menu-text-color*)))
+
+(defclass forge-tile (hinted blamable forge-choice)
+  ((icon :initarg :icon :reader tile-icon :documentation "Its icon's name.")
+   (locked :initarg :locked :initform NIL :reader locked-p
+           :documentation "True for an effect or element the player doesn't know yet: veiled."))
+  (:documentation "A square button showing an icon: a delivery, an effect kind, an element."))
+
+(presentations:define-realization (presentations:default-look-and-feel forge-tile)
+  ((:background simple:rectangle)
+   (alloy:margins)
+   :pattern *menu-button-color*)
+  ((:icon simple:icon)
+   (alloy:margins 3)
+   (forge-image alloy:renderer (tile-icon alloy:renderable))
+   :sizing :fit :halign :middle :valign :middle)
+  ((:veil simple:rectangle)
+   (alloy:margins 2)
+   :pattern *forge-locked-veil*)
+  ((:border simple:rectangle)
+   (alloy:margins)
+   :line-width (alloy:un 2)
+   :pattern *menu-border-color*))
+
+(presentations:define-update (presentations:default-look-and-feel forge-tile)
+  (:background :pattern (choice-fill alloy:renderable))
+  (:veil :hidden-p (not (locked-p alloy:renderable)))
+  (:border
+   :pattern (choice-border alloy:renderable)
+   :line-width (choice-border-width alloy:renderable)
+   :hidden-p NIL))
+
+(defmethod presentations::compute-sizing-strategy ((renderer presentations:default-look-and-feel) (tile forge-tile))
+  presentations::*fit-to-all-shapes*)
+
+(defclass forge-hinted-button (hinted menu-button) ()
+  (:documentation "A button with a hint: Add an effect."))
 
 (defclass forge-slider (menu-slider)
   ((describe :initarg :describe :reader slider-describe
@@ -621,6 +855,243 @@ call only arms it (*FORGE-ARMED*); a second does it."
    :text (funcall (slider-describe alloy:renderable) (alloy:value alloy:renderable))
    :pattern *menu-text-color*))
 
+;;; An effect's controls: given the focus, each shows its hint and marks its effect as the one in
+;;; hand (*FORGE-ABOUT-INDEX*).
+
+(defclass effect-control (hinted)
+  ((effect-index :initarg :effect-index :reader effect-index)
+   (effect-panel :initarg :effect-panel :reader effect-panel)))
+
+(defmethod (setf alloy:focus) :after (value (control effect-control))
+  (when value
+    (setf *forge-about-index* (effect-index control))))
+
+(defclass forge-effect-tile (effect-control forge-tile) ()
+  (:documentation "An effect's kind or element tile, or its Remove."))
+
+(defclass forge-dial (effect-control blamable forge-slider) ()
+  (:documentation "One of an effect's dials, drawn as a picture of what it measures: amount as
+pips, time as a clock, area as a disc in the ring of its most."))
+
+(defparameter *dial-on-color* (chroma:color 0.98 0.80 0.32) "A dial's filled part.")
+(defparameter *dial-off-color* (chroma:color 0.27 0.22 0.17 0.95) "A dial's empty part.")
+(defparameter *dial-pips* 10 "Pips an amount dial has: FORGE-PIPS-DIAL's realization draws 10.")
+
+(defun dial-border (dial)
+  (if (blamed-p dial) (blame-color) *menu-border-color*))
+
+(defclass forge-pips-dial (forge-dial) ())
+(defclass forge-clock-dial (forge-dial) ())
+(defclass forge-ring-dial (forge-dial) ())
+
+(defmacro define-dial-realization (class &body picture)
+  `(progn
+     (presentations:define-realization (presentations:default-look-and-feel ,class)
+       ((:background simple:rectangle)
+        (alloy:margins)
+        :pattern *menu-button-color*)
+       ,@(mapcar #'first picture)
+       ((:border simple:rectangle)
+        (alloy:margins)
+        :line-width (alloy:un 2)
+        :pattern *menu-border-color*)
+       ((:value simple:text)
+        (alloy:margins 1 1 10 1)
+        ""
+        :pattern *menu-text-color*
+        :size (alloy:un 18)
+        :halign :end :valign :middle))
+     (presentations:define-update (presentations:default-look-and-feel ,class)
+       (:background
+        :pattern (if (or alloy:focus alloy:hovered-p) *menu-button-hover-color* *menu-button-color*))
+       ,@(remove NIL (mapcar #'second picture))
+       (:border
+        :pattern (dial-border alloy:renderable)
+        :line-width (alloy:un (if (blamed-p alloy:renderable) 3 2))
+        :hidden-p NIL)
+       (:value
+        :text (funcall (slider-describe alloy:renderable) (alloy:value alloy:renderable))
+        :pattern *menu-text-color*))))
+
+(macrolet ((pips ()
+             `(define-dial-realization forge-pips-dial
+                ,@(loop for i below 10 ; *DIAL-PIPS*, known as the macro expands
+                        for name = (intern (format NIL "PIP-~d" i) :keyword)
+                        collect `(((,name simple:rectangle)
+                                   (alloy:extent (alloy:pw ,(+ 0.04 (* i 0.055))) (alloy:ph 0.28)
+                                                 (alloy:pw 0.04) (alloy:ph 0.44))
+                                   :pattern *dial-off-color*)
+                                  (,name
+                                   :pattern (if (< ,i (ceiling (* *dial-pips* (alloy:slider-unit alloy:renderable)) 1))
+                                                *dial-on-color* *dial-off-color*)))))))
+  (pips))
+
+(define-dial-realization forge-clock-dial
+  (((:face simple:ellipse)
+    (alloy:extent (alloy:un 10) (alloy:un 5) (alloy:un 24) (alloy:un 24))
+    :pattern *dial-off-color*))
+  (((:hand simple:ellipse)
+    (alloy:extent (alloy:un 10) (alloy:un 5) (alloy:un 24) (alloy:un 24))
+    :pattern *dial-on-color*)
+   (:hand
+    :start-angle (float (- (/ pi 2) (* 2 pi (alloy:slider-unit alloy:renderable))) 0f0)
+    :end-angle (float (/ pi 2) 0f0)
+    :hidden-p (<= (alloy:value alloy:renderable) 0))))
+
+(define-dial-realization forge-ring-dial
+  (((:most simple:ellipse)
+    (alloy:extent (alloy:un 10) (alloy:un 5) (alloy:un 24) (alloy:un 24))
+    :line-width (alloy:un 2)
+    :pattern *menu-border-color*))
+  (((:disc simple:ellipse)
+    (alloy:extent (alloy:un 22) (alloy:un 17) (alloy:un 0) (alloy:un 0))
+    :pattern *dial-on-color*)
+   (:disc
+    :bounds (let ((r (max 2.0 (* 12 (alloy:slider-unit alloy:renderable)))))
+              (alloy:extent (alloy:un (- 22 r)) (alloy:un (- 17 r)) (alloy:un (* 2 r)) (alloy:un (* 2 r))))
+    :hidden-p (<= (alloy:value alloy:renderable) 0))))
+
+;;; The draft's power and tier: a gauge, Free, Stamina and Mana, and a needle where it falls; for a
+;;; weapon, the mana a blow against the most it may take.
+
+(defparameter *gauge-zones* '((:free 0.0 0.2) (:stamina 0.2 0.45) (:mana 0.45 1.0))
+  "Each tier's share of the gauge, from its left.")
+(defparameter *gauge-top-power* 160 "Power at the gauge's right end.")
+
+(defclass forge-gauge (hinted blamable menu-focusable alloy:button)
+  ((tier :initform :free :accessor gauge-tier :documentation "Its tier, or :ENCHANT for a weapon's.")
+   (position :initform 0.0 :accessor gauge-position :documentation "Where its needle is, 0 to 1."))
+  (:documentation "The draft's power against the tiers' limits."))
+
+(defun power-gauge-position (tier power delivery)
+  "Where POWER of a spell of TIER falls on the gauge, 0 to 1: within its tier's zone, by how far
+it is between the tier's limits."
+  (let ((free *free-max-power*)
+        (stamina (if (eq delivery :beam) *stamina-max-beam-power* *stamina-max-power*)))
+    (destructuring-bind (lo hi) (rest (assoc tier *gauge-zones*))
+      (flet ((within (a b) (+ lo (* (- hi lo) (max 0.0 (min 1.0 (/ (- power a) (max 1 (- b a)))))))))
+        (ecase tier
+          (:free (within 0 free))
+          (:stamina (within free stamina))
+          (:mana (within stamina *gauge-top-power*)))))))
+
+(defun zone-color (tier &optional (k 1.0))
+  (destructuring-bind (r g b) (or (getf *tier-colors* tier) '(0.84 0.78 0.63))
+    (chroma:color (* k r) (* k g) (* k b) 0.95)))
+
+(defparameter *gauge-bar* '(0.62 0.3) "The gauge's bar's bottom and height, as shares of its row.")
+
+(defmacro gauge-extent (from to)
+  "The extent of the gauge's bar from share FROM of its width to share TO."
+  `(alloy:extent (alloy:pw ,from) (alloy:ph (first *gauge-bar*)) (alloy:pw (max 0.0 (- ,to ,from))) (alloy:ph (second *gauge-bar*))))
+
+(defun zone-fill (gauge tier)
+  "How far GAUGE's needle fills TIER's zone, as (FROM TO) shares of its width."
+  (destructuring-bind (lo hi) (rest (assoc tier *gauge-zones*))
+    (let ((pos (gauge-position gauge)))
+      (if (eq (gauge-tier gauge) :enchant)
+          (if (eq tier :mana) (list 0.0 pos) (list 0.0 0.0))
+          (list lo (max lo (min hi pos)))))))
+
+(presentations:define-realization (presentations:default-look-and-feel forge-gauge)
+  ((:free simple:rectangle) (gauge-extent 0.0 0.2) :pattern (zone-color :free 0.35))
+  ((:stamina simple:rectangle) (gauge-extent 0.2 0.45) :pattern (zone-color :stamina 0.35))
+  ((:mana simple:rectangle) (gauge-extent 0.45 1.0) :pattern (zone-color :mana 0.35))
+  ((:free-fill simple:rectangle) (gauge-extent 0.0 0.0) :pattern (zone-color :free))
+  ((:stamina-fill simple:rectangle) (gauge-extent 0.2 0.2) :pattern (zone-color :stamina))
+  ((:mana-fill simple:rectangle) (gauge-extent 0.45 0.45) :pattern (zone-color :mana))
+  ((:needle simple:rectangle)
+   (alloy:extent 0 (alloy:ph 0.5) (alloy:un 3) (alloy:ph 0.5))
+   :pattern *menu-text-color*)
+  ((:border simple:rectangle)
+   (gauge-extent 0.0 1.0)
+   :line-width (alloy:un 1)
+   :pattern *menu-border-color*)
+  ((:free-label simple:text)
+   (alloy:extent (alloy:un 2) 0 (alloy:pw 0.2) (alloy:ph 0.6))
+   "Free"
+   :pattern (zone-color :free 0.9) :size (alloy:un 15) :halign :start :valign :middle)
+  ((:stamina-label simple:text)
+   (alloy:extent (alloy:pw 0.205) 0 (alloy:pw 0.25) (alloy:ph 0.6))
+   "Stamina"
+   :pattern (zone-color :stamina 0.9) :size (alloy:un 15) :halign :start :valign :middle)
+  ((:mana-label simple:text)
+   (alloy:extent (alloy:pw 0.455) 0 (alloy:pw 0.54) (alloy:ph 0.6))
+   "Mana"
+   :pattern (zone-color :mana 0.9) :size (alloy:un 15) :halign :start :valign :middle))
+
+(presentations:define-update (presentations:default-look-and-feel forge-gauge)
+  (:free :hidden-p (eq (gauge-tier alloy:renderable) :enchant))
+  (:stamina :hidden-p (eq (gauge-tier alloy:renderable) :enchant))
+  (:mana :bounds (if (eq (gauge-tier alloy:renderable) :enchant) (gauge-extent 0.0 1.0) (gauge-extent 0.45 1.0)))
+  (:free-fill :bounds (destructuring-bind (a b) (zone-fill alloy:renderable :free) (gauge-extent a b)))
+  (:stamina-fill :bounds (destructuring-bind (a b) (zone-fill alloy:renderable :stamina) (gauge-extent a b)))
+  (:mana-fill :bounds (destructuring-bind (a b) (zone-fill alloy:renderable :mana) (gauge-extent a b)))
+  (:needle
+   :bounds (alloy:extent (alloy:pw (gauge-position alloy:renderable)) (alloy:ph 0.5) (alloy:un 3) (alloy:ph 0.5)))
+  (:border
+   :pattern (if (blamed-p alloy:renderable) (blame-color) *menu-border-color*)
+   :line-width (alloy:un (if (blamed-p alloy:renderable) 2 1))
+   :hidden-p NIL)
+  (:free-label :text (if (eq (gauge-tier alloy:renderable) :enchant) "Mana a blow" "Free"))
+  (:stamina-label :hidden-p (eq (gauge-tier alloy:renderable) :enchant))
+  (:mana-label :text (if (eq (gauge-tier alloy:renderable) :enchant)
+                         (format NIL "at most ~d" *max-enchant-cost*)
+                         "Mana")
+               :halign (if (eq (gauge-tier alloy:renderable) :enchant) :end :start)))
+
+(defmethod presentations::compute-sizing-strategy ((renderer presentations:default-look-and-feel) (gauge forge-gauge))
+  presentations::*fit-to-all-shapes*)
+
+;;; The cost: a gem in its tier's colour, what a cast takes, and the dust to make it.
+
+(defclass forge-cost (alloy:label)
+  ((tier :initform :free :accessor cost-tier)
+   (dust :initform "" :accessor cost-dust)))
+
+(presentations:define-realization (presentations:default-look-and-feel forge-cost)
+  ((:gem simple:ellipse)
+   (alloy:extent (alloy:un 2) (alloy:un 8) (alloy:un 16) (alloy:un 16))
+   :pattern (zone-color :free))
+  ((:label simple:text)
+   (alloy:extent (alloy:un 26) 0 (alloy:pw 0.6) (alloy:ph))
+   alloy:text
+   :pattern *menu-text-color* :size (alloy:un 19) :halign :start :valign :middle)
+  ((:dust-icon simple:icon)
+   (alloy:extent (alloy:pw 0.7) (alloy:un 1) (alloy:un 30) (alloy:un 30))
+   (forge-image alloy:renderer "dust")
+   :sizing :fit :halign :middle :valign :middle)
+  ((:dust simple:text)
+   (alloy:extent (alloy:pw 0.7) 0 (alloy:pw 0.3) (alloy:ph))
+   ""
+   :pattern *menu-text-color* :size (alloy:un 19) :halign :start :valign :middle))
+
+(presentations:define-update (presentations:default-look-and-feel forge-cost)
+  (:gem :pattern (zone-color (cost-tier alloy:renderable))
+        :hidden-p (string= "" (alloy:text alloy:renderable)))
+  (:label :text alloy:text)
+  (:dust-icon :hidden-p (string= "" (cost-dust alloy:renderable)))
+  (:dust :text (if (string= "" (cost-dust alloy:renderable)) "" (format NIL "      ~a" (cost-dust alloy:renderable)))))
+
+(defmethod presentations::compute-sizing-strategy ((renderer presentations:default-look-and-feel) (cost forge-cost))
+  presentations::*fit-to-all-shapes*)
+
+;;; Text rows: the name, the hint, the note.
+
+(defclass forge-name (alloy:label) ())
+
+(presentations:define-realization (presentations:default-look-and-feel forge-name)
+  ((:label simple:text)
+   (alloy:margins 2 0 2 0)
+   alloy:text
+   :pattern *menu-text-color* :size (alloy:un 26) :halign :start :valign :middle))
+
+(presentations:define-update (presentations:default-look-and-feel forge-name)
+  (:label :text alloy:text :pattern *menu-text-color*))
+
+(defmethod presentations::compute-sizing-strategy ((renderer presentations:default-look-and-feel) (name forge-name))
+  presentations::*fit-to-all-shapes*)
+
 (defclass forge-note (alloy:label) ()
   (:documentation "Text that wraps within its row, which is as many lines tall as it needs."))
 
@@ -641,6 +1112,23 @@ call only arms it (*FORGE-ARMED*); a second does it."
 (defmethod presentations::compute-sizing-strategy ((renderer presentations:default-look-and-feel) (note forge-note))
   presentations::*fit-to-all-shapes*)
 
+(defparameter *forge-hint-color* (chroma:color 0.78 0.74 0.66) "The hint's text.")
+
+(defclass forge-hint (forge-note) ()
+  (:documentation "The hint row: what the control in hand does, in small text."))
+
+(presentations:define-realization (presentations:default-look-and-feel forge-hint)
+  ((:label simple:text)
+   (alloy:margins 6 0 4 0)
+   alloy:text
+   :pattern *forge-hint-color*
+   :size (alloy:un *forge-hint-size*)
+   :wrap T
+   :halign :start :valign :top))
+
+(presentations:define-update (presentations:default-look-and-feel forge-hint)
+  (:label :text alloy:text :pattern *forge-hint-color*))
+
 (defparameter *forge-warning-color* (chroma:color 0.95 0.45 0.32) "The note's text while it says why a draft can't be made.")
 (defparameter *forge-blocked-text* (chroma:color 0.52 0.48 0.42) "The Make button's label while the draft can't be made.")
 (defparameter *forge-blocked-border* (chroma:color 0.34 0.28 0.20) "Its border then.")
@@ -649,8 +1137,8 @@ call only arms it (*FORGE-ARMED*); a second does it."
 
 (defclass forge-status-note (forge-note)
   ((warns :initarg :warns :initform NIL :accessor warns-p))
-  (:documentation "The note under the readout: in *FORGE-WARNING-COLOR* while it says why the
-draft can't be made."))
+  (:documentation "The note under the work: in *FORGE-WARNING-COLOR* while it says why the draft
+can't be made."))
 
 (presentations:define-update (presentations:default-look-and-feel forge-status-note)
   (:label
@@ -676,69 +1164,31 @@ then only refuses (FORGE-MAKE)."))
    :text alloy:text
    :pattern (if (blocked-p alloy:renderable) *forge-blocked-text* *menu-text-color*)))
 
+;;; The panel.
+
 (defclass forge-panel (menu-panel)
   ((revision :initform *forge-revision* :reader panel-revision)
-   (readout :initform (make-instance 'alloy:value-data :value "") :reader readout
-            :documentation "The draft's name and costs: a slider changes it.")
+   (name :initform (make-instance 'alloy:value-data :value "") :reader forge-name-data
+         :documentation "The draft's or spell's name: a dial may change it.")
+   (hint :initform (make-instance 'alloy:value-data :value "") :reader forge-hint-data
+         :documentation "The hint of the control in hand.")
+   (hints :initform () :accessor panel-hints
+          :documentation "Every control with a hint, for FORGE-HINT-PROBLEMS.")
    (note :initform (make-instance 'alloy:value-data :value "") :reader note
          :documentation "*FORGE-NOTE*, an armed Unweave's question, or why the draft can't be made.")
    (note-widget :initform NIL :accessor note-widget
                 :documentation "The note's FORGE-STATUS-NOTE, which turns red with a problem.")
+   (cost-widget :initform NIL :accessor cost-widget)
+   (gauge-widget :initform NIL :accessor gauge-widget)
+   (blamables :initform () :accessor panel-blamables
+              :documentation "The controls that show the blame, redrawn when it moves.")
    (make-button :initform NIL :accessor make-button
-                :documentation "The draft's FORGE-MAKE-BUTTON, greyed while it can't be made.")
-   (about :initform (make-instance 'alloy:value-data :value "") :reader about
-          :documentation "The explanation of the effect *FORGE-ABOUT-INDEX* names.")
-   (effect-buttons :initform () :accessor effect-buttons
-                   :documentation "The effects' Effect buttons, redrawn when the one explained changes.")))
+                :documentation "The draft's FORGE-MAKE-BUTTON, greyed while it can't be made.")))
 
 (defmethod panel-title ((panel forge-panel)) "Spellforge")
 (defmethod panel-buttons ((panel forge-panel)) ())
 (defmethod panel-stale-p ((panel forge-panel))
   (/= (panel-revision panel) *forge-revision*))
-
-(defparameter *forge-longest-costs*
-  '(:stamina ("99 SP a second, 99 dust to make. Stamina: a free spell is damage, with knockback at most")
-    :absorb ("999 SP a second, 999 dust to make. Stamina: it turns projectiles into mana")
-    :mana ("999 MP a second, 999 dust to make. Mana: it is cast on yourself"
-           "999 MP a second, 999 dust to make. Mana: its area is over 1.5 m")
-    :enchant ("999 MP a blow, 9999 dust to enchant"))
-  "The longest costs a readout can show after its draft's name (DRAFT-COST-TEXT), by its tier: a
-stamina spell's power is at most *STAMINA-MAX-POWER*, so its numbers are short and its reason
-(TIER-LINE) the longest, a free spell's; an Absorb is held on stamina whatever its power; a mana
-spell's numbers are long and its reasons short; an enchantment too strong to make still shows
-what it would cost, thousands of dust at its dials' tops. A dial changes them but doesn't remake
-the panel, so the readout is as tall as the name with the longest its draft can come to needs.")
-
-(defun draft-longest-costs (draft)
-  "The longest costs DRAFT's readout can show, whatever its dials say (*FORGE-LONGEST-COSTS*)."
-  (let ((kinds (mapcar #'draft-kind (draft-effects draft))))
-    (flet ((costs (tier) (getf *forge-longest-costs* tier)))
-      (cond ((weapon-sink-p (draft-sink draft)) (costs :enchant))
-            ((member :absorb kinds) (costs :absorb))
-            ;; Only a spell the stamina tier's rules (TIER-FAULT) let in can be one.
-            ((and (not (eq (draft-delivery draft) :self))
-                  (<= (length kinds) *stamina-max-effects*)
-                  (subsetp kinds *stamina-kinds*))
-             (append (costs :stamina) (costs :mana)))
-            (T (costs :mana))))))
-
-(defun readout-lines (draft)
-  "Lines the readout of DRAFT can need, whatever its dials say."
-  (reduce #'max (draft-longest-costs draft)
-          :key (lambda (cost) (note-lines (format NIL "~a  -  ~a" (draft-name draft) cost)))
-          :initial-value (note-lines (forge-readout-text))))
-
-(defun status-lines (draft)
-  "Lines the note under the readout can need: two at least, and more for what it says now or, with
-a draft, its longest problem a dial can bring (the dust's: the dials change what it needs)."
-  (max 2 (note-lines (forge-note-text))
-       (if draft (note-lines (dust-problem 9999 99999)) 0)))
-
-(defun forge-readout-text ()
-  (let ((draft *forge-draft*))
-    (if draft
-        (format NIL "~a  -  ~a" (draft-name draft) (draft-cost-text draft *player*))
-        "")))
 
 (defun forge-note-text ()
   "The note's text, and whether it is why the draft can't be made."
@@ -751,19 +1201,74 @@ a draft, its longest problem a dial can bring (the dust's: the dials change what
           (problem (values problem T))
           (T (values "" NIL)))))
 
-(defun forge-about-text ()
-  (let ((effects (and *forge-draft* (draft-effects *forge-draft*))))
-    (if effects
-        (effect-about (nth (max 0 (min *forge-about-index* (1- (length effects)))) effects))
-        "")))
+(defun status-lines (draft)
+  "Lines the note under the work can need: two at least, and more for what it says now or, with
+a draft, its longest problem a dial can bring (the dust's: the dials change what it needs)."
+  (max 2 (note-lines (forge-note-text))
+       (if draft (note-lines (dust-problem 9999 99999)) 0)))
+
+(defun shown-spell (player)
+  "The spell the forge shows: its draft's, or the rune's or enchantment it only shows; NIL for a
+draft with no effects."
+  (let ((draft *forge-draft*))
+    (if draft
+        (and (draft-effects draft) (draft-spell draft))
+        (sink-spell player *forge-sink*))))
+
+(defun forge-shown-name (player)
+  (let ((draft *forge-draft*))
+    (cond ((and draft (draft-effects draft)) (draft-name draft))
+          (draft (sink-title (draft-sink draft)))
+          (T (spell-title (sink-spell player *forge-sink*))))))
+
+(defun forge-cost-parts (player)
+  "What the cost row shows: its tier (or :ENCHANT), what a cast or blow takes, and the dust."
+  (let ((spell (shown-spell player))
+        (weapon (weapon-sink-p *forge-sink*)))
+    (cond ((null spell) (values :free "" ""))
+          (weapon (values :mana (format NIL "~d MP a blow" (enchant-cost spell))
+                          (princ-to-string (enchant-dust spell))))
+          (T (values (spell-tier spell) (spell-cost-text spell) (princ-to-string (spell-dust spell)))))))
+
+(defun gauge-hint ()
+  "The gauge's hint: the power and why it is of its tier, not the one below (the gauge shows the
+tiers' limits)."
+  (let ((spell (shown-spell *player*)))
+    (cond ((null spell) "")
+          ((weapon-sink-p *forge-sink*)
+           (format NIL "Each blow that lands pays ~d mana, at most ~d." (enchant-cost spell) *max-enchant-cost*))
+          ((tier-line spell) (format NIL "Power ~d. ~a." (spell-power spell) (tier-line spell)))
+          (T (format NIL "Power ~d: free, cast as often as every ~,1f s." (spell-power spell) *free-cast-cooldown*)))))
 
 (defun refresh-readout (panel)
-  "Everything a slider changes: the readout, the note and its colour, the explanation, and the
-Make button's greying."
+  "Everything a dial changes: the name, the cost and gauge, the blame, the note and its colour,
+and the Make button's greying."
+  (let* ((player *player*)
+         (spell (shown-spell player))
+         (weapon (weapon-sink-p *forge-sink*)))
+    (setf (alloy:value (forge-name-data panel)) (forge-shown-name player))
+    (setf *forge-blame* (and spell (not weapon) (nth-value 1 (tier-reason spell))))
+    (let ((cost (cost-widget panel)))
+      (when cost
+        (multiple-value-bind (tier text dust) (forge-cost-parts player)
+          (setf (cost-tier cost) tier (cost-dust cost) dust (alloy:value cost) text)
+          (alloy:mark-for-render cost))))
+    (let ((gauge (gauge-widget panel)))
+      (when gauge
+        (cond ((null spell) (setf (gauge-tier gauge) :free (gauge-position gauge) 0.0))
+              (weapon (setf (gauge-tier gauge) :enchant
+                            (gauge-position gauge) (min 1.0 (/ (enchant-cost spell) (float *max-enchant-cost*)))))
+              (T (setf (gauge-tier gauge) (spell-tier spell)
+                       (gauge-position gauge) (power-gauge-position (spell-tier spell) (spell-power spell) (spell-delivery spell)))))
+        (alloy:mark-for-render gauge)))
+    (dolist (control (panel-blamables panel))
+      (let ((blamed (blamed-p control)))
+        ;; The tier's colour may change with the same blame, so the blamed are redrawn every time.
+        (when (or blamed (not (eq blamed (shown-blame control))))
+          (setf (shown-blame control) blamed)
+          (alloy:mark-for-render control)))))
   (multiple-value-bind (note warns) (forge-note-text)
-    (setf (alloy:value (readout panel)) (forge-readout-text)
-          (alloy:value (note panel)) note
-          (alloy:value (about panel)) (forge-about-text))
+    (setf (alloy:value (note panel)) note)
     (let ((widget (note-widget panel)))
       (when (and widget (not (eq warns (warns-p widget))))
         (setf (warns-p widget) warns)
@@ -777,34 +1282,108 @@ Make button's greying."
           (alloy:mark-for-render button))))))
 
 (defun explain-effect (panel index)
-  "Show the explanation of the draft's effect INDEX, and mark its Effect button."
-  (unless (eql index *forge-about-index*)
-    (setf *forge-about-index* index)
-    (dolist (button (effect-buttons panel))
-      (alloy:mark-for-render button)))
+  "Make the draft's effect INDEX the one in hand and show its kind's hint."
+  (setf *forge-about-index* index)
+  (let ((effect (nth index (draft-effects *forge-draft*))))
+    (when effect
+      (show-hint panel (kind-hint (draft-kind effect)))))
   (refresh-readout panel))
 
-(defclass effect-control ()
-  ((effect-index :initarg :effect-index :reader effect-index)
-   (effect-panel :initarg :effect-panel :reader effect-panel))
-  (:documentation "A control of one of the draft's effects: given the focus (a hover gives it), it
-has the forge explain that effect."))
+;;; Hints' text, from the parameters, so it stays true when they're tuned.
 
-(defmethod (setf alloy:focus) :after (value (control effect-control))
-  (when value
-    (explain-effect (effect-panel control) (effect-index control))))
+(defun plural-kind (kind)
+  "KIND, a creature's class, as words for more than one: \"rime hags\", \"arc votaries\"."
+  (let ((name (string-downcase (substitute #\Space #\- (string kind)))))
+    (if (and (< 1 (length name)) (char= #\y (char name (1- (length name))))
+             (not (find (char name (- (length name) 2)) "aeiou")))
+        (concatenate 'string (subseq name 0 (1- (length name))) "ies")
+        (concatenate 'string name "s"))))
 
-(defclass forge-effect-button (effect-control forge-choice) ()
-  (:documentation "An effect's Effect button, drawn chosen while its effect is the one explained."))
+(defun delivery-hint (delivery)
+  (let ((scale (getf *delivery-cost-scales* delivery 1)))
+    (format NIL "~a~:[~; Power ×~a.~]"
+            (ecase delivery
+              (:projectile "Projectile: flies where you aim and strikes what it meets.")
+              (:seeker "Seeker: a projectile that turns after what you aim at.")
+              (:beam (format NIL "Beam: held, striking what it reaches to ~d m ~d times a second."
+                             (round *beam-range*) (round (/ 1 *beam-pulse*))))
+              (:nova (format NIL "Nova: bursts round you, ~d m, and spares you." (round *nova-radius*)))
+              (:touch "Touch: strikes what is in reach in front of you.")
+              (:self "Self: cast on yourself, with heal, ward or absorb."))
+            (/= scale 1) scale)))
 
-(defmethod selected-p ((button forge-effect-button))
-  (eql (effect-index button) *forge-about-index*))
+(defun delivery-line (delivery)
+  "The one line under the delivery tiles."
+  (ecase delivery
+    (:projectile "Projectile")
+    (:seeker "Seeker: homes in")
+    (:beam (format NIL "Beam: held, ~d m" (round *beam-range*)))
+    (:nova (format NIL "Nova: round you, ~d m" (round *nova-radius*)))
+    (:touch "Touch: in reach")
+    (:self "Self: on you")))
 
-(defclass forge-effect-action (effect-control menu-button) ()
-  (:documentation "An effect's Element or Remove button."))
+(defun kind-hint (kind)
+  (ecase kind
+    (:damage "Damage: hurts what it strikes, in its element.")
+    (:heal "Heal: mends you, at once or that much a second for its time.")
+    (:knockback "Knockback: throws what it strikes away; while it slides it can't walk or lunge at you.")
+    (:slow (format NIL "Slow: what it strikes is slower for its time, never below ~d% of its speed."
+                   (round (* 100 *slowest*))))
+    (:drain "Drain: takes health and gives you half of it. No element, so nothing resists it.")
+    (:ward "Ward: takes blows for you until that much is spent or its time runs out.")
+    (:absorb "Absorb: held on stamina. Projectiles from in front are swallowed, their power becoming your mana.")))
 
-(defclass forge-effect-slider (effect-control forge-slider) ()
-  (:documentation "One of an effect's dials."))
+(defun resist-phrase (element)
+  "Who takes less of ELEMENT and who more, short: \"Resisted: rime hags 75%, skeleton warriors
+50%. Weak: bloodroots +50%.\""
+  (let ((entries (loop for template in (monster-templates)
+                       for fraction = (getf (monster-resists template) element)
+                       when fraction collect (cons (plural-kind (monster-kind template)) fraction))))
+    (flet ((part (label entries sign)
+             (when entries
+               (format NIL "~a: ~{~a~^, ~}." label
+                       (mapcar (lambda (e) (format NIL "~a ~:[~;+~]~d%" (car e) sign (round (* 100 (abs (cdr e))))))
+                               (sort (copy-list entries) #'> :key (lambda (e) (abs (cdr e)))))))))
+      (format NIL "~@[ ~a~]~@[ ~a~]"
+              (part "Resisted" (remove-if-not #'plusp entries :key #'cdr) NIL)
+              (part "Weak" (remove-if-not #'minusp entries :key #'cdr) T)))))
+
+(defun element-hint (element)
+  (concatenate 'string
+               (ecase element
+                 (:fire "Fire: plain damage, the cheapest.")
+                 (:frost (format NIL "Frost: also chills, ~d% slower for ~d s." *frost-chill* (round *frost-chill-time*)))
+                 (:shock (format NIL "Shock: +~d% to the pain roll." *shock-pain-bonus*)))
+               (resist-phrase element)))
+
+(defun locked-hint (thing)
+  (format NIL "~:(~a~): not known yet. Glyphs in the dungeon teach it." thing))
+
+(defun dial-hint (kind dial)
+  (ecase dial
+    (:amount (case kind
+               (:slow "Slow: how much slower, in percent.")
+               (:knockback "Amount: how hard it throws, in m/s.")
+               (:ward "Amount: the damage it takes for you.")
+               (:heal "Amount: health a cast, or a second over its time.")
+               (T "Amount: what each strike does, rolled in this range; a second over its time.")))
+    (:time (if (eq :over-time (kind-property kind :timing))
+               "Time: none strikes at once; more strikes that much a second, with no flinch."
+               "Time: how many seconds it lasts."))
+    (:area "Area: bursts over this radius, everything there in a clear line but you.")))
+
+(defun forge-hint-problems (panel)
+  "The hints PANEL's controls can show that are longer than the hint row holds."
+  (loop for control in (panel-hints panel)
+        for text = (hint-text control)
+        when (and text (< *forge-hint-lines* (note-lines text (forge-hint-width) *forge-hint-size*)))
+          collect text))
+
+(defun forge-hint-width ()
+  "UI units a line of the hint has: its margins are 6 and 4."
+  (- *forge-right-width* *forge-column-inset* 10))
+
+;;; Layout.
 
 (defun forge-row (parent sizes &optional (height *forge-row-height*))
   "A row of cells SIZES wide in PARENT, HEIGHT tall, a grid to enter widgets into by :COL."
@@ -813,63 +1392,41 @@ has the forge explain that effect."))
     (alloy:enter row parent)
     row))
 
-(defparameter *forge-selected-color* (chroma:color 0.30 0.22 0.07 0.95) "A selected choice's fill.")
-(defparameter *forge-selected-border* (chroma:color 0.98 0.80 0.32) "A selected choice's border.")
-(defparameter *forge-selected-text* (chroma:color 1.0 0.88 0.5) "A selected choice's label.")
-
-(defclass forge-choice (menu-button)
-  ((selected :initarg :selected :initform NIL :reader selected-p))
-  (:documentation "A button for one of a set (a tab, a rune, a weapon): the one chosen has a gold
-border, a warm fill and a gold label, apart from the hover's orange."))
-
-(presentations:define-realization (presentations:default-look-and-feel forge-choice)
-  ((:background simple:rectangle)
-   (alloy:margins)
-   :pattern *menu-button-color*)
-  ((:border simple:rectangle)
-   (alloy:margins)
-   :line-width (alloy:un 2)
-   :pattern *menu-border-color*)
-  ((:label simple:text)
-   (alloy:margins 1)
-   alloy:text
-   :pattern *menu-text-color*
-   :size (alloy:un 20)
-   :halign :middle :valign :middle))
-
-(presentations:define-update (presentations:default-look-and-feel forge-choice)
-  (:background
-   :pattern (cond ((or alloy:focus alloy:hovered-p) *menu-button-hover-color*)
-                  ((selected-p alloy:renderable) *forge-selected-color*)
-                  (T *menu-button-color*)))
-  (:border
-   :pattern (if (selected-p alloy:renderable) *forge-selected-border* *menu-border-color*)
-   :line-width (alloy:un (if (selected-p alloy:renderable) 3 2))
-   :hidden-p NIL)
-  (:label
-   :text alloy:text
-   :pattern (if (selected-p alloy:renderable) *forge-selected-text* *menu-text-color*)))
-
-(defun forge-button (label action row col focus &key (selected NIL choice) effect class)
+(defun forge-button (label action row col focus &key (selected NIL choice) class layers)
   "A button LABEL (a string, or an ALLOY:VALUE-DATA to change it later) in ROW's cell COL that
 runs ACTION, a function, on the next tick. With :SELECTED, one of a set (FORGE-CHOICE), drawn
-chosen when it is true. With :EFFECT, (PANEL INDEX), a control of that draft effect
-(EFFECT-CONTROL): its Effect button if :SELECTED is given too, which is drawn chosen while that
-effect is explained. :CLASS names another MENU-BUTTON class to make."
+chosen when it is true; with LAYERS too, a picture at its left. :CLASS names another MENU-BUTTON
+class to make."
   (let ((button (apply #'alloy:represent-with
                        (cond (class class)
-                             ((and effect choice) 'forge-effect-button)
-                             (effect 'forge-effect-action)
+                             (layers 'forge-picture-choice)
                              (choice 'forge-choice)
                              (T 'menu-button))
                        (if (stringp label) (make-instance 'alloy:value-data :value label) label)
                        :focus-parent focus
                        (append (when choice (list :selected selected))
-                               (when effect (list :effect-panel (first effect) :effect-index (second effect)))))))
+                               (when layers (list :layers layers))))))
     (alloy:enter button row :row 0 :col col)
     (alloy:on (alloy:activate button) ()
       (queue-menu-action action))
     button))
+
+(defun forge-tile (panel icon action row col focus &key selected locked hint blame effect (class 'forge-tile))
+  "A tile showing ICON in ROW's cell COL that runs ACTION, chosen while SELECTED, veiled if
+LOCKED, with HINT. EFFECT, an index, makes it one of that effect's controls; BLAME, what it stands
+for when the tier is blamed on it."
+  (let ((tile (apply #'alloy:represent-with
+                     (if effect 'forge-effect-tile class)
+                     (make-instance 'alloy:value-data :value "")
+                     :focus-parent focus :icon icon :selected selected :locked locked
+                     :hint hint :hint-panel panel :blame-key blame
+                     (when effect (list :effect-index effect :effect-panel panel)))))
+    (alloy:enter tile row :row 0 :col col)
+    (alloy:on (alloy:activate tile) ()
+      (queue-menu-action action))
+    (push tile (panel-hints panel))
+    (when blame (push tile (panel-blamables panel)))
+    tile))
 
 (defun forge-text (text row col &optional (value ""))
   (alloy:enter (alloy:represent-with 'menu-stat (make-instance 'alloy:value-data :value text) :value value)
@@ -891,144 +1448,61 @@ CLASS made with INITARGS. The row, and the text's widget."
     (alloy:enter note row :row 0 :col 0)
     (values row note)))
 
-(defun forge-dial (panel label getter setter range step describe row col focus index)
-  "A dial of the draft's effect INDEX."
-  (let ((slider (alloy:represent-with 'forge-effect-slider
+(defun forge-dial (panel class getter setter range step describe row col focus index blame hint)
+  "A dial of the draft's effect INDEX, drawn as CLASS draws it."
+  (let ((slider (alloy:represent-with class
                                       (make-instance 'alloy:place-data
                                                      :getter getter
                                                      :setter (lambda (value)
                                                                (funcall setter value)
                                                                (setf *forge-note* NIL)
                                                                (refresh-readout panel)))
-                                      :text label :range range :step step :grid step
+                                      :text "" :range range :step step :grid step
                                       :describe describe :focus-parent focus
-                                      :effect-panel panel :effect-index index)))
+                                      :effect-panel panel :effect-index index
+                                      :hint hint :hint-panel panel :blame-key blame)))
     (alloy:enter slider row :row 0 :col col)
+    (push slider (panel-hints panel))
+    (push slider (panel-blamables panel))
     slider))
 
-;;; What each effect does, under its dials: from the parameters, so it stays true when they're tuned.
-
-(defun plural-kind (kind)
-  "KIND, a creature's class, as words for more than one: \"rime hags\", \"arc votaries\"."
-  (let ((name (string-downcase (substitute #\Space #\- (string kind)))))
-    (if (and (< 1 (length name)) (char= #\y (char name (1- (length name))))
-             (not (find (char name (- (length name) 2)) "aeiou")))
-        (concatenate 'string (subseq name 0 (1- (length name))) "ies")
-        (concatenate 'string name "s"))))
-
-(defun resisters (element)
-  "Who takes less of ELEMENT, and who more, as a phrase: \"acolytes take half\", \"rime hags
-take a quarter; skeleton warriors take half again as much\"."
-  (let ((entries (loop for template in (monster-templates)
-                       for fraction = (getf (monster-resists template) element)
-                       when fraction collect (list (monster-kind template) element fraction))))
-    (flet ((phrase (entries)
-             (when entries
-               (format NIL "~{~a~^ and ~} take ~a"
-                       (mapcar (lambda (e) (plural-kind (first e))) entries)
-                       (let ((fraction (third (first entries))))
-                         (cond ((= fraction 0.5) "half")
-                               ((= fraction 0.75) "a quarter")
-                               ((= fraction -0.5) "half again as much")
-                               ((< fraction 0) (format NIL "~d% more" (round (* -100 fraction))))
-                               (T (format NIL "~d% less" (round (* 100 fraction))))))))))
-      ;; One phrase per fraction, so \"take half\" never covers a class that takes a quarter.
-      (let ((groups ()))
-        (dolist (e entries)
-          (let ((group (assoc (third e) groups)))
-            (if group (push e (cdr group)) (push (list (third e) e) groups))))
-        (let ((phrases (loop for (nil . group) in (sort (nreverse groups) #'> :key #'first)
-                             collect (phrase (reverse group)))))
-          (when phrases
-            (format NIL "~{~a~^; ~}" phrases)))))))
-
-(defun effect-about (effect)
-  "What EFFECT, an effect draft, does, in a sentence or two: its kind's rule, its element's quirk
-and who resists it, and what its time and area change."
-  (let* ((kind (draft-kind effect))
-         (element (draft-element effect))
-         (over-time (< 0 (draft-duration effect)))
-         (area (< 0 (draft-area effect)))
-         (text
-           (case kind
-             (:damage
-              (format NIL "~a~@[ ~@(~a~).~]~:[~; Over time: that much a second, ticking on it, with no flinch~:[~;, so shock's pain bonus is lost~].~]"
-                      (ecase (or element :fire)
-                        (:fire "Fire: plain damage, the cheapest to cast.")
-                        (:frost (format NIL "Frost: also chills what it hits, ~d% slower for ~d s. Costs more than fire."
-                                        *frost-chill* (round *frost-chill-time*)))
-                        (:shock (format NIL "Shock: +~d% to the pain roll, so foes flinch and break off their attacks more often. Costs more than fire."
-                                        *shock-pain-bonus*)))
-                      (resisters (or element :fire))
-                      over-time (eq element :shock)))
-             (:heal (if over-time
-                        "Heals you that much a second for its time, rather than all at once."
-                        "Heals you at once."))
-             (:knockback "Pushes what it strikes away; while it slides it can't walk or lunge at you.")
-             (:slow (format NIL "Slows what it strikes by that much for its time, never below ~d% of its speed."
-                            (round (* 100 *slowest*))))
-             (:drain "Takes health from what it strikes and gives you half of what it took. It has no element, so nothing resists it.")
-             (:ward "Takes blows for you: absorbs that much damage before your health does, until it is spent or its time runs out.")
-             (:absorb "Held on stamina, its power a second, with none coming back meanwhile. Foes' projectiles reaching you from in front are swallowed, that share of their power becoming your mana at a stamina a point. Your own spells a shield sent back give back that share of their mana. Rifts and gusts still strike.")
-             (T ""))))
-    (if area
-        (concatenate 'string text " It bursts over its area: everything there in a clear line, but you.")
-        text)))
-
-(defclass forge-about (forge-note) ()
-  (:documentation "A smaller, dimmer FORGE-NOTE: an effect's explanation under its dials."))
-
-(defparameter *forge-about-color* (chroma:color 0.72 0.68 0.6) "An effect's explanation's text.")
-
-(presentations:define-realization (presentations:default-look-and-feel forge-about)
-  ((:label simple:text)
-   (alloy:margins 6 0 4 0)
-   alloy:text
-   :pattern *forge-about-color*
-   :size (alloy:un *forge-about-size*)
-   :wrap T
-   ;; From the top: the box is as tall as the longest explanation its effects can need.
-   :halign :start :valign :top))
-
-(presentations:define-update (presentations:default-look-and-feel forge-about)
-  (:label
-   :text alloy:text
-   :pattern *forge-about-color*))
-
-(defun forge-about-row (parent data lines)
-  "The explanation box, LINES lines of small text showing DATA, an ALLOY:VALUE-DATA."
-  ;; Its margins are 0 above and below; a little spare under the last line.
-  (let ((row (forge-row parent '(T) (+ (ceiling (text-height lines *forge-about-size*)) 6))))
-    (alloy:enter (alloy:represent-with 'forge-about data) row :row 0 :col 0)
-    row))
-
-(defun about-lines (effect player)
-  "Lines EFFECT's explanation can take whatever its dials say: with its longest time and its area
-on, since a dial changes the text but doesn't remake the panel."
-  (let ((kind (draft-kind effect)))
-    (note-lines (effect-about (make-instance 'effect-draft
-                                             :kind kind :element (draft-element effect) :magnitude 1
-                                             :duration (if (eq :instant (kind-property kind :timing)) 0
-                                                           (kind-property kind :duration))
-                                             :area (if (and (area-known-p player) (not (self-kind-p kind)))
-                                                       (kind-property kind :area)
-                                                       0)))
-                (forge-about-width) *forge-about-size*)))
+(defun offered-kinds (draft)
+  "The kinds a tile is shown for in DRAFT's effects: those that land where it does, known or not."
+  (let ((strikes (draft-strikes-p draft)))
+    (loop for (kind) in *effect-kinds*
+          when (if strikes (not (self-kind-p kind)) (self-kind-p kind))
+            collect kind)))
 
 (defun build-effect-rows (panel column effect index focus player)
-  (let ((kind (draft-kind effect))
-        (row (forge-row column '(250 250 T)))
-        (control (list panel index)))
-    (push (forge-button (format NIL "Effect: ~:(~a~)" kind) (lambda () (forge-cycle-kind index)) row 0 focus
-                        :selected NIL :effect control)
-          (effect-buttons panel))
-    (if (eq kind :damage)
-        (forge-button (format NIL "Element: ~:(~a~)" (draft-element effect)) (lambda () (forge-cycle-element index))
-                      row 1 focus :effect control)
-        (forge-text (if (self-kind-p kind) "On you" "On what it strikes") row 1))
-    (forge-button "Remove" (lambda () (forge-remove-effect index)) row 2 focus :effect control)
-    (let ((dials (forge-row column '(220 220 T))))
-      (forge-dial panel (if (member kind '(:slow)) "Slow" "Amount")
+  (let* ((draft *forge-draft*)
+         (kind (draft-kind effect))
+         (kinds (offered-kinds draft))
+         (elements (and (eq kind :damage) *forge-elements*))
+         (tile *forge-tile-size*)
+         (row (forge-row column (append (make-list (length kinds) :initial-element tile)
+                                        '(12)
+                                        (make-list (length elements) :initial-element tile)
+                                        (list T tile))
+                         tile)))
+    (loop for k in kinds
+          for col from 0
+          for known = (member k (known-kinds player))
+          do (let ((k k))
+               (forge-tile panel (key-name k) (lambda () (forge-set-kind index k)) row col focus
+                           :selected (eq k kind) :locked (not known) :effect index
+                           :hint (if known (kind-hint k) (locked-hint k))
+                           :blame (and (eq k kind) (list :kind index)))))
+    (loop for e in elements
+          for col from (1+ (length kinds))
+          for known = (member e (known-elements player))
+          do (let ((e e))
+               (forge-tile panel (key-name e) (lambda () (forge-set-element index e)) row col focus
+                           :selected (eq e (draft-element effect)) :locked (not known) :effect index
+                           :hint (if known (element-hint e) (locked-hint e)))))
+    (forge-tile panel "remove" (lambda () (forge-remove-effect index)) row (+ 2 (length kinds) (length elements)) focus
+                :effect index :hint "Remove this effect.")
+    (let ((dials (forge-row column '(230 200 T))))
+      (forge-dial panel 'forge-pips-dial
                   (lambda () (draft-magnitude effect))
                   (lambda (v) (setf (draft-magnitude effect) (max 1 (round v))))
                   (cons 1 (kind-property kind :magnitude)) 1
@@ -1038,33 +1512,57 @@ on, since a dial changes the text but doesn't remake the panel."
                           (format NIL "~d%" top)
                           (format NIL "~d-~d~:[~;/s~]" (max 1 (ceiling (* *magnitude-spread* top))) top
                                   (and (eq :over-time (kind-property kind :timing)) (< 0 (draft-duration effect)))))))
-                  dials 0 focus index)
+                  dials 0 focus index (list :amount index) (dial-hint kind :amount))
       (if (eq :instant (kind-property kind :timing))
-          (forge-text "Instant" dials 1)
-          (forge-dial panel "Time"
+          (forge-text "at once" dials 1)
+          (forge-dial panel 'forge-clock-dial
                       (lambda () (draft-duration effect))
                       (lambda (v) (setf (draft-duration effect) (round v)))
                       (cons (if (eq :status (kind-property kind :timing)) 1 0) (kind-property kind :duration)) 1
-                      (lambda (v) (if (< 0 (round v)) (format NIL "~d s" (round v)) "at once"))
-                      dials 1 focus index))
+                      (lambda (v) (if (< 0 (round v)) (format NIL "~d s" (round v)) "now"))
+                      dials 1 focus index (list :time index) (dial-hint kind :time)))
       (if (and (area-known-p player) (not (self-kind-p kind)) (< 0 (kind-property kind :area)))
-          (forge-dial panel "Area"
+          (forge-dial panel 'forge-ring-dial
                       (lambda () (draft-area effect))
                       (lambda (v) (setf (draft-area effect) (/ (round (* 2 v)) 2)))
                       (cons 0 (kind-property kind :area)) 0.5
                       (lambda (v) (if (< 0 v) (format NIL "~,1f m" (/ (round (* 2 v)) 2)) "one"))
-                      dials 2 focus index)
-          (forge-text (if (self-kind-p kind) "" "No area") dials 2)))))
+                      dials 2 focus index (list :area index) (dial-hint kind :area))
+          (forge-text "" dials 2)))))
 
 (defun shown-spell-lines (player sink)
-  "What the forge says of a rune or an enchanted weapon it only shows."
+  "What the forge says of a rune or an enchanted weapon it only shows: its effects."
   (let ((spell (sink-spell player sink)))
     (if (weapon-sink-p sink)
-        (cons (format NIL "~d MP a blow, ~d dust to make" (enchant-cost spell) (enchant-dust spell))
-              (mapcan #'effect-lines (spell-effects spell)))
-        (append (spell-lines spell)
+        (mapcan #'effect-lines (spell-effects spell))
+        (append (rest (spell-lines spell))
                 (list (format NIL "Made for ~d dust, ~a" (spell-dust spell)
                               (let ((key (stack-key player sink))) (if key (format NIL "on key ~d" (1+ key)) "in the bag"))))))))
+
+(defun forge-rune-label-width ()
+  "UI units a left-column rune's label has, beside its picture."
+  (- (forge-label-width) 52))
+
+(defun build-header (panel column focus player sink)
+  "The rune's picture, its name and its cost, and the gauge under them."
+  (let* ((row (forge-row column (list *forge-header-height* T) *forge-header-height*))
+         (side (make-instance 'alloy:grid-layout :col-sizes '(T) :row-sizes '(46 34)
+                                                 :cell-margins (alloy:margins 0))))
+    (alloy:enter (alloy:represent-with 'forge-picture (make-instance 'alloy:value-data :value "")
+                                       :layers (sink-picture player sink))
+                 row :row 0 :col 0)
+    (alloy:enter side row :row 0 :col 1)
+    (alloy:enter (alloy:represent-with 'forge-name (forge-name-data panel)) side :row 0 :col 0)
+    (let ((cost (alloy:represent-with 'forge-cost (make-instance 'alloy:value-data :value ""))))
+      (alloy:enter cost side :row 1 :col 0)
+      (setf (cost-widget panel) cost))
+    (let ((gauge (alloy:represent-with 'forge-gauge (make-instance 'alloy:value-data :value "")
+                                       :focus-parent focus :hint #'gauge-hint :hint-panel panel
+                                       :blame-key :power)))
+      (alloy:enter gauge (forge-row column '(T) 40) :row 0 :col 0)
+      (push gauge (panel-hints panel))
+      (push gauge (panel-blamables panel))
+      (setf (gauge-widget panel) gauge))))
 
 (defmethod build-panel ((panel forge-panel))
   (let* ((player *player*)
@@ -1096,7 +1594,7 @@ on, since a dial changes the text but doesn't remake the panel."
     (alloy:enter sides frame)
     (alloy:enter left sides :row 0 :col 0)
     (alloy:enter right sides :row 0 :col 2)
-    ;; The tabs, the dust, and what the player holds.
+    ;; The tabs, the dust, and what the player holds, each with its picture.
     (alloy:enter (alloy:represent "Spellforge" 'menu-title) left)
     (let ((row (forge-row left '(T T))))
       (forge-button "Spells" (lambda () (forge-tab :spells)) row 0 focus :selected (eq tab :spells))
@@ -1106,55 +1604,79 @@ on, since a dial changes the text but doesn't remake the panel."
         (let* ((runes (player-runes player))
                (pages (max 1 (ceiling (length runes) *forge-list-rows*)))
                (page (min *forge-page* (1- pages))))
-          (forge-button "New spell" (lambda () (forge-select :new)) (forge-row left '(T)) 0 focus
+          (forge-button "+ New spell" (lambda () (forge-select :new)) (forge-row left '(T) 44) 0 focus
                         :selected (eq sink :new))
           (loop for rune in (nthcdr (* page *forge-list-rows*) runes)
                 repeat *forge-list-rows*
                 do (let ((rune rune))
-                     (forge-button (fit-label (format NIL "~a (~a)" (sink-title rune) (rune-place player rune)))
-                                   (lambda () (forge-select rune)) (forge-row left '(T)) 0 focus
-                                   :selected (eq rune sink))))
+                     (forge-button (fit-to-width (format NIL "~a (~a)" (sink-title rune) (rune-place player rune))
+                                                 (forge-rune-label-width) *forge-label-size*)
+                                   (lambda () (forge-select rune)) (forge-row left '(T) 44) 0 focus
+                                   :selected (eq rune sink) :layers (rune-picture (stack-spell rune)))))
           (when (< 1 pages)
             (let ((row (forge-row left '(T T))))
               (forge-button "< Prev" (lambda () (forge-page -1)) row 0 focus)
               (forge-button "Next >" (lambda () (forge-page 1)) row 1 focus))))
         (dolist (w (carried-weapons player))
           (let ((w w) (spell (sink-spell player w)))
-            (forge-button (fit-label (format NIL "~a: ~a" (sink-title w) (if spell (spell-title spell) "plain")))
-                          (lambda () (forge-select w)) (forge-row left '(T)) 0 focus
-                          :selected (eq w sink)))))
-    ;; The work: a draft to make, or a spell to look at and unweave.
-    (alloy:enter (alloy:represent-with 'menu-title (make-instance 'alloy:value-data
-                                                                  :value (if draft (sink-title sink)
-                                                                             (spell-title (sink-spell player sink)))))
-                 right)
+            (forge-button (fit-to-width (format NIL "~a: ~a" (sink-title w) (if spell (spell-title spell) "plain"))
+                                        (forge-rune-label-width) *forge-label-size*)
+                          (lambda () (forge-select w)) (forge-row left '(T) 44) 0 focus
+                          :selected (eq w sink) :layers (weapon-picture w)))))
+    ;; The work: the rune's picture, name and cost, the gauge, then a draft to make or a spell to
+    ;; look at and unweave.
+    (build-header panel right focus player sink)
     (cond (draft
-           (if weapon
-               (forge-text "Its blows carry it, for mana a blow" (forge-row right '(T)) 0)
-               (forge-button (format NIL "Delivery: ~:(~a~)" (draft-delivery draft)) 'forge-cycle-delivery
-                             (forge-row right '(T)) 0 focus))
+           (let* ((tile *forge-tile-size*)
+                  (row (forge-row right (if weapon
+                                            (list tile T)
+                                            (append (make-list (length *forge-deliveries*) :initial-element tile) '(T)))
+                                  tile)))
+             (if weapon
+                 (progn
+                   (alloy:enter (alloy:represent-with 'forge-picture (make-instance 'alloy:value-data :value "")
+                                                      :layers (weapon-picture sink))
+                                row :row 0 :col 0)
+                   (forge-text "Its blows carry it" row 1))
+                 (progn
+                   (loop for delivery in *forge-deliveries*
+                         for col from 0
+                         do (let ((delivery delivery))
+                              (forge-tile panel (format NIL "delivery-~a" (key-name delivery))
+                                          (lambda () (forge-set-delivery delivery)) row col focus
+                                          :selected (eq delivery (draft-delivery draft))
+                                          :hint (delivery-hint delivery)
+                                          :blame (and (eq delivery (draft-delivery draft)) :delivery))))
+                   (forge-text (delivery-line (draft-delivery draft)) row (length *forge-deliveries*)))))
            (setf *forge-about-index* (max 0 (min *forge-about-index* (1- (length (draft-effects draft))))))
            (loop for effect in (draft-effects draft)
                  for index from 0
                  do (build-effect-rows panel right effect index focus player))
-           ;; What the effect in hand does: one box, as tall as the longest its effects can need.
-           (when (draft-effects draft)
-             (forge-about-row right (about panel)
-                              (loop for effect in (draft-effects draft) maximize (about-lines effect player))))
            (when (and (draft-kinds draft player)
                       (< (length (draft-effects draft)) (if weapon *max-enchant-effects* *max-spell-effects*)))
-             (forge-button "Add an effect" 'forge-add-effect (forge-row right '(T)) 0 focus))
-           ;; The name and costs, as tall as the longest costs a dial can bring need.
-           (forge-note-row right (readout panel) (readout-lines draft)))
+             (let ((button (alloy:represent-with 'forge-hinted-button
+                                                 (make-instance 'alloy:value-data :value "+ Add an effect")
+                                                 :focus-parent focus :hint-panel panel
+                                                 :hint (format NIL "Add an effect: up to ~d~:[ in a spell~; on a weapon~]."
+                                                               (if weapon *max-enchant-effects* *max-spell-effects*) weapon))))
+               (alloy:enter button (forge-row right '(T)) :row 0 :col 0)
+               (alloy:on (alloy:activate button) () (queue-menu-action 'forge-add-effect))
+               (push button (panel-hints panel))))
+           ;; What the control in hand does: its hint, in a row as tall as the longest can need.
+           (let ((row (forge-row right '(T) (+ (ceiling (text-height *forge-hint-lines* *forge-hint-size*)) 4))))
+             (alloy:enter (alloy:represent-with 'forge-hint (forge-hint-data panel)) row :row 0 :col 0)))
           (T
            (dolist (line (shown-spell-lines player sink))
              (forge-note-row right line (note-lines line)))))
     (setf (note-widget panel)
           (nth-value 1 (forge-note-row right (note panel) (status-lines draft) 'forge-status-note
                                        :warns (nth-value 1 (forge-note-text)))))
+    (let ((effect (and draft (nth *forge-about-index* (draft-effects draft)))))
+      (show-hint panel (cond (effect (kind-hint (draft-kind effect)))
+                             (draft (and (not weapon) (delivery-hint (draft-delivery draft)))))))
     (refresh-readout panel)
     (let* ((label (if draft
-                      (if weapon "Enchant it" "Make the spell")
+                      (if weapon "Enchant it" "Forge it")
                       (format NIL "~a~:[~;: sure?~] (+~d dust)"
                               (if weapon "Disenchant" "Unweave") (eq *forge-armed* sink)
                               (refund-dust (sink-dust sink (sink-spell player sink))))))

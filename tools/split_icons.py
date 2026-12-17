@@ -27,7 +27,8 @@ WEAPONS = (["sword", "fire", "spear", "storm", "frost", "shock", "drain", "heal"
            + [f"delivery-{d}" for d in DELIVERIES]
            + [f"badge-{d}" for d in DELIVERIES]
            + [f"pip0-{k}" for k in PIPS]
-           + [f"pip1-{k}" for k in PIPS])
+           + [f"pip1-{k}" for k in PIPS]
+           + ["damage", "remove"])
 
 ITEMS = ["health-potion", "mana-potion", "dust", "gold"]
 

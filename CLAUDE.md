@@ -1018,7 +1018,8 @@ real time instead.
   `*delivery-cost-scales*` (touch 0.75, seeker 1.3, beam 1.4, nova 1.5); summed, rounded up. Dust
   (`spell-dust`), enchantments (`enchant-cost`, half the power a blow) and found runes are priced by it.
   **Tiers** (`spell-tier`): a spell's tier follows from what it is, the first whose rules it meets
-  (`tier-fault`), and `tier-reason` says why it isn't the one below. **Free**: a projectile, touch or
+  (`tier-fault`), and `tier-reason` says why it isn't the one below, and as its second value the part
+  to blame, which the spellforge outlines (`:delivery`, `:power`, `(:kind n)` and the like). **Free**: a projectile, touch or
   seeker; one damage effect, plus knockback of at most `*free-max-knockback*` (4); nothing lasting, no
   area; power at most `*free-max-power*` (14, the Fire Bolt's). An Absorb is always stamina (below). **Stamina**: any
   delivery but self (`*stamina-deliveries*`); at most `*stamina-max-effects*` (2) of damage, knockback
@@ -1699,47 +1700,61 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   player knows (`known-effects`: `*starting-effects*`, damage, heal, knockback, fire and absorb, plus what
   glyphs taught; `:area` unlocks area), and of those only the ones that land where the draft does
   (`draft-kinds`): a spell cast on yourself takes heal, ward and absorb, a projectile, a seeker, a beam, a
-  nova, a touch or a weapon damage, knockback, slow and drain (`*forge-deliveries*`). There is no tier
-  to choose: the readout gives the one the draft comes to (`spell-tier`, spells.lisp), its cost
-  (`spell-cost-text`, inventory.lisp: "Free, every 0.5 s", "39 SP a cast", "36 SP a second", "17 MP a
-  cast") and why it isn't free (`tier-line`: "Stamina: power 39 is over 14"), as a dial moves. Changing the delivery turns the effects that no longer fit into the first kind that does
-  (`fit-effects`). A run starts knowing only fire, so with one element (or one kind for the delivery)
-  known, the Element or Effect button doesn't change it but says so in the note, naming the glyphs
-  that teach the rest (`forge-cycle-element`, `forge-cycle-kind`). `draft-problem` says why a draft can't be made (self delivery with something to
-  strike, a delivery with nothing to, an Absorb beside another effect, a mana cast over the pool, a weapon's more than
+  nova, a touch or a weapon damage, knockback, slow and drain (`*forge-deliveries*`).
+  **The screen is pictures first** (`docs/forge-visual.md`). It shows the spell's tier; there is
+  none to choose (`spell-tier`, spells.lisp). Its header is the rune's picture (`rune-picture`,
+  the same as the HUD's: see `src/inventory.lisp`), its name (`draft-name`, "Frost Burst") and its
+  cost: a gem in the tier's colour, what a cast takes (`spell-cost-text`, inventory.lisp: "Free,
+  every 0.5 s", "39 SP a cast", "17 MP a cast") and the dust (`forge-cost`). Under it is a **tier
+  gauge** (`forge-gauge`), Free, Stamina and Mana by `*gauge-zones*`, with a needle where the power
+  falls within its tier's limits (`power-gauge-position`). A weapon's gauge shows the mana a blow
+  against `*max-enchant-cost*` instead. **The part to blame** for the tier, the one that keeps the
+  spell from the tier below (`tier-reason`'s second value: `:delivery`, `:power`, `(:kind n)`,
+  `(:amount n)`, `(:time n)` or `(:area n)`, from `tier-fault`), is outlined in that tier's colour
+  (`*forge-blame*`, the `blamable` mixin): the delivery's tile, an effect's kind tile, a dial or the
+  gauge. Deliveries, effect kinds and elements are **tiles** (`forge-tile`, icons from
+  `data/sprites/icons/single/`): one row of the deliveries with a line saying what the chosen one
+  is (`delivery-line`); each effect a row of kind tiles (`offered-kinds`: every kind that lands
+  where the draft does, those not known veiled, `locked-p`), its element tiles for damage and its
+  Remove; then its **dials** drawn as what they measure (`forge-dial`, a `forge-slider`): the
+  amount as pips (`forge-pips-dial`, 10 of them, `*dial-pips*`), the time as a clock filling
+  (`forge-clock-dial`, "at once" in its place for an instant kind), the area as a disc within the
+  ring of its most (`forge-ring-dial`). A click on a tile sets the delivery, kind or element
+  (`forge-set-delivery`, `forge-set-kind`, `forge-set-element`); one not known yet only leaves a
+  note saying glyphs teach it. The REPL's `forge-cycle-*` still cycle. Changing the delivery turns
+  the effects that no longer fit into the first kind that does (`fit-effects`). **Words are hints**:
+  every tile, dial, the gauge and Add an effect has a hint (`hinted`: `kind-hint`, `element-hint` with
+  who resists it, `resist-phrase`, `dial-hint`, `delivery-hint`, `gauge-hint`, `locked-hint`, all
+  built from the parameters) shown in a hint row (`forge-hint`) of `*forge-hint-lines*` (2) lines at
+  `*forge-hint-size*` while the control has the focus. A hover gives the focus. An effect's controls
+  also make it the one in hand (`effect-control`, `*forge-about-index*`). `draft-problem` says why a
+  draft can't be made (self delivery with something to strike, a delivery with nothing to, an
+  Absorb beside another effect, a mana cast over the pool, a weapon's more than
   `*max-enchant-effects*` or `*max-enchant-cost*` a blow, too little dust, a full bag), and while it
   objects the screen shows it: the note says so in `*forge-warning-color*` (a `forge-status-note`),
-  and the Make button (a `forge-make-button`) is greyed, with no orange on hover; a click on it
-  only plays `:refused`.
-  `refresh-readout` keeps all of it current as a slider moves, with no remake. A draft's name
-  is made from its effects (`draft-name`, "Frost Burst"). The screen is `forge-panel`, a `menu-panel`
-  that lays itself out (`build-panel`, menu.lisp): the tabs and sinks down the left, labels cut to
-  the button's width (`fit-label`, `forge-label-width`), each a `forge-choice` (a `menu-button` that draws the chosen
-  one with a gold border, a warm fill and a gold label, `*forge-selected-color*` and the rest, apart
-  from the hover's orange), the work on the right, its sliders `forge-slider`s (a
-  `menu-slider` with its own range and value text), under the effects one explanation (`effect-about`,
-  built from the parameters: the kind's rule, the element's quirk, who resists it from
-  the templates, what time and area change; a `forge-about`, smaller and dimmer) of the
-  effect in hand, `*forge-about-index*`: the one whose controls last had the focus (each is an
-  `effect-control`, and a hover gives the focus) or that was last added or changed, its Effect button
-  drawn chosen (`forge-effect-button`). Three effects with an explanation under each didn't fit a
-  1280×720 screen. **Its text is measured in the menu font, never counted in characters**
-  (`menu-text-width`, `wrap-to-width`, `text-height`, menu.lisp: Jersey 15 is about 13 px a
-  character at 20 and not fixed-width). Its `forge-note`s wrap (Alloy's `:wrap`) in rows as tall as
-  `note-lines` measures; **a row too short for its text draws none of it**, and a slider changes
-  text without a remake, so each row is as tall as the longest a dial can bring: the explanation's
-  box as its effects' with every dial at its top (`about-lines`), the readout as the draft's name
-  with the longest costs its tier can come to (`readout-lines`, `draft-longest-costs`,
-  `*forge-longest-costs*`), the note as what it says now or the dust's longest problem
-  (`status-lines`). The Unweave or Disenchant button is as wide as its label, which the second
-  click lengthens. The tallest draft (two heals and an Absorb cast on yourself) fills 715 of a
-  720-row screen, with `*forge-gap*` 5 between rows. `tools/forge_text.sh` checks every text it can
-  show: every delivery with up to three effects and every weapon with up to two, dials at their
-  ends, each effect explained, made, shown, armed and destroyed, and the notes commands leave
-  (`tools/forge_text.lisp`, about 27,000 states a minute, `menu-text-problems` and
-  `menu-layout-problems` on each); run it at 1280 × 720 and at 1920 × 1080. A structural command
-  bumps `*forge-revision*` and the menu controller remakes the panel (`panel-stale-p`); a slider only
-  changes the draft and the readout, note and explanation (`alloy:value-data`s the panel keeps). From the REPL: `(game (setf
+  and the Make button (a `forge-make-button`, "Forge it") is greyed, with no orange on hover; a
+  click on it only plays `:refused`. A rune or an enchanted weapon it only shows has the header and
+  gauge and its effects as lines (`shown-spell-lines`). `refresh-readout` keeps the name, cost,
+  gauge, blame and note current as a dial moves, with no remake. The screen is `forge-panel`, a
+  `menu-panel` that lays itself out (`build-panel`, menu.lisp): the tabs and sinks down the left,
+  each rune and weapon a `forge-picture-choice` with its picture and its label cut to fit
+  (`forge-rune-label-width`), a choice drawn with a gold border, a warm fill and a gold label
+  (`forge-choice`, `*forge-selected-color*` and the rest), apart from the hover's orange; the work
+  on the right. Alloy draws a whole image, not a cell of a strip, so a picture is its layers' images
+  stacked (`define-picture-realization`, `forge-image`, `forge-icon-path`). **Its text is measured in
+  the menu font, never counted in characters** (`menu-text-width`, `wrap-to-width`, `text-height`,
+  menu.lisp: Jersey 15 is about 13 px a character at 20 and not fixed-width). Its `forge-note`s wrap
+  (Alloy's `:wrap`) in rows as tall as `note-lines` measures; **a row too short for its text draws
+  none of it**, and a dial changes text without a remake, so the note's row is as tall as what it
+  says now or the dust's longest problem (`status-lines`), and every hint must fit the hint row
+  (`forge-hint-problems`). The Unweave or Disenchant button is as wide as its label, which the
+  second click lengthens. `tools/forge_text.sh` checks every text it can show: every delivery with
+  up to three effects and every weapon with up to two, dials at their ends, each effect in hand,
+  every hint, made, shown, armed and destroyed, and the notes commands leave (`tools/forge_text.lisp`,
+  about 27,000 states a minute, `menu-text-problems`, `menu-layout-problems` and
+  `forge-hint-problems` on each); run it at 1280 × 720 and at 1920 × 1080. A structural command
+  bumps `*forge-revision*` and the menu controller remakes the panel (`panel-stale-p`); a dial only
+  changes the draft and what `refresh-readout` updates. From the REPL: `(game (setf
   *forge-anywhere* t) (open-forge))`, then `(forge-tab :enchant)`, `(forge-select :sword)`,
   `(forge-make)`, `(forge-destroy)` twice.
 - `src/elite.lisp`: elites, a deeper level's stronger monsters. A spawn on a generated level is
@@ -1947,8 +1962,12 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `*debug-starting-items*` in the bag: 5 wildfire flasks and 5 Scrolls of Tornado, Q on the flask. The hotbar draws in
   rows of `*hotbar-columns*` (5) over the bars (`hot-position`; in one row of nine the hands covered the
   last), each slot with its key, the one asked for framed in gold, the others' icons dimmed in play, an
-  enchanted weapon's border in its spell's colour. A rune's icon is its spell's look's (`stack-icon`:
-  weapons and runes from the weapon icons, sword.lisp, `swap-animation` when the strip changes). A save
+  enchanted weapon's border in its spell's colour. A rune's icon is its **picture**, the same in the
+  bag, the hotbar, its off-hand cell, the tooltip and the forge: its first effect's icon (`stack-icon`:
+  weapons and runes from the weapon icons, sword.lisp, `swap-animation` when the strip changes), its
+  delivery's badge in the bottom-right corner and a pip in the bottom left for each further effect
+  (`rune-marks`, `set-icon-marks`, from `show-stack-icon`: frames of the same strip, empty but for the
+  mark, which `weapon-icon`'s shader lays over the icon, so no entity more). A save
   and the stairs keep the hotbar as bag cells (`hotbar-cells`, an accessor in `saved-slots` after
   `inventory`), and `migrate-bindings` brings an older save's held stacks into the bag, and
   `migrate-known-effects` teaches an older save what a run now starts knowing (Absorb). `give-item
@@ -1964,7 +1983,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (`panel-box`). The hint (`*inventory-hint*`) is wrapped to the panel's width (`hint-lines`, up to three
   `panel-hints`; `panel-box` grows to hold them) and goes blank while the pointer is on a stack, and a
   tooltip beside it (`update-tooltip`, up and right of the pointer, kept on screen; not while dragging)
-  gives it in detail, one line each in `stack-details`, wrapped to `*tooltip-width*` (`wrap-text`,
+  gives it in detail, under the item's picture a screen pixel an art pixel bigger than its cell's
+  (`tooltip-icon`, `tooltip-icon-size`), its name beside it, one line each in `stack-details`, wrapped to `*tooltip-width*` (`wrap-text`,
   hud.lisp) up to `*tooltip-lines*`: a rune's delivery, cost and every effect (`spell-lines`,
   `effect-lines`: magnitude, time, area, an element's chill or stagger); a weapon's damage, reach,
   swing time and its enchantment (`enchantment-lines`; the sword's shield too); a potion's restore,
@@ -2404,8 +2424,13 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   damage by element, a flame, a snowflake, a lightning bolt; drain a drop of blood, heal a cross, ward a
   shield, slow an hourglass, knockback a shockwave; a vortex the tornado), drawn by
   `tools/draw_weapon_icons.py data/sprites/icons/weapons`, then `tools/restyle.py --house
-  data/sprites/icons/weapons.png` (the palette; Absorb's whirlpool is frame 12); a new weapon or effect kind needs a frame
-  there.
+  data/sprites/icons/weapons.png` (the palette; Absorb's whirlpool is frame 12), then
+  `tools/split_icons.py data/sprites/icons/single`, which writes each as a picture of its own for the
+  menus (Alloy draws whole images: the spellforge). After the thirteen icons come the forge's
+  delivery icons (`*delivery-icons*`), the rune pictures' delivery badges (`*delivery-badges*`) and
+  pips (`*pip-keys*` from `*first-pip-frame*`, a rune's second effect's, then its third's), and the
+  forge's damage and Remove tiles. A new weapon or effect kind needs a frame there (an effect kind a
+  pip in each place too, and a name in `split_icons.py`).
   The left hand holds a shield, a sprite of its own (a `guard-sprite`, one per guard, its
   `sprite-kind` the weapon it sinks with) against
   the bottom-left corner, at the sword's art pixel size (`sword-scale`), so it doesn't slide

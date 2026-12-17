@@ -160,44 +160,58 @@ costs a blow as an enchantment (*ENCHANT-COST-SCALE*, sword.lisp).")
   (find :absorb (spell-effects spell) :key #'effect-kind))
 
 (defun tier-fault (spell tier)
-  "Why SPELL isn't of TIER (:FREE or :STAMINA), a short phrase, or NIL if it meets its rules."
+  "Why SPELL isn't of TIER (:FREE or :STAMINA), a short phrase, or NIL if it meets its rules. Its
+second value is the part to blame, for the spellforge to point at: :DELIVERY, :POWER, or
+(:KIND N), (:AMOUNT N), (:TIME N) or (:AREA N), a dial of its effect N."
   (let* ((effects (spell-effects spell))
          (delivery (spell-delivery spell))
          (power (spell-power spell)))
-    (flet ((kinds () (mapcar #'effect-kind effects)))
-      (ecase tier
-        (:free
-         (cond ((absorb-spell-p spell) "it turns projectiles into mana")
-               ((not (member delivery *free-deliveries*))
-                (format NIL "a ~(~a~) is never free" delivery))
-               ((not (eq :damage (effect-kind (first effects)))) "a free spell is damage")
-               ((or (< 2 (length effects))
-                    (and (rest effects) (not (eq :knockback (effect-kind (second effects))))))
-                "a free spell is damage, with knockback at most")
-               ((find-if (lambda (e) (< 0 (effect-duration e))) effects) "it lasts")
-               ((find-if (lambda (e) (< 0 (effect-area e))) effects) "it bursts")
-               ((find-if (lambda (e) (and (eq :knockback (effect-kind e))
-                                          (< *free-max-knockback* (second (effect-magnitude e)))))
-                         effects)
-                (format NIL "its knockback is over ~d" *free-max-knockback*))
-               ((< *free-max-power* power)
-                (format NIL "power ~d is over ~d" power *free-max-power*))))
-        (:stamina
-         (let ((top (if (eq delivery :beam) *stamina-max-beam-power* *stamina-max-power*)))
-           (cond ((find :heal (kinds)) "it heals")
-                 ((find :ward (kinds)) "it wards")
-                 ((find :drain (kinds)) "it drains")
-                 ((eq delivery :self) "it is cast on yourself")
-                 ((not (member delivery *stamina-deliveries*))
-                  (format NIL "a ~(~a~) costs mana" delivery))
-                 ((< *stamina-max-effects* (length effects))
-                  (format NIL "it has over ~d effects" *stamina-max-effects*))
-                 ((set-difference (kinds) *stamina-kinds*) "its effects cost mana")
-                 ((find-if (lambda (e) (< *stamina-max-duration* (effect-duration e))) effects)
-                  (format NIL "it lasts over ~d s" *stamina-max-duration*))
-                 ((find-if (lambda (e) (< *stamina-max-area* (effect-area e))) effects)
-                  (format NIL "its area is over ~,1f m" *stamina-max-area*))
-                 ((< top power) (format NIL "power ~d is over ~d" power top)))))))))
+    (flet ((kinds () (mapcar #'effect-kind effects))
+           (index (test) (position-if test effects))
+           (kind-index (kind) (position kind effects :key #'effect-kind)))
+      (macrolet ((fault (phrase blame) `(values ,phrase ,blame)))
+        (ecase tier
+          (:free
+           (cond ((absorb-spell-p spell)
+                  (fault "it turns projectiles into mana" (list :kind (kind-index :absorb))))
+                 ((not (member delivery *free-deliveries*))
+                  (fault (format NIL "a ~(~a~) is never free" delivery) :delivery))
+                 ((not (eq :damage (effect-kind (first effects)))) (fault "a free spell is damage" (list :kind 0)))
+                 ((or (< 2 (length effects))
+                      (and (rest effects) (not (eq :knockback (effect-kind (second effects))))))
+                  (fault "a free spell is damage, with knockback at most"
+                         (list :kind (if (eq :knockback (effect-kind (second effects))) 2 1))))
+                 ((index (lambda (e) (< 0 (effect-duration e))))
+                  (fault "it lasts" (list :time (index (lambda (e) (< 0 (effect-duration e)))))))
+                 ((index (lambda (e) (< 0 (effect-area e))))
+                  (fault "it bursts" (list :area (index (lambda (e) (< 0 (effect-area e)))))))
+                 ((index (lambda (e) (and (eq :knockback (effect-kind e))
+                                          (< *free-max-knockback* (second (effect-magnitude e))))))
+                  (fault (format NIL "its knockback is over ~d" *free-max-knockback*)
+                         (list :amount (kind-index :knockback))))
+                 ((< *free-max-power* power)
+                  (fault (format NIL "power ~d is over ~d" power *free-max-power*) :power))))
+          (:stamina
+           (let ((top (if (eq delivery :beam) *stamina-max-beam-power* *stamina-max-power*)))
+             (cond ((find :heal (kinds)) (fault "it heals" (list :kind (kind-index :heal))))
+                   ((find :ward (kinds)) (fault "it wards" (list :kind (kind-index :ward))))
+                   ((find :drain (kinds)) (fault "it drains" (list :kind (kind-index :drain))))
+                   ((eq delivery :self) (fault "it is cast on yourself" :delivery))
+                   ((not (member delivery *stamina-deliveries*))
+                    (fault (format NIL "a ~(~a~) costs mana" delivery) :delivery))
+                   ((< *stamina-max-effects* (length effects))
+                    (fault (format NIL "it has over ~d effects" *stamina-max-effects*)
+                           (list :kind *stamina-max-effects*)))
+                   ((index (lambda (e) (not (member (effect-kind e) *stamina-kinds*))))
+                    (fault "its effects cost mana"
+                           (list :kind (index (lambda (e) (not (member (effect-kind e) *stamina-kinds*)))))))
+                   ((index (lambda (e) (< *stamina-max-duration* (effect-duration e))))
+                    (fault (format NIL "it lasts over ~d s" *stamina-max-duration*)
+                           (list :time (index (lambda (e) (< *stamina-max-duration* (effect-duration e)))))))
+                   ((index (lambda (e) (< *stamina-max-area* (effect-area e))))
+                    (fault (format NIL "its area is over ~,1f m" *stamina-max-area*)
+                           (list :area (index (lambda (e) (< *stamina-max-area* (effect-area e)))))))
+                   ((< top power) (fault (format NIL "power ~d is over ~d" power top) :power))))))))))
 
 (defun forged-kinds-p (spell)
   "True if every effect of SPELL is of a kind the forge makes (*EFFECT-KINDS*)."
@@ -214,11 +228,14 @@ doesn't make, are :MANA."
         (T :mana)))
 
 (defun tier-reason (spell)
-  "Why SPELL is of its tier and not the one below, a short phrase, or NIL for a free spell."
+  "Why SPELL is of its tier and not the one below, a short phrase, or NIL for a free spell; and,
+as TIER-FAULT's second value, the part to blame."
   (ecase (spell-tier spell)
     (:free NIL)
     (:stamina (tier-fault spell :free))
-    (:mana (or (tier-fault spell :stamina) "the forge can't make it"))))
+    (:mana (if (forged-kinds-p spell)
+               (tier-fault spell :stamina)
+               "the forge can't make it"))))
 
 (defun spell-cost (spell)
   "The mana a cast of SPELL takes: none for a free or stamina spell; for a mana spell its power,

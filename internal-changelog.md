@@ -7,6 +7,21 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The spellforge shows pictures instead of most of its words (`docs/forge-visual.md`, tier 1).
+  Each rune has one picture, the same in the bag, the hotbar, its off-hand cell, the tooltip and
+  the forge: its first effect's icon, its delivery's badge in the bottom-right corner and a pip for
+  each further effect in the bottom left. These are new frames of `data/sprites/icons/weapons`
+  (`tools/draw_weapon_icons.py`), which `weapon-icon`'s shader lays over the icon (`rune-marks`,
+  sword.lisp). The tooltip shows the item's picture at its head. In the forge, deliveries, effect
+  kinds and elements are tiles, with those not known yet veiled. The dials are drawn as pips
+  (amount), a clock (time) and a disc in a ring (area). The cost is a gem in the tier's colour
+  beside a tier gauge with a needle at the spell's power. The part that keeps a spell from the tier
+  below is outlined in that tier's colour (`tier-fault`'s new second value). The always-on
+  explanation box is gone: each control has a hint of at most two lines, shown while it has the
+  focus. Alloy draws whole images, so every icon is also a picture of its own in
+  `data/sprites/icons/single/` (`tools/split_icons.py`). `tools/forge_text.sh` also checks every
+  hint fits: 27,261 states with no fault at 1280 × 720 and at 1920 × 1080.
+
 - The ogre's back view no longer shows its hands and maul through its back: the slam's impact
   frame and the leap's landing had been drawn as front poses (hands on the haft over the loincloth,
   toes to the viewer). Each was regenerated with `art/prompts/ogre-view-back-strict.txt` and that one

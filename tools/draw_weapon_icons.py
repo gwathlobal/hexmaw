@@ -13,8 +13,9 @@ a whirlpool winding in to a bright point (Absorb Projectiles, magic.lisp); then 
 icon for each delivery (projectile, seeker, beam, nova, touch, self), and the marks a rune's
 picture lays over its first effect's icon (RUNE-BADGE-FRAME, forge.lisp): a badge of its
 delivery in the bottom-right corner, one per delivery, and a pip for each further effect in the
-bottom left, one per effect kind or element in the first place and again in the second. A mark's
-frame is empty but for it, so the game draws it over the icon. Each is SIZE art pixels
+bottom left, one per effect kind or element in the first place and again in the second (a mark's
+frame is empty but for it, so the game draws it over the icon); then the forge's damage tile, a
+star of impact, and its Remove, a cross. Each is SIZE art pixels
 square, drawn in the palettes of the sword and bolt sprites, then outlined in near-black so it
 reads on any background. The top-left corner of each icon is left empty: the game draws the slot's key
 number there.
@@ -469,6 +470,33 @@ PIPS = [("fire", (252, 160, 40)), ("frost", (84, 170, 246)), ("shock", (240, 222
         ("slow", (206, 166, 84)), ("knockback", (196, 90, 240)), ("absorb", (90, 140, 245))]
 
 
+def damage_burst():
+    """Damage of no element yet: a star of impact, steel-white heart, rust rim."""
+    px = {}
+    shades = ((255, 244, 230), (236, 200, 170), (200, 120, 90), (150, 70, 50), (96, 40, 30))
+    pale, light, mid, dark, deep = shades
+    cx, cy = 10.5, 10.5
+    for y in range(SIZE):
+        for x in range(SIZE):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            a = math.atan2(dy, dx)
+            r = math.hypot(dx, dy)
+            reach = 3.2 + 5.6 * max(0.0, math.cos(4 * a)) ** 3
+            if r < reach:
+                px[(x, y)] = (pale if r < 2.2 else light if r < 3.6 else mid if r < 6.0 else dark) + (255,)
+    return px
+
+
+def remove_mark():
+    """Remove an effect: a cross of two bars, dark red."""
+    px = {}
+    for i in range(4, 17):
+        for x, y in ((i, i), (i, 20 - 1 - i)):
+            px[(x, y)] = (220, 90, 70, 255)
+            px[(x + 1, y)] = (160, 50, 40, 255)
+    return px
+
+
 def badge(name):
     """The bottom-right corner's badge, 9 art pixels square with its outline, nothing else."""
     px = {}
@@ -513,6 +541,7 @@ def main():
     icons += [outlined(fn()) for _, fn in DELIVERIES]
     icons += [badge(name) for name, _ in DELIVERIES]
     icons += [pip(place, color) for place in (0, 1) for _, color in PIPS]
+    icons += [outlined(damage_burst()), outlined(remove_mark())]
     strip = Image.new("RGBA", (len(icons) * SIZE + (len(icons) - 1) * GAP, SIZE), (0, 0, 0, 0))
     for i, icon in enumerate(icons):
         for (x, y), c in icon.items():

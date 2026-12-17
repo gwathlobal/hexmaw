@@ -49,7 +49,11 @@ that no draft is refused for it, and the forge open. Run it in (GAME ...)."
 
 (defun check-forge (label &optional (layout T))
   (incf *forge-text-states*)
-  (let ((faults (append (menu-text-problems) (when layout (menu-layout-problems)))))
+  (let ((faults (append (menu-text-problems) (when layout (menu-layout-problems))
+                        ;; Every hint the panel's controls can show must fit the hint row.
+                        (let ((panel (trial-alloy:find-panel 'menu-panel)))
+                          (when (typep panel 'forge-panel)
+                            (mapcar (lambda (text) (list :hint-too-long text)) (forge-hint-problems panel)))))))
     (when faults
       (push (list label faults) *forge-text-results*))
     faults))

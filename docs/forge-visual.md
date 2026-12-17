@@ -1,5 +1,11 @@
 # A visual spellforge: proposals
 
+**Status (2026-12-17): tier 1 is built**, as "Recommended first slice" below plans it, except
+that resistances are a short line in the element's hint ("Resisted: rime hags 75%, skeleton
+warriors 50%. Weak: …"), not monster faces. Kind and element tiles set what they show directly,
+instead of cycling. What it is now is in CLAUDE.md's `src/forge.lisp` and `src/inventory.lisp`
+entries. Screenshots of the built screen: `forge-visual/built-*.png`.
+
 The spellforge works, but it reads like a form. This is a set of ideas for making it show
 pictures in place of most of its words, so players take it in faster and so it looks good in a
 trailer. Nothing here is built yet. The pictures are in `docs/forge-visual/`. The mockups are
