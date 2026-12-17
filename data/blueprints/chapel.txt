@@ -10,6 +10,7 @@ material stone 0.6 0.58 0.55
 material ashlar 0.62 0.6 0.56
 material dais 0.58 0.47 0.30
 material beam 0.35 0.25 0.18
+dress plinth stone 0.4 0.1
 legend
   R wall rock
   [ diagonal / rock
@@ -30,6 +31,16 @@ legend
   k spawn imp|knight north
   m spawn imp|knight north 30
   $ pickup floor
+  B prop brazier                      ; braziers either side of the facade's doorway (props.lisp)
+  c prop candles 40                   ; candles at the facade's foot
+  U prop urn 40
+  P prop amphora 50
+  o prop bones 50
+  r prop rubble 50
+  V banner descent 3.1 40             ; a tapestry on the front room's west wall (banner.lisp)
+  K wall, decal crack 1.0 50          ; decals (decals.lisp)
+  Q wall, decal plaque 1.4 40
+  G wall, decal moss 0.4 50
 
 plan 0
 ########################
@@ -41,11 +52,11 @@ plan 0
 #R..........MM........R#
 #R...bbbb......bbbb...R#
 #FFggFjjFLLLLLLFyyFhhFF#
-#..$$..............$$..#
-#......................#
-#...........mm.........#
-#......................#
+#..$$c.B........B.c$$..#
+#V....................UG
+#U..........mm........P#
+#..o................r..#
 w......................e
 w..........kk..........e
 w......................e
-#########ssssss#########
+####K####ssssss####Q####

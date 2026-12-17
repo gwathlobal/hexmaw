@@ -237,6 +237,11 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The prison pit's alcove](dungeon-variety/prison-pit.jpg)
 
+10. ✅ **The chapel's front room dressed.** A stone plinth, braziers and candles at the facade's foot, urns and
+    an amphora, bones and rubble, the descent tapestry on the west wall, a plaque, a crack and moss.
+
+![The chapel's front room](dungeon-variety/chapel-front.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)

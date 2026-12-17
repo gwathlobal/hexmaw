@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The chapel's front room is dressed: plinth, braziers and candles at the facade, urns, an amphora, bones, rubble, a tapestry and wall decals.
+
 - The prisons (`prison-pit`, `prison-cells`) are dressed: plinth, pilasters and ribs, shackles by the captive, bones, skulls, straw, candles and wall decals.
 
 - White and black marble (`marble-white`, `marble-black`), the green marble baked anew, and a blueprint `look` header: a block rolls one of its looks or none as it is placed. About half the halls now have white marble pillars and pilasters with black marble trim.
