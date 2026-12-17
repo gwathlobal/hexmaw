@@ -64,3 +64,13 @@ a vector or matrix of single floats."
                                                          (string name)
                                                          (symbol (trial::symbol->c-name name)))))
                      ,data)))
+
+;;; Trial's RENDER for a VERTEX-ENTITY, every entity's draw, sets three matrices through its own
+;;; (SETF UNIFORM), 48 bytes an entity a frame: redefined here to set them through ours. A newer
+;;; Trial that sets uniforms without boxing makes this unneeded; check before updating the dists.
+(defmethod render ((entity vertex-entity) (program shader-program))
+  (declare (optimize speed))
+  (setf (uniform program "model_matrix") (model-matrix))
+  (setf (uniform program "view_matrix") (view-matrix))
+  (setf (uniform program "projection_matrix") (projection-matrix))
+  (render (vertex-array entity) program))

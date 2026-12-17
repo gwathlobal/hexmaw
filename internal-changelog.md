@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Trial's `render` for a `vertex-entity`, every entity's draw, is redefined in `src/uniforms.lisp`
+  to set its three matrices through the game's `(setf uniform)`: through Trial's, they were 48 bytes
+  an entity a frame, about a quarter of what a running frame allocated. A newer Trial that sets
+  uniforms without boxing makes it unneeded.
+
 - Setting a uniform allocates nothing: Trial's `(setf uniform)` passes a vector's or matrix's floats
   to GL as a pointer into the Lisp array, and that pointer is boxed on its way into cl-opengl, 16
   bytes for every vector or matrix set. The package now shadows `uniform` (package.lisp,
