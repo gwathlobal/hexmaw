@@ -13,14 +13,18 @@ dress ribs beam                   ; and a timber rib across between them
 legend
   R prop rubble 50                ; props (props.lisp)
   $ pickup floor
+  o decal moss 0.4 40             ; decals (decals.lisp)
+  r decal roots 2.0 50
+  x decal scorch 0.4 60
+  h decal handprint 0.9 70
 
 plan 0
 #nnnnnn#
 #......#
 #......#
-#......#
-#..$$..#
+#.....r#
+#o.$$..#
 #....RR#
 #......#
-#......#
+#x....h#
 #ssssss#

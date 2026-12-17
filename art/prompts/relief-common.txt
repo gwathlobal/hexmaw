@@ -1,0 +1,14 @@
+Pixel-art WALL RELIEF for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the carved skull walls and sculpted panels of Heretic and Hexen.
+
+REFERENCE IMAGES: the first is the game's style anchor (its sprites and textures together): match its pixel size, palette and shading. The second is the game's wall stone: carve the relief out of this same stone, the same colours, so it sits in that wall as part of it.
+
+THE IMAGE
+- A single carved panel, seen perfectly dead-on from the front, on a solid flat magenta (#FF00FF) background. Only the panel: no wall around it, no floor, no shadow on the background.
+- The panel stands on the bottom edge of the picture and is symmetrical left to right, about 5 wide by 6 tall.
+- Carved in shallow and deep relief out of grey-brown stone: raised parts lighter on their upper-left edges, recesses darker on their lower-right, a few hard tones each, so it reads as stone cut back into the wall.
+
+STYLE
+- Even, flat lighting: no torch, no light source, no cast shadows on the background, no glow. Lighting comes from the game. Only the relief's own shading.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- Muted, grimy dungeon colours, a little desaturated, of medium brightness. Weathered: chipped edges, a crack or two.
+- No text or letters.

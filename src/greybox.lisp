@@ -92,6 +92,12 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw descent-arch) image #p"textures/descent-arch.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw relief-skull) image #p"textures/relief-skull.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw relief-door) image #p"textures/relief-door.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw relief-mural) image #p"textures/relief-mural.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw frieze) image #p"textures/frieze.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw marble) image #p"textures/marble.png"
@@ -128,6 +134,11 @@ toward the whiteout's in one."
     ;; A wall with the way down painted on it, 4 m by 5 m so it stays in the middle of a
     ;; cell's wall on any storey: a storey-tall wall across a cell, standing on its floor.
     (:descent-arch descent-arch wall-stone wall-stone)
+    ;; Reliefs, panels as the descent's arch is, but standing on a room's 0.4 m plinth: a horned
+    ;; skull, a false door and a faded mural, each under 3.4 m, so under a 4 m room's cornice.
+    (:relief-skull relief-skull wall-stone wall-stone)
+    (:relief-door relief-door wall-stone wall-stone)
+    (:relief-mural relief-mural wall-stone wall-stone)
     ;; Trim (a blueprint's dress lines): a carved band 0.5 m tall, repeating every 0.5 m up, so
     ;; it fits a cornice whose foot is on the half metre (3.5 m under a 4 m ceiling, 2.5 m under 3).
     (:frieze frieze dressed-stone dressed-stone)

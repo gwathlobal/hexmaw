@@ -8,6 +8,15 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Wall reliefs, decals and tapestries. Three relief panels, wall surfaces as the descent's arch
+  is: a horned skull and a faded mural flanking the chamber's north doorway, standing on its
+  plinth (`make_texture.py --lift`), and a false door in the shrine. Decals (`src/decals.lisp`): a
+  blueprint's `decal NAME Y [SKIP]` lays moss, a crack, a scorch mark, a chain, a plaque, a seep, a
+  bloody handprint or roots on the nearest wall, all in one static pool drawn in one call and lit as
+  the wall; in the corridors, the cell and the crypt. Tapestries hang as banners do (`banner maw
+  3.1`, `*tapestries*`): the Maw's cult, a noble hunt, knights against imps and a map of the
+  descent, rotting, in the hall's south aisles and the crypt. Mocked up in the game on thin boxes
+  first.
 - Props: urns, an amphora, a crate, a barrel, bones, skulls, candles, a burning brazier, rubble, a
   column stump, sacks and a dead tree (src/props.lisp), one generated sheet assembled into a strip
   (`tools/assemble_props.py`, the brazier given the torch's flame). A blueprint's `prop NAME [SKIP]`

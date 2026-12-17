@@ -12,10 +12,11 @@ dress ribs beam                   ; and a timber rib across between them
 
 legend
   $ pickup floor
+  o decal moss 0.4 50             ; decals (decals.lisp)
 
 plan 0
 #nnnnnn#
 #......e
 #......e
-#$$....e
+#$$...oe
 ########

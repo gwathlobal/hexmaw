@@ -1,0 +1,19 @@
+Pixel-art WALL DECALS for a Doom/Hexen-style first-person dark-fantasy dungeon game: grime and fittings that lie flat on a stone wall, laid over the game's walls one by one.
+
+REFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the game's wall stone, which these lie on: draw them so they read on that stone, but do NOT draw the stone itself.
+
+THE IMAGE: a sheet of 8 separate decals in a 4 wide by 2 tall grid, each in its own cell, on a solid flat magenta (#FF00FF) background, thin cyan (#00FFFF) lines between the cells. Every decal seen flat-on, as it lies on a wall. Nothing but magenta around and between them: the magenta shows through every gap.
+1. A creeping patch of dark green moss and lichen, ragged edges, thicker at the bottom.
+2. A long jagged crack through stone, branching, black inside with lighter chipped edges.
+3. A black scorch mark, soot fanning upward from a burnt centre, ragged and sooty.
+4. A heavy iron ring bolted to the wall with a length of rusty chain hanging down from it, ending in an open manacle.
+5. A rectangular bronze plaque, green with verdigris, four rivets, a worn carved skull emblem, no letters.
+6. A dark water stain running down from a seep, with a little white mineral crust and a few drips.
+7. A smear of old dried blood, a handprint dragged down the wall, dark brownish red.
+8. A cluster of pale hanging roots and cobwebs drooping from the top of the cell.
+
+STYLE
+- Even, flat lighting: no light source, no cast shadows, no glow.
+- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.
+- Muted, grimy dungeon colours, a little desaturated.
+- No text or letters.

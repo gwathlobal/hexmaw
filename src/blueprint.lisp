@@ -22,7 +22,7 @@
 (defpackage #:hexmaw.blueprint
   (:use #:cl)
   (:export #:*cell-size* #:*storey-height* #:*connector-kinds* #:*lava-depth* #:*lava-surface* #:*water-surface* #:*shallow-depth*
-           #:kind-liquid #:*glass-designs* #:*pane-thickness* #:*prop-kinds*
+           #:kind-liquid #:*glass-designs* #:*pane-thickness* #:*prop-kinds* #:*decal-kinds*
            #:blueprint-error #:read-blueprint #:blueprint-names #:blueprint-path
            #:build-blueprint #:build-blueprints #:*build-blocks* #:ensure-block #:main))
 
@@ -67,6 +67,11 @@ and a slide is its narrow kind: the ice caves' river.")
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
 blow on it strikes): solid and never drawn (SOLID-HIDDEN-P). One with no SOLID is walked through.")
+
+(defparameter *decal-kinds* '("moss" "crack" "scorch" "chain" "plaque" "seep" "handprint" "roots")
+  "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
+their strip (tools/assemble_props.py): moss, a crack, a scorch mark, a chain with a manacle, a
+bronze plaque, a seep of damp, a bloody handprint and hanging roots.")
 
 (defparameter *glass-designs* '(("lancet-flame" 1.0 2.5) ("lancet-frost" 1.0 2.5) ("rose-maw" 2.0 2.0)
                                  ("quarry" 1.0 1.5)
@@ -355,7 +360,7 @@ nearest wall, which a pilaster would become.")
             ((string-equal op "cache") (list :cache))
             ((string-equal op "banner")
              ;; banner WHO Y: a faction's banner hung from Y on the wall nearest these cells, WHO a
-             ;; town quarter's name or "watch" (banner.lisp).
+             ;; town quarter's name or "watch", or a tapestry's name (banner.lisp).
              (list :banner (string-downcase (arg 0)) (parse-number (arg 1) line)))
             ((string-equal op "prop")
              ;; prop NAME [SKIP]: a prop standing on the floor or the cell's highest box, left out
@@ -363,6 +368,13 @@ nearest wall, which a pilaster would become.")
              (unless (assoc (arg 0) *prop-kinds* :test #'string-equal)
                (fail line NIL "No prop ~s; there are ~{~a~^, ~}." (arg 0) (mapcar #'first *prop-kinds*)))
              (list :prop (string-downcase (arg 0)) (if (second args) (parse-integer (second args)) 0)))
+            ((string-equal op "decal")
+             ;; decal NAME Y [SKIP]: a decal on the wall nearest these cells, its bottom Y up, left
+             ;; out SKIP percent of the time on a generated level (decals.lisp).
+             (unless (member (arg 0) *decal-kinds* :test #'string-equal)
+               (fail line NIL "No decal ~s; there are ~{~a~^, ~}." (arg 0) *decal-kinds*))
+             (list :decal (string-downcase (arg 0)) (parse-number (arg 1) line)
+                   (if (third args) (parse-integer (third args)) 0)))
             ((string-equal op "captive") (list :captive))
             ((string-equal op "captor") (list :captor))
             (T (fail line NIL "Unknown action ~s." op))))))
@@ -1085,11 +1097,12 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                            (captive (action :captive actions))
                            (banner (action :banner actions))
                            (prop (action :prop actions))
+                           (decal (action :decal actions))
                            (captor (action :captor actions))
                            (falls (action :falls actions))
                            (glass (action :glass actions))
                            (torch (action :torch actions)))
-                      (when (and (or stairs spawn pickup exit npc zone arrive altar cache captive captor banner prop falls glass) (not (gethash (list r c) done)))
+                      (when (and (or stairs spawn pickup exit npc zone arrive altar cache captive captor banner prop decal falls glass) (not (gethash (list r c) done)))
                         (let ((cells (region rows r c)))
                           (dolist (cell cells) (setf (gethash cell done) T))
                           (multiple-value-bind (r0 c0 r1 c1) (region-bounds cells)
@@ -1203,16 +1216,24 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                   (push (list (format NIL "cache_~d" (incf (gethash "cache" counts 0)))
                                               (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
                                         empties)))
-                              (when banner
-                                ;; In the middle of its cells, moved in off the border as a torch is.
+                              (when (or banner decal)
+                                ;; In the middle of its cells, moved in off the border as a torch is;
+                                ;; the game hangs it on the nearest wall (banner.lisp, decals.lisp).
                                 (let ((x (/ (+ x0 x1) 2)) (z (/ (+ z0 z1) 2)))
                                   (cond ((= r0 0) (setf z (+ (nth-value 1 (row-span blueprint 0)) *torch-inset*)))
                                         ((= r1 (1- nr)) (setf z (- (row-span blueprint r1) *torch-inset*)))
                                         ((= c0 0) (setf x (+ (nth-value 1 (col-span blueprint 0)) *torch-inset*)))
                                         ((= c1 (1- nc)) (setf x (- (col-span blueprint c1) *torch-inset*))))
-                                  (push (list (format NIL "banner_~a_~d" (second banner) (incf (gethash "banner" counts 0)))
-                                              (list x (+ base (third banner)) z) NIL)
-                                        empties)))
+                                  (when banner
+                                    (push (list (format NIL "banner_~a_~d" (second banner) (incf (gethash "banner" counts 0)))
+                                                (list x (+ base (third banner)) z) NIL)
+                                          empties))
+                                  (when decal
+                                    (destructuring-bind (name y skip) (rest decal)
+                                      (push (list (format NIL "decal_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip name
+                                                          (incf (gethash "decal" counts 0)))
+                                                  (list x (+ base y) z) NIL)
+                                            empties)))))
                               (when prop
                                 ;; In the middle of its cells, on the highest box there (props.lisp).
                                 (destructuring-bind (name skip) (rest prop)

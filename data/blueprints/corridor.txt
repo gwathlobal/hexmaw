@@ -11,10 +11,12 @@ dress pilasters pillar 4 0.5 0.2 2    ; one in the middle of each 4 m of wall
 dress ribs beam                   ; and a timber rib across between them
 legend
   B prop bones 70                 ; props (props.lisp)
+  c decal crack 0.6 50            ; decals (decals.lisp)
+  d decal seep 1.7 60
 
 plan 0
 #nnnnnn#
-#BB....#
+#BB...d#
 #......#
-#......#
+#c.....#
 #ssssss#

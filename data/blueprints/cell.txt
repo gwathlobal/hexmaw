@@ -13,6 +13,9 @@ dress pilasters pillar
 dress ribs beam
 legend
   B prop bones 30                ; props (props.lisp)
+  c wall, decal chain 1.2        ; decals (decals.lisp): shackles on the west wall
+  h wall, decal handprint 0.8 50
+  k decal crack 1.4 50
   C prop crate 30
   S prop sacks 50
   i spawn imp|knight north
@@ -21,11 +24,11 @@ legend
 
 plan 0
 ################
-#.$$...........e
+c.$$......k....e
 #..mm......mm..e
-#..............e
+c..............e
 T............SS#
 #BB....ii....CC#
-#..............#
+h..............#
 #...........$$.#
 #ssssss#########

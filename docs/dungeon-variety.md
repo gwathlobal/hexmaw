@@ -104,7 +104,7 @@ out where it is only part of the idea.
 | ✅ **Stepped ceilings, beams and coffers** | Possible now (sample). A coffered ceiling underside texture makes flat ceilings read as coffers for free | — | none | none above 2.5 m |
 | ✅ **A `hang Y` action** | A box from Y to the top that never counts as a floor for spawns and pickups. It fixes the trap the sample met | ¼ | none | none |
 | ✅ **Floor inlays and medallions** (borders only, no medallion) | `floor MATERIAL` per cell for borders and paths. A medallion is a panel texture laid on the floor (world-space, 4 m), centred on a cell. Being symmetrical, it survives the block turning | ¼ plus art | none | none |
-| **Wall reliefs and decals** | Panel surfaces like `descent-arch`: a skull relief, a carved door, a mural, one cell wide and a storey tall on `wall-stone`. Or a static decal pool on the blood pool's model (quads lying on a face, one draw call) for moss, cracks, scorch marks, chains and plaques anywhere | ½ panels, 1 pool | none, one draw | none |
+| ✅ **Wall reliefs and decals** (and tapestries) | Panel surfaces like `descent-arch`: a skull relief, a carved door, a mural, one cell wide and a storey tall on `wall-stone`. And a static decal pool (quads lying on a face, one draw call) for moss, cracks, scorch marks, chains and plaques anywhere | ½ panels, 1 pool | none, one draw | none |
 | ✅ **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees (no chains) | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
 | ✅ **Light in the middle of rooms** (the hall's pillars and braziers) | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
 | **Light level by area** (Doom's sectors) | An `ambient` header per block (bright halls, dark crypts), sent with the rooms in `lamp-block` as a per-room ambient. `*ambient-scale*` already exists as a global, and the shader already finds each surface's room | 1 | none | none |
@@ -174,6 +174,24 @@ flagstones: patterned floors are for edges and accents, not fills.
 4. ✅ **Props**, as a second step: a prop pool, a `prop` action and one generated sheet (urns,
    bones, candles, a brazier, chains, crates). *`src/props.lisp` (new, after `sparks.lisp`),
    `src/blocks.lisp` (`prop_` empties), `art/props/`, `data/sprites/props/`.*
+
+5. ✅ **Wall reliefs, decals and tapestries.** Three relief panels (a horned skull and a mural in the
+   chamber, a false door in the shrine), eight decals in one static pool (`decal NAME Y [SKIP]`:
+   moss, a crack, a scorch mark, a chain, a plaque, a seep, a handprint, roots) in the corridors,
+   the cell and the crypt, and four old tapestries hung as banners (`banner maw 3.1`: the Maw's
+   cult, a hunt, a war against the imps, a map of the descent) in the hall's aisles and the crypt.
+   *`src/decals.lisp` (new, after `props.lisp`), `src/banner.lisp` (`*tapestries*`),
+   `src/greybox.lisp` (the relief surfaces), `src/blueprint.lisp` (`decal`), `tools/make_texture.py`
+   (`--lift`), `art/relief/`, `art/decals/`, `art/tapestry/`.* They were mocked up in the game first
+   on thin boxes in front of the walls. Decals in an unlit corridor barely show; by a torch they read.
+
+![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
+![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
+![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)
+![A handprint in the long corridor](dungeon-variety/decals-corridor.jpg)
+![The war tapestry at the end of the hall's aisle](dungeon-variety/tapestry-hall.jpg)
+![The hunt in the crypt](dungeon-variety/tapestry-crypt.jpg)
+![The map of the descent over a sarcophagus](dungeon-variety/tapestry-crypt-descent.jpg)
 
 Steps 1 to 3 are about four days and change every level with no new risk to reachability.
 Step 4 is about two more. After that, either the per-room ambient and level themes (variety

@@ -6,6 +6,9 @@
 ;;; faction drawn to hold the town). A banner is a sprite lit like the monsters and turned for good
 ;;; to face out from its wall, as the arena's gate is (boss.lisp). The level makes them again as it
 ;;; is built, so nothing is saved.
+;;;
+;;; Tapestries hang the same way: WHO the name of one of *TAPESTRIES*, old woven pictures rotting on
+;;; the dungeon's walls (`banner maw 3.3`), each about 2.5 m wide and 1.5 m tall.
 
 (defparameter *banner-factions* '(:ashen-temple :deepwardens :free-company))
 (defparameter *banner-stand-off* 0.05 "Metres off its wall a banner hangs.")
@@ -18,9 +21,22 @@
 (define-asset (hexmaw banner-free-company) image #p"sprites/banner/free-company.png"
   :min-filter :nearest :mag-filter :nearest)
 
+(defparameter *tapestries* '("maw" "hunt" "war" "descent")
+  "The tapestries a blueprint's banner may name: the Maw's cult feeding it, a noble house's hunt,
+knights holding a gate against imps, and a map of the way down. Each is sprites/banner/tapestry-NAME.")
+
+(define-asset (hexmaw tapestry-maw) image #p"sprites/banner/tapestry-maw.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-hunt) image #p"sprites/banner/tapestry-hunt.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-war) image #p"sprites/banner/tapestry-war.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-descent) image #p"sprites/banner/tapestry-descent.png"
+  :min-filter :nearest :mag-filter :nearest)
+
 (define-shader-entity banner (billboard)
-  ((faction :initarg :faction :reader banner-faction))
-  (:documentation "A faction's banner on a wall: a sprite that never turns."))
+  ((faction :initarg :faction :initform NIL :reader banner-faction :documentation "NIL for a tapestry."))
+  (:documentation "A faction's banner or a tapestry on a wall: a sprite that never turns."))
 
 (define-handler (banner tick) ()
   (let ((atlas (atlas banner)))
@@ -35,17 +51,20 @@ gallery's, the first)."
           (T (first *banner-factions*)))))
 
 (defun add-banner (container who at)
-  "WHO's banner hung from AT, against the nearest wall within *BANNER-WALL-REACH*, facing out
-from it; none without a wall."
+  "WHO's banner, or the tapestry WHO names, hung from AT, against the nearest wall within
+*BANNER-WALL-REACH*, facing out from it; none without a wall."
   (multiple-value-bind (distance nx nz) (wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)
     (when distance
-      (let* ((faction (banner-who-faction who))
-             (atlas (read-atlas (format NIL "sprites/banner/~(~a~).lisp" faction)))
+      (let* ((tapestry (find who *tapestries* :test #'string-equal))
+             (faction (unless tapestry (banner-who-faction who)))
+             (sprite (if tapestry (format NIL "tapestry-~(~a~)" tapestry) (format NIL "~(~a~)" faction)))
+             (atlas (read-atlas (format NIL "sprites/banner/~a.lisp" sprite)))
              ;; Sliced at the monsters' 64 px a metre, rod to points.
              (height (/ (getf atlas :cell-height) 64.0))
              (banner (make-instance 'banner
                                     :faction faction
-                                    :texture (// 'hexmaw (intern (format NIL "BANNER-~:@(~a~)" faction) '#:hexmaw))
+                                    :texture (// 'hexmaw (intern (string-upcase (if tapestry sprite (format NIL "banner-~a" sprite)))
+                                                                 '#:hexmaw))
                                     :atlas atlas
                                     :sprite-height height
                                     :location (vec (+ (vx at) (* nx (- *banner-stand-off* distance)))

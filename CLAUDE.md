@@ -893,6 +893,17 @@ real time instead.
   level's ticks cost the same with them (about 5 ms on that seed with or without). To add one, a
   cell on the sheet, an entry in `*prop-kinds*` and a NAME=HEIGHT in the strip's command line
   (Monster sprites).
+- `src/decals.lisp` (after props.lisp): decals, flat things on a level's walls: moss, a crack, a scorch
+  mark, a chain with a manacle, a bronze plaque, a seep of damp, a bloody handprint and hanging roots
+  (`hexmaw.blueprint:*decal-kinds*`, in the strip's order). A blueprint's `decal NAME Y [SKIP]` lays one
+  on the wall nearest its cells (`wall-near`, within `*decal-wall-reach*`; a border cell is moved in off
+  the wall first, as a torch's or banner's is, so `c wall, decal chain 1.2` on the border centres it on
+  that cell), its bottom Y over the floor, `*decal-stand-off*` (12 mm) out from the face, left out SKIP
+  percent of the time on a generated level (`prop-skipped-p`, a prop's roll). `*decal-spots*`
+  (`clear-level` empties it) is drawn by one `decal-pool` (`add-decal-pool`, `setup-scene`): every quad
+  written once into one static buffer, one draw, each lit as the wall it lies on (`light_at` with the
+  wall's normal), fogged and swept by a nova. Nothing is saved. In the corridor, cell, corner, long
+  corridor and crypt. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,
   greybox.lisp, beside `*surfaces*`) belongs to a surface: whatever is drawn with surface
   `:ice` (a blueprint's `ice` material, `add-box :surface :ice`) is slippery, a box, floor slab
@@ -4018,7 +4029,7 @@ across boxes and blocks without UVs. A **surface** (`*surfaces*`) is three textu
 sides, the top and the underside, as floors and ceilings are flats in Doom; `add-box` takes
 `:surface :wall` (or `:floor`, `:ceiling`, `:pillar`, `:platform`, `:dais`, `:stair`, `:stone`,
 `:beam`, `:sarcophagus`, `:rock`, `:cave-floor`, `:ice`, `:ice-rock`, `:snow`, `:descent-arch`, `:frieze`,
-`:marble`, `:coffers`, `:mosaic`), tinted by
+`:marble`, `:coffers`, `:mosaic`, the reliefs `:relief-skull`, `:relief-mural`, `:relief-door`), tinted by
 `:color` (white by default). A box without one is flat colour with the 1 m grid, as before.
 
 A texture is one `define-asset` image in greybox.lisp (nearest filtering, repeat wrapping)
@@ -4178,6 +4189,22 @@ whichever way the block is turned. It is a picture: there is nothing behind it.
 ```bash
 tools/gen_image.py art/descent/door.png --prompt-file art/prompts/descent-door.txt --ref art/splash/loading-2.png --ref art/textures/wall-stone-1.png --size 1024x1024 -n 3
 tools/make_texture.py art/descent/door-1.png data/textures/descent-arch --metres 4 --panel 2.8 --on data/textures/wall-stone.png --period 5 --contrast 1.2 --palette art/style/palette.txt
+```
+
+The **reliefs** are panels too: a horned skull over a shelf (`relief-skull`), a faded mural of a
+procession to the Maw (`relief-mural`), both standing 0.4 m up on a room's plinth (`--lift`) and under
+3.4 m, so under a 4 m room's cornice, and a false door, sealed stone carved as a door under a fanged
+tympanum (`relief-door`), on the floor. A blueprint draws one with a wall character of that material
+across a cell's wall (`K wall relief-skull`, the chamber's north-west cell). They are in the chamber
+(skull and mural flanking its north doorway) and the shrine (the false door). Generated from
+`art/prompts/relief-common.txt` and `relief-<name>.txt` with the style anchor and the wall stone as
+references:
+
+```bash
+P=art/prompts; tools/gen_image.py art/relief/skull.png --prompt "$(cat $P/relief-common.txt $P/relief-skull.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/wall-stone-2.png --size 1024x1024 -n 1
+tools/make_texture.py art/relief/skull-1.png data/textures/relief-skull --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
+tools/make_texture.py art/relief/mural-1.png data/textures/relief-mural --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
+tools/make_texture.py art/relief/door-1.png data/textures/relief-door --metres 4 --panel 2.2 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
 ```
 
 `beam` (`timber`) has its grain running along x: a beam turned to run along z shows the
@@ -5218,6 +5245,31 @@ tools/assemble_props.py /tmp/props/all data/sprites/props/props urn=0.75 amphora
 tools/restyle.py --house data/sprites/props/props.png
 ```
 
+The decals (src/decals.lisp) are one generated sheet of eight, `art/decals/sheet-1.png`
+(`art/prompts/wall-decals.txt` and `style-common.txt`; the anchor and the wall stone as references),
+assembled as the props are, each cut to its height at 64 px a metre and standing on its cell's bottom
+(`--cold` keeps the plaque's verdigris and the seep's crust):
+
+```bash
+python3 tools/slice_frames.py art/decals/sheet-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom all:8
+tools/assemble_props.py /tmp/decals/all data/sprites/decals/decals moss=0.9 crack=1.1 scorch=1.2 chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9
+tools/restyle.py --house data/sprites/decals/decals.png
+```
+
+The tapestries (banner.lisp's `*tapestries*`, hung as banners are) are one generated picture each
+(`art/prompts/tapestry-common.txt`, `tapestry-<name>.txt` and `style-common.txt`; the anchor and the
+Deepwardens' banner as references), old and rotting, sliced to about 2.5 m wide (on the palette the
+descent's violet comes out brown and the war's blue greyer):
+
+```bash
+P=art/prompts; tools/gen_image.py art/tapestry/maw.png --prompt "$(cat $P/tapestry-common.txt $P/tapestry-maw.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/deepwardens-1.png --size 1536x1024 -n 1
+python3 tools/slice_frames.py art/tapestry/maw-1.png data/sprites/banner --pixel 9.8 --filter box --anchor bottom tapestry-maw:1
+python3 tools/slice_frames.py art/tapestry/hunt-1.png data/sprites/banner --pixel 9.8 --filter box --anchor bottom tapestry-hunt:1
+python3 tools/slice_frames.py art/tapestry/war-1.png data/sprites/banner --pixel 9.8 --filter box --anchor bottom tapestry-war:1
+python3 tools/slice_frames.py art/tapestry/descent-1.png data/sprites/banner --pixel 9.8 --filter box --anchor bottom tapestry-descent:1
+tools/restyle.py --house data/sprites/banner/tapestry-{maw,hunt,war,descent}.png
+```
+
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its
 gaps (`art/prompts/gate-portcullis.txt`, the imp's turnaround and the stone wall as references),
 filling the square edge to edge so the sprite is the doorway's width; `--pixel 6.3` gives the
@@ -5468,7 +5520,7 @@ the cell or down in its `pit` (`& box 0 0.8 sarcophagus, pickup reward`, `& wate
 the bottom of a pool). The kit's use `$` and `&`. A floor spot holds a small pickup and must be walked to from a
 doorway; a reward spot holds a large one first and may take a jump (up to 1 m), a swim or a
 risk. `(check-kit)` reports one that can't be reached. No spots in flooded passages, streams or
-on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn.
+on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn. `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y` hangs a faction's banner or one of the tapestries (`banner maw 3.1`: the hall's aisles, the crypt) from Y (src/banner.lisp).
 `exit` is where the player leaves the
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
 reports if no doorway reaches it. `altar` is a spellforge altar (`*level-altars*`, forge.lisp), one
@@ -6144,7 +6196,7 @@ The E prompt names a keeper's faction, and a guard's whose it is: "Talk to the g
 Deepwardens' quarter)", "(the watch, the Ashen Temple)", or off the settlement its faction.
 **Whose each part is shows**: each quarter hangs its faction's banners and the watch its own over both
 gates and on the barracks' front (`src/banner.lisp`: a blueprint's `banner WHO Y`, WHO a quarter's
-name or `watch`, hangs a `banner` from Y on the wall nearest its cells, a sprite lit like the
+name or `watch`, or a tapestry's, hangs a `banner` from Y on the wall nearest its cells, a sprite lit like the
 monsters that never turns, from `data/sprites/banner/<faction>`, the Temple's censer and sun of cinders,
 the Wardens' lantern and key, the Company's halved shield and coin); the temple's lancets are all the
 Temple's, and two of the barracks' windows are the watch's, a `watch-window` slot given the holding

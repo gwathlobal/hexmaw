@@ -7,11 +7,15 @@ material frieze 0.60 0.58 0.55
 material pillar 0.62 0.36 0.30
 material mosaic 0.55 0.50 0.45
 material coffers 0.35 0.25 0.18
+material relief-skull 0.60 0.58 0.55
+material relief-mural 0.60 0.58 0.55
 remap ceiling coffers
 dress plinth marble 0.4 0.1
 dress cornice frieze
 dress pilasters pillar
 legend
+  K wall relief-skull            ; reliefs on the north cells' walls (panels: greybox.lisp)
+  M wall relief-mural
   A prop amphora 30             ; props (props.lisp)
   U prop urn 30
   | floor mosaic                ; an inlaid frame round the middle
@@ -20,7 +24,7 @@ legend
   $ pickup floor
 
 plan 0
-#########nnnnnn#########
+#KKKKKKK#nnnnnn#MMMMMMM#
 #.$$.AA..........AA.$$.#
 T......................T
 #....mm||||||||||||....#

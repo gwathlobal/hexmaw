@@ -28,6 +28,7 @@ keyed and stood on the bottom middle of a texture --metres wide and --period tal
 wall TEXTURE repeated as it would lie there, its rows and columns starting at the bottom left.
 Walls lie on the world's grid and rows start at y = 0, so it stays in place on a wall whose
 middle is a cell's as long as --metres is the cell's size and --period divides the storey height.
+--lift M stands it M metres up instead, on a room's plinth (the reliefs: 0.4).
 
 The house style ("House style" in CLAUDE.md) ends with --contrast (the lightness spread about
 its mean, times this: generated surfaces come out flatter than the sprites), --tone (the mean
@@ -155,7 +156,8 @@ def make_panel(src, args):
     for x in range(0, size[0], wall.width):
         for y in range(size[1] - wall.height, -wall.height, -wall.height):
             tex.paste(wall, (x, y))
-    tex.paste(rgb, ((size[0] - width) // 2, size[1] - tall), solid)
+    lift = round(args.lift * PIXELS_PER_METRE)
+    tex.paste(rgb, ((size[0] - width) // 2, size[1] - tall - lift), solid)
     return tex
 
 
@@ -380,6 +382,7 @@ def main():
     ap.add_argument("--period", type=float, default=1.0, help="metres tall a strip's or panel's texture is (default 1)")
     ap.add_argument("--panel", type=float, default=0, help="metres wide: the source is a picture on magenta")
     ap.add_argument("--on", help="the wall texture a panel stands on")
+    ap.add_argument("--lift", type=float, default=0, help="metres up a panel stands (default 0: on the floor)")
     ap.add_argument("--brightness", type=float, default=1.0, help="factor every colour is scaled by (default 1)")
     ap.add_argument("--contrast", type=float, default=1.0,
                     help="lightness spread about its mean, times this (CIE L*; house style 1.6)")

@@ -1,0 +1,12 @@
+Pixel-art sprite of a single old woven TAPESTRY hanging flat against a wall, for a Doom/Hexen-style first-person dark-fantasy dungeon game. It hangs in the halls and chambers of a dungeon abandoned long ago, left to rot: much older and more worn than the town's bright faction banners.
+
+REFERENCE IMAGES: the first is the game's style anchor sheet (an imp, a knight, a stone wall, a floor, a flask and a sword together): use it for the art style only, the pixel size, the hard-edged shading, the palette. The second is one of the game's cloth banners: hang the tapestry the same way and draw its cloth the same way, but do not copy its colours or emblem.
+
+THE IMAGE
+- One tapestry seen perfectly dead-on, filling the image's width: no perspective, no wall, no shadow, no background. Outside the tapestry the image is pure flat magenta (#FF00FF), nothing else.
+- A dark wooden or iron pole across the top, the cloth hanging from it on rings or loops.
+- The cloth is a WIDE rectangle, about 1.6 times as wide as it is tall, with a short fringe of hanging threads along its bottom edge, a woven border band round the picture.
+- The picture is woven, like a medieval tapestry: flat areas of colour, figures in profile, simple bold shapes with dark outlines, readable from across a room. Not a painting: no soft shading, no perspective.
+- OLD AND ROTTING: the dyes faded and muddy, stained with damp and soot, moth-eaten holes and a ragged tear or two right through the cloth (show magenta through the holes), the fringe tangled and missing in places, one corner sagging.
+- Lit from the upper left: a few soft vertical folds shown by hard-edged lighter and darker bands.
+- No text, letters, numbers, signatures or watermark.
