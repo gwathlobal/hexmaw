@@ -514,6 +514,54 @@ banded rock (`rock-strata`) while *BLOCK-STRATA* is true."
               (nth (mod (point-roll at 7) (length *reliefs*)) *reliefs*)))
         material)))
 
+(defun vaxis (v axis)
+  "V's coordinate on AXIS, 0 to 2 for x, y and z."
+  (ecase axis (0 (vx v)) (1 (vy v)) (2 (vz v))))
+
+(defun (setf vaxis) (value v axis)
+  (ecase axis (0 (setf (vx v) value)) (1 (setf (vy v) value)) (2 (setf (vz v) value))))
+
+(defun lip-depth-at (key)
+  "How far a doorway's lip piece anchored at KEY (a world point, its wall-thickness axis set to 0)
+stands out: one of HEXMAW.BLUEPRINT::*LIP-DEPTH-LEVELS* steps from the least to the most depth."
+  (destructuring-bind (lo hi) hexmaw.blueprint::*lip-depth*
+    (let ((levels hexmaw.blueprint::*lip-depth-levels*))
+      (+ lo (* (- hi lo) (/ (mod (point-roll key 11) levels) (max 1 (1- levels))))))))
+
+(defun sized-lip-piece (piece world rotation)
+  "PIECE, a doorway's lip piece (deco_lip_<free>_<along>_...: the way it stands out and the axis its
+doorway runs along, in the block's frame), cut to a depth rolled from where it stands in the world,
+its wall-thickness axis left out. Two blocks joined in a doorway lay their lips' pieces on the same
+spots either side of the join, so they get the same depths: rolled in each blueprint, the two met
+in a step all down the join. Only its :MESH changes, for its batch."
+  (let* ((name (getf piece :name))
+         (free (subseq name 9 11)) (along (subseq name 12 13))
+         (axis (position (char free 1) "xyz"))
+         (sign (if (char-equal (char free 0) #\p) 1 -1))
+         (tf (getf piece :transform))
+         (centre (tlocation tf))
+         (lo (first (getf piece :bounds))) (hi (second (getf piece :bounds)))
+         (half (/ (- (vaxis hi axis) (vaxis lo axis)) 2))
+         ;; The anchored face's middle in the block, then in the world.
+         (anchor (let ((p (vcopy centre))) (setf (vaxis p axis) (- (vaxis centre axis) (* sign half))) p))
+         (world-anchor (funcall world anchor))
+         (along-world (q* rotation (if (string-equal along "x") (vec 1 0 0) (vec 0 0 1))))
+         (key (if (< 0.5 (abs (vx along-world)))
+                  (vec (vx world-anchor) (vy world-anchor) 0)
+                  (vec 0 (vy world-anchor) (vz world-anchor))))
+         ;; The piece reaches 1 cm into its wall, behind its anchored face.
+         (free-at (+ (- (* sign half)) (* sign (+ 0.01 (lip-depth-at key)))))
+         (mesh (getf piece :mesh))
+         (stride (vertex-attribute-stride mesh))
+         (offset (+ (vertex-attribute-offset 'location mesh) axis))
+         (data (copy-seq (vertex-data mesh))))
+    (loop for i from offset below (length data) by stride
+          when (< 1e-4 (* sign (aref data i)))
+            do (setf (aref data i) free-at))
+    (list* :mesh (make-instance 'mesh-data :vertex-data data :faces (faces mesh) :vertex-form :triangles
+                                           :vertex-attributes (vertex-attributes mesh))
+           piece)))
+
 (defvar *reliefs-shown* 0 "Reliefs the level built shows (CLEAR-LEVEL resets it), for its report.")
 
 (defun enter-piece (piece container world rotation)
@@ -535,7 +583,8 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                    :cut (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf)))))
     ;; A block read before batching existed (*BLOCKS* outlives reloads) has no :MESH.
     (if (and *block-batches* (getf piece :mesh))
-        (batch-piece piece textures color world rotation)
+        (batch-piece (if (prefixp "deco_lip_" (getf piece :name)) (sized-lip-piece piece world rotation) piece)
+                     textures color world rotation)
         (enter (make-instance 'block-piece :vertex-array (getf piece :vertex-array)
                                            :color color
                                            :face-textures textures

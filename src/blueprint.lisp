@@ -1047,58 +1047,55 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
 ;; half rock and half masonry on one face, which read as wallpaper. A lip of rough rock standing
 ;; proud of the cave's reveal turns that seam into an edge.
 (defparameter *lip-depth* '(0.08 0.22) "Least and most metres a lip's pieces stand out of the reveal.")
-(defparameter *lip-depth-levels* 3 "How many depths a lip's pieces come in, from the least to the most: neighbours level or a step apart.")
+(defparameter *lip-depth-levels* 3 "How many depths a lip's pieces come in, from the least to the most: neighbours level or a step apart (a centimetre or two apart, they read as cracks).")
 (defparameter *lip-pieces* 5 "Pieces a lip's jamb is made of up its height, and its lintel across.")
 (defparameter *lip-overlap* 0.01 "How far each piece of a lip overlaps the next, so no crack shows between them.")
 (defparameter *lip-chamfer* 0.3 "A lip's top corners, cut off at 45°: how far along the lintel and down the jamb, of the doorway's width (at most a third of its height).")
 
 (defun door-lips (side centre half base height w d)
-  "The boxes (X0 Y0 Z0 X1 Y1 Z1) of a doorway's lip: each jamb in *LIP-PIECES* pieces up its
-height and its lintel in as many across, each standing out a depth of *LIP-DEPTH* from a hash of
-where it is, so the edge is ragged. Drawn only (no collision): the doorway keeps its width for walking.
-They are flush with the wall's inner face, as a plug is: where a plug fills the doorway the two draw
-the same rock in the same place, so whichever wins the depth test looks the same."
-  (destructuring-bind (lo hi) *lip-depth*
-    (let* ((ns (member side '(:north :south)))
-           ;; Across the wall's whole thickness, flush with its inner face (set back, a sliver of the
-           ;; reveal showed round it as a bright seam) and *LIP-OVERLAP* past its outer one, so two
-           ;; lips joined there overlap. That centimetre is only ever seen in a doorway joined to
-           ;; another block: a sealed one's outer face looks out of the dungeon or into a wall.
-           (t0 (ecase side
-                 (:north (- (/ d -2) *lip-overlap*)) (:south (- (/ d 2) *border*))
-                 (:west (- (/ w -2) *lip-overlap*)) (:east (- (/ w 2) *border*))))
-           (t1 (+ t0 *border* *lip-overlap*))
-           (pieces ()))
-      ;; Depths come in *LIP-DEPTH-LEVELS* steps: pieces a centimetre or two apart read as cracks.
-      (flet ((depth (i salt) (+ lo (* (- hi lo) (/ (mod (cell-hash (round (* 4 centre)) i salt) *lip-depth-levels*)
-                                                   (1- *lip-depth-levels*)))))
-             (piece (a0 a1 y0 y1)
-               ;; A0 A1 along the doorway, Y0 Y1 up; T0 T1 through the wall.
-               (push (if ns (list a0 y0 t0 a1 y1 t1) (list t0 y0 a0 t1 y1 a1)) pieces)))
-        ;; Each piece overlaps its neighbours (and the floor) by *LIP-OVERLAP*: pieces meeting edge
-        ;; to edge left the odd pixel uncovered along the join, a bright crack.
-        (dotimes (i *lip-pieces*)
-          (let ((y0 (- (+ base (* height (/ i *lip-pieces*))) *lip-overlap*))
-                (y1 (+ base (* height (/ (1+ i) *lip-pieces*)) *lip-overlap*)))
-            ;; Each jamb from 1 cm into the wall, so its back face never shares the jamb's plane.
-            (piece (- centre half 0.01) (+ (- centre half) (depth i 1)) y0 y1)
-            (piece (- (+ centre half) (depth i 2)) (+ centre half 0.01) y0 y1))
-          (let ((a0 (- (+ (- centre half) (* 2 half (/ i *lip-pieces*))) *lip-overlap*))
-                (a1 (+ (- centre half) (* 2 half (/ (1+ i) *lip-pieces*)) *lip-overlap*)))
-            (piece a0 a1 (- (+ base height) (depth i 3)) (+ base height 0.01))))
-        ;; Each top corner cut off at 45°: a prism across the wall's thickness, its legs along
-        ;; the lintel and down the jamb, a little longer or shorter by hash.
-        (dolist (left '(T NIL))
-          (let* ((r (+ (min (* *lip-chamfer* 2 half) (/ height 3))
-                       (* 0.16 (- (/ (cell-hash (round (* 4 centre)) (if left 0 1) 5) 99.0) 0.5))))
-                 (top (+ base height 0.01))
-                 (edge (if left (- centre half) (+ centre half)))
-                 (a0 (if left (- edge 0.01) (- edge r)))
-                 (a1 (if left (+ edge r) (+ edge 0.01))))
-            (push (append (if ns (list a0 (- top r) t0 a1 top t1) (list t0 (- top r) a0 t1 top a1))
-                          (list (list :chamfer (if ns :z :x) (if left :left :right))))
-                  pieces))))
-      pieces)))
+  "The boxes (X0 Y0 Z0 X1 Y1 Z1 CUT) of a doorway's lip: each jamb in *LIP-PIECES* pieces up its
+height and its lintel in as many across, so the edge is ragged. Drawn only (no collision): the doorway
+keeps its width for walking. A jamb's or the lintel's piece is drawn its whole *LIP-DEPTH* deep, its CUT
+(:LIP FREE ALONG) the way it stands out (:PX :NX :PZ :NZ, or :NY for the lintel's) and the axis its
+doorway runs along: placing the block cuts it to a depth rolled from where it stands in the world
+(SIZE-LIP-PIECE, blocks.lisp), so two lips joined in one doorway agree. The corners' CUT is
+(:CHAMFER AXIS CORNER). They are flush with the wall's inner face, as a plug is: where a plug fills the
+doorway the two draw the same rock in the same place, so whichever wins the depth test looks the same."
+  (let* ((hi (second *lip-depth*))
+         (ns (member side '(:north :south)))
+         (along (if ns :x :z))
+         ;; Across the wall's whole thickness, flush with its inner face (set back, a sliver of the
+         ;; reveal showed round it as a bright seam) and *LIP-OVERLAP* past its outer one, so two
+         ;; lips joined there overlap. That centimetre is only ever seen in a doorway joined to
+         ;; another block: a sealed one's outer face looks out of the dungeon or into a wall.
+         (t0 (ecase side
+               (:north (- (/ d -2) *lip-overlap*)) (:south (- (/ d 2) *border*))
+               (:west (- (/ w -2) *lip-overlap*)) (:east (- (/ w 2) *border*))))
+         (t1 (+ t0 *border* *lip-overlap*))
+         (pieces ()))
+    (flet ((piece (a0 a1 y0 y1 &optional cut)
+             ;; A0 A1 along the doorway, Y0 Y1 up; T0 T1 through the wall.
+             (push (append (if ns (list a0 y0 t0 a1 y1 t1) (list t0 y0 a0 t1 y1 a1)) (list cut)) pieces)))
+      ;; Each piece overlaps its neighbours (and the floor) by *LIP-OVERLAP*: pieces meeting edge
+      ;; to edge left the odd pixel uncovered along the join, a bright crack.
+      (dotimes (i *lip-pieces*)
+        (let ((y0 (- (+ base (* height (/ i *lip-pieces*))) *lip-overlap*))
+              (y1 (+ base (* height (/ (1+ i) *lip-pieces*)) *lip-overlap*)))
+          ;; Each jamb from 1 cm into the wall, so its back face never shares the jamb's plane.
+          (piece (- centre half 0.01) (+ (- centre half) hi) y0 y1 (list :lip (if ns :px :pz) along))
+          (piece (- (+ centre half) hi) (+ centre half 0.01) y0 y1 (list :lip (if ns :nx :nz) along)))
+        (let ((a0 (- (+ (- centre half) (* 2 half (/ i *lip-pieces*))) *lip-overlap*))
+              (a1 (+ (- centre half) (* 2 half (/ (1+ i) *lip-pieces*)) *lip-overlap*)))
+          (piece a0 a1 (- (+ base height) hi) (+ base height 0.01) (list :lip :ny along))))
+      ;; Each top corner cut off at 45°: a prism across the wall's thickness, its legs along the lintel
+      ;; and down the jamb. The same at every corner, so two lips joined in a doorway agree.
+      (dolist (left '(T NIL))
+        (let* ((r (min (* *lip-chamfer* 2 half) (/ height 3)))
+               (top (+ base height 0.01))
+               (edge (if left (- centre half) (+ centre half))))
+          (piece (if left (- edge 0.01) (- edge r)) (if left (+ edge r) (+ edge 0.01)) (- top r) top
+                 (list :chamfer (if ns :z :x) (if left :left :right))))))
+    pieces))
 
 (defparameter *hang-share* 7 "Percent of a scatter's open floor cells with something hanging over them.")
 (defparameter *hang-clearance* 2.3 "The least a hanging prop's tip may be over the floor: a head clears it.")
@@ -1631,8 +1628,11 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                   ;; A cave's ragged lip in its doorway (`lips`).
                   (when (lips blueprint)
                     (loop for (x0 y0 z0 x1 y1 z1 cut) in (door-lips side centre half base (third spec) w d)
-                          do (box "deco_" (border-wall blueprint rows (first start) (second start)) NIL
-                                  x0 y0 z0 x1 y1 z1 cut)))
+                          for material = (border-wall blueprint rows (first start) (second start))
+                          do (if (eq (first cut) :lip)
+                                 (box (format NIL "deco_lip_~(~a~)_~(~a~)_" (second cut) (third cut)) material NIL
+                                      x0 y0 z0 x1 y1 z1)
+                                 (box "deco_" material NIL x0 y0 z0 x1 y1 z1 cut))))
                   (push (list :storey k :side side :kind kind :along centre :width (second spec)
                               :wall (border-wall blueprint rows (first start) (second start))
                               :position (ecase side

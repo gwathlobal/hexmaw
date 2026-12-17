@@ -5489,7 +5489,7 @@ still waiting for its texture stands out), `mirror yes` (also builds
 included: `remap wall rock` makes every `#`, door lintel and plug rock, `remap floor
 cave-floor` the floor slab; not `lava`), `grid free` (skips the grid checks), `lips` (each doorway
 gets a ragged lip of its border wall's material, `door-lips`: jambs and a lintel in `*lip-pieces*`
-pieces standing `*lip-depth*` (8 to 22 cm, in `*lip-depth-levels*` steps: a centimetre or two apart, neighbours read as cracks) out of the reveal, each overlapping the next by `*lip-overlap*`, and its top corners cut off at 45°, a
+pieces standing `*lip-depth*` (8 to 22 cm, in `*lip-depth-levels*` steps: a centimetre or two apart, neighbours read as cracks) out of the reveal, each drawn whole in the blueprint (`deco_lip_<free>_<along>_...`) and cut when placed to a depth rolled from where it stands in the world, its wall-thickness axis left out (`sized-lip-piece`, blocks.lisp), so two lips joined in one doorway agree, each overlapping the next by `*lip-overlap*`, and its top corners cut off at 45°, a
 prism across the wall `*lip-chamfer*` of the doorway's width along each leg (`chamfer-faces`), drawn only,
 flush with the wall's inner face (set back, a sliver of the reveal showed round it as a bright seam; where a plug fills the doorway the two draw the same rock in the same place) and 1 cm past its outer one, so two lips at a join overlap; the rock caves, creeks, lava rivers, ice caves, ice gates and frozen rivers have it, so where a cave meets a built block
 the rock steps forward of the masonry instead of meeting it flush on one face), `scatter SET [SHARE

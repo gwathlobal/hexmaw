@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Two cave lips joined in one doorway agree: each piece's depth is rolled from its world position as the block is placed (`sized-lip-piece`), not in its blueprint, so the join no longer shows as a step down the doorway's side. The corners lost their jitter for the same reason.
+
 - Cave doorway lips are flush with the wall's inner face and overlap at a join and between their own pieces, and their depths come in three steps: set back 2 cm, butted edge to edge and a centimetre or two apart, they showed hairline seams.
 
 - The ice caves, ice gates and frozen rivers get the caves' doorway lips (`lips`), in ice-rock, their top corners cut at 45°.
