@@ -40,6 +40,17 @@ their runes come thicker, faster and further out.")
 is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed lights only its tops.")
 (defparameter *flare-glow* 0.9 "How much brighter the runes glow at the flare's height.")
 (defvar *forge-flare-color* (vec 1 0.6 0.3) "The light of the rune being forged, which the flare turns the glow to.")
+(defparameter *forge-notice-reach* 3.5 "Metres across from its foot within which it notices the player.")
+(defparameter *forge-notice-rate* '(1.6 0.6) "How fast its notice rises and falls, a second.")
+(defparameter *notice-glow* 0.7 "How much brighter its grooves glow when it has noticed the player.")
+(defparameter *notice-light* 0.5 "How much brighter its lamp burns when it has noticed the player.")
+(defparameter *kindle-gap* 0.12 "Seconds between its braziers flaring as it notices the player.")
+(defparameter *kindle-flash* 0.8 "How much brighter its lamp flashes as its braziers flare, fading over a second.")
+(defparameter *maw-breath* '(0.45 0.25 1.3)
+  "Its maw's ember glow once it has noticed the player: its mean, how far it swells, and how fast (radians a second).")
+(defparameter *maw-feed-glow* 1.3 "How bright its maw glows, over that, as it is fed the dust of a forging.")
+(defparameter *maw-light-color* (vec 1.0 0.35 0.08) "The lamp in its maw at a glow of 1.")
+(defparameter *maw-light-radius* 1.8)
 (defparameter *brazier-size* 0.84 "Metres from a brazier's foot to the top of its strip's cells (54 texels).")
 
 (define-asset (hexmaw forge-atlas) image #p"textures/forge/atlas.png"
@@ -153,7 +164,13 @@ a face. With RING, the ring of runes on the floor round it too."
    (lamp :initform NIL :accessor forge-lamp :documentation "Its lamp over the rune bed, from the braziers.")
    (facing :initarg :yaw :reader forge-yaw :documentation "The way its maw faces (the player's convention).")
    (bare :initarg :bare :initform NIL :reader forge-bare)
-)
+   (notice :initform 0.0 :accessor forge-notice :documentation "0 to 1: how far it has noticed the player near it.")
+   (kindle :initform NIL :accessor forge-kindle
+           :documentation "Seconds since its braziers began to flare at the player, while they do.")
+   (kindled :initform NIL :accessor forge-kindled :documentation "Whether they have, since the player came near.")
+   (feed :initform 0.0 :accessor forge-feed :documentation "0 to 1: how far its maw is being fed a forging's dust.")
+   (mouth :initform NIL :accessor forge-mouth :documentation "The middle of its maw's cavity.")
+   (maw-lamp :initform NIL :accessor forge-maw-lamp))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
 (defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring)
@@ -181,13 +198,71 @@ a face. With RING, the ring of runes on the floor round it too."
   (setf (uniform program "light_snap") (float *wall-light-snap* 0f0)
         (uniform program "light_bands") (float *wall-light-bands* 0f0)
         (uniform program "glow_color") (vlerp *forge-glow-color* *forge-flare-color* *forge-flare*)
-        (uniform program "glow") (float (* (forge-glow forge) (+ 1.0 (* *flare-glow* *forge-flare*))
+        (uniform program "glow") (float (* (forge-glow forge) (+ 1.0 (* *flare-glow* *forge-flare*)
+                                                                 (* *notice-glow* (forge-notice forge)))
                                            (+ *forge-glow* (* *forge-glow-pulse* (sin (* 1.7 *light-clock*)))))
                                         0f0)
         (uniform program "fill") (v* *forge-light-color* (* *forge-fill* (- 1.0 *world-light*)))
         (uniform program "wake_centre") (forge-base forge)
-        (uniform program "wake_turn") (float (forge-wake forge) 0f0))
+        (uniform program "wake_turn") (float (forge-wake forge) 0f0)
+        (uniform program "maw") (float (maw-glow forge) 0f0)
+        (uniform program "cavity_uv") (destructuring-bind (x y w h) (forge-region :cavity)
+                                        (destructuring-bind (sw sh) (forge-atlas-size)
+                                          (vec4 (/ x sw) (/ y sh) (/ (+ x w) sw) (/ (+ y h) sh)))))
   (render-array (forge-vao forge) :vertex-count (forge-count forge)))
+
+;;; Its notice: near it, the player wakes it a little. Its braziers flare one after another, its
+;;; grooves burn brighter, more runes burn in the air (FORGE-GLYPH) and its maw breathes an ember
+;;; glow, lit by a lamp in it; at a forging its maw glows the more as it is fed (forging.lisp).
+
+(defun maw-glow (forge)
+  "How bright FORGE's maw glows now."
+  (destructuring-bind (mean swing rate) *maw-breath*
+    (+ (* (forge-notice forge) (+ mean (* swing (sin (* rate *light-clock*)))))
+       (* *maw-feed-glow* (forge-feed forge)))))
+
+(defun player-near-forge-p (forge)
+  (let ((player *player*))
+    (and player (member *game-state* '(:playing :forge :forging))
+         (let ((feet (feet player)) (base (forge-base forge)))
+           (and (< (+ (expt (- (vx feet) (vx base)) 2) (expt (- (vz feet) (vz base)) 2)) (expt *forge-notice-reach* 2))
+                (< (abs (- (vy feet) (vy base))) 2.5))))))
+
+;; It runs whatever the world does.
+(define-handler (forge-altar tick) (dt)
+  (let ((forge forge-altar))
+    (destructuring-bind (up down) *forge-notice-rate*
+      (setf (forge-notice forge)
+            (float (if (player-near-forge-p forge)
+                       (min 1.0 (+ (forge-notice forge) (* up dt)))
+                       (max 0.0 (- (forge-notice forge) (* down dt))))
+                   0f0)))
+    ;; Its braziers flare once as it notices the player, and again only after they have gone off.
+    (cond ((and (< 0.5 (forge-notice forge)) (not (forge-kindled forge)) (null *forging*))
+           (setf (forge-kindled forge) T (forge-kindle forge) 0.0))
+          ((< (forge-notice forge) 0.1)
+           (setf (forge-kindled forge) NIL)))
+    (let ((kindle (forge-kindle forge)))
+      (when kindle
+        (let ((now (+ kindle dt)))
+          (loop for brazier in (forge-braziers forge)
+                for at from 0.0 by *kindle-gap*
+                when (<= kindle at now)
+                  do (spray-sparks (location brazier) NIL 10 :ramp :fire :speed '(1.2 3.0) :spread 0.5)
+                     (spray-sparks (location brazier) NIL 4 :kind :ember :ramp :fire :speed '(0.5 1.2)))
+          (when (<= kindle 0.0 now) (play-sound :torch-kindle (forge-top forge)))
+          (setf (forge-kindle forge) (if (< now 1.5) now NIL)))))
+    ;; The lamp over its rune bed, brighter for its notice (the forging sets it while one runs).
+    (unless *forging*
+      (let ((lamp (forge-lamp forge)))
+        (when lamp
+          (v<- (color lamp) (v* *forge-light-color*
+                                (+ 1.0 (* *notice-light* (forge-notice forge))
+                                   (if (forge-kindle forge) (* *kindle-flash* (max 0.0 (- 1.0 (forge-kindle forge)))) 0.0)))))))
+    ;; The lamp in its maw, as bright as its glow.
+    (let ((lamp (forge-maw-lamp forge)))
+      (when lamp
+        (v<- (color lamp) (v* *maw-light-color* (maw-glow forge)))))))
 
 (define-class-shader (forge-altar :vertex-shader)
   "layout (location = 0) in vec3 position;
@@ -219,6 +294,8 @@ uniform vec3 glow_color;
 uniform float glow;
 uniform vec3 wake_centre;
 uniform float wake_turn;
+uniform float maw;
+uniform vec4 cavity_uv;
 uniform vec3 fill;
 out vec4 color;
 
@@ -239,6 +316,9 @@ void main(){
     awake = 1.0 + 2.5 * step(turn, wake_turn) * (1.0 - 0.6 * smoothstep(0.0, 0.08, wake_turn - turn));
   }
   vec3 own = rune * glow * awake * glow_color * (0.5 + 0.8 * max(tex.r, max(tex.g, tex.b)));
+  // Its maw's cavity glows embers from within as it breathes, and as it is fed.
+  if(all(greaterThanEqual(v_uv, cavity_uv.xy)) && all(lessThanEqual(v_uv, cavity_uv.zw)))
+    own += maw * glow_color * (0.04 + 1.4 * max(tex.r, max(tex.g, tex.b)));
   color = vec4(fog_lit(tex.rgb * (light - lamp), tex.rgb * (lamp + fill) + own, length(v_view_position)), 1.0);
   color.rgb = nova_sweep(color.rgb, p, true);
 }")
@@ -260,6 +340,8 @@ void main(){
 (defparameter *forge-rune-size* (/ 26 64.0) "Metres a rune's cell is tall: its texels at the house's 64 a metre.")
 (define-fx-animation forge-runes "sprites/forge/runes" :fps 1 :loop T :size *forge-rune-size*)
 (defparameter *forge-rune-count* 6 "How many runes a forge keeps in the air, each on its own cycle.")
+(defparameter *forge-rune-extra* 4
+  "How many more burn in the air as it notices the player, and join the ring of a strong forging.")
 (defparameter *forge-rune-life* '(1.8 3.2) "Seconds a rune lasts, least and most, at rest.")
 (defparameter *forge-rune-reach* '(0.15 0.6) "Metres from the rune bed's middle a rune appears at rest, least and most.")
 (defparameter *forge-rune-height* '(0.35 0.75) "Metres over the rune bed a rune appears, least and most.")
@@ -280,6 +362,8 @@ the forging (forging.lisp), with *GLYPH-RING-BURST*, the release.")
 (defvar *glyph-ring-centre* (vec 0 0 0) "Its rune bed's middle; the ring runs round *GLYPH-RING-HEIGHT* over it.")
 (defvar *glyph-ring-height* 0.6)
 (defvar *glyph-ring-ramp* :fire "The spark ramp (*SPARK-RAMPS*) of the rune being forged.")
+(defvar *glyph-ring-scale* 1.0
+  "0 to 1: how strong the forging is (forging.lisp), which rings with more runes, faster, flung further.")
 
 (define-shader-entity forge-glyph (fx-sprite)
   ((centre :initarg :centre :reader glyph-centre :documentation "The rune bed's middle.")
@@ -288,7 +372,9 @@ the forging (forging.lisp), with *GLYPH-RING-BURST*, the release.")
    (life :initform 1.0 :accessor glyph-life)
    (seed :initform 0.0 :accessor glyph-seed :documentation "Which texels go first as it dissolves.")
    (tint :initform (vec 1 1 1) :reader glyph-tint :documentation "The light of the rune being forged, which it turns to as the forge flares.")
-   (slot :initarg :slot :initform 0 :reader glyph-slot :documentation "Its place on the ring, of *FORGE-RUNE-COUNT*.")
+   (slot :initarg :slot :initform 0 :reader glyph-slot :documentation "Its place on the ring: past *FORGE-RUNE-COUNT*, one of the extra.")
+   (forge :initarg :forge :initform NIL :reader glyph-forge)
+   (hidden :initform NIL :accessor glyph-hidden :documentation "An extra rune not burning in the air this cycle.")
    (from :initform (vec 0 0 0) :reader glyph-from :documentation "Where it was when the forging began.")
    (gone-from :initform 0.0 :accessor glyph-gone-from :documentation "How far dissolved it was then.")
    (ringed :initform NIL :accessor glyph-ringed :documentation "Whether it is on the ring (or flung from it).")
@@ -310,13 +396,16 @@ the forging (forging.lisp), with *GLYPH-RING-BURST*, the release.")
           (setf (glyph-frame glyph) (random (getf atlas :frames))
                 (glyph-life glyph) (+ l0 (random (- l1 l0)))
                 (glyph-seed glyph) (random 100.0)
+                ;; An extra burns only as far as its forge has noticed the player.
+                (glyph-hidden glyph) (and (<= *forge-rune-count* (glyph-slot glyph))
+                                          (<= (if (glyph-forge glyph) (forge-notice (glyph-forge glyph)) 0.0) (random 1.0)))
                 (age glyph) 0.0))))))
 
 ;; It runs whatever the world does: through the forging, frozen, most of all.
 (defun rest-gone (glyph)
   "How far GLYPH is dissolved on its cycle at rest: gone at its birth and death, whole between."
   (destructuring-bind (fin fout) *forge-rune-fade*
-    (let ((k (/ (age glyph) (glyph-life glyph))))
+    (let ((k (if (glyph-hidden glyph) 0.0 (/ (age glyph) (glyph-life glyph)))))
       (float (min 1.0 (max (- 1.0 (/ k fin)) (/ (- k (- 1.0 fout)) fout) 0.0)) 0f0))))
 
 (defun glyph-ring-step (glyph time dt)
@@ -324,16 +413,20 @@ the forging (forging.lisp), with *GLYPH-RING-BURST*, the release.")
 then flung out from it, dissolving, a trail of sparks behind it, from the release."
   (let* ((loc (location glyph))
          (c *glyph-ring-centre*)
-         (n *forge-rune-count*)
+         ;; A strong forging rings with the extra runes too.
+         (n (+ *forge-rune-count* (round (* *forge-rune-extra* *glyph-ring-scale*))))
+         (shown (< (glyph-slot glyph) n))
          (release *glyph-ring-burst*)
          (at (min time release))
          ;; The ring's turn: its speed rises from the first to the last as the square of the time.
          (phase (destructuring-bind (s0 s1) *glyph-ring-spin*
-                  (+ (* s0 at) (/ (* (- s1 s0) at at at) (* 3.0 release release)))))
+                  (let ((s1 (* s1 (+ 0.6 (* 0.6 *glyph-ring-scale*)))))
+                    (+ (* s0 at) (/ (* (- s1 s0) at at at) (* 3.0 release release))))))
          (a (+ (/ (* 2 pi (glyph-slot glyph)) n) phase))
          (in (ease (/ time *glyph-ring-gather*)))
          (after (- time release))
-         (out (if (< after 0.0) 0.0 (* *glyph-burst-reach* (- 1.0 (exp (- (/ after 0.25)))))))
+         (out (if (< after 0.0) 0.0 (* *glyph-burst-reach* (+ 0.6 (* 0.7 *glyph-ring-scale*))
+                                       (- 1.0 (exp (- (/ after 0.25)))))))
          (r (+ *glyph-ring-radius* out))
          (y (+ (vy c) *glyph-ring-height* (* *glyph-ring-wave* (sin (+ (* 3.0 at) (* 2.1 (glyph-slot glyph)))))
                (* 0.4 out)))
@@ -344,13 +437,13 @@ then flung out from it, dissolving, a trail of sparks behind it, from the releas
           (vy loc) (float (+ (vy from) (* in (- y (vy from)))) 0f0)
           (vz loc) (float (+ (vz from) (* in (- z (vz from)))) 0f0)
           ;; Burning in whole as it flies in; dissolving as it is flung.
-          (glyph-gone glyph) (float (if (< after 0.0)
-                                        (* (glyph-gone-from glyph) (- 1.0 in))
-                                        (min 1.0 (/ after *glyph-burst-time*)))
+          (glyph-gone glyph) (float (cond ((not shown) 1.0)
+                                          ((< after 0.0) (* (glyph-gone-from glyph) (- 1.0 in)))
+                                          (T (min 1.0 (/ after *glyph-burst-time*))))
                                     0f0))
     ;; Sparks shed behind it as it flies out, fewer as it slows; they fall and cool where they are.
-    (when (< 0.0 after *glyph-burst-time*)
-      (loop repeat (floor (+ (* *glyph-burst-sparks* dt (exp (- (/ after 0.3)))) (random 1.0)))
+    (when (and shown (< 0.0 after *glyph-burst-time*))
+      (loop repeat (floor (+ (* *glyph-burst-sparks* (+ 0.4 *glyph-ring-scale*) dt (exp (- (/ after 0.3)))) (random 1.0)))
             do (spray-sparks loc NIL 1 :ramp *glyph-ring-ramp* :speed '(0.05 0.4))))))
 
 (define-handler (forge-glyph tick) (dt)
@@ -419,10 +512,10 @@ void main(){
   color.a = 1.0;
 }")
 
-(defun add-forge-glyphs (container top)
-  "The runes burnt into the air over the rune bed at TOP, each on its own cycle, staggered."
-  (dotimes (i *forge-rune-count*)
-    (let ((glyph (make-instance 'forge-glyph :animation (find-fx-animation 'forge-runes) :slot i
+(defun add-forge-glyphs (container top forge)
+  "The runes burnt into the air over FORGE's rune bed at TOP, each on its own cycle, staggered."
+  (dotimes (i (+ *forge-rune-count* *forge-rune-extra*))
+    (let ((glyph (make-instance 'forge-glyph :animation (find-fx-animation 'forge-runes) :slot i :forge forge
                                              :centre (vcopy top) :location (vcopy top))))
       (rebirth-glyph glyph)
       (setf (age glyph) (random (glyph-life glyph)))
@@ -465,7 +558,15 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
           (forge-solid container (funcall point x0 y0 z0) (funcall point x1 y1 z1))))
       (let ((forge (make-instance 'forge-altar :base base :foot (vcopy base) :yaw yaw :bare bare :ring ring :top top)))
         (vector-push-extend forge *forges*)
-        (enter forge container))
+        (enter forge container)
+        ;; The middle of its maw's cavity, and a lamp there for its glow.
+        (forge-region :front)
+        (destructuring-bind (mx0 my0 mx1 my1) (getf *forge-regions* :mouth)
+          (setf (forge-mouth forge)
+                (funcall point (/ (+ mx0 mx1) 2) (+ dh (/ (+ my0 my1) 2))
+                         (- (/ (second *forge-body*) 2) (* 0.5 *forge-mouth-depth*)))
+                (forge-maw-lamp forge)
+                (add-lamp (vcopy (forge-mouth forge)) (vec 0 0 0) *maw-light-radius* :altar T))))
       ;; A brazier on each pillar, embers rising from it.
       (destructuring-bind (ps ph px pz) *forge-pillars*
         (declare (ignore ps))
@@ -478,7 +579,7 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
                    (setf (torch-embers brazier) (aref *ember-sources* (1- (fill-pointer *ember-sources*))))
                    (push brazier (forge-braziers (aref *forges* (1- (fill-pointer *forges*)))))
                    (enter brazier container))))
-      (add-forge-glyphs container top)
+      (add-forge-glyphs container top (aref *forges* (1- (fill-pointer *forges*))))
       (setf (forge-lamp (aref *forges* (1- (fill-pointer *forges*))))
             (add-lamp (v+ top (vec 0 0.6 0)) *forge-light-color* *forge-light-radius* :flicker 0.15 :altar T))
       top)))

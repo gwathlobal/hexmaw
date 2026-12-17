@@ -1696,7 +1696,14 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `data/textures/forge/atlas.png`, a panel a face at 64 texels a metre: the levels' world-space
   texturing can't lay a painted panel on a box placed anywhere. Its texels of alpha 128 are runes'
   grooves, which glow (`*forge-glow*`, pulsing), alpha 0 is cut away (the floor ring's background).
-  `bare` leaves out the dais and ring (the town's, on the temple's dais). While a rune is forged
+  `bare` leaves out the dais and ring (the town's, on the temple's dais). **It notices the player**
+  within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own
+  tick, `player-near-forge-p`): its braziers flare one after another once (`kindle`, `*kindle-gap*`,
+  its lamp flashing `*kindle-flash*`), its grooves burn `*notice-glow*` brighter and its lamp
+  `*notice-light*`, `*forge-rune-extra*` more runes burn in the air (each extra rune `hidden` a cycle
+  unless a roll against the notice passes), and its maw breathes an ember glow (`maw-glow`,
+  `*maw-breath*`; the shader's `maw` over the atlas's `:cavity` region, `cavity_uv`), lit by a lamp in it
+  (`maw-lamp`, at `forge-mouth`). A forging feeds the maw (`feed`, `*maw-feed-glow*`). While a rune is forged
   `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light, and its runes, turning
   to that light by their brightness, leave their cycle at once and fly in to a ring
   `*glyph-ring-radius*` round what hangs over the rune bed (`glyph-ring-step`, over
@@ -1836,8 +1843,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   changes the draft and what `refresh-readout` updates. From the REPL: `(game (setf
   *forge-anywhere* t) (open-forge))`, then `(forge-tab :enchant)`, `(forge-select :sword)`,
   `(forge-make)`, `(forge-destroy)` twice. The Make button runs `forge-make-and-show`
-  (forging.lisp), which makes it and then shows it forged; `forge-make` alone (the sweep's, the
-  REPL's) only makes it.
+  (forging.lisp), which makes it and then shows it forged, and Unweave or Disenchant
+  `forge-destroy-and-show`, which shows it destroyed; `forge-make` and `forge-destroy` alone (the
+  sweep's, the REPL's) only make and destroy.
 - `src/forging.lisp` (after flask.lisp): **the forging moment**, what the forge shows as it makes a
   rune or enchants a weapon (`start-forging`, from `forge-make-and-show`). The panel gives way
   (`*game-state*` `:forging`, frozen; `*forging*`, a `forge-ceremony` entity whose tick runs it), and
@@ -1852,8 +1860,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
     `wake_turn`), embers drawn in from the ring to the rune bed (`draw-mote`, necromancer.lisp);
   - **the gather** (`forging-gather`, `*forging-gather*`): the hands cast (their `last-cast` and a
     `cast-time` run at `*forging-cast-rate*`), motes of the spell's ramp stream from them
-    (`hand-point`) into the rune bed, the view narrows to `*forging-push-fov*` and shakes harder
-    (`kick-camera`: the shake shows while forging, `camera-shake-view`);
+    (`hand-point`) into the rune bed, the arcane dust it costs pours from them down into the maw
+    (`*forging-dust-rate*`, the `:ward` ramp's violet), which glows brighter as it is fed (`forge-feed`),
+    the view narrows to `*forging-push-fov*` and shakes harder (`kick-camera`: the shake shows while
+    forging, `camera-shake-view`);
   - **the burn** (`*forging-burn-start*`): the sigil burns into the rune bed as before (`forge-sigil`,
     ring first by angle, then the glyph from its middle out, under a lamp flaring to
     `*forging-lamp-peak*`, sparks off the burning front in its look's ramp, `*forging-ramps*`), while a
@@ -1910,7 +1920,21 @@ tools/make_voxels.py data/sprites/voxels $(for l in fire frost shock drain heal 
   braziers meanwhile (`*forge-fill*`, the forge shader's `fill`). What a spell's forging looks like where it differs is its
   `forging-touch` (`:fire`, `:frost`, `:shock`, `:drain`, `:heal`, `:ward`, `:absorb`, else `:force`).
   Then the sigil fades a texel at a time, the view turns back and the forge comes up again
-  (`end-forging`, which takes away the curtains and the sweep). A key or a click ends it at once. The
+  (`end-forging`, which takes away the curtains and the sweep). **It follows what is forged**
+  (`forging-grandeur`, the ceremony's `grand`, 0 to 1: a free spell 0.15, stamina 0.5, mana 0.75 to 1
+  by power; a weapon by its blow's mana against `*max-enchant-cost*`): a weak one plays faster
+  (`*forging-pace*`, 1.3 to 0.9 times), and the shake, the curtain and pillar, the release's kick and
+  sparks, the sweep's reach, the ring's speed, its burst and its runes (the extra ones join a strong
+  forging's ring, `*glyph-ring-scale*`) scale with it (`grand-scale`). **Unweaving or disenchanting**
+  (the Unweave or Disenchant button's second click, `forge-destroy-and-show`, which calls
+  `forge-destroy` and then `start-forging` with `:undo`; `unforging-tick`, `*unweave-time*` 3.2 s): the
+  rune's stone or the weapon flies from its key to hang over the rune bed (`*unweave-arrive*`), its
+  sigil burnt in under it, the forge's runes ringing it, shaking harder (`*unweave-shake*`) and spitting
+  sparks as the forge flares, and at `*unweave-crack*` cracks (`unforging-crack`: a flash, a kick,
+  `forge-release`): a rune crumbles away a column of texels at a time (`voxel-dissolve`, the voxel
+  shader's `dissolve`, those about to go burning in its light), a weapon's enchantment is torn out of
+  it and the plain weapon flies back to its key (`*unweave-return*`); the dust given back streams from
+  it into the hands (`*unweave-dust*`). The room goes `*unweave-dark*` as dark as for a forging. A key or a click ends it at once. The
   rune is made before it starts, so nothing of it is saved (`level-effects` leaves its sprites out) and
   a quit mid-way loses nothing. `preload-forging` stages it in `setup-scene`. `*forging-rate*` below 1
   plays it slowly, to look at a beat. To see it: `(game (setf *forge-anywhere* t) (open-forge))` with a

@@ -22,6 +22,7 @@ style's least density, so it reads from the altar's step.")
 (defparameter *forging-reach* 2.5 "Metres from the player an altar may be to be the one forged at.")
 (defparameter *forging-lamp-radius* 4.5)
 (defparameter *forging-lamp-peak* 1.6 "How bright the sigil's lamp flares, against its look's light.")
+(defparameter *forging-dust-rate* 100.0 "Motes of dust a second poured into the maw through the gather.")
 (defparameter *forging-sparks* 70.0 "Sparks a second off the burning front.")
 (defparameter *slot-flash-time* 0.7 "Seconds a hotbar slot flashes gold as a rune reaches it.")
 (defparameter *forging-ramps*
@@ -203,12 +204,12 @@ the faces and the parts of sides nothing beside them covers."
                  (quad (list (list x0 y0 n) (list x1 y0 n) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7)
                  (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 (- n)) (list x0 y0 (- n))) '(0 -1 0) 0.7)))))))
      cells)
-    (values (coerce out '(simple-array single-float (*))) h)))
+    (values (coerce out '(simple-array single-float (*))) h w)))
 
 (defun voxel-mesh (name)
-  "NAME's mesh, made once: its vertex array, its corners, and its height in texels."
+  "NAME's mesh, made once: its vertex array, its corners, and its height and width in texels."
   (or (getf *voxel-meshes* name)
-      (multiple-value-bind (data height) (voxel-vertices name)
+      (multiple-value-bind (data height width) (voxel-vertices name)
         (let* ((vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw))
                (stride (* 4 10))
                (vao (make-instance 'vertex-array :vertex-form :triangles
@@ -216,7 +217,7 @@ the faces and the parts of sides nothing beside them covers."
                                                              (,vbo :size 3 :offset 12 :stride ,stride :index 1)
                                                              (,vbo :size 3 :offset 24 :stride ,stride :index 2)
                                                              (,vbo :size 1 :offset 36 :stride ,stride :index 3)))))
-          (setf (getf *voxel-meshes* name) (list vao (floor (length data) 10) height))))))
+          (setf (getf *voxel-meshes* name) (list vao (floor (length data) 10) height width))))))
 
 (define-shader-entity voxel-weapon (lit-entity renderable listener)
   ((name :initarg :name :reader voxel-name)
@@ -225,7 +226,8 @@ the faces and the parts of sides nothing beside them covers."
    (turn :initform (quat) :accessor voxel-turn)
    (size :initform 1.0 :accessor voxel-size :documentation "Its scale over its texels' own size.")
    (strength :initform 0.0 :accessor rim-strength :documentation "How strongly it glows: 0 to about 2.4.")
-   (glow :initform (vec4 0 0 0 0) :reader voxel-glow))
+   (glow :initform (vec4 0 0 0 0) :reader voxel-glow)
+   (dissolve :initform 0.0 :accessor voxel-dissolve :documentation "0 whole to 1 gone, a column of texels at a time."))
   (:documentation "A weapon being enchanted, its picture extruded into texel cubes."))
 
 (defun voxel-texel (weapon)
@@ -241,8 +243,7 @@ the faces and the parts of sides nothing beside them covers."
 (defparameter *enchant-shade* 0.45 "How far a weapon being enchanted brightens toward its spell's colour at full glow.")
 
 (defmethod render ((weapon voxel-weapon) (program shader-program))
-  (destructuring-bind (vao count height) (voxel-mesh (voxel-name weapon))
-    (declare (ignore height))
+  (destructuring-bind (vao count height width) (voxel-mesh (voxel-name weapon))
     (let ((glow (voxel-glow weapon)))
       (if (enchanting-spell weapon) (spell-tint (enchanting-spell weapon) glow 1.0) (vsetf glow 1 1 1 0))
       (setf (vw glow) (float (rim-strength weapon) 0f0)))
@@ -254,6 +255,8 @@ the faces and the parts of sides nothing beside them covers."
           (uniform program "model_turn") (qmat (voxel-turn weapon))
           (uniform program "model_scale") (float (* (voxel-texel weapon) (voxel-size weapon)) 0f0)
           (uniform program "glow") (voxel-glow weapon)
+          (uniform program "dissolve") (float (voxel-dissolve weapon) 0f0)
+          (uniform program "half_size") (vec2 (/ width 2.0) (/ height 2.0))
           (uniform program "shade") (float (* *enchant-shade* (min 1.0 (rim-strength weapon))) 0f0)
           ;; Lit by its spell's glow and, while the room is dark, by the forge's braziers.
           (uniform program "fill") (v+ (v* (vxyz (voxel-glow weapon)) (* *voxel-fill* (min 1.0 (rim-strength weapon))))
@@ -275,8 +278,12 @@ out vec3 v_view_position;
 out vec3 v_normal;
 out vec3 v_color;
 out float v_rim;
+out vec3 v_model;
+out vec3 v_model_normal;
 
 void main(){
+  v_model = position;
+  v_model_normal = in_normal;
   vec3 world = model_offset + model_turn * (position * model_scale);
   vec4 view_position = view_matrix * vec4(world, 1.0);
   gl_Position = projection_matrix * view_position;
@@ -293,12 +300,24 @@ in vec3 v_view_position;
 in vec3 v_normal;
 in vec3 v_color;
 in float v_rim;
+in vec3 v_model;
+in vec3 v_model_normal;
 uniform vec4 glow;
 uniform float shade;
 uniform vec3 fill;
+uniform float dissolve;
+uniform vec2 half_size;
 out vec4 color;
 
 void main(){
+  // Crumbling away a column of texels at a time, those about to go burning in its light.
+  float gone = 0.0;
+  if(0.0 < dissolve){
+    vec2 cell = floor(v_model.xy - v_model_normal.xy * 0.5 + half_size);
+    float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    if(h < dissolve) discard;
+    gone = 1.0 - smoothstep(0.0, 0.12, h - dissolve);
+  }
   vec3 n = normalize(v_normal);
   vec3 p = v_world_position;
   vec3 light = band_light(light_at(snap_position(p), n, 1.0, p + n * 0.05));
@@ -308,6 +327,7 @@ void main(){
   vec3 lit = fog_lit(surface * (light - lamp), surface * (lamp + fill), length(v_view_position));
   float edge = v_rim * min(1.0, glow.a) * 0.85;
   color = vec4(mix(lit, max(glow.rgb * 0.9 * (0.6 + 0.4 * min(1.0, glow.a)), lit), edge), 1.0);
+  color.rgb = mix(color.rgb, glow.rgb * 1.3 + 0.2, gone);
 }")
 
 (defun make-voxel-rune (spell)
@@ -387,7 +407,30 @@ is left from the wake's end to the rune's flight, so the forge lights the room."
    (bolted :initform 0.0 :accessor ceremony-bolted :documentation "When its lightning was last drawn.")
    (light :initarg :light :reader ceremony-light :documentation "Its look's light colour.")
    (ramp :initarg :ramp :reader ceremony-ramp)
+   (undo :initarg :undo :initform NIL :reader ceremony-undo
+         :documentation "NIL for a forging; :UNWEAVE or :DISENCHANT for the moment a rune or enchantment is destroyed.")
+   (grand :initarg :grand :initform 1.0 :reader ceremony-grand
+          :documentation "0 to 1: how strong what is forged is (FORGING-GRANDEUR), which the moment follows.")
    (flashed :initform NIL :accessor flashed-p)))
+
+(defparameter *forging-pace* '(1.3 0.9)
+  "How fast the moment plays for the weakest spell and for the strongest: a free bolt's is quick.")
+
+(defun forging-grandeur (spell sink)
+  "0 to 1: how strong SPELL, forged for SINK, is: by its tier and power, or for a weapon by what a
+blow of it costs against the most a blow may."
+  (float (if (weapon-sink-p sink)
+             (+ 0.3 (* 0.7 (min 1.0 (/ (enchant-cost spell) *max-enchant-cost*))))
+             (case (spell-tier spell)
+               (:free 0.15)
+               (:stamina 0.5)
+               (T (+ 0.75 (* 0.25 (min 1.0 (/ (spell-power spell) 80.0)))))))
+         0f0))
+
+(defun grand-scale (ceremony least)
+  "A scale for CEREMONY's grandeur: LEAST for the weakest forging, LEAST + 1.2 (1 - LEAST) for the
+strongest, about 1 for a strong mana spell."
+  (+ least (* 1.2 (- 1.0 least) (ceremony-grand ceremony))))
 
 (defun forging-touch (spell)
   "What SPELL's forging looks like where it differs: its element's (:FIRE :FROST :SHOCK), :DRAIN,
@@ -433,11 +476,12 @@ yaw 0 to -Z)."
     (values (float (atan (- dy) (max 0.01 across)) 0f0)
             (float (atan dx (- dz)) 0f0))))
 
-(defun start-forging (spell sink &optional (player *player*))
-  "Show SPELL, just made at the forge for SINK (a rune's stack or a weapon), being forged."
+(defun start-forging (spell sink &key (player *player*) undo (slot NIL slot-p))
+  "Show SPELL, just made at the forge for SINK (a rune's stack or a weapon), being forged; or with
+UNDO (:UNWEAVE, :DISENCHANT), being destroyed, the rune or weapon from hotbar SLOT."
   (when (and player (eq *game-state* :forge) (null *forging*))
     (let* ((altar (forging-altar player))
-           (key (and (consp sink) (stack-key player sink)))
+           (key (if slot-p slot (and (consp sink) (stack-key player sink))))
            (look (if (spell-effects spell) (effect-mark-key (first (spell-effects spell))) :fire))
            (light (fourth (assoc (spell-look spell) *spell-looks*))))
       (place-camera player)
@@ -445,7 +489,7 @@ yaw 0 to -Z)."
       (multiple-value-bind (pitch yaw) (view-angles (v+ (location player) (forging-pull-offset player altar))
                                                     (v+ altar (vec 0 0.1 0)))
         (let ((ceremony (make-instance 'forge-ceremony
-                                       :spell spell :slot key :altar altar
+                                       :spell spell :slot key :altar altar :undo undo
                                        :forge (nearest-forge altar) :touch (forging-touch spell)
                                        :pull (forging-pull-offset player altar)
                                        :sink (and (weapon-sink-p sink) sink)
@@ -453,7 +497,8 @@ yaw 0 to -Z)."
                                        :fov (fov (camera (scene +main+)))
                                        :look-pitch pitch :look-yaw yaw
                                        :light (if light (apply #'vec light) (vec 1 0.8 0.4))
-                                       :ramp (getf *forging-ramps* look :fire))))
+                                       :ramp (getf *forging-ramps* look :fire)
+                                       :grand (forging-grandeur spell sink))))
           ;; The hands cast it in the gather (FORGING-TICK runs their clock).
           (setf *forging* ceremony
                 *game-state* :forging)
@@ -559,13 +604,24 @@ drawn in from it to the rune bed."
   "The spell's light pouring from the hands into the forge, or into the weapon on its rune bed, the view
 shaking harder as it does."
   (let ((k (span-k time *forging-gather*))
-        (top (if (ceremony-sink ceremony) (enchant-point ceremony) (ceremony-altar ceremony))))
+        (top (if (ceremony-sink ceremony) (enchant-point ceremony) (ceremony-altar ceremony)))
+        (forge (ceremony-forge ceremony)))
     (when (< 0.0 k 1.0)
       (loop repeat (floor (+ (* 70 dt) (random 1.0)))
             do (draw-mote (hand-point (if (< (random 1.0) 0.5) -1 1)) top (+ 0.25 (random 0.15)) (ceremony-ramp ceremony)))
+      ;; Its price: the arcane dust poured from the hands down into the maw, which glows as it feeds.
+      (when (and forge (forge-mouth forge))
+        (loop repeat (floor (+ (* *forging-dust-rate* (grand-scale ceremony 0.5) dt) (random 1.0)))
+              do (draw-mote (v+ (hand-point (if (< (random 1.0) 0.5) -1 1)) (vec 0 -0.1 0))
+                            (v+ (forge-mouth forge) (vec (- (random 0.6) 0.3) (- (random 0.2) 0.1) 0))
+                            (+ 0.3 (random 0.2)) :ward)))
       (when (< 0.12 (- time (ceremony-shaken ceremony)))
         (setf (ceremony-shaken ceremony) time)
-        (kick-camera (* 0.12 (+ 0.5 k)))))))
+        (kick-camera (* 0.12 (+ 0.5 k) (grand-scale ceremony 0.6)))))
+    (when forge
+      (setf (forge-feed forge)
+            (float (* (ease k) (- 1.0 (ease (span-k time (list (second *forging-gather*) (+ (second *forging-gather*) 0.9))))))
+                   0f0)))))
 
 (defun forging-curtain (ceremony time)
   "The curtain round the dais and the pillar over the rune bed: rising through the burn, at their
@@ -592,8 +648,8 @@ height at the release, gone by the rune's flight."
         (incf (aurora-clock aurora) 0.016)
         (setf (aurora-strength aurora) strength)))
     (when (ceremony-curtain ceremony)
-      (setf (aurora-height (ceremony-curtain ceremony)) (float (+ 0.3 (* 2.2 (ease rise))) 0f0)
-            (aurora-height (ceremony-pillar ceremony)) (float (+ 0.5 (* 2.8 (ease rise))) 0f0)))))
+      (setf (aurora-height (ceremony-curtain ceremony)) (float (+ 0.3 (* 2.2 (ease rise) (grand-scale ceremony 0.6))) 0f0)
+            (aurora-height (ceremony-pillar ceremony)) (float (+ 0.5 (* 2.8 (ease rise) (grand-scale ceremony 0.6))) 0f0)))))
 
 (defun forging-lightning (ceremony time)
   "A shock spell's arcs between the braziers and down into the rune bed, through the burn and the release."
@@ -635,9 +691,9 @@ out (FORGING-SWEEP), and the spell's touch burst out of it."
     (setf (released-p ceremony) T
           (restored *player*) :forge
           (restore-flash *player*) *restore-flash-time*)
-    (kick-camera 0.7)
+    (kick-camera (* 0.7 (grand-scale ceremony 0.5)))
     (play-sound :forge-release top)
-    (spray-sparks top NIL 40 :ramp ramp :speed '(2.0 5.0))
+    (spray-sparks top NIL (round (* 40 (grand-scale ceremony 0.4))) :ramp ramp :speed '(2.0 5.0))
     (when forge
       (dolist (brazier (forge-braziers forge))
         (spray-sparks (location brazier) NIL (if (eq touch :fire) 30 10) :ramp (if (eq touch :fire) :fire ramp)
@@ -667,7 +723,8 @@ shaders' NOVA_SWEEP), a fire spell's scorch or a frost one's rime after it."
           (v<- *nova-sweep-centre* (if forge (forge-base forge) (ceremony-altar ceremony))))
         (v<- *nova-sweep-color* (if (eq touch :ward) (first *forging-gold*) band))
         (setf *nova-sweep-style* code
-              *nova-sweep-radius* (if (< k 1.0) (float (* *forging-sweep-reach* (- 1.0 (expt (- 1.0 k) 2))) 0f0) *forging-sweep-reach*)
+              *nova-sweep-radius* (let ((reach (* *forging-sweep-reach* (grand-scale ceremony 0.5))))
+                                    (float (if (< k 1.0) (* reach (- 1.0 (expt (- 1.0 k) 2))) reach) 0f0))
               *nova-sweep-width* (if (< k 1.0) *nova-band-width* 0.0)
               *nova-sweep-trail* (if (member code '(1 2))
                                      (float (max 0.0 (min 1.0 (- 1.0 (/ (- time *forging-release* *forging-sweep-time*)
@@ -813,6 +870,8 @@ gather and the burn, thrown back out at the release, and turning back at the end
           (vy rot) (angle-lerp (start-yaw ceremony) (look-yaw ceremony) k))))
 
 (defun forging-tick (ceremony dt)
+  (when (ceremony-undo ceremony)
+    (return-from forging-tick (unforging-tick ceremony dt)))
   (let* ((player *player*)
          (time (incf (ceremony-time ceremony) dt))
          (burn (/ (- time *forging-burn-start*) *forging-burn-time*))
@@ -824,7 +883,8 @@ gather and the burn, thrown back out at the release, and turning back at the end
           *glyph-ring-time* time
           *glyph-ring-burst* *forging-release*
           *glyph-ring-height* *forging-hang*
-          *glyph-ring-ramp* (ceremony-ramp ceremony))
+          *glyph-ring-ramp* (ceremony-ramp ceremony)
+          *glyph-ring-scale* (ceremony-grand ceremony))
     (v<- *glyph-ring-centre* (ceremony-altar ceremony))
     ;; The room goes dark as the forge wakes and comes back as the rune flies; the forge's lamp
     ;; burns brighter as it flares.
@@ -906,11 +966,181 @@ gather and the burn, thrown back out at the release, and turning back at the end
     (when (<= *forging-time* time)
       (end-forging))))
 
+;;; Unweaving a rune or disenchanting a weapon (FORGE-DESTROY-AND-SHOW): the same forge, a shorter
+;;; moment. The rune's stone or the weapon flies from its key to hang over the rune bed, its sigil
+;;; showing burnt in under it, the forge's runes ring it, and it shakes and spits sparks as the forge
+;;; flares; then it cracks. A rune crumbles away a column of texels at a time; a weapon's enchantment
+;;; is torn out of it in a burst of its light, and the plain weapon flies back to its key. The dust
+;;; given back streams from it into the hands.
+
+(defparameter *unweave-time* 3.2 "Seconds the moment takes.")
+(defparameter *unweave-arrive* '(0.25 0.85) "When the rune or weapon flies from its key to over the rune bed.")
+(defparameter *unweave-crack* 1.9 "When it cracks.")
+(defparameter *unweave-crumble* 0.45 "Seconds a rune takes to crumble away.")
+(defparameter *unweave-return* '(2.35 2.75) "When a disenchanted weapon flies back to its key.")
+(defparameter *unweave-shake* 0.035 "Metres it shakes either way just before it cracks.")
+(defparameter *unweave-dark* 0.5 "How far the room goes dark, against a forging's.")
+(defparameter *unweave-dust* '(0.15 0.9 70.0)
+  "The dust given back: from how long after the crack, until when, and motes a second.")
+
+(defun unforging-view (ceremony time)
+  "The view tilting to the forge, stepped back as for a forging, and turning back at the end."
+  (let* ((in (ease (/ time *forging-tilt-time*)))
+         (out (ease (/ (- time (- *unweave-time* *forging-tilt-time*)) *forging-tilt-time*)))
+         (k (* in (- 1.0 out)))
+         (start (start-fov ceremony))
+         (wide (min start *forging-wide-fov*))
+         (rot (rotation *player*)))
+    (setf (fov (camera (scene +main+))) (float (+ start (* k (- wide start))) 0f0))
+    (setf (vx rot) (float (+ (start-pitch ceremony) (* k (- (look-pitch ceremony) (start-pitch ceremony)))) 0f0)
+          (vy rot) (angle-lerp (start-yaw ceremony) (look-yaw ceremony) k))
+    k))
+
+(defun unforging-thing (ceremony)
+  "The rune's stone or the weapon being undone, made once."
+  (or (ceremony-weapon ceremony)
+      (let* ((spell (ceremony-spell ceremony))
+             (thing (if (eq (ceremony-undo ceremony) :disenchant)
+                        (make-voxel-weapon (ceremony-sink ceremony) spell)
+                        (make-voxel-rune spell))))
+        (enter thing (scene +main+))
+        (setf (ceremony-weapon ceremony) thing))))
+
+(defun unforging-size (ceremony thing)
+  "THING's size over its texels' own as it hangs over the rune bed."
+  (if (eq (ceremony-undo ceremony) :disenchant)
+      (min 1.0 (/ *enchant-span* (voxel-length thing)))
+      *forging-rune-scale*))
+
+(defun unforging-crack (ceremony thing)
+  "The moment it cracks: a flash, a kick and a boom, and its light or its stone bursting from it."
+  (let* ((at (voxel-place thing))
+         (ramp (ceremony-ramp ceremony))
+         (length (* (voxel-length thing) (voxel-size thing))))
+    (setf (released-p ceremony) T
+          (restored *player*) :forge
+          (restore-flash *player*) (* 0.6 *restore-flash-time*))
+    (kick-camera (* 0.5 (grand-scale ceremony 0.5)))
+    (play-sound :forge-release at)
+    (loop repeat 8
+          do (spray-sparks (v+ at (vec 0 (* length (- (random 1.0) 0.5)) 0)) NIL
+                           (round (* 6 (grand-scale ceremony 0.5))) :ramp ramp :speed '(1.5 4.0)))
+    (if (eq (ceremony-undo ceremony) :disenchant)
+        ;; Its enchantment torn out: plain steel from now on.
+        (progn (setf (slot-value thing 'spell) NIL)
+               (spray-sparks at NIL 12 :kind :ember :ramp ramp :speed '(0.6 1.6)))
+        (spray-sparks at NIL 25 :kind :grit :ramp :dust :speed '(1.0 3.0)))))
+
+(defun unforging-tick (ceremony dt)
+  (let* ((player *player*)
+         (time (incf (ceremony-time ceremony) dt))
+         (spell (ceremony-spell ceremony))
+         (top (ceremony-altar ceremony))
+         (hang (v+ top (vec 0 *forging-hang* 0)))
+         (ramp (ceremony-ramp ceremony))
+         (disenchant (eq (ceremony-undo ceremony) :disenchant))
+         (crack *unweave-crack*)
+         (after (- time crack))
+         (forge (ceremony-forge ceremony)))
+    ;; The forge flares as it strains, most as it cracks, and settles after; the runes ring it.
+    (setf *forge-flare* (float (if (< after 0.0)
+                                   (ease (span-k time (list 0.2 crack)))
+                                   (- 1.0 (ease (/ after 0.9))))
+                               0f0)
+          *forge-flare-color* (ceremony-light ceremony)
+          *glyph-ring-time* time
+          *glyph-ring-burst* crack
+          *glyph-ring-height* *forging-hang*
+          *glyph-ring-ramp* ramp
+          *glyph-ring-scale* (ceremony-grand ceremony))
+    (v<- *glyph-ring-centre* top)
+    (let ((dark (* *unweave-dark*
+                   (ease (span-k time (list 0.05 0.6)))
+                   (- 1.0 (ease (span-k time (list (+ crack 0.5) (- *unweave-time* 0.2))))))))
+      (setf *world-light* (float (- 1.0 (* dark (- 1.0 *forging-dark*))) 0f0)))
+    (when (and forge (forge-lamp forge))
+      (v<- (color (forge-lamp forge)) (v* *forge-light-color* (+ 1.0 (* *forging-forge-light* *forge-flare*)))))
+    (let ((k (unforging-view ceremony time)))
+      (update-camera-shake player dt)
+      (place-camera player)
+      (nv+ (location player) (v* (ceremony-pull ceremony) k)))
+    (setf (restore-flash player) (max 0.0 (- (restore-flash player) dt)))
+    ;; Its sigil, burnt in under it, fading once it has cracked.
+    (when (and (<= (second *unweave-arrive*) time) (null (ceremony-sigil ceremony)))
+      (let ((sigil (make-forge-sigil spell top (look-yaw ceremony))))
+        (setf (sigil-progress sigil) 1.0)
+        (enter sigil (scene +main+))
+        (setf (ceremony-sigil ceremony) sigil)))
+    (let ((sigil (ceremony-sigil ceremony)))
+      (when sigil
+        (setf (sigil-fade sigil) (float (max 0.0 (min 1.0 (/ after 0.7))) 0f0))))
+    ;; The rune or weapon: from its key to over the rune bed, shaking harder, cracking.
+    (when (<= (first *unweave-arrive*) time)
+      (let* ((thing (unforging-thing ceremony))
+             (full (unforging-size ceremony thing))
+             (arrive (ease (span-k time *unweave-arrive*)))
+             (back (if disenchant (ease (span-k time *unweave-return*)) 0.0))
+             (strain (if (< after 0.0) (expt (span-k time (list (second *unweave-arrive*) crack)) 2) 0.0))
+             (loc (voxel-place thing)))
+        (multiple-value-bind (slot across) (slot-world-point (ceremony-slot ceremony) 0.6)
+          (let ((small (/ (* across 0.8) (voxel-length thing)))
+                (shake (* *unweave-shake* strain)))
+            (cond ((< arrive 1.0)
+                   (v<- loc (v+ slot (v* (v- hang slot) arrive))))
+                  ((< 0.0 back)
+                   (v<- loc (v+ hang (v* (v- slot hang) back))))
+                  (T
+                   (v<- loc (v+ hang (vec (- (random (* 2 shake)) shake) (- (random (* 2 shake)) shake)
+                                          (- (random (* 2 shake)) shake))))))
+            (setf (voxel-size thing) (float (+ small (* (- full small) arrive (- 1.0 back))) 0f0)
+                  (voxel-turn thing)
+                  (let ((spin (qfrom-angle +vy+ (float (- (+ (* 1.6 time) (* 2.5 strain)) (vy (rotation player))) 0f0))))
+                    (if (third (getf *voxel-weapons* (voxel-name thing)))
+                        (q* (qfrom-angle +vz+ (float pi 0f0)) spin)
+                        spin))
+                  ;; Its light straining, flickering as it nears the crack; a rune's blazing as it
+                  ;; crumbles, a weapon's gone.
+                  (rim-strength thing) (float (cond ((< after 0.0) (+ 0.8 (* 1.4 strain) (random (* 0.6 strain))))
+                                                    (disenchant 0.0)
+                                                    (T (max 0.0 (- 2.4 (* 3.0 after)))))
+                                              0f0)
+                  (voxel-dissolve thing) (if (and (not disenchant) (<= 0.0 after))
+                                             (float (min 1.0 (/ after *unweave-crumble*)) 0f0)
+                                             0.0))))
+        ;; Sparks spitting off it as it strains.
+        (when (< 0.0 strain)
+          (loop repeat (floor (+ (* 45 strain dt) (random 1.0)))
+                do (spray-sparks (v+ loc (vec 0 (* (voxel-length thing) (voxel-size thing) (- (random 1.0) 0.5)) 0))
+                                 NIL 1 :ramp ramp :speed '(0.8 2.5))))
+        (when (and (<= 0.0 after) (not (released-p ceremony)))
+          (unforging-crack ceremony thing))
+        (when (and disenchant (not (flashed-p ceremony)) (<= (second *unweave-return*) time))
+          (setf (flashed-p ceremony) T)
+          (leave thing (container thing))
+          (setf *slot-flash* (ceremony-slot ceremony)
+                *slot-flash-left* *slot-flash-time*)
+          (play-sound :forge-rise))))
+    ;; The dust given back, streaming from it into the hands.
+    (destructuring-bind (from to rate) *unweave-dust*
+      (when (< from after to)
+        (loop repeat (floor (+ (* rate dt) (random 1.0)))
+              do (draw-mote (v+ hang (vec (- (random 0.3) 0.15) (- (random 0.4) 0.2) (- (random 0.3) 0.15)))
+                            (hand-point (if (< (random 1.0) 0.5) -1 1)) (+ 0.35 (random 0.2)) :ward))))
+    (when *spark-pool* (step-sparks *spark-pool* (float (min dt 0.05) 0f0)))
+    (when (<= *unweave-time* time)
+      (end-forging))))
+
 (defparameter *forging-rate* 1.0 "How fast the forging plays: below 1 to look at its beats.")
 
 (define-handler (forge-ceremony tick) (dt)
   (when (eq *forging* forge-ceremony)
-    (forging-tick forge-ceremony (float (* *forging-rate* (min dt 0.05)) 0f0))))
+    (forging-tick forge-ceremony
+                  (float (* *forging-rate* (min dt 0.05)
+                            (if (ceremony-undo forge-ceremony)
+                                1.0
+                                (destructuring-bind (weak strong) *forging-pace*
+                                  (+ weak (* (- strong weak) (ceremony-grand forge-ceremony))))))
+                         0f0))))
 
 ;; A key or a click ends it at once.
 (define-handler (forge-ceremony key-press) ()
@@ -928,7 +1158,7 @@ comes up again."
             *nova-sweep-radius* 0.0 *nova-sweep-trail* 0.0)
       (let ((forge (ceremony-forge ceremony)))
         (when forge
-          (setf (forge-wake forge) 0.0)
+          (setf (forge-wake forge) 0.0 (forge-feed forge) 0.0)
           (when (forge-lamp forge) (v<- (color (forge-lamp forge)) *forge-light-color*))))
       (when *player* (setf (restore-flash *player*) 0.0))
       (let ((sigil (ceremony-sigil ceremony)))
@@ -957,6 +1187,18 @@ comes up again."
          (spell (forge-make)))
     (when spell
       (start-forging spell (if (weapon-sink-p sink) sink *forge-sink*)))))
+
+(defun forge-destroy-and-show ()
+  "The Unweave or Disenchant button: arm it (FORGE-DESTROY) or, armed, destroy the rune or the
+weapon's enchantment and show it destroyed."
+  (let* ((player *player*)
+         (sink *forge-sink*)
+         (spell (sink-spell player sink))
+         (weapon (weapon-sink-p sink))
+         (armed (and spell (eq *forge-armed* sink)))
+         (slot (and armed (consp sink) (stack-key player sink))))
+    (when (and (forge-destroy player) armed)
+      (start-forging spell sink :player player :slot slot :undo (if weapon :disenchant :unweave)))))
 
 (defun preload-forging (scene)
   "Load what the forging moment shows, which only appears mid-game; a new scene has none under way."

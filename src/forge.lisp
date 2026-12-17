@@ -2008,7 +2008,7 @@ CLASS made with INITARGS. The row, and the text's widget."
           (let ((button (forge-button label 'forge-make-and-show row 0 focus :class 'forge-make-button)))
             (setf (blocked-p button) (and (draft-problem draft) T)
                   (make-button panel) button))
-          (forge-button label 'forge-destroy row 0 focus))
+          (forge-button label 'forge-destroy-and-show row 0 focus))
       (forge-text "" row 1)
       (forge-button "Leave" 'close-forge row 2 focus))
     (alloy:finish-structure panel backdrop focus)))
