@@ -8,6 +8,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Caves, the rest of the list: stalactites, a drip of rock and trailing roots hang from cave roofs
+  (props that hang, `:hangs`, stored upside down, `assemble_props.py --flip`); stalactites drip, a
+  water spark and the new `cave-drip` plink; glowing clumps send up motes; the scatter lays cave
+  decals (new mineral veins and lichen, with moss, seeps, roots, cracks) on square rock walls; half
+  the blocks' rock is the new banded `rock-strata`, rolled per block. The scatter no longer places
+  solid props (stalagmites by rule stranded knights and ogres). The scorch decal is redrawn as a flat
+  burn stain and is back in the long corridor and the outpost.
 - An `ashlar` texture, squared blocks in courses, for walls built inside the dungeon: the outpost's
   guardhouse and the chapel's facade, which were plain dressed stone. The outpost is dressed: a
   plinth, barrels, sacks, bones, rubble, the Free Company's banner on the guardhouse and decals.

@@ -198,6 +198,13 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![A cavern lit violet by crystals](dungeon-variety/cave-cavern.jpg)
 ![A cave: glowing mushrooms by the lava](dungeon-variety/cave-cave.jpg)
 ![The magma pool's shore](dungeon-variety/cave-magma.jpg)
+   Then the rest of the caves list: stalactites and roots hanging from the roofs, dripping onto the
+   floor with a plink; motes rising off the glowing clumps; mineral veins, lichen, moss and seeps on
+   the rock; half the caves in banded rock. No solid props by rule: they narrowed passages below a
+   knight's width.
+
+![Lichen, lit violet by crystals](dungeon-variety/cave-lichen.jpg)
+![A burn mark](dungeon-variety/decal-scorch.jpg)
 7. ✅ **Built walls in ashlar, and the outpost dressed.** The outpost's guardhouse and the chapel's
    facade were plain dressed stone, one flat face that read as grey render on a whole wall: now
    `ashlar`, squared blocks in courses. The outpost got a plinth, barrels, sacks, bones and rubble,

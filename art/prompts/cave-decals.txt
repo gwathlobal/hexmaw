@@ -1,0 +1,13 @@
+Pixel-art WALL DECALS for a Doom/Hexen-style first-person dark-fantasy dungeon game: two growths on a cave's rock wall, laid over the game's walls one by one.
+
+REFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the game's cave rock, which these lie on: draw them so they read on that rock, but do NOT draw the rock itself.
+
+THE IMAGE: a sheet of 2 separate decals side by side, each in its own cell, on a solid flat magenta (#FF00FF) background, a thin cyan (#00FFFF) line between the cells. Each seen flat-on, as it lies on a wall. Nothing but magenta around and between them.
+1. MINERAL VEINS: a few branching streaks of pale quartz and dull copper-green ore running diagonally through rock, thin and jagged, with a couple of small glinting crystals. About as tall as wide.
+2. LICHEN: a crusty patch of pale yellow-green and ochre lichen in round overlapping rosettes, flat on the wall, a little wider than tall.
+
+STYLE
+- Even, flat lighting: no light source, no cast shadows, no glow.
+- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.
+- Muted, grimy cave colours.
+- No text or letters.

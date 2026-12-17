@@ -897,8 +897,21 @@ real time instead.
   never left out: `glowcaps` (pale cyan-green) or `crystals` (violet), kinds with `:glow`, whose lamp
   (`*glow-strength*`, `*glow-radius*`) is the cave's light and whose brightest texels the pool draws
   unlit (its vertex's glows flag). A cave's torches are mostly such clumps too (`*cave-glow-chance*`,
-  70, `add-cave-glow` on the floor under the torch, from `place-block`), but not in a cave with lava:
-  there `scatter lava 12` stands only rock (stones, stalagmites, a boulder), fewer, and no glowing
+  70, `add-cave-glow` on the floor under the torch, from `place-block`). The scatter also hangs things
+  from the roof (`hang-spots`): stalactites, a drip of rock and trailing roots (kinds with `:hangs`,
+  drawn from their point on the ceiling down, mirrored across so their triangles keep their winding)
+  over `*hang-share*` (7) percent of the open floor cells, only those whose tip stays
+  `*hang-clearance*` (2.3 m) up; and lays decals on its square walls (`decal-spots`, a decal lies on
+  no 45° wall): moss, mineral veins, lichen, seeps, roots, cracks, `*decal-scatter-share*` (30) percent
+  of the cells by one. A stalactite (`:drips`) lets fall a drop of water every 2.5 to 7 s while the
+  eye is within `*drip-reach*` (12 m), a `:water` spark, and the `cave-drip` plink plays as it reaches
+  the floor (`*drip-sources*`, `step-drips`, from the prop pool's tick); a glowing clump sends up motes
+  of its colour as a torch sends up embers (`*spore-ramps*`). Half the blocks' rock is `rock-strata`,
+  rock in level bands with fossils in the paler ones, laid by world height so the bands run on across
+  blocks (`piece-material`, blocks.lisp, `*strata-chance*`, rolled from where the block is placed). The
+  scatter places no solid props: stalagmites and boulders by rule kept narrowing a passage below a
+  knight's or an ogre's width, so they are for blueprints to place by hand. In a cave with lava:
+  there `scatter lava 12` stands only stones, fewer, no glowing
   clumps (the cave, lava lake, lava chasm and magma pool). Mushrooms by lava, lit gold, were too much. Over run seeds 1 to 30 a
   level has 28.6 props (up to 84 with many caves). Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
   its aisles, amphorae and urns in the chamber's corners, bones, a crate and sacks in the cell,
@@ -4077,6 +4090,7 @@ tools/make_texture.py art/textures/stair-side-2.png data/textures/stair-side --m
 tools/make_texture.py art/textures/stair-tread-1.png data/textures/stair-tread --metres 2 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
 tools/make_texture.py art/textures/stone-2.png data/textures/dressed-stone --metres 2 --brightness 0.78 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
 tools/make_texture.py art/textures/ashlar-2.png data/textures/ashlar --metres 2 --contrast 1.4 --palette art/style/palette.txt
+tools/make_texture.py art/textures/rock-strata-1.png data/textures/rock-strata --metres 4 --contrast 1.6 --palette art/style/palette.txt
 tools/make_texture.py art/textures/beam-2.png data/textures/timber --metres 2 --contrast 1.6 --palette art/style/palette.txt
 tools/make_texture.py art/textures/sarcophagus-side-3.png data/textures/sarcophagus-side --metres 2 --strip 0.8 --brightness 0.78 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
 tools/make_texture.py art/textures/sarcophagus-lid-1.png data/textures/sarcophagus-lid --metres 2 --brightness 0.78 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
@@ -5264,26 +5278,32 @@ frames, the clay pots muted (the generator's terracotta glowed), all in cells of
 on their bottom, with an index naming each prop's frames; and the caves', `art/props/cave-1.png`
 (`art/prompts/cave-props.txt`, the cave rock as a third reference: stalagmites, a boulder, stones,
 mushrooms, glowing mushrooms and crystals, roots), sliced with `--violet` for the crystals and
-assembled after the first (the strip's old frames stay as they were):
+assembled after the first (the strip's old frames stay as they were); and what hangs from a cave's
+roof, `art/props/cave-hanging-1.png` (`art/prompts/cave-hanging.txt`: stalactites, a drip of rock,
+trailing roots, drawn root up and stored upside down, `--flip`):
 
 ```bash
 P=art/prompts; tools/gen_image.py art/props/sheet.png --prompt "$(cat $P/props.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/imp/turnaround.png --size 1536x1024 -n 2
 python3 tools/slice_frames.py art/props/sheet-1.png /tmp/props --pixel 1 --filter box --anchor bottom all:12
 python3 tools/slice_frames.py art/props/cave-1.png /tmp/props --pixel 1 --filter box --violet --anchor bottom cave:8
-tools/assemble_props.py /tmp/props/all,/tmp/props/cave data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 stalagmite=1.6 stalagmites=0.9 boulder=0.8 stones=0.45 mushrooms=0.5 glowcaps=0.6 crystals=0.9 roots=0.8 --flame art/torch/strips/flame --flame-scale 2.3 --mute urn=0.6,0.75 --mute amphora=0.6,0.75
+python3 tools/slice_frames.py art/props/cave-hanging-1.png /tmp/props --pixel 1 --filter box --anchor bottom hang:4
+tools/assemble_props.py /tmp/props/all,/tmp/props/cave,/tmp/props/hang data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 stalagmite=1.6 stalagmites=0.9 boulder=0.8 stones=0.45 mushrooms=0.5 glowcaps=0.6 crystals=0.9 roots=0.8 stalactite=1.4 stalactites=0.9 drip=0.5 hanging-roots=0.8 --flip stalactite --flip stalactites --flip drip --flip hanging-roots --flame art/torch/strips/flame --flame-scale 2.3 --mute urn=0.6,0.75 --mute amphora=0.6,0.75
 tools/restyle.py --house data/sprites/props/props.png
 ```
 
 The decals (src/decals.lisp) are one generated sheet of eight, `art/decals/sheet-1.png`
 (`art/prompts/wall-decals.txt` and `style-common.txt`; the anchor and the wall stone as references),
 assembled as the props are, each cut to its height at 64 px a metre and standing on its cell's bottom
-(`--cold` keeps the plaque's verdigris and the seep's crust; the scorch is muted to grey soot, which
-the palette otherwise turned violet, but its shape still reads as a dead bush, so no block uses it
-until it is drawn again):
+(`--cold` keeps the plaque's verdigris and the seep's crust). The sheet's own scorch (`-`, left out)
+came out a violet bush on the palette; the scorch is its own picture, a flat burn stain
+(`art/decals/scorch-2.png`, `art/prompts/decal-scorch.txt`), and the caves' mineral veins and lichen
+are `art/decals/cave-1.png` (`art/prompts/cave-decals.txt`, the cave rock as reference):
 
 ```bash
 python3 tools/slice_frames.py art/decals/sheet-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom all:8
-tools/assemble_props.py /tmp/decals/all data/sprites/decals/decals moss=0.9 crack=1.1 scorch=1.2 chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9 --mute scorch=0.15,0.6
+python3 tools/slice_frames.py art/decals/scorch-2.png /tmp/decals --pixel 1 --filter box --anchor bottom scorch:1
+python3 tools/slice_frames.py art/decals/cave-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom cave:2
+tools/assemble_props.py /tmp/decals/all,/tmp/decals/scorch,/tmp/decals/cave data/sprites/decals/decals moss=0.9 crack=1.1 - chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9 scorch=1.1 veins=0.9 lichen=0.5
 tools/restyle.py --house data/sprites/decals/decals.png
 ```
 

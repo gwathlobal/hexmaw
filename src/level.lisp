@@ -116,6 +116,7 @@ grudge. Returns them."
         (fill-pointer *torch-points*) 0
         (fill-pointer *prop-spots*) 0
         (fill-pointer *decal-spots*) 0
+        (fill-pointer *drip-sources*) 0
         *reliefs-shown* 0
         *tapestries-hung* 0
         (fill-pointer *torches*) 0

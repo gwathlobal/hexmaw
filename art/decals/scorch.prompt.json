@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art WALL DECAL for a Doom/Hexen-style first-person dark-fantasy dungeon game: a BURN MARK left on a stone wall where something burst into flame against it, laid over the game's walls.\n\nREFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the game's wall stone, which the mark lies on: draw it so it reads on that stone, but do NOT draw the stone itself.\n\nTHE IMAGE: one decal, seen flat-on as it lies on the wall, centred, on a solid flat magenta (#FF00FF) background, magenta all round it and through every gap.\n- A SCORCH MARK: a blotch of black soot burned onto the wall, its centre solid charred black, thinning outward into dark brown-grey soot in ragged blotches, the soot reaching higher above the centre than below it (heat rises), its outer edge a broken ring of singed rusty brown.\n- It is a STAIN, flat on the wall: a filled, solid shape with a soft-edged ragged outline, broken into a few blotches and spatters at its rim. NOT a plant, NOT a bush, NOT smoke rising in the air, no thin branching lines or stalks, no flames.\n- A few tiny dull orange flecks of still-glowing ash in the black centre, nothing else bright.\n- About as wide as it is tall, a little taller than wide.\n\nSTYLE\n- Even, flat lighting: no light source, no cast shadows, no glow.\n- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.\n- Black, charcoal grey, dark brown and rust: no purple, no blue.\n- No text or letters.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/textures/wall-stone-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797481741,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art WALL DECAL for a Doom/Hexen-style first-person dark-fantasy dungeon game: a BURN MARK left on a stone wall where something burst into flame against it, laid over the game's walls.\n\nREFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the game's wall stone, which the mark lies on: draw it so it reads on that stone, but do NOT draw the stone itself.\n\nTHE IMAGE: one decal, seen flat-on as it lies on the wall, centred, on a solid flat magenta (#FF00FF) background, magenta all round it and through every gap.\n- A SCORCH MARK: a blotch of black soot burned onto the wall, its centre solid charred black, thinning outward into dark brown-grey soot in ragged blotches, the soot reaching higher above the centre than below it (heat rises), its outer edge a broken ring of singed rusty brown.\n- It is a STAIN, flat on the wall: a filled, solid shape with a soft-edged ragged outline, broken into a few blotches and spatters at its rim. NOT a plant, NOT a bush, NOT smoke rising in the air, no thin branching lines or stalks, no flames.\n- A few tiny dull orange flecks of still-glowing ash in the black centre, nothing else bright.\n- About as wide as it is tall, a little taller than wide.\n\nSTYLE\n- Even, flat lighting: no light source, no cast shadows, no glow.\n- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.\n- Black, charcoal grey, dark brown and rust: no purple, no blue.\n- No text or letters.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a28241-3331-74b3-a84c-598ca0ffbe6e",
+    "01a28241-fd6c-7960-a023-24aed6ea694e"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

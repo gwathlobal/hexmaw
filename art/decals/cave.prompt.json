@@ -1,0 +1,24 @@
+{
+  "prompt": "Pixel-art WALL DECALS for a Doom/Hexen-style first-person dark-fantasy dungeon game: two growths on a cave's rock wall, laid over the game's walls one by one.\n\nREFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the game's cave rock, which these lie on: draw them so they read on that rock, but do NOT draw the rock itself.\n\nTHE IMAGE: a sheet of 2 separate decals side by side, each in its own cell, on a solid flat magenta (#FF00FF) background, a thin cyan (#00FFFF) line between the cells. Each seen flat-on, as it lies on a wall. Nothing but magenta around and between them.\n1. MINERAL VEINS: a few branching streaks of pale quartz and dull copper-green ore running diagonally through rock, thin and jagged, with a couple of small glinting crystals. About as tall as wide.\n2. LICHEN: a crusty patch of pale yellow-green and ochre lichen in round overlapping rosettes, flat on the wall, a little wider than tall.\n\nSTYLE\n- Even, flat lighting: no light source, no cast shadows, no glow.\n- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.\n- Muted, grimy cave colours.\n- No text or letters.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/textures/rock-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 1,
+  "created": 1797482011,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art WALL DECALS for a Doom/Hexen-style first-person dark-fantasy dungeon game: two growths on a cave's rock wall, laid over the game's walls one by one.\n\nREFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the game's cave rock, which these lie on: draw them so they read on that rock, but do NOT draw the rock itself.\n\nTHE IMAGE: a sheet of 2 separate decals side by side, each in its own cell, on a solid flat magenta (#FF00FF) background, a thin cyan (#00FFFF) line between the cells. Each seen flat-on, as it lies on a wall. Nothing but magenta around and between them.\n1. MINERAL VEINS: a few branching streaks of pale quartz and dull copper-green ore running diagonally through rock, thin and jagged, with a couple of small glinting crystals. About as tall as wide.\n2. LICHEN: a crusty patch of pale yellow-green and ochre lichen in round overlapping rosettes, flat on the wall, a little wider than tall.\n\nSTYLE\n- Even, flat lighting: no light source, no cast shadows, no glow.\n- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.\n- Muted, grimy cave colours.\n- No text or letters.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a28246-3fa3-7421-b132-60513ca234df"
+  ],
+  "sizes": [
+    [
+      1536,
+      1024
+    ]
+  ]
+}

@@ -19,7 +19,7 @@ legend
   6 prop sacks 40
   7 prop bones 50
   8 prop rubble 50
-  1 decal crack 0.6 50                ; decals (decals.lisp)
+  1 decal scorch 0.4 50               ; decals (decals.lisp)
   2 decal handprint 0.9 50
   3 decal crack 0.8 50
   4 decal moss 0.4 50

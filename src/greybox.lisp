@@ -92,6 +92,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw descent-arch) image #p"textures/descent-arch.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw rock-strata) image #p"textures/rock-strata.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw ashlar) image #p"textures/ashlar.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw relief-skull) image #p"textures/relief-skull.png"
@@ -129,6 +131,9 @@ toward the whiteout's in one."
     (:sarcophagus sarcophagus-side sarcophagus-lid sarcophagus-side)
     ;; Caves: natural rock, and a floor of rubble and packed earth.
     (:rock rock rock rock)
+    ;; Rock in level bands, for the walls of half the caves (PIECE-MATERIAL, blocks.lisp): laid by
+    ;; world height, so the bands run on from one block to the next. Floors and roofs stay rock.
+    (:rock-strata rock-strata rock rock)
     (:cave-floor rock cave-floor rock)
     ;; Ice: slippery (*FOOTINGS*); a raised block of it is ice all round.
     (:ice ice ice ceiling-stone)

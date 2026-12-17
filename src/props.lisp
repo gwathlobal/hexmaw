@@ -17,6 +17,16 @@
 (defparameter *cave-glow-chance* 70
   "Percent of a cave block's torches (a block tagged cave) that are glowing growths instead
 (ADD-CAVE-GLOW), rolled from where each stands.")
+(defparameter *drip-reach* 12.0 "Metres from the eye within which a stalactite drips.")
+(defparameter *drip-every* '(2.5 7.0) "Least and most seconds between one stalactite's drops.")
+(defparameter *spore-every* '(0.6 1.6) "Least and most seconds between motes rising off a glowing clump.")
+(defparameter *spore-ramps* '(("glowcaps" . :glass-teal) ("crystals" . :glass-violet))
+  "The spark ramp each glowing prop's motes take.")
+
+(defvar *drip-sources* (make-array 0 :adjustable T :fill-pointer T)
+  "Per dripping prop: a vector of single floats, its tip's x y z, the floor under it, the seconds to
+its next drop and to that drop's landing (or below 0). CLEAR-LEVEL empties it.")
+
 (defparameter *prop-fps* 10.0 "Frames a second of a prop with several (the brazier's flame).")
 (defparameter *brazier-color* (vec 1.05 0.62 0.28) "The light of a brazier's coals.")
 (defparameter *brazier-radius* 7.0 "How far a brazier's lamp reaches.")
@@ -82,6 +92,22 @@ chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
                               0 0 (surface-strike (getf kind :material)) T))))
     (when solid (vector-push-extend solid *solids*))
     (vector-push-extend (make-instance 'prop :name name :point (vcopy point) :solid solid) *prop-spots*))
+  (let ((kind (prop-kind name)))
+    ;; A stalactite drips onto the floor under its tip, if there is one (STEP-DRIPS).
+    (when (getf kind :drips)
+      (let* ((tip (- (vy point) (getf kind :height)))
+             (floor (floor-below (vx point) tip (vz point))))
+        (when (and floor (< floor tip))
+          (vector-push-extend (make-array 6 :element-type 'single-float
+                                            :initial-contents (list (vx point) tip (vz point) floor
+                                                                    (random (float (second *drip-every*) 0f0)) -1f0))
+                              *drip-sources*))))
+    ;; A glowing clump sends up motes of its colour, as a torch sends up embers.
+    (let ((ramp (cdr (assoc name *spore-ramps* :test #'string-equal))))
+      (when ramp
+        (destructuring-bind (lo hi) *spore-every*
+          (add-ember-source (vx point) (+ (vy point) (* 0.7 (getf kind :height))) (vz point)
+                            0.2 0.1 0.2 lo hi ramp 0.35)))))
   (let ((glow (getf (prop-kind name) :glow)))
     (when glow
       (destructuring-bind (r g b) glow
@@ -223,7 +249,7 @@ the props it was flung into."
       (index-solids)
       (when *prop-pool* (show-props *prop-pool*)))))
 
-(defparameter *prop-vertex-floats* 8 "Position (3), corner across and up (2), first frame, frames, glows.")
+(defparameter *prop-vertex-floats* 8 "Position (3), corner across and up (2), first frame, frames, flags (1 glows, 2 hangs).")
 
 (define-shader-entity prop-pool (lit-entity renderable listener)
   ((count :initform 0 :reader pool-count :documentation "Vertices.")
@@ -240,7 +266,8 @@ Returns the vertex count."
     (loop for prop across *prop-spots*
           for p = (prop-point prop)
           for gone = (broken prop)
-          for glows = (if (getf (prop-kind (prop-name prop)) :glow) 1f0 0f0)
+          for glows = (+ (if (getf (prop-kind (prop-name prop)) :glow) 1f0 0f0)
+                         (if (getf (prop-kind (prop-name prop)) :hangs) 2f0 0f0))
           do (multiple-value-bind (first frames) (prop-frames (prop-name prop))
                (loop for (u v) in corners
                      for o = (* k *prop-vertex-floats*)
@@ -285,10 +312,37 @@ Returns the vertex count."
   (when (< 0 (length *prop-spots*))
     (enter (setf *prop-pool* (make-instance 'prop-pool)) scene)))
 
+(defvar *drip-point* (vec 0 0 0) "Where a drop lands or leaves, reused.")
+
+(defun step-drips (dt)
+  "Let fall a drop of water from each stalactite near the eye when its time comes, a spark of the
+:water ramp, and play the plink as it reaches the floor."
+  (declare (type single-float dt))
+  (when *player*
+    (let ((eye (location *player*)) (reach2 (expt (float *drip-reach* 0f0) 2)))
+      (loop for d across *drip-sources*
+            do (let ((d d))
+                 (declare (type (simple-array single-float (6)) d))
+                 (when (< (+ (expt (- (aref d 0) (vx eye)) 2) (expt (- (aref d 2) (vz eye)) 2)) reach2)
+                   (when (<= 0f0 (aref d 5))
+                     (decf (aref d 5) dt)
+                     (when (< (aref d 5) 0f0)
+                       (setf (vx *drip-point*) (aref d 0) (vy *drip-point*) (aref d 3) (vz *drip-point*) (aref d 2))
+                       (play-sound :cave-drip *drip-point*)))
+                   (decf (aref d 4) dt)
+                   (when (< (aref d 4) 0f0)
+                     (destructuring-bind (lo hi) *drip-every*
+                       (setf (aref d 4) (+ lo (random (float (- hi lo) 0f0)))))
+                     (setf (vx *drip-point*) (aref d 0) (vy *drip-point*) (aref d 1) (vz *drip-point*) (aref d 2))
+                     (spray-sparks *drip-point* (vec 0 -1 0) 1 :ramp :water :speed '(0.0 0.2) :spread 0.0)
+                     ;; It lands when it has fallen the height under the tip.
+                     (setf (aref d 5) (sqrt (/ (* 2 (- (aref d 1) (aref d 3))) (float *spark-gravity* 0f0)))))))))))
+
 (define-handler (prop-pool tick) (dt)
   ;; Wrapped long after any strip's loop, so the clock stays a small float.
   (unless (frozen-p)
-    (setf (prop-clock prop-pool) (mod (+ (prop-clock prop-pool) (float dt 0f0)) 3600.0))))
+    (setf (prop-clock prop-pool) (mod (+ (prop-clock prop-pool) (float dt 0f0)) 3600.0))
+    (step-drips (float dt 0f0))))
 
 (defmethod render ((pool prop-pool) (program shader-program))
   (when (< 0 (pool-count pool))
@@ -325,20 +379,24 @@ out vec3 v_view_position;
 flat out vec3 v_probe;
 
 void main(){
-  v_glows = in_frames.z;
+  v_glows = mod(in_frames.z, 2.0);
+  // One that hangs runs down from its point on the ceiling, its picture stored upside down.
+  float down = 1.0 - 2.0 * floor(in_frames.z / 2.0);
   vec2 size = cell / texels_per_metre;
-  vec3 world = position + right * (in_corner.x * size.x) + vec3(0.0, in_corner.y * size.y, 0.0);
+  // Hanging, it runs across the other way too, so its triangles keep their winding (culled otherwise).
+  float across = down * in_corner.x;
+  vec3 world = position + right * (across * size.x) + vec3(0.0, down * in_corner.y * size.y, 0.0);
   vec4 view_position = view_matrix * vec4(world, 1.0);
   gl_Position = projection_matrix * view_position;
   // The image's first row is its bottom, as Trial loads it.
-  v_texel = vec2((in_corner.x + 0.5) * cell.x, in_corner.y * cell.y);
+  v_texel = vec2((across + 0.5) * cell.x, in_corner.y * cell.y);
   // Each prop its own phase from where it stands, so braziers don't flicker in step.
   float phase = floor(fract(sin(dot(position.xz, vec2(12.9898, 78.233))) * 43758.5453) * 16.0);
   v_frame = in_frames.x + mod(floor(frame_clock) + phase, in_frames.y);
   v_world_position = world;
   v_view_position = view_position.xyz;
   // Rooms decide the light at the middle of its body, so the whole prop is lit alike.
-  v_probe = position + vec3(0.0, 0.5 * size.y, 0.0);
+  v_probe = position + vec3(0.0, down * 0.5 * size.y, 0.0);
 }")
 
 (define-class-shader (prop-pool :fragment-shader)

@@ -1,0 +1,21 @@
+{
+  "prompt": "A single drop of water falling from a cave ceiling into a small puddle on rock: one clear, small, hollow plink with a tiny splash, right at the very start, then a short natural cave echo dying away. Quiet and delicate. Retro 1990s first-person fantasy game sound effect, no music.",
+  "prompt_file": "audio/prompts/sfx-cave-drip.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.3,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1797481780,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}

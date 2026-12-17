@@ -1,0 +1,15 @@
+Pixel-art WALL DECAL for a Doom/Hexen-style first-person dark-fantasy dungeon game: a BURN MARK left on a stone wall where something burst into flame against it, laid over the game's walls.
+
+REFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the game's wall stone, which the mark lies on: draw it so it reads on that stone, but do NOT draw the stone itself.
+
+THE IMAGE: one decal, seen flat-on as it lies on the wall, centred, on a solid flat magenta (#FF00FF) background, magenta all round it and through every gap.
+- A SCORCH MARK: a blotch of black soot burned onto the wall, its centre solid charred black, thinning outward into dark brown-grey soot in ragged blotches, the soot reaching higher above the centre than below it (heat rises), its outer edge a broken ring of singed rusty brown.
+- It is a STAIN, flat on the wall: a filled, solid shape with a soft-edged ragged outline, broken into a few blotches and spatters at its rim. NOT a plant, NOT a bush, NOT smoke rising in the air, no thin branching lines or stalks, no flames.
+- A few tiny dull orange flecks of still-glowing ash in the black centre, nothing else bright.
+- About as wide as it is tall, a little taller than wide.
+
+STYLE
+- Even, flat lighting: no light source, no cast shadows, no glow.
+- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.
+- Black, charcoal grey, dark brown and rust: no purple, no blue.
+- No text or letters.

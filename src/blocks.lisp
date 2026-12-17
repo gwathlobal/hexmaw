@@ -488,10 +488,17 @@ keeps its look and no random state is drawn. SALT gives another roll for the sam
                (* 83492791 (+ salt (round (* 4 (vz point))))))
        100))
 
+(defparameter *strata-chance* 50
+  "Percent of blocks whose rock is the banded `rock-strata`, rolled from where each block is placed.")
+
 (defun piece-material (piece world)
   "The material PIECE is drawn in: its own, but a `relief` wall's is rolled from where it is placed,
-a relief (*RELIEFS*) or, on a generated level, plain wall more than half the time."
+a relief (*RELIEFS*) or, on a generated level, plain wall more than half the time; and a block's
+rock is banded rock (`rock-strata`) in *STRATA-CHANCE* percent of blocks, every piece of one alike."
   (let ((material (getf piece :material)))
+    (when (and (string-equal material "rock")
+               (< (point-roll (funcall world (vec 0 0 0)) 11) *strata-chance*))
+      (setf material "rock-strata"))
     (if (string-equal material "relief")
         (let ((at (funcall world (tlocation (getf piece :transform)))))
           (if (and (eq *level* :generated) (<= *relief-chance* (point-roll at 0)))

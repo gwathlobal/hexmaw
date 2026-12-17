@@ -189,3 +189,4 @@ pot-smash 3
 crate-smash 2
 shard-bounce 1 2
 plank-bounce 1
+cave-drip 1 2 3 gain=-8

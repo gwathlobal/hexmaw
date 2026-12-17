@@ -45,6 +45,7 @@
 (:name "burrow-erupt" :files ("burrow-erupt.ogg") :seconds (0.417) :space T :loop NIL)
 (:name "burrow-rumble" :files ("burrow-rumble.ogg") :seconds (2.25) :space T :loop T)
 (:name "cast-fizzle" :files ("cast-fizzle.ogg") :seconds (0.48) :space NIL :loop NIL)
+(:name "cave-drip" :files ("cave-drip-1.ogg" "cave-drip-2.ogg" "cave-drip-3.ogg") :seconds (0.674 0.577 0.832) :space T :loop NIL)
 (:name "cinder-flight" :files ("cinder-flight.ogg") :seconds (2.25) :space T :loop T)
 (:name "cinder-impact" :files ("cinder-impact.ogg") :seconds (0.8) :space T :loop NIL)
 (:name "climb-out" :files ("climb-out.ogg") :seconds (0.6) :space NIL :loop NIL)

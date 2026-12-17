@@ -285,6 +285,7 @@ through the doorways (`update-ambience`, liquids.lisp).
 | pot-smash | 2 | P | 1.2 | 3 | `break-prop` props.lisp, an urn or amphora broken, whatever broke it |
 | crate-smash | 2 | P | 1.2 | 3 | `break-prop` props.lisp, a crate or barrel broken |
 | shard-bounce | 3 | P | 0.5 | 3 | `step-gib` gore.lisp, a clay shard of a broken prop bouncing, as `gib-bounce` |
+| cave-drip | 3 | P | 1.0 | 3 | `step-drips` props.lisp, a drop from a stalactite's tip reaching the floor, near the player; variants in turn |
 | plank-bounce | 3 | P | 0.5 | 3 | `step-gib` gore.lisp, a piece of a broken crate or barrel bouncing, as `gib-bounce` |
 
 ## Pickups and inventory

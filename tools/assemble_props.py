@@ -12,7 +12,8 @@ times --flame-scale, laid on its top, as many frames as the flame has (the torch
 tools/overlay_strip.py). The strip has one row of cells, all the props' size, no gaps, each prop
 centred and standing on its cell's bottom; the .lisp index names each prop's first frame and how
 many it has. Several sliced strips joined by commas are read one after another (the cave props'
-sheet after the dungeon's). Run tools/restyle.py --house on the PNG after.
+sheet after the dungeon's). --flip NAME stores a prop upside down (one that hangs from a ceiling,
+src/props.lisp draws it from its point down). Run tools/restyle.py --house on the PNG after.
 """
 import argparse
 import re
@@ -79,6 +80,8 @@ def main():
     ap.add_argument("--flame-density", type=float, default=135.0, help="the flame strip's pixels a metre")
     ap.add_argument("--flame-scale", type=float, default=1.0)
     ap.add_argument("--flame-sink", type=float, default=0.3, help="how far into the prop's top the flame's foot goes, of its height")
+    ap.add_argument("--flip", action="append", default=[], metavar="NAME",
+                    help="store NAME upside down: one that hangs from a ceiling, drawn root up, its root on the cell's bottom")
     ap.add_argument("--mute", action="append", default=[], metavar="NAME=SAT,VAL",
                     help="scale NAME's saturation and value, before the palette (the generator's clay came out bright)")
     args = ap.parse_args()
@@ -93,6 +96,8 @@ def main():
         box = frame.getbbox()
         frame = frame.crop(box)
         img = solid(scaled(frame, float(height) * PPM / frame.height))
+        if name in args.flip:
+            img = img.transpose(Image.FLIP_TOP_BOTTOM)
         for m in args.mute:
             who, factors = m.split("=")
             if who == name:

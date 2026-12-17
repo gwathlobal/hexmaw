@@ -1,7 +1,7 @@
-;;; Written by tools/assemble_props.py from cave; do not edit.
+;;; Written by tools/assemble_props.py from hang; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 122 :gap 0
- :frames 27
+ :frames 31
  :props (("urn" 0 1)
           ("amphora" 1 1)
           ("crate" 2 1)
@@ -21,4 +21,8 @@
           ("mushrooms" 23 1)
           ("glowcaps" 24 1)
           ("crystals" 25 1)
-          ("roots" 26 1)))
+          ("roots" 26 1)
+          ("stalactite" 27 1)
+          ("stalactites" 28 1)
+          ("drip" 29 1)
+          ("hanging-roots" 30 1)))
