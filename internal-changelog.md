@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Nothing on the forge's panel moves when an effect is added or removed, the tab changed or a rune
+  looked at: the room missing effects would take is kept above the buttons. More room between the
+  deliveries and the first effect.
 - Nothing competes with the forge's panel: the HUD, the weapons and the hands are hidden while it is
   up, the altar's floating sigil too and its purple lamp put out, and the world behind is blocked out
   in big greyed, darkened squares (`world-backdrop`) in place of the menu's veil. The cost line gives

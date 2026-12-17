@@ -1559,12 +1559,57 @@ longer than the hint row holds."
 
 ;;; Layout.
 
+(defvar *forge-column* NIL "The work's column while BUILD-PANEL fills it, whose rows are tallied.")
+(defvar *forge-column-height* 0 "UI units the rows entered into *FORGE-COLUMN* take, gaps included.")
+
+(defun tally-row (parent height)
+  "Count a row HEIGHT tall entered into PARENT, if it is the work's column."
+  (when (eq parent *forge-column*)
+    (incf *forge-column-height* (+ height *forge-gap*))))
+
 (defun forge-row (parent sizes &optional (height *forge-row-height*))
   "A row of cells SIZES wide in PARENT, HEIGHT tall, a grid to enter widgets into by :COL."
   (let ((row (make-instance 'alloy:grid-layout :col-sizes sizes :row-sizes (list height)
                                                :cell-margins (alloy:margins 3 0))))
     (alloy:enter row parent)
+    (tally-row parent height)
     row))
+
+;;; The work's column is always as tall as a draft with every effect it may have, so nothing in the
+;;; panel moves when an effect is added or removed, the tab changed, or a rune looked at: the room
+;;; the missing effects would take is a gap above the buttons (WORK-SPACER).
+
+(defparameter *forge-section-gap* 14
+  "Extra UI units between the deliveries (or the weapon) and the first effect's card, so the two
+read as apart.")
+
+(defun card-height ()
+  "UI units an effect's card takes in the column: its tiles' and dials' rows, each with the card's
+margin of 2 above and below, and the column's gap."
+  (+ (+ *forge-tile-size* 4) (+ *forge-row-height* 4) *forge-gap*))
+
+(defun hint-row-height ()
+  (+ (ceiling (text-height *forge-hint-lines* *forge-hint-size*)) 4))
+
+(defun note-row-height (lines)
+  (max *forge-row-height* (+ (ceiling (text-height lines *forge-note-size*)) 6)))
+
+(defun work-height ()
+  "UI units the work's column takes above its buttons with a draft at its most: the header, the
+gauge, the deliveries, every effect a spell may have, the hint row and the note."
+  (+ (+ *forge-header-height* *forge-gap*)
+     (+ 40 *forge-gap*)
+     (+ *forge-tile-size* *forge-gap*)
+     *forge-section-gap*
+     (* *max-spell-effects* (card-height))
+     (+ (hint-row-height) *forge-gap*)
+     (+ (note-row-height (max 2 (note-lines (dust-problem 9999 99999)))) *forge-gap*)))
+
+(defun work-spacer (column)
+  "Fill COLUMN, the work's, down to WORK-HEIGHT with an empty row, so its buttons stay put."
+  (let ((missing (- (work-height) *forge-column-height* *forge-gap*)))
+    (when (< 0 missing)
+      (forge-row column '(T) missing))))
 
 (defun forge-button (label action row col focus &key (selected NIL choice) class layers)
   "A button LABEL (a string, or an ALLOY:VALUE-DATA to change it later) in ROW's cell COL that
@@ -1614,8 +1659,8 @@ its text draws none of it."
 (defun forge-note-row (parent data &optional (lines 1) (class 'forge-note) &rest initargs)
   "A row of wrapping text LINES lines tall, showing DATA, a string or an ALLOY:VALUE-DATA, in a
 CLASS made with INITARGS. The row, and the text's widget."
-  ;; The note's margins are 2 above and below; a couple of units spare.
-  (let ((row (forge-row parent '(T) (max *forge-row-height* (+ (ceiling (text-height lines *forge-note-size*)) 6))))
+  ;; The note's margins are 2 above and below; a couple of units spare (NOTE-ROW-HEIGHT).
+  (let ((row (forge-row parent '(T) (note-row-height lines)))
         (note (apply #'alloy:represent-with class
                      (if (stringp data) (make-instance 'alloy:value-data :value data) data)
                      initargs)))
@@ -1666,6 +1711,8 @@ CLASS made with INITARGS. The row, and the text's widget."
   (let* ((draft *forge-draft*)
          (column (let ((card (make-instance 'forge-card :cell-margins (alloy:margins 3 2))))
                    (alloy:enter card column)
+                   (when (eq column *forge-column*)
+                     (incf *forge-column-height* (card-height)))
                    card))
          (kind (draft-kind effect))
          (kinds (offered-kinds draft))
@@ -1779,10 +1826,14 @@ CLASS made with INITARGS. The row, and the text's widget."
          (left (make-instance 'alloy:vertical-linear-layout
                               :min-size (alloy:size *forge-left-width* *forge-row-height*)
                               :cell-margins (alloy:margins 0 (/ *forge-gap* 2))))
+         ;; Its rows are as tall as each says: a minimum height would stretch the gap above the
+         ;; effects and the WORK-SPACER, and the buttons would move.
          (right (make-instance 'alloy:vertical-linear-layout
-                               :min-size (alloy:size *forge-right-width* *forge-row-height*)
+                               :min-size (alloy:size *forge-right-width* 1)
                                :cell-margins (alloy:margins 0 (/ *forge-gap* 2))))
-         (focus (make-instance 'alloy:focus-list)))
+         (focus (make-instance 'alloy:focus-list))
+         (*forge-column* right)
+         (*forge-column-height* 0))
     ;; FORGE-SELECT bumped the revision; this panel is the one for it.
     (setf (slot-value panel 'revision) *forge-revision*)
     (alloy:enter frame backdrop :row 0 :col 1)
@@ -1843,6 +1894,8 @@ CLASS made with INITARGS. The row, and the text's widget."
                                           :blame (and (eq delivery (draft-delivery draft)) :delivery))))
                    (alloy:enter (alloy:represent-with 'menu-stat (delivery-data panel) :value "")
                                 row :row 0 :col (length *forge-deliveries*)))))
+           ;; Apart from the effects: the row's own gap is in *FORGE-SECTION-GAP*.
+           (forge-row right '(T) (- *forge-section-gap* *forge-gap*))
            (setf *forge-about-index* (max 0 (min *forge-about-index* (1- (length (draft-effects draft))))))
            (loop for effect in (draft-effects draft)
                  for index from 0
@@ -1861,7 +1914,7 @@ CLASS made with INITARGS. The row, and the text's widget."
                (alloy:on (alloy:activate button) () (queue-menu-action 'forge-add-effect))
                (push button (panel-hints panel))))
            ;; What the control in hand does: its hint, in a row as tall as the longest can need.
-           (let ((row (forge-row right '(T) (+ (ceiling (text-height *forge-hint-lines* *forge-hint-size*)) 4))))
+           (let ((row (forge-row right '(T) (hint-row-height))))
              (setf (hint-row panel) row)))
           (T
            (dolist (line (shown-spell-lines player sink))
@@ -1869,6 +1922,7 @@ CLASS made with INITARGS. The row, and the text's widget."
     (setf (note-widget panel)
           (nth-value 1 (forge-note-row right (note panel) (status-lines draft) 'forge-status-note
                                        :warns (nth-value 1 (forge-note-text)))))
+    (work-spacer right)
     (show-description panel)
     (refresh-readout panel)
     (let* ((label (if draft

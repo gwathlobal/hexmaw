@@ -1692,6 +1692,12 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `*backdrop-shade*`, easing in and out over `*backdrop-veil-time*` in its `render :before`, since the
   HUD pass's quads get no tick). The cost line carries the pool the bars would have shown: "51 of 999
   MP per cast" (`pool-cost-text`; a stamina spell the most stamina).
+  **Nothing on it moves**: the work's column is always as tall as a draft with every effect a spell may
+  have (`work-height`), its rows tallied as they are entered (`*forge-column-height*`, `tally-row`) and
+  the rest an empty row above the buttons (`work-spacer`), so adding or removing an effect, changing
+  tab or looking at a rune leaves the header and buttons where they are. The column has no minimum row
+  height, which stretched those small rows. `*forge-section-gap*` sets the deliveries apart from the
+  first effect's card.
   Making costs arcane dust (an item, `:dust`): a spell `*dust-per-mana*` (1) a point of its power
   (`spell-dust`, `spell-power`), an enchantment `*enchant-dust-scale*` (3) a point of its mana per blow
   (`enchant-dust`); destroying one gives back `*dust-refund*` (0.5) of that (`refund-dust`). Two tabs
