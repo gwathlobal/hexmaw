@@ -1,0 +1,5 @@
+THE SURFACE: ASHLAR MASONRY, the wall of a stone building put up inside the dungeon (a guardhouse, a chapel's front): large squared blocks of dressed stone laid in level courses, each course the same height, every course's joints offset by half a block from the one below (running bond).
+- Four courses from top to bottom of the image, each about twice as long as it is tall: so the image is four courses of two blocks each, half blocks at the ends of every other course, so it tiles.
+- Thin, crisp, dark mortar joints, straight and even: a built wall, not rubble and not natural rock.
+- Each block's face flat and tooled: a slightly lighter top and left edge, a darker bottom and right edge, faint chisel marks, a few chips at the corners, here and there a darker weathered or soot-stained block.
+- Cool grey stone with a faint brown cast, a step lighter than the dungeon's wall stone (the second reference), so a building reads apart from the rock around it.

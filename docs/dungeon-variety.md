@@ -197,6 +197,13 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![A cavern lit violet by crystals](dungeon-variety/cave-cavern.jpg)
 ![A cave: glowing mushrooms by the lava](dungeon-variety/cave-cave.jpg)
 ![The magma pool's shore](dungeon-variety/cave-magma.jpg)
+7. ✅ **Built walls in ashlar, and the outpost dressed.** The outpost's guardhouse and the chapel's
+   facade were plain dressed stone, one flat face that read as grey render on a whole wall: now
+   `ashlar`, squared blocks in courses. The outpost got a plinth, barrels, sacks, bones and rubble,
+   the Free Company's banner on the guardhouse and a few decals.
+
+![The outpost's guardhouse from its yard](dungeon-variety/outpost-guardhouse.jpg)
+![The chapel's facade](dungeon-variety/chapel-facade.jpg)
 
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)

@@ -7,11 +7,22 @@ weight 1
 material beam 0.35 0.25 0.18
 material platform 0.45 0.35 0.25
 material stone 0.6 0.58 0.55
+material ashlar 0.62 0.6 0.56
+dress plinth stone 0.4 0.1
 legend
-  W wall stone
-  L box 2.5 top stone                 ; the lintel over the guardhouse's doorway
-  q glass quarry 1.2 stone
-  r glass company 1.2 stone           ; the Free Company's, who held it last
+  W wall ashlar                       ; the guardhouse, squared stone in courses
+  L box 2.5 top ashlar                ; the lintel over the guardhouse's doorway
+  q glass quarry 1.2 ashlar
+  r glass company 1.2 ashlar          ; the Free Company's, who held it last
+  9 banner market 3.3 30              ; and their banner, left on its wall (banner.lisp)
+  5 prop barrel 40                    ; props (props.lisp)
+  6 prop sacks 40
+  7 prop bones 50
+  8 prop rubble 50
+  1 decal scorch 0.4 50               ; decals (decals.lisp)
+  2 decal handprint 0.9 50
+  3 decal crack 0.8 50
+  4 decal moss 0.4 50
   p box 0 2.4 beam                    ; a palisade post
   x box 0 0.8 platform                ; a crate
   X box 0 1.6 platform                ; crates stacked
@@ -29,19 +40,19 @@ legend
 
 plan 0
 ####T####nnnnnn#################
-#.$$...............Wu.........c#
+#.$$..............9Wu.......5.c#
 #..................W..........c#
 T..................q....BB.....#
-#..x...............W....BB.....#
+#5.x...............W....BB.....#
 #..xx..............r...........#
-#..................W...........#
-#.......i..........W.....gg....#
+#..................W2.........6#
+#3......i..........W.....gg....#
 #..................WWrrWLLLWWqq#
-w..............................#
+w..........................1...#
 w.....pp..pp...........ii......#
-w..............................#
-#.......o......................#
+w...............7..............#
+#.......o....................8.#
 #..PPPP....pp.pp...pp...xX.....e
 T..PPPP.................xx.....e
-#..ZZ.......I..............$$..e
+#..ZZ.6.....I.......4......$$..e
 #####T###########ssssss#########

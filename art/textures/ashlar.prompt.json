@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: ASHLAR MASONRY, the wall of a stone building put up inside the dungeon (a guardhouse, a chapel's front): large squared blocks of dressed stone laid in level courses, each course the same height, every course's joints offset by half a block from the one below (running bond).\n- Four courses from top to bottom of the image, each about twice as long as it is tall: so the image is four courses of two blocks each, half blocks at the ends of every other course, so it tiles.\n- Thin, crisp, dark mortar joints, straight and even: a built wall, not rubble and not natural rock.\n- Each block's face flat and tooled: a slightly lighter top and left edge, a darker bottom and right edge, faint chisel marks, a few chips at the corners, here and there a darker weathered or soot-stained block.\n- Cool grey stone with a faint brown cast, a step lighter than the dungeon's wall stone (the second reference), so a building reads apart from the rock around it.",
+  "prompt_file": null,
+  "refs": [
+    "art/imp/turnaround.png",
+    "art/textures/wall-stone-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797480632,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: ASHLAR MASONRY, the wall of a stone building put up inside the dungeon (a guardhouse, a chapel's front): large squared blocks of dressed stone laid in level courses, each course the same height, every course's joints offset by half a block from the one below (running bond).\n- Four courses from top to bottom of the image, each about twice as long as it is tall: so the image is four courses of two blocks each, half blocks at the ends of every other course, so it tiles.\n- Thin, crisp, dark mortar joints, straight and even: a built wall, not rubble and not natural rock.\n- Each block's face flat and tooled: a slightly lighter top and left edge, a darker bottom and right edge, faint chisel marks, a few chips at the corners, here and there a darker weathered or soot-stained block.\n- Cool grey stone with a faint brown cast, a step lighter than the dungeon's wall stone (the second reference), so a building reads apart from the rock around it.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a28230-50fa-7bf3-8b78-fd90521e83ed",
+    "01a28231-1e9f-7351-8f09-9b24e75f2d2a"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

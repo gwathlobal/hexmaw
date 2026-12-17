@@ -8,6 +8,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- An `ashlar` texture, squared blocks in courses, for walls built inside the dungeon: the outpost's
+  guardhouse and the chapel's facade, which were plain dressed stone. The outpost is dressed: a
+  plinth, barrels, sacks, bones, rubble, the Free Company's banner on the guardhouse and decals.
 - Caves get their own look: a cave prop sheet (stalagmites, a boulder, stones, mushrooms, roots,
   and glowing mushrooms and crystals), stood along the rock of the nine rock caves by a blueprint's
   `scatter cave` rule (`scatter-spots`), one clump in five glowing with a cyan-green or violet lamp,

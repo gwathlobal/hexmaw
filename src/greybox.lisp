@@ -92,6 +92,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw descent-arch) image #p"textures/descent-arch.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw ashlar) image #p"textures/ashlar.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw relief-skull) image #p"textures/relief-skull.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw relief-door) image #p"textures/relief-door.png"
@@ -119,6 +121,9 @@ toward the whiteout's in one."
     (:dais pillar-stone floor-flags pillar-stone)
     (:stair stair-side stair-tread stair-side)
     (:stone dressed-stone dressed-stone dressed-stone)
+    ;; Squared blocks in half-metre courses, for walls built inside the dungeon (the outpost's
+    ;; guardhouse, the chapel's facade): dressed stone's one plain face read as render on a wall.
+    (:ashlar ashlar dressed-stone dressed-stone)
     (:beam timber timber timber)
     ;; Its side is a 0.8 m strip on a 1 m texture: a box 0.8 m tall standing on a floor.
     (:sarcophagus sarcophagus-side sarcophagus-lid sarcophagus-side)

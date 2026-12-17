@@ -4044,7 +4044,7 @@ across boxes and blocks without UVs. A **surface** (`*surfaces*`) is three textu
 sides, the top and the underside, as floors and ceilings are flats in Doom; `add-box` takes
 `:surface :wall` (or `:floor`, `:ceiling`, `:pillar`, `:platform`, `:dais`, `:stair`, `:stone`,
 `:beam`, `:sarcophagus`, `:rock`, `:cave-floor`, `:ice`, `:ice-rock`, `:snow`, `:descent-arch`, `:frieze`,
-`:marble`, `:coffers`, `:mosaic`, the reliefs `:relief-skull`, `:relief-mural`, `:relief-door`), tinted by
+`:marble`, `:coffers`, `:mosaic`, `:ashlar`, the reliefs `:relief-skull`, `:relief-mural`, `:relief-door`), tinted by
 `:color` (white by default). A box without one is flat colour with the 1 m grid, as before.
 
 A texture is one `define-asset` image in greybox.lisp (nearest filtering, repeat wrapping)
@@ -4074,6 +4074,7 @@ tools/make_texture.py art/textures/platform-top-1.png data/textures/planks --met
 tools/make_texture.py art/textures/stair-side-2.png data/textures/stair-side --metres 2 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
 tools/make_texture.py art/textures/stair-tread-1.png data/textures/stair-tread --metres 2 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
 tools/make_texture.py art/textures/stone-2.png data/textures/dressed-stone --metres 2 --brightness 0.78 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
+tools/make_texture.py art/textures/ashlar-2.png data/textures/ashlar --metres 2 --contrast 1.4 --palette art/style/palette.txt
 tools/make_texture.py art/textures/beam-2.png data/textures/timber --metres 2 --contrast 1.6 --palette art/style/palette.txt
 tools/make_texture.py art/textures/sarcophagus-side-3.png data/textures/sarcophagus-side --metres 2 --strip 0.8 --brightness 0.78 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
 tools/make_texture.py art/textures/sarcophagus-lid-1.png data/textures/sarcophagus-lid --metres 2 --brightness 0.78 --contrast 1.6 --tone 3 8 --palette art/style/palette.txt
@@ -4181,7 +4182,11 @@ The caves' `rock` is fractured bedrock with no courses, for their walls and ceil
 The stair's treads (`stair-tread`) are a straight 4 × 4 grid of slabs on 2 m, so their joints
 fall on the 0.5 m treads the stair pieces have; its risers and flanks are `stair-side`, small
 courses that don't need to meet the risers. `stone` is one plain dressed face, no courses,
-`--brightness 0.78` so the pale stone doesn't glare in the dark.
+`--brightness 0.78` so the pale stone doesn't glare in the dark: right for plinths, altars and
+benches, but a whole wall of it reads as grey render, so a wall built inside the dungeon (the
+outpost's guardhouse, the chapel's facade) is `ashlar` instead, squared blocks in half-metre courses
+in running bond (`texture-ashlar.txt`, the wall stone as a second reference), its top and underside
+dressed stone.
 
 A face made for one size of box is a **strip**: `sarcophagus` (the crypt's, 0.8 m tall) has
 a side that is plinth, four carved panels and the lid's edge, generated alone as a 2.5:1
@@ -5608,10 +5613,11 @@ full 9 m, a 2.5 m dais with no steps, a perch) and `terrace` (climbs a storey, 1
 and galleries `gallery`, `gallery-corner`, `gallery-steps` (climbs a storey) and
 `gallery-chasm` (4 m of lava, a 1.5 m ledge for the player), all 7 m wide.
 Rooms built round stained glass (`glass`): `chapel` (3 × 4: a front room with the doorways, a
-dressed-stone facade with a doorway and four lancets, and behind it a nave cut into the rock,
+ashlar facade with a doorway and four lancets, and behind it a nave cut into the rock,
 torches lighting the windows from within, a reward on the altar stone) and `outpost` (4 × 4: a
-yard behind a broken palisade, crates and a watch platform, a stone guardhouse with four leaded
-quarry windows onto the yard and a reward on its table) and `treasury` (3 × 4: an antechamber with
+yard behind a broken palisade, crates and a watch platform, an ashlar guardhouse with four leaded
+quarry windows onto the yard, the Free Company's banner on its wall, barrels, sacks, bones and a
+few decals, and a reward on its table) and `treasury` (3 × 4: an antechamber with
 the doorways, then a hall whose long walls each hold two sealed niches behind a pair of lancets,
 up in the wall as Hexen's are (the niche's floor is the 1 m sill, its roof the windows' top), a
 torch in each niche and a reward on its floor, reached only by breaking the glass and jumping onto
