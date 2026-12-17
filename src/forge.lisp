@@ -988,6 +988,33 @@ and its update) over the fill, and its value at the right."
     :end-angle (float (/ pi 2) 0f0)
     :hidden-p (<= (alloy:value alloy:renderable) 0))))
 
+(defclass forge-still-dial (alloy:label) ()
+  (:documentation "Where an instant kind's time dial would be: the dial's box and empty clock with
+\"at once\" where its value would be, so the times line up down the cards. Nothing to set."))
+
+(presentations:define-realization (presentations:default-look-and-feel forge-still-dial)
+  ((:background simple:rectangle)
+   (alloy:margins)
+   :pattern *menu-button-color*)
+  ((:face simple:ellipse)
+   (alloy:extent (alloy:un 10) (alloy:un 5) (alloy:un 24) (alloy:un 24))
+   :pattern *dial-off-color*)
+  ((:border simple:rectangle)
+   (alloy:margins)
+   :line-width (alloy:un 2)
+   :pattern *menu-border-color*)
+  ((:value simple:text)
+   (alloy:margins 1 1 10 1)
+   alloy:text
+   :pattern *menu-text-color*
+   :size (alloy:un 18)
+   :halign :end :valign :middle))
+
+(presentations:define-update (presentations:default-look-and-feel forge-still-dial)
+  (:background :pattern *menu-button-color*)
+  (:border :pattern *menu-border-color* :line-width (alloy:un 2) :hidden-p NIL)
+  (:value :text alloy:text :pattern *menu-text-color*))
+
 (define-dial-realization forge-ring-dial
   (((:most simple:ellipse)
     (alloy:extent (alloy:un 10) (alloy:un 5) (alloy:un 24) (alloy:un 24))
@@ -1302,25 +1329,27 @@ draft with no effects."
           (draft (sink-title (draft-sink draft)))
           (T (spell-title (sink-spell player *forge-sink*))))))
 
-(defun pool-cost-text (spell pool)
-  "SPELL's cost with the POOL it is paid from in it: 51 of 999 MP per cast."
-  (let ((text (spell-cost-text spell)))
-    (let ((space (position #\Space text)))
-      (format NIL "~a of ~d~a" (subseq text 0 space) pool (subseq text space)))))
+(defun pool-cost-text (cost pool)
+  "COST, a cast's or blow's, with the POOL it is paid from after it: \"51 MP per cast (999
+available)\", or \"1200 MP/cast (999 available)\" where that wouldn't fit the cost row."
+  (let ((text (format NIL "~a (~d available)" cost pool)))
+    (if (<= (menu-text-width text 19) (- (first *dust-chip*) 34 4)) ; FORGE-COST's text and room
+        text
+        (substitute-string text " per " "/"))))
 
 (defun forge-cost-parts (player)
   "What the cost row shows: its tier (or :ENCHANT), what a cast or blow takes, and the dust."
   (let ((spell (shown-spell player))
         (weapon (weapon-sink-p *forge-sink*)))
     (cond ((null spell) (values :free "" ""))
-          (weapon (values :mana (format NIL "~d of ~d MP per blow" (enchant-cost spell) (floor (mana player)))
+          (weapon (values :mana (pool-cost-text (format NIL "~d MP per blow" (enchant-cost spell)) (floor (mana player)))
                           (princ-to-string (enchant-dust spell))))
           (T (let ((tier (spell-tier spell)))
                (values tier
                        (case tier
                          ;; The pool beside it: the HUD's bars are hidden while the forge is open.
-                         (:mana (pool-cost-text spell (floor (mana player))))
-                         (:stamina (pool-cost-text spell (floor (max-stamina player))))
+                         (:mana (pool-cost-text (spell-cost-text spell) (floor (mana player))))
+                         (:stamina (pool-cost-text (spell-cost-text spell) (floor (max-stamina player))))
                          (T (spell-cost-text spell)))
                        (princ-to-string (spell-dust spell))))))))
 
@@ -1791,7 +1820,8 @@ CLASS made with INITARGS. The row, and the text's widget."
                               (and (eq :over-time (kind-property kind :timing)) (< 0 (draft-duration effect))))))
                   dials 0 focus index (list :amount index) (dial-hint kind :amount))
       (if (eq :instant (kind-property kind :timing))
-          (forge-text "at once" dials 1)
+          (alloy:enter (alloy:represent-with 'forge-still-dial (make-instance 'alloy:value-data :value "at once"))
+                       dials :row 0 :col 1)
           (forge-dial panel 'forge-clock-dial
                       (lambda () (draft-duration effect))
                       (lambda (v) (setf (draft-duration effect) (round v)))

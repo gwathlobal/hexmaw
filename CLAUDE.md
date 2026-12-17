@@ -1690,8 +1690,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   blocked out (`world-backdrop`, main.lisp, while `world-veiled-p`: squares `*backdrop-block-rows*` of
   the window's height, each the average of four samples, greyed by `*backdrop-grey*` and multiplied by
   `*backdrop-shade*`, easing in and out over `*backdrop-veil-time*` in its `render :before`, since the
-  HUD pass's quads get no tick). The cost line carries the pool the bars would have shown: "51 of 999
-  MP per cast" (`pool-cost-text`; a stamina spell the most stamina).
+  HUD pass's quads get no tick). The cost line carries the pool the bars would have shown: "51 MP per
+  cast (999 available)" (`pool-cost-text`; a stamina spell the most stamina; "1200 MP/cast (999
+  available)" where the whole wouldn't fit).
   **Nothing on it moves**: the work's column is always as tall as a draft with every effect a spell may
   have (`work-height`), its rows tallied as they are entered (`*forge-column-height*`, `tally-row`) and
   the rest an empty row above the buttons (`work-spacer`), so adding or removing an effect, changing
@@ -1739,7 +1740,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   as the menu's sliders are (a click or drag anywhere on one sets it), drawn over that as what they
   measure (`forge-dial`, a `forge-slider`, `define-dial-realization`): the
   amount as pips (`forge-pips-dial`, 10 of them, `*dial-pips*`), the time as a clock filling
-  (`forge-clock-dial`, "at once" in its place for an instant kind), the area as a disc within the
+  (`forge-clock-dial`; for an instant kind a `forge-still-dial` in its place, its box and an empty
+  clock with "at once", so the times line up down the cards), the area as a disc within the
   ring of its most (`forge-ring-dial`; on a nova "+1.5 m", how much further it reaches, not a burst). A click on a tile sets the delivery, kind or element
   (`forge-set-delivery`, `forge-set-kind`, `forge-set-element`); one not known yet only leaves a
   note saying glyphs teach it. The REPL's `forge-cycle-*` still cycle. Changing the delivery turns

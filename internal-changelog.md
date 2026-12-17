@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The forge's cost line reads "54 MP per cast (999 available)". An instant kind's time is a fixed box
+  in the time dial's place, "at once" where the other cards' times are.
 - The forge's description is a line per effect, saying whom it strikes ("Slows targets within 6.5 m
   by 25-35% for 4 s.", "Knocks the touched target back at 6-8 m/s."). The amount dial shows the range
   forged, slows too ("25-35%", not "35%"); a time of none reads "at once" like an instant kind's (not
