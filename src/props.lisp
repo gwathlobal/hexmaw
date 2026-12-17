@@ -13,6 +13,7 @@
   :min-filter :nearest :mag-filter :nearest)
 
 (defparameter *glow-radius* 6.5 "How far a glowing prop's lamp reaches (*PROP-KINDS*' :GLOW).")
+(defparameter *glow-clearance* 0.7 "Metres round a glowing clump no floor prop stands in.")
 (defparameter *glow-strength* 1.2 "A glowing prop's lamp, times its :GLOW colour.")
 (defparameter *cave-glow-chance* 70
   "Percent of a cave block's torches (a block tagged cave) that are glowing growths instead
@@ -20,8 +21,13 @@
 (defparameter *drip-reach* 12.0 "Metres from the eye within which a stalactite drips.")
 (defparameter *drip-every* '(2.5 7.0) "Least and most seconds between one stalactite's drops.")
 (defparameter *spore-every* '(0.6 1.6) "Least and most seconds between motes rising off a glowing clump.")
-(defparameter *spore-ramps* '(("glowcaps" . :glass-teal) ("crystals" . :glass-violet))
-  "The spark ramp each glowing prop's motes take.")
+(defparameter *spore-ramps* '(("glowcaps" :glass-teal) ("crystals" :glass-violet)
+                               ;; Ice crystals: glitter drifting down out of the dark over them.
+                               ("ice-crystals" :snow :rise -0.3 :above 2.2 :spread 0.9)
+                               ("frost-crystals" :snow :rise -0.3 :above 2.0 :spread 0.7))
+  "The motes each glowing prop sends off: (NAME RAMP &key RISE ABOVE SPREAD), their spark ramp, the m/s
+they drift up (down if below 0, 0.35), where they start over the prop's top (0.7 of its height up)
+and the half-width they spread over (0.2).")
 
 (defvar *drip-sources* (make-array 0 :adjustable T :fill-pointer T)
   "Per dripping prop: a vector of single floats, its tip's x y z, the floor under it, the seconds to
@@ -82,9 +88,18 @@ the point, so the same level always has the same props, and the level's random s
 
 (defun add-prop (name point &optional (skip 0))
   "A prop NAME standing at POINT (PLACE-BLOCK, from a block's prop_ empty), unless left out by
-chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
+chance (PROP-SKIPPED-P), or one on the floor within *GLOW-CLEARANCE* of a glowing clump (a cave's
+torch turned into one, placed before its scatter). One that blocks the way gets its box; a brazier burns."
   (when (prop-skipped-p point skip)
     (return-from add-prop))
+  (unless (or (getf (prop-kind name) :glow) (getf (prop-kind name) :hangs))
+    (when (find-if (lambda (p)
+                     (and (getf (prop-kind (prop-name p)) :glow)
+                          (< (abs (- (vy (prop-point p)) (vy point))) 0.5)
+                          (< (+ (expt (- (vx (prop-point p)) (vx point)) 2) (expt (- (vz (prop-point p)) (vz point)) 2))
+                             (expt *glow-clearance* 2))))
+                   *prop-spots*)
+      (return-from add-prop)))
   (let* ((kind (prop-kind name)) (r (getf kind :solid))
          (solid (when r
                   (make-solid (- (vx point) r) (vy point) (- (vz point) r)
@@ -103,11 +118,12 @@ chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
                                                                     (random (float (second *drip-every*) 0f0)) -1f0))
                               *drip-sources*))))
     ;; A glowing clump sends up motes of its colour, as a torch sends up embers.
-    (let ((ramp (cdr (assoc name *spore-ramps* :test #'string-equal))))
-      (when ramp
-        (destructuring-bind (lo hi) *spore-every*
-          (add-ember-source (vx point) (+ (vy point) (* 0.7 (getf kind :height))) (vz point)
-                            0.2 0.1 0.2 lo hi ramp 0.35)))))
+    (let ((spores (rest (assoc name *spore-ramps* :test #'string-equal))))
+      (when spores
+        (destructuring-bind (ramp &key (rise 0.35) above (spread 0.2)) spores
+          (destructuring-bind (lo hi) *spore-every*
+            (add-ember-source (vx point) (+ (vy point) (or above (* 0.7 (getf kind :height)))) (vz point)
+                              spread 0.1 spread lo hi ramp rise))))))
   (let ((glow (getf (prop-kind name) :glow)))
     (when glow
       (destructuring-bind (r g b) glow
@@ -134,14 +150,15 @@ chance (PROP-SKIPPED-P). One that blocks the way gets its box; a brazier burns."
   "True if a cave's torch at POINT is a glowing growth instead (*CAVE-GLOW-CHANCE*)."
   (< (point-roll point 3) *cave-glow-chance*))
 
-(defun add-cave-glow (point)
-  "In place of a cave's torch whose flame stands at POINT: a clump of glowing mushrooms or
-crystals on the floor under it, against its wall, giving light of its own colour."
+(defun add-cave-glow (point &optional (glows '("glowcaps" "crystals")))
+  "In place of a cave's torch whose flame stands at POINT: a clump of one of GLOWS (its scatter
+set's glowing props, *SCATTER-SETS*) on the floor under it, against its wall, giving light of its
+own colour."
   (let ((floor (floor-below (vx point) (vy point) (vz point))))
     (when floor
       (multiple-value-bind (distance nx nz) (wall-near (vx point) (- (vy point) 1.0) (vz point) *torch-wall-reach*)
         (let ((off (if distance (- 0.4 distance) 0.0)))
-          (add-prop (if (< (point-roll point 5) 50) "glowcaps" "crystals")
+          (add-prop (nth (mod (point-roll point 5) (length glows)) glows)
                     (vec (+ (vx point) (* (or nx 0.0) off)) floor (+ (vz point) (* (or nz 0.0) off)))))))))
 
 (defun breakable-p (prop)

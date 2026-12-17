@@ -78,7 +78,21 @@ and a slide is its narrow kind: the ice caves' river.")
     ("stalactite" :height 1.4 :hangs T :drips T)
     ("stalactites" :height 0.9 :hangs T :drips T)
     ("drip" :height 0.5 :hangs T :drips T)
-    ("hanging-roots" :height 0.8 :hangs T))
+    ("hanging-roots" :height 0.8 :hangs T)
+    ;; The ice caves' (art/props/ice-*.png): the `ice` scatter's, and the glowing crystals their
+    ;; torches become. Their icicles don't drip: the cold is the point.
+    ("ice-shards" :height 0.3)
+    ("ice-chunks" :height 0.55)
+    ("frozen-skull" :height 0.45)
+    ("frozen-ribs" :height 0.5)
+    ("ice-crystals" :height 1.0 :glow (0.45 0.8 1.0))
+    ("frost-crystals" :height 0.5 :glow (0.4 0.75 1.0))
+    ("frosted-stones" :height 0.45)
+    ("frozen-helm" :height 0.5)
+    ("icicle" :height 1.2 :hangs T)
+    ("icicles" :height 0.8 :hangs T)
+    ("ice-drip" :height 0.45 :hangs T)
+    ("icicle-fringe" :height 0.6 :hangs T))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
@@ -87,10 +101,12 @@ One with GLOW gives light: a lamp of that colour, and its brightest texels drawn
 hangs from the ceiling over its point, its picture stored upside down in the strip (its root on the
 cell's bottom: tools/assemble_props.py --flip), and one that DRIPS lets fall drops of water.")
 
-(defparameter *decal-kinds* '("moss" "crack" "chain" "plaque" "seep" "handprint" "roots" "scorch" "veins" "lichen")
+(defparameter *decal-kinds* '("moss" "crack" "chain" "plaque" "seep" "handprint" "roots" "scorch" "veins" "lichen"
+                               "hoarfrost" "frozen-seep" "ice-cracks" "skull-in-ice" "hand-in-ice")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
-of damp, a bloody handprint, hanging roots, a scorch mark, and the caves' mineral veins and lichen.")
+of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
+ice caves' hoarfrost, frozen seep, cracks in the ice, and a skull and a hand frozen in it.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))
@@ -102,7 +118,14 @@ of damp, a bloody handprint, hanging roots, a scorch mark, and the caves' minera
     ;; an ogre's width (stalagmites and the boulder are there to place by hand).
     ("lava" (("stones" 1)) ()
      (("stalactite" 1) ("stalactites" 2) ("drip" 2))
-     (("veins" 3 0.9) ("crack" 2 0.7))))
+     (("veins" 3 0.9) ("crack" 2 0.7)))
+    ;; The ice caves': ice and frozen remains, glowing ice crystals, icicles, frost. Only on snow
+    ;; (its sixth, the floors it takes): never the slick ponds and sheets, nor an ice gate's rock half.
+    ("ice" (("ice-shards" 3) ("ice-chunks" 2) ("frosted-stones" 2) ("frozen-skull" 1) ("frozen-ribs" 1) ("frozen-helm" 1))
+     ("ice-crystals" "frost-crystals")
+     (("icicle" 2) ("icicles" 3) ("ice-drip" 1) ("icicle-fringe" 2))
+     (("hoarfrost" 3 0.2) ("frozen-seep" 2 0.6) ("ice-cracks" 2 0.9) ("skull-in-ice" 1 1.1) ("hand-in-ice" 1 0.9))
+     ("snow")))
   "What a blueprint's `scatter SET [SHARE SKIP]` stands along its walls (SCATTER-SPOTS): each set's
 props with their weights (then its hanging ones, HANG-SPOTS, and its decals with their weights and
 heights, DECAL-SPOTS), then its glowing ones, if it has any: one spot in five (at least one a
@@ -110,7 +133,14 @@ storey) is a glowing clump instead, never left out, the room's light. SHARE perc
 a wall (18 by default) get one, none beside another or near a doorway, and *HANG-SHARE* percent of
 the open floor cells a hanging one over them (only those whose tip stays *HANG-CLEARANCE* over the
 floor), none beside another, the solid ones only with room round them; each is left out
-SKIP percent of the time on a generated level (40), as a prop's SKIP is.")
+SKIP percent of the time on a generated level (40), as a prop's SKIP is. A sixth, if given, is the
+floor materials it takes (SCATTER-FLOOR-P): its props, hangings and decals only by those.")
+
+(defun scatter-floor-p (blueprint actions)
+  "True if a cell of ACTIONS has a floor BLUEPRINT's scatter set takes (the set's sixth, any if none)."
+  (let ((floors (sixth (assoc (first (scatter blueprint)) *scatter-sets* :test #'string-equal))))
+    (or (null floors)
+        (member (remapped blueprint (or (second (action :floor actions)) "floor")) floors :test #'string-equal))))
 
 (defparameter *glass-designs* '(("lancet-flame" 1.0 2.5) ("lancet-frost" 1.0 2.5) ("rose-maw" 2.0 2.0)
                                  ("quarry" 1.0 1.5)
@@ -1111,7 +1141,9 @@ each a hanging prop of the set's whose tip stays *HANG-CLEARANCE* up."
          (spots ()))
     (dotimes (r nr)
       (dotimes (c nc)
-        (let ((ceiling (and (dress-floor-p blueprint k r c) (cell-ceiling blueprint k r c))))
+        (let ((ceiling (and (dress-floor-p blueprint k r c)
+                            (scatter-floor-p blueprint (char-actions blueprint (char (aref rows r) c)))
+                            (cell-ceiling blueprint k r c))))
           (when (and ceiling hangs
                      (every (lambda (a) (member (first a) '(:floor))) (char-actions blueprint (char (aref rows r) c)))
                      (< (cell-hash r c (+ 503 k)) *hang-share*)
@@ -1150,6 +1182,7 @@ of them, each a decal of the set's, its bottom Y up."
         (dotimes (c nc)
           (when (and decals (dress-floor-p blueprint k r c)
                      (every (lambda (a) (member (first a) '(:floor :hang))) (actions r c))
+                     (scatter-floor-p blueprint (actions r c))
                      (loop for (dr dc) in '((-1 0) (1 0) (0 -1) (0 1))
                            thereis (let ((rr (+ r dr)) (cc (+ c dc)))
                                      (and (inside rr cc) (wall-like-p (actions rr cc)))))
@@ -1195,7 +1228,8 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                                   (or (wall-like-p a) (and d (member (fifth d) '(NIL :top)))))))
                (door (r c) (and (inside r c) (action :door (actions r c))))
                (plain (r c) (and (inside r c) (dress-floor-p blueprint k r c)
-                                 (every (lambda (a) (member (first a) '(:floor :hang))) (actions r c))))
+                                 (every (lambda (a) (member (first a) '(:floor :hang))) (actions r c))
+                                 (scatter-floor-p blueprint (actions r c))))
                (near-door (r c) (loop for dr from -1 to 1 thereis (loop for dc from -3 to 3 thereis (door (+ r dr) (+ c dc)))))
                (roomy (r c)
                  ;; Floor for 2 m round it but on the side of the one wall it stands by: a solid prop
@@ -1695,6 +1729,8 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                   (setf (gethash "tags" extras) (coerce (tags blueprint) 'vector)
                         (gethash "weight" extras) (weight blueprint)
                         (gethash "storeys" extras) (storeys blueprint))
+                  (when (scatter blueprint)
+                    (setf (gethash "scatter" extras) (first (scatter blueprint))))
                   (when (cells blueprint)
                     (setf (gethash "cells" extras) (coerce (cells blueprint) 'vector)))
                   extras))))))

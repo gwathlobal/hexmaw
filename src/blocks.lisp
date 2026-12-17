@@ -180,7 +180,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
   (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
-        (arrivals ()) (npcs ()) (zone-corners ()) (falls-corners ()) (glass-corners ())
+        (arrivals ()) (npcs ()) (scatter NIL) (zone-corners ()) (falls-corners ()) (glass-corners ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
     (org.shirakumo.fraf.gltf:with-gltf (gltf path)
@@ -283,7 +283,8 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
              (extras (and (plusp (length scenes)) (org.shirakumo.fraf.gltf:extras (aref scenes 0)))))
         (when (hash-table-p extras)
           (setf tags (map 'list (lambda (tag) (intern (string-upcase tag) :keyword)) (gethash "tags" extras #()))
-                weight (float (gethash "weight" extras 1.0) 0f0)))))
+                weight (float (gethash "weight" extras 1.0) 0f0)
+                scatter (gethash "scatter" extras)))))
     (setf connectors
           (loop for c in connectors
                 for position = (getf c :position)
@@ -317,7 +318,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                                                               (string= (third c) "hi")))
                                                              zone-corners))))
                                    (list :name zone :bounds (list lo hi))))
-          :bounds (list low high) :tags tags :weight weight)))
+          :bounds (list low high) :tags tags :weight weight :scatter scatter)))
 
 (defvar *blocks* (make-hash-table :test 'equal)
   "Read blocks by file name: (file-date . definition).")
@@ -781,13 +782,15 @@ first cave of a system; the generator passes on the choice of the cave block it 
             (let ((a (world lo)) (b (world hi)))
               (add-waterfall container (vmin a b) (vmax a b)))))
         ;; After the solids, so ADD-TORCH finds the walls.
-        ;; A cave's torches are mostly glowing growths instead (props.lisp), but not by lava.
-        (dolist (p (getf def :torches))
-          (let ((w (world p)))
-            (if (and (member "cave" (getf def :tags) :test #'string-equal) (null (getf def :liquids))
-                     (cave-glow-p w))
-                (add-cave-glow w)
-                (add-torch container (vx w) (vy w) (vz w)))))
+        ;; A cave's torches are mostly its scatter's glowing growths instead (props.lisp), but not by
+        ;; a liquid, nor in an ice gate, half rock and half ice.
+        (let ((glows (third (assoc (getf def :scatter) hexmaw.blueprint::*scatter-sets* :test #'equal))))
+          (dolist (p (getf def :torches))
+            (let ((w (world p)))
+              (if (and glows (null (getf def :liquids)) (not (member :ice-gate (getf def :tags)))
+                       (cave-glow-p w))
+                  (add-cave-glow w glows)
+                  (add-torch container (vx w) (vy w) (vz w))))))
         ;; Props (props.lisp).
         (loop for (prop p skip) in (getf def :props)
               do (add-prop prop (world p) skip))

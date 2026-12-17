@@ -208,6 +208,12 @@ flagstones: patterned floors are for edges and accents, not fills.
 
    ![An ice cave's doorway](dungeon-variety/ice-doorway.jpg)
 
+   The ice caves' snowy rooms got a scatter of their own (`scatter ice`): ice shards and chunks, frozen
+   remains, glowing ice crystals in place of most torches with glitter drifting down over them, icicles,
+   hoarfrost and things frozen into the walls. Only on snow: the slick passages stay bare.
+
+   ![The frost shrine](dungeon-variety/ice-scatter.jpg)
+
 ![A cave's doorway seen from a corridor](dungeon-variety/cave-doorway.jpg) No solid props by rule: they narrowed passages below a
    knight's width.
 

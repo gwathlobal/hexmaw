@@ -1,7 +1,7 @@
-;;; Written by tools/assemble_props.py from hang; do not edit.
+;;; Written by tools/assemble_props.py from icehang; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 122 :gap 0
- :frames 31
+ :frames 43
  :props (("urn" 0 1)
           ("amphora" 1 1)
           ("crate" 2 1)
@@ -25,4 +25,16 @@
           ("stalactite" 27 1)
           ("stalactites" 28 1)
           ("drip" 29 1)
-          ("hanging-roots" 30 1)))
+          ("hanging-roots" 30 1)
+          ("ice-shards" 31 1)
+          ("ice-chunks" 32 1)
+          ("frozen-skull" 33 1)
+          ("frozen-ribs" 34 1)
+          ("ice-crystals" 35 1)
+          ("frost-crystals" 36 1)
+          ("frosted-stones" 37 1)
+          ("frozen-helm" 38 1)
+          ("icicle" 39 1)
+          ("icicles" 40 1)
+          ("ice-drip" 41 1)
+          ("icicle-fringe" 42 1)))

@@ -4,6 +4,7 @@
 cells 4 3
 tags room
 lips
+scatter ice
 weight 0.5
 mirror yes
 remap wall ice-rock

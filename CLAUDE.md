@@ -920,7 +920,15 @@ real time instead.
   knight's or an ogre's width, so they are for blueprints to place by hand. In a cave with lava:
   there `scatter lava 12` stands only stones, fewer, no glowing
   clumps (the cave, lava lake, lava chasm, magma pool and the lava rivers). Mushrooms by lava, lit gold,
-  were too much. Over run seeds 1 to 30 a level has 76 props (up to 182 with long rivers and creeks),
+  were too much. The ice caves' rooms with snow (`ice-grotto`, `ice-lake`, `ice-cavern`, `frost-shrine`)
+  are `scatter ice`: shards, chunks, frosted stones and frozen remains, glowing ice crystals (pale cyan;
+  their motes fall, `*spore-ramps*`' :RISE below 0, a glitter drifting down out of the dark over them),
+  icicles, hoarfrost, a frozen seep, cracks and something frozen in the wall, and their torches mostly
+  crystals (the block's set, in its glTF extras, `:scatter`, says what a cave's torches become; none in
+  an ice gate). A set's sixth is the floors it takes (`scatter-floor-p`): the ice set only snow, so never
+  a pond, a sheet or the slick passages, bends, chute, niche and gates, which have none, nor the frozen
+  river. No floor prop stands within `*glow-clearance*` (0.7 m) of a glowing clump. Over run seeds 1 to
+  30 a level has 76 props (up to 182 with long rivers and creeks),
   most of them the caves' scatter, and 25 decals. Over run seeds 1 to 30 a
   level has 28.6 props (up to 84 with many caves). Placed in the commonest blocks: two braziers on the hall's raised corners and amphorae in
   its aisles, amphorae and urns in the chamber's corners, bones, a crate and sacks in the cell,
@@ -5289,14 +5297,19 @@ on their bottom, with an index naming each prop's frames; and the caves', `art/p
 mushrooms, glowing mushrooms and crystals, roots), sliced with `--violet` for the crystals and
 assembled after the first (the strip's old frames stay as they were); and what hangs from a cave's
 roof, `art/props/cave-hanging-1.png` (`art/prompts/cave-hanging.txt`: stalactites, a drip of rock,
-trailing roots, drawn root up and stored upside down, `--flip`):
+trailing roots, drawn root up and stored upside down, `--flip`); and the ice caves' two, `art/props/ice-1.png`
+(`art/prompts/ice-props.txt`, the cave props and the ice-rock as references: shards, chunks, a frozen skull and
+ribs, glowing ice crystals big and small, frosted stones, a lost helmet and shield) and `art/props/ice-hanging-1.png`
+(`art/prompts/ice-hanging.txt`: an icicle, a cluster, a frozen drip, a fringe), both `--cold`:
 
 ```bash
 P=art/prompts; tools/gen_image.py art/props/sheet.png --prompt "$(cat $P/props.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/imp/turnaround.png --size 1536x1024 -n 2
 python3 tools/slice_frames.py art/props/sheet-1.png /tmp/props --pixel 1 --filter box --anchor bottom all:12
 python3 tools/slice_frames.py art/props/cave-1.png /tmp/props --pixel 1 --filter box --violet --anchor bottom cave:8
 python3 tools/slice_frames.py art/props/cave-hanging-1.png /tmp/props --pixel 1 --filter box --anchor bottom hang:4
-tools/assemble_props.py /tmp/props/all,/tmp/props/cave,/tmp/props/hang data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 stalagmite=1.6 stalagmites=0.9 boulder=0.8 stones=0.45 mushrooms=0.5 glowcaps=0.6 crystals=0.9 roots=0.8 stalactite=1.4 stalactites=0.9 drip=0.5 hanging-roots=0.8 --flip stalactite --flip stalactites --flip drip --flip hanging-roots --flame art/torch/strips/flame --flame-scale 2.3 --mute urn=0.6,0.75 --mute amphora=0.6,0.75
+python3 tools/slice_frames.py art/props/ice-1.png /tmp/props --pixel 1 --filter box --cold --anchor bottom ice:8
+python3 tools/slice_frames.py art/props/ice-hanging-1.png /tmp/props --pixel 1 --filter box --cold --anchor bottom icehang:4
+tools/assemble_props.py /tmp/props/all,/tmp/props/cave,/tmp/props/hang,/tmp/props/ice,/tmp/props/icehang data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 stalagmite=1.6 stalagmites=0.9 boulder=0.8 stones=0.45 mushrooms=0.5 glowcaps=0.6 crystals=0.9 roots=0.8 stalactite=1.4 stalactites=0.9 drip=0.5 hanging-roots=0.8 ice-shards=0.3 ice-chunks=0.55 frozen-skull=0.45 frozen-ribs=0.5 ice-crystals=1.0 frost-crystals=0.5 frosted-stones=0.45 frozen-helm=0.5 icicle=1.2 icicles=0.8 ice-drip=0.45 icicle-fringe=0.6 --flip stalactite --flip stalactites --flip drip --flip hanging-roots --flip icicle --flip icicles --flip ice-drip --flip icicle-fringe --flame art/torch/strips/flame --flame-scale 2.3 --mute urn=0.6,0.75 --mute amphora=0.6,0.75
 tools/restyle.py --house data/sprites/props/props.png
 ```
 
@@ -5306,13 +5319,16 @@ assembled as the props are, each cut to its height at 64 px a metre and standing
 (`--cold` keeps the plaque's verdigris and the seep's crust). The sheet's own scorch (`-`, left out)
 came out a violet bush on the palette; the scorch is its own picture, a flat burn stain
 (`art/decals/scorch-2.png`, `art/prompts/decal-scorch.txt`), and the caves' mineral veins and lichen
-are `art/decals/cave-1.png` (`art/prompts/cave-decals.txt`, the cave rock as reference):
+are `art/decals/cave-1.png` (`art/prompts/cave-decals.txt`, the cave rock as reference), and the ice caves'
+hoarfrost, frozen seep, cracks and a skull and a hand frozen in the ice `art/decals/ice-1.png`
+(`art/prompts/ice-decals.txt`, the ice-rock as reference):
 
 ```bash
 python3 tools/slice_frames.py art/decals/sheet-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom all:8
 python3 tools/slice_frames.py art/decals/scorch-2.png /tmp/decals --pixel 1 --filter box --anchor bottom scorch:1
 python3 tools/slice_frames.py art/decals/cave-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom cave:2
-tools/assemble_props.py /tmp/decals/all,/tmp/decals/scorch,/tmp/decals/cave data/sprites/decals/decals moss=0.9 crack=1.1 - chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9 scorch=1.1 veins=0.9 lichen=0.5
+python3 tools/slice_frames.py art/decals/ice-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom ice:5
+tools/assemble_props.py /tmp/decals/all,/tmp/decals/scorch,/tmp/decals/cave,/tmp/decals/ice data/sprites/decals/decals moss=0.9 crack=1.1 - chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9 scorch=1.1 veins=0.9 lichen=0.5 hoarfrost=0.6 frozen-seep=1.4 ice-cracks=0.9 skull-in-ice=0.7 hand-in-ice=1.0
 tools/restyle.py --house data/sprites/decals/decals.png
 ```
 

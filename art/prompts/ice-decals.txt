@@ -1,0 +1,16 @@
+Pixel-art WALL DECALS for a Doom/Hexen-style first-person dark-fantasy dungeon game: five things on an ice cave's wall, laid over the game's walls one by one.
+
+REFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the game's ice-rock wall, which these lie on: draw them so they read on that ice, but do NOT draw the wall itself.
+
+THE IMAGE: a sheet of 5 separate decals side by side in one row, each in its own cell, on a solid flat magenta (#FF00FF) background, a thin cyan (#00FFFF) line between the cells. Each seen flat-on, as it lies on a wall. Nothing but magenta around and between them.
+1. HOARFROST: a patch of white feathery frost crystals growing in fans and ferns over the wall, a little wider than tall.
+2. FROZEN SEEP: a flow of water that froze running down the wall, a tall lumpy ribbon of cloudy blue-white ice with drips frozen at its foot, taller than wide.
+3. ICE CRACKS: a few sharp branching white fracture lines, as in thick ice, with a couple of small white starbursts where they meet, about as tall as wide.
+4. A SKULL FROZEN IN THE ICE: a human skull seen dimly behind a pane of cloudy blue ice, its outline blurred by the ice and frost round its edges, about as tall as wide.
+5. A HAND FROZEN IN THE ICE: a pale grey human hand and forearm reaching out of a lump of blue ice on the wall, fingers spread, rimed with frost, taller than wide.
+
+STYLE
+- Even, flat lighting: no light source, no cast shadows, no glow.
+- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.
+- Cold, muted colours: dirty white, grey-blue, slate.
+- No text or letters.

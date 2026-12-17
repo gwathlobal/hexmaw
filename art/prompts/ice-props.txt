@@ -1,0 +1,19 @@
+A sprite sheet of eight ICE CAVE props for a 1990s first-person dark fantasy dungeon game, like the decorations of Heretic and Hexen. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: four columns and two rows, every cell the same size. No text, no shadows on the ground, no glow painted into the background.
+
+REFERENCE IMAGES: the first is the game's style anchor sheet: match its pixel size, palette and hard-edged shading. The second is the game's sheet of rock cave props: draw these to the same scale and in the same way. The third is the game's ice-rock wall: the ice here is this same ice, the same cold blues, dark slate and white.
+
+Each prop is drawn once, from the front at eye height (a slight look down onto its top), standing on the bottom of its cell, centred, with clear magenta all round it. Nothing crosses a cyan line. The props are drawn to one scale: a man would be as tall as a cell.
+
+Row 1:
+1. A low scatter of broken ice shards lying on the floor, ankle high: jagged flat slabs of clear blue-white ice tipped at angles, a little snow between them.
+2. A pile of broken ice chunks, knee high: rough blocks of cloudy blue ice with white fracture edges.
+3. A frozen human skull and a few long bones on a little drift of snow, coated in white rime and frost crystals, knee high.
+4. A frozen ribcage half buried in a drift of snow, bones grey under a crust of white rime, knee high.
+
+Row 2:
+5. A cluster of GLOWING ICE CRYSTALS growing out of a lump of dark ice-rock, waist high: long sharp hexagonal shards pointing up and out at angles, bright pale cyan-white, lit from within, the brightest pixels at their tips. The brightest colour on the sheet. No halo on the background.
+6. A small low cluster of the same GLOWING ICE CRYSTALS, knee high, short stubby shards fanning out, bright pale cyan-white lit from within. No halo on the background.
+7. A low pile of dark stones dusted with snow and white frost, knee high.
+8. A rusted iron helmet and a cracked round wooden shield half buried in a drift of snow, rimed with frost: what is left of a lost adventurer, knee high.
+
+Every prop but 5 and 6 has dark, muted cold colours (slate, grey-blue, dirty white): background decoration for a dark ice cave. 5 and 6 glow, and must read as light sources. Each must read clearly by its silhouette.
