@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The forge's description is a line per effect, saying whom it strikes ("Slows targets within 6.5 m
+  by 25-35% for 4 s.", "Knocks the touched target back at 6-8 m/s."). The amount dial shows the range
+  forged, slows too ("25-35%", not "35%"); a time of none reads "at once" like an instant kind's (not
+  "now"), an area of none "1 target" (not "one"); cut labels end in an ellipsis.
+  The forge's own `nova-reach` (the draft's) is `draft-nova-reach`: it had replaced the nova's
+  accessor of that name, so a fresh build stopped loading spells.lisp.
 - The forge: more room between effect cards; a control's hint shows whenever the pointer is on it
   (coming back to one showed nothing until it was pressed); the draft's description starts with its
   delivery ("A nova around you that deals ..."); a rune it shows lists its delivery and no longer why

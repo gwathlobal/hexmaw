@@ -1732,7 +1732,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (`*forge-blame*`, the `blamable` mixin): the delivery's tile, an effect's kind tile, a dial or the
   gauge. Deliveries, effect kinds and elements are **tiles** (`forge-tile`, icons from
   `data/sprites/icons/single/`): one row of the deliveries with a line saying what the chosen one
-  is (`delivery-line`, kept current by `refresh-readout`: a nova's is its reach, `nova-reach`, its
+  is (`delivery-line`, kept current by `refresh-readout`: a nova's is its reach, `draft-nova-reach`, its
   `*nova-radius*` and the most area of its effects, "Nova: around you, 6.5 m"); each effect a row of kind tiles (`offered-kinds`: every kind that lands
   where the draft does, those not known veiled, `locked-p`), its element tiles for damage and its
   Remove, the effect's rows on a darker card (`forge-card`, a layout with a back and an edge); then its **dials**, each filled from the left as far as its value across its whole width
@@ -1751,10 +1751,13 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   shows it itself: a control the pointer came back to kept the focus, so its hint showed only when
   pressed); the pointer leaving
   the control whose hint shows (`hint-owner`) gives the row back to the **draft's description**
-  (`draft-description`, kept current by `refresh-readout`, led by its delivery, `delivery-lead`: "A
-  nova around you that deals 10-14 frost damage and slows targets by 25-35% for 4 seconds.", a beam's
-  "A held beam that, every 0.5 s, ...", a weapon's "Each blow ...", or in short, "Nova: 11-15 fire
-  damage/s for 4 s in 1.5 m; ...", where the full one wouldn't fit). Ranges take a plain hyphen: Alloy breaks
+  (`draft-description`, kept current by `refresh-readout`): a line per effect (`effect-line`), whom
+  it strikes said by its delivery (`effect-target`: "Deals 10-14 frost damage to targets within 6.5
+  m." on a nova, its own reach and the effect's area; "Knocks the touched target back at 6-8 m/s."; a
+  beam's hurts "every 0.5 s"), said in fewer words where a line wouldn't fit ("21-30 shock damage/s
+  for 8 s to all within 3 m."); the hint row takes a line break. The amount dial shows the same range
+  ("25-35%"), a time of none reads "at once" as an instant kind's does, and an area of none "1
+  target". A label cut to fit ends in an ellipsis (`fit-to-width`). Ranges take a plain hyphen: Alloy breaks
   a line after an en dash. **Alloy keeps a wrapped label's first size and place when its text
   changes**, so the hint row gets a new label each time (`show-hint`, `hint-row`, `hint-widget`); a
   label whose text changes in place drew a longer text over the row above. An effect's controls

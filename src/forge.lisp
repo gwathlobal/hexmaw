@@ -969,8 +969,8 @@ and its update) over the fill, and its value at the right."
                 ,@(loop for i below 10 ; *DIAL-PIPS*, known as the macro expands
                         for name = (intern (format NIL "PIP-~d" i) :keyword)
                         collect `(((,name simple:rectangle)
-                                   (alloy:extent (alloy:pw ,(+ 0.04 (* i 0.055))) (alloy:ph 0.28)
-                                                 (alloy:pw 0.04) (alloy:ph 0.44))
+                                   (alloy:extent (alloy:pw ,(+ 0.04 (* i 0.05))) (alloy:ph 0.28)
+                                                 (alloy:pw 0.036) (alloy:ph 0.44))
                                    :pattern *dial-off-color*)
                                   (,name
                                    :pattern (if (< ,i (ceiling (* *dial-pips* (alloy:slider-unit alloy:renderable)) 1))
@@ -1380,95 +1380,78 @@ and the Make button's greying."
       (show-hint panel (kind-hint (draft-kind effect)) effect)))
   (refresh-readout panel))
 
-;;; The draft's description: what it does, in a sentence, shown while no control is hovered.
+;;; The draft's description: what each effect does, a line each, shown while no control is hovered.
 
 (defun en-range (low high)
   "LOW to HIGH as the dials write it, \"10-14\". A plain hyphen, not an en dash: Alloy may break a
 line after an en dash, which split \"25-35%\" over two lines; never between a hyphen and a number."
   (if (= low high) (format NIL "~d" high) (format NIL "~d-~d" low high)))
 
-(defun seconds-text (n)
-  (format NIL "~d second~:p" n))
+(defun effect-target (effect delivery)
+  "Who EFFECT, of a spell DELIVERY delivers, strikes, as words: \"targets within 1.5 m\", \"the
+target hit\". A nova's reach is its own and the effect's area, as NOVA-STRIKE-BODY reckons it."
+  (let ((area (draft-area effect)))
+    (cond ((eq delivery :nova) (format NIL "targets within ~a m" (metres-text (+ *nova-radius* area))))
+          ((< 0 area) (format NIL "targets within ~a m" (metres-text area)))
+          (T (ecase delivery
+               ((:projectile :seeker) "the target hit")
+               (:beam "the target")
+               (:touch "the touched target")
+               (:weapon "the target struck")
+               (:self "you"))))))
 
-(defun effect-phrase (effect delivery)
-  "What EFFECT, an effect draft of a spell delivered by DELIVERY, does, as a clause."
+(defun effect-line (effect delivery &optional short)
+  "What EFFECT, an effect draft of a spell DELIVERY delivers (:WEAPON for an enchantment), does,
+as a sentence of its own: \"Slows targets within 1.5 m by 25-35% for 4 s.\" SHORT says it in
+fewer words, for a line that won't fit otherwise. A beam strikes with its effects whole every
+*BEAM-CAST-TIME* (BEAM-PULSE-SHARE), so its hurts say how often."
   (let* ((kind (draft-kind effect))
          (top (draft-magnitude effect))
          (range (en-range (max 1 (ceiling (* *magnitude-spread* top))) top))
          (time (draft-duration effect))
          (over-time (and (< 0 time) (eq :over-time (kind-property kind :timing))))
-         (burst (if (and (< 0 (draft-area effect)) (not (eq delivery :nova)))
-                    (format NIL " in a ~a m burst" (metres-text (draft-area effect)))
-                    "")))
+         (rate (if short "/s" " a second"))
+         (every (if (eq delivery :beam) (format NIL " every ~a s" (seconds-number *beam-cast-time*)) ""))
+         (target (unless (self-kind-p kind)
+                   (let ((target (effect-target effect delivery)))
+                     (if short (substitute-string target "targets " "all ") target)))))
     (ecase kind
-      (:damage (format NIL "deals ~a ~(~a~) damage~:[~*~; a second for ~a~]~a"
-                       range (or (draft-element effect) :fire) over-time (seconds-text time) burst))
-      (:heal (format NIL "heals you ~a~:[~*~; a second for ~a~]" range over-time (seconds-text time)))
-      (:knockback (format NIL "knocks targets back at ~a m/s~a" range burst))
-      (:slow (format NIL "slows targets by ~a% for ~a~a" range (seconds-text time) burst))
-      (:drain (format NIL "drains ~a health, half of it to you" range))
-      (:ward (format NIL "wards off ~a damage for ~a" range (seconds-text time)))
-      (:absorb "turns projectiles from in front into mana while you hold it"))))
+      ;; A beam's burn is renewed by each strike, so it says no more than any burn does.
+      (:damage (format NIL "~:[Deals ~;~]~a ~(~a~) damage~:[~2*~;~a for ~d s~]~a to ~a."
+                       short range (or (draft-element effect) :fire) over-time rate time
+                       (if over-time "" every) target))
+      (:heal (format NIL "Heals you ~a~:[~2*~;~a for ~d s~]." range over-time rate time))
+      (:knockback (format NIL "Knocks ~a back at ~a m/s~a." target range every))
+      (:slow (format NIL "Slows ~a by ~a% for ~d s." target range time))
+      (:drain (if short
+                  (format NIL "Drains ~a~a from ~a~:[, half to you~;~]." range every target (eq delivery :beam))
+                  (format NIL "Drains ~a health~a from ~a, half of it to you." range every target)))
+      (:ward (format NIL "Wards off ~a damage for ~d s." range time))
+      (:absorb (if short
+                   "Turns projectiles into mana while held."
+                   "Turns projectiles from in front into mana while you hold it.")))))
 
-(defun short-effect-phrase (effect delivery)
-  "EFFECT as few words as say it: \"11-15 fire damage/s for 4 s in 1.5 m\"."
-  (let* ((kind (draft-kind effect))
-         (top (draft-magnitude effect))
-         (range (en-range (max 1 (ceiling (* *magnitude-spread* top))) top))
-         (time (draft-duration effect))
-         (over-time (and (< 0 time) (eq :over-time (kind-property kind :timing))))
-         (area (and (< 0 (draft-area effect)) (not (eq delivery :nova)) (metres-text (draft-area effect)))))
-    (ecase kind
-      (:damage (format NIL "~a ~(~a~) damage~:[~*~;/s for ~d s~]~@[ in ~a m~]"
-                       range (or (draft-element effect) :fire) over-time time area))
-      (:heal (format NIL "heals ~a~:[~*~;/s for ~d s~]" range over-time time))
-      (:knockback (format NIL "knockback ~a m/s~@[ in ~a m~]" range area))
-      (:slow (format NIL "slows ~a% for ~d s~@[ in ~a m~]" range time area))
-      (:drain (format NIL "drains ~a, half to you" range))
-      (:ward (format NIL "wards ~a for ~d s" range time))
-      (:absorb "turns projectiles into mana"))))
-
-(defun capitalized (text)
-  (if (string= text "") text (concatenate 'string (string-upcase (subseq text 0 1)) (subseq text 1))))
+(defun substitute-string (text old new)
+  "TEXT with its first OLD, if any, made NEW."
+  (let ((at (search old text)))
+    (if at (concatenate 'string (subseq text 0 at) new (subseq text (+ at (length old)))) text)))
 
 (defun draft-description (draft)
-  "DRAFT's effects as a sentence: \"Deals 10-14 frost damage and slows targets by 25-35% for 4
-seconds.\" A weapon's begin \"Each blow\". One too long for the hint row is said in short:
-\"11-15 fire damage/s for 4 s in 1.5 m; ...\"."
-  (let* ((weapon (weapon-sink-p (draft-sink draft)))
-         (delivery (if weapon :touch (draft-delivery draft)))
-         (effects (draft-effects draft)))
-    (if (null effects)
-        ""
-        (let* ((text (format NIL "~{~a~#[~; and ~:;, ~]~}." (mapcar (lambda (e) (effect-phrase e delivery)) effects)))
-               (full (if weapon
-                         (concatenate 'string "Each blow " text)
-                         (concatenate 'string (delivery-lead delivery) text))))
-          ;; Measured a little narrow: near the edge Alloy may break a line a word sooner.
-          (if (<= (note-lines full (* 0.92 (forge-hint-width)) *forge-hint-size*) *forge-hint-lines*)
-              full
-              (let ((short (format NIL "~{~a~^; ~}." (mapcar (lambda (e) (short-effect-phrase e delivery)) effects))))
-                (concatenate 'string (if weapon "Each blow" (delivery-title delivery)) ": " short)))))))
-
-(defun delivery-lead (delivery)
-  "How the description of a spell DELIVERY delivers begins, its effects' phrases after it."
-  (ecase delivery
-    (:projectile "A projectile that ")
-    (:seeker "A homing projectile that ")
-    ;; A held beam strikes with its effects whole each *BEAM-CAST-TIME* (BEAM-PULSE-SHARE).
-    (:beam (format NIL "A held beam that, every ~a s, " (seconds-number *beam-cast-time*)))
-    (:nova "A nova around you that ")
-    (:touch "A touch that ")
-    (:self "Cast on yourself, it ")))
+  "DRAFT's effects, a line each: \"Deals 10-14 frost damage to targets within 6.5 m.\" A line too
+long for the hint row's width is said in fewer words."
+  (let ((delivery (if (weapon-sink-p (draft-sink draft)) :weapon (draft-delivery draft)))
+        ;; Measured a little narrow: near the edge Alloy may break a line a word sooner.
+        (width (* 0.92 (forge-hint-width))))
+    (format NIL "~{~a~^~%~}"
+            (loop for effect in (draft-effects draft)
+                  for line = (effect-line effect delivery)
+                  collect (if (<= (menu-text-width line *forge-hint-size*) width)
+                              line
+                              (effect-line effect delivery T))))))
 
 (defun seconds-number (seconds)
   "SECONDS as few digits as say it: \"0.5\", \"2\"."
   (if (= seconds (round seconds)) (princ-to-string (round seconds)) (format NIL "~,1f" seconds)))
-
-(defun delivery-title (delivery)
-  (ecase delivery
-    (:projectile "Projectile") (:seeker "Seeker") (:beam "Beam")
-    (:nova "Nova") (:touch "Touch") (:self "On yourself")))
 
 ;;; Hints' text, from the parameters, so it stays true when they're tuned.
 
@@ -1499,7 +1482,7 @@ seconds.\" A weapon's begin \"Each blow\". One too long for the hint row is said
   (let ((m (/ (round (* 2 metres)) 2)))
     (if (integerp m) (format NIL "~d" m) (format NIL "~,1f" m))))
 
-(defun nova-reach (draft)
+(defun draft-nova-reach (draft)
   "How far DRAFT's nova reaches round its caster: the nova's own reach and the most area any of its
 effects has, as SPELL-NOVA-RADIUS and NOVA-STRIKE-BODY reckon it (spells.lisp)."
   (+ *nova-radius* (loop for effect in (draft-effects draft)
@@ -1512,7 +1495,7 @@ effects has, as SPELL-NOVA-RADIUS and NOVA-STRIKE-BODY reckon it (spells.lisp)."
     (:projectile "Projectile")
     (:seeker "Seeker: homes in")
     (:beam (format NIL "Beam: held, ~d m" (round *beam-range*)))
-    (:nova (format NIL "Nova: around you, ~a m" (metres-text (nova-reach draft))))
+    (:nova (format NIL "Nova: around you, ~a m" (metres-text (draft-nova-reach draft))))
     (:touch "Touch: in reach")
     (:self "Self: on you")))
 
@@ -1681,7 +1664,17 @@ for when the tier is blamed on it."
 (defun note-lines (text &optional (width (forge-note-width)) (size *forge-note-size*))
   "Lines TEXT takes wrapped into WIDTH UI units at SIZE, as Alloy wraps it. A row too short for
 its text draws none of it."
-  (if (string= text "") 1 (length (wrap-to-width text width size))))
+  (if (string= text "")
+      1
+      ;; Each line of a description is wrapped apart.
+      (loop for line in (split-lines text)
+            sum (length (wrap-to-width line width size)))))
+
+(defun split-lines (text)
+  (loop with start = 0
+        for end = (position #\Newline text :start start)
+        collect (subseq text start end)
+        while end do (setf start (1+ end))))
 
 (defun forge-note-row (parent data &optional (lines 1) (class 'forge-note) &rest initargs)
   "A row of wrapping text LINES lines tall, showing DATA, a string or an ALLOY:VALUE-DATA, in a
@@ -1769,17 +1762,17 @@ CLASS made with INITARGS. The row, and the text's widget."
                            :hint (if known (element-hint e) (locked-hint e)))))
     (forge-tile panel "remove" (lambda () (forge-remove-effect index)) row (+ 2 (length kinds) (length elements)) focus
                 :effect index :hint "Remove this effect.")
-    (let ((dials (forge-row column '(230 200 T))))
+    (let ((dials (forge-row column '(250 180 T))))
       (forge-dial panel 'forge-pips-dial
                   (lambda () (draft-magnitude effect))
                   (lambda (v) (setf (draft-magnitude effect) (max 1 (round v))))
                   (cons 1 (kind-property kind :magnitude)) 1
                   (lambda (v)
                     (let ((top (max 1 (round v))))
-                      (if (eq kind :slow)
-                          (format NIL "~d%" top)
-                          (format NIL "~d-~d~:[~;/s~]" (max 1 (ceiling (* *magnitude-spread* top))) top
-                                  (and (eq :over-time (kind-property kind :timing)) (< 0 (draft-duration effect)))))))
+                      ;; The range forged, as the description says it.
+                      (format NIL "~a~:[~;%~]~:[~;/s~]" (en-range (max 1 (ceiling (* *magnitude-spread* top))) top)
+                              (eq kind :slow)
+                              (and (eq :over-time (kind-property kind :timing)) (< 0 (draft-duration effect))))))
                   dials 0 focus index (list :amount index) (dial-hint kind :amount))
       (if (eq :instant (kind-property kind :timing))
           (forge-text "at once" dials 1)
@@ -1787,7 +1780,7 @@ CLASS made with INITARGS. The row, and the text's widget."
                       (lambda () (draft-duration effect))
                       (lambda (v) (setf (draft-duration effect) (round v)))
                       (cons (if (eq :status (kind-property kind :timing)) 1 0) (kind-property kind :duration)) 1
-                      (lambda (v) (if (< 0 (round v)) (format NIL "~d s" (round v)) "now"))
+                      (lambda (v) (if (< 0 (round v)) (format NIL "~d s" (round v)) "at once"))
                       dials 1 focus index (list :time index) (dial-hint kind :time)))
       (if (and (area-known-p player) (not (self-kind-p kind)) (< 0 (kind-property kind :area)))
           (forge-dial panel 'forge-ring-dial
@@ -1797,7 +1790,7 @@ CLASS made with INITARGS. The row, and the text's widget."
                       ;; A nova's area is how much further it reaches, not a burst where it strikes.
                       (if (eq :nova (draft-delivery draft))
                           (lambda (v) (format NIL "+~a m" (metres-text v)))
-                          (lambda (v) (if (< 0 v) (format NIL "~,1f m" (/ (round (* 2 v)) 2)) "one")))
+                          (lambda (v) (if (< 0 v) (format NIL "~,1f m" (/ (round (* 2 v)) 2)) "1 target")))
                       dials 2 focus index (list :area index) (dial-hint kind :area (draft-delivery draft)))
           (forge-text "" dials 2)))))
 

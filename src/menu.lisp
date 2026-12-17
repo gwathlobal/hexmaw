@@ -61,7 +61,7 @@ word wider than that alone on its line). A couple of units are kept spare, again
               (T (push line lines) (setf line word)))))
     (nreverse (cons (or line "") lines))))
 
-(defun fit-to-width (text width size &optional (tail ".."))
+(defun fit-to-width (text width size &optional (tail "…"))
   "TEXT, or as much of it as fits in WIDTH UI units at SIZE with TAIL after it."
   (if (<= (menu-text-width text size) (- width 2))
       text
