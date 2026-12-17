@@ -1,0 +1,66 @@
+(in-package #:hexmaw)
+
+;;; Setting a uniform without allocating. Trial's (SETF UNIFORM) hands a vector's or matrix's
+;;; floats to GL as a pointer into the Lisp array, and the pointer (a SAP) is boxed on its way into
+;;; cl-opengl's function: 16 bytes for every vector or matrix set, three matrices an entity a frame
+;;; besides the vectors our render methods set, about a third of what a running frame allocated.
+;;; So the package shadows UNIFORM (package.lisp): this (SETF UNIFORM) passes a vector's components
+;;; as floats, and a matrix's through a foreign buffer made once, whose pointer is boxed already. Any
+;;; other value goes to Trial's. Reading a uniform is Trial's.
+
+(defun uniform (asset name &optional container)
+  (trial:uniform asset name container))
+
+(defvar *uniform-buffer* NIL
+  "Foreign memory for 16 floats, a matrix on its way to GL; made when first needed, and forgotten
+before an image is saved, since foreign memory doesn't outlive the process.")
+
+(pushnew (lambda () (setf *uniform-buffer* NIL)) sb-ext:*save-hooks*)
+
+(declaim (inline uniform-buffer))
+(defun uniform-buffer ()
+  (or *uniform-buffer*
+      (setf *uniform-buffer* (cffi:foreign-alloc :float :count 16))))
+
+(defun %put-uniform (location data)
+  "Set the uniform at LOCATION of the program in use to DATA, allocating nothing for a single or
+a vector or matrix of single floats."
+  (declare (optimize speed)
+           (type (signed-byte 32) location))
+  (typecase data
+    (single-float (%gl:uniform-1f location data))
+    (fixnum (%gl:uniform-1i location data))
+    (vec4 (%gl:uniform-4f location (vx4 data) (vy4 data) (vz4 data) (vw4 data)))
+    (vec3 (%gl:uniform-3f location (vx3 data) (vy3 data) (vz3 data)))
+    (vec2 (%gl:uniform-2f location (vx2 data) (vy2 data)))
+    (mat4
+     (let ((buffer (uniform-buffer))
+           (array (marr4 data)))
+       (declare (type (simple-array single-float (16)) array))
+       (dotimes (i 16)
+         (setf (cffi:mem-aref buffer :float i) (aref array i)))
+       ;; MARR4 is row-major, so GL transposes it, as Trial asks too.
+       (%gl:uniform-matrix-4fv location 1 T buffer)))
+    (T (trial::%set-uniform location data)))
+  data)
+
+(defun (setf uniform) (data asset name)
+  (%put-uniform (trial::uniform-location asset (etypecase name
+                                                 (string name)
+                                                 (symbol (trial::symbol->c-name name))))
+                data))
+
+(define-compiler-macro (setf uniform) (&environment env data asset name)
+  ;; A constant name is worked out once, as Trial's own compiler macro does.
+  (if (constantp name env)
+      `(%put-uniform (trial::uniform-location
+                      ,asset (load-time-value (let ((name ,name))
+                                                (etypecase name
+                                                  (string name)
+                                                  (symbol (trial::symbol->c-name name))))))
+                     ,data)
+      `(%put-uniform (trial::uniform-location ,asset (let ((name ,name))
+                                                       (etypecase name
+                                                         (string name)
+                                                         (symbol (trial::symbol->c-name name)))))
+                     ,data)))

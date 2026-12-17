@@ -14,6 +14,7 @@
   :serial T
   :pathname "src/"
   :components ((:file "package")
+               (:file "uniforms")
                (:file "dev")
                (:file "input")
                (:file "greybox")

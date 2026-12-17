@@ -2,7 +2,9 @@
   (:use #:cl+trial)
   ;; IMPACT: a projectile's (spells.lisp), not Trial's physics generic, which our DEFUN
   ;; replaced; a build that loaded Trial's rigidbody again then failed on it.
-  (:shadow #:main #:launch #:impact)
+  (:shadow #:main #:launch #:impact
+   ;; UNIFORM: setting one allocates nothing (uniforms.lisp).
+   #:uniform)
   (:local-nicknames
    (#:v #:org.shirakumo.verbose)
    (#:alloy #:org.shirakumo.alloy)

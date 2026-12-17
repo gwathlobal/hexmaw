@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Setting a uniform allocates nothing: Trial's `(setf uniform)` passes a vector's or matrix's floats
+  to GL as a pointer into the Lisp array, and that pointer is boxed on its way into cl-opengl, 16
+  bytes for every vector or matrix set. The package now shadows `uniform` (package.lisp,
+  `src/uniforms.lisp`, loaded first): its `(setf uniform)` passes a vector's components as floats
+  (`%gl:uniform-4f` and the rest) and a matrix through a foreign buffer made once
+  (`*uniform-buffer*`, forgotten before an image is saved), and hands anything else to Trial's.
+  Every `(setf (uniform ...))` in the game goes through it unchanged.
+
 - A path search no longer allocates the whole nav grid: `nav-flood` made its distance, parent and
   done arrays afresh, one cell each of the grid (155,000 cells, about 1.9 MB, on seed 12345's first
   level), every time a creature planned a wander, a chase or a flight, and that was 30% of what a
