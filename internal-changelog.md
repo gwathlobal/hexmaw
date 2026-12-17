@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- `thanks-due-p` (a skirmish's survivors' thanks, which the E prompt asks every tick while one is
+  looked at) walks `*creatures*` instead of making `group-members` lists.
+
 - More of the HUD's and the walk's per-tick allocation: `layout-hud` (every tick) centred texts
   through ratios of integers and walked its full-screen covers through a list made each time;
   `show-status-cell` showed its parts through a list; `nav-line-clear-p` took each sample's share
