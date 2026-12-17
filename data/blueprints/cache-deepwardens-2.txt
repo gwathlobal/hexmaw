@@ -8,6 +8,7 @@ cells 2 3
 tags cache-room cache-deepwardens
 material stone 0.42 0.36 0.38
 material pillar 0.62 0.36 0.30
+material pedestal-warden 0.45 0.47 0.50
 material frieze 0.60 0.58 0.55
 material mosaic 0.55 0.50 0.45
 dress plinth stone 0.4 0.1
@@ -17,7 +18,7 @@ legend
   o box 0 1.0 wall, deco 3.5 top wall
   t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
   d box 0 0.3 stone
-  A box 0 0.9 stone, cache
+  A box 0 0.9 pedestal-warden, cache  ; the Wardens' carved pedestal
   + floor mosaic                 ; a runner
   B banner yard 3.1              ; the Deepwardens' own banner (banner.lisp: the yard is their quarter)
   r prop barrel 40               ; supplies (props.lisp)

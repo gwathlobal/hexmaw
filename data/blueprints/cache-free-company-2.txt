@@ -2,29 +2,47 @@
 ; windows (company) at each end of the hall onto sealed niches lit by torches. No tag growth
 ; picks: the generator places it for a cache of the Company's on the level (encounters.lisp). Its
 ; doorways plug, so it fits by either end.
+; Dressed: a plinth and a carved cornice, the Company's banners, a runner between the doorways,
+; barrels, crates and sacks, bones, a handprint, a plaque and a crack.
 cells 2 3
 tags cache-room cache-free-company
 material platform 0.45 0.35 0.25
 material beam 0.35 0.25 0.18
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+material stone 0.60 0.58 0.55
+dress plinth stone 0.4 0.1
+dress cornice frieze
+material pedestal-company 0.40 0.28 0.18
 legend
   K glass company 1.2
   o box 0 1.2 wall, deco 2.7 top wall
   t box 0 1.2 wall, deco 2.7 top wall, torch 2.4
   c box 0 0.8 beam
   C box 0 1.6 beam
-  A box 0 0.9 platform, cache
+  A box 0 0.9 pedestal-company, cache  ; the Company's iron-bound stand
+  d box 0 0.3 platform      ; a step round the pedestal
+  + floor mosaic                 ; a runner
+  B banner market 3.1            ; the Free Company's own banner (banner.lisp: the market is their quarter)
+  r prop barrel 40               ; stores (props.lisp)
+  k prop crate 40
+  s prop sacks 50
+  b prop bones 50
+  h decal handprint 0.8 50       ; decals (decals.lisp)
+  q decal plaque 1.4 40
+  x decal crack 1.0 50
 
 plan 0
 ################
 #ooootooootoooo#
 ###KK##KK##KK###
-TCc............T
-#..............#
-w..............e
-w......AA......e
-w..............e
-#..............#
-T............cCT
+TCc.........r..T
+#sB..........kx#
+w+++++dddd+++++e
+w+++++dAAd+++++e
+w+++++dddd+++++e
+#qh..........Bs#
+T.rb.......k.cCT
 ###KK##KK##KK###
 #ooootooootoooo#
 ################

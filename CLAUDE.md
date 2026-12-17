@@ -4130,7 +4130,7 @@ across boxes and blocks without UVs. A **surface** (`*surfaces*`) is three textu
 sides, the top and the underside, as floors and ceilings are flats in Doom; `add-box` takes
 `:surface :wall` (or `:floor`, `:ceiling`, `:pillar`, `:platform`, `:dais`, `:stair`, `:stone`,
 `:beam`, `:sarcophagus`, `:rock`, `:cave-floor`, `:ice`, `:ice-rock`, `:snow`, `:descent-arch`, `:frieze`,
-`:marble`, `:coffers`, `:mosaic`, `:ashlar`, `:cult-altar`, the reliefs `:relief-skull`, `:relief-mural`, `:relief-door`), tinted by
+`:marble`, `:coffers`, `:mosaic`, `:ashlar`, `:cult-altar`, `:pedestal-warden`, `:pedestal-ash`, `:pedestal-company`, the reliefs `:relief-skull`, `:relief-mural`, `:relief-door`), tinted by
 `:color` (white by default). A box without one is flat colour with the 1 m grid, as before.
 
 A texture is one `define-asset` image in greybox.lisp (nearest filtering, repeat wrapping)
@@ -4341,6 +4341,12 @@ tools/make_texture.py data/textures/marble.png data/textures/marble-black --metr
 python3 -c "from PIL import Image; Image.open('art/textures/cult-altar-1.png').crop((10,0,2109,743)).save('/tmp/cult-altar.png')"
 tools/make_texture.py /tmp/cult-altar.png data/textures/cult-altar --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --brightness 1.4 --contrast 1.5 --palette art/style/palette.txt
 python3 -c "from PIL import Image, ImageChops; p='data/textures/cult-altar.png'; ImageChops.offset(Image.open(p), 64, 0).save(p)"
+python3 -c "from PIL import Image; Image.open('art/textures/pedestal-warden-2.png').crop((37,0,1826,846)).save('/tmp/pedestal-warden.png')"
+tools/make_texture.py /tmp/pedestal-warden.png data/textures/pedestal-warden --metres 2 --strip 0.9 --palette art/style/palette.txt
+python3 -c "from PIL import Image; Image.open('art/textures/pedestal-ash-1.png').crop((42,0,1818,846)).save('/tmp/pedestal-ash.png')"
+tools/make_texture.py /tmp/pedestal-ash.png data/textures/pedestal-ash --metres 2 --strip 0.9 --palette art/style/palette.txt
+python3 -c "from PIL import Image; Image.open('art/textures/pedestal-company-1.png').crop((51,0,1811,846)).save('/tmp/pedestal-company.png')"
+tools/make_texture.py /tmp/pedestal-company.png data/textures/pedestal-company --metres 2 --strip 0.9 --palette art/style/palette.txt
 python3 -c "from PIL import Image; Image.open('art/textures/coffers-1.png').crop((342,362,969,989)).save('/tmp/coffers.png')"
 tools/make_texture.py /tmp/coffers.png data/textures/coffers --metres 2 --contrast 1.3 --palette art/style/palette.txt
 python3 -c "from PIL import Image; Image.open('art/textures/mosaic-band-1.png').crop((205,206,1042,1043)).save('/tmp/mosaic.png')"
@@ -4352,6 +4358,12 @@ augury imp's lancet and `stone-2` as references): a 0.7 m strip of four fanged h
 under a bloodied black slab, its margins cropped, lifted 0.4 m (`--lift`, the strip's bottom row
 repeated under it) on a 1.25 m texture, so it fits a box from a 0.4 m dais to 1.1 m on any storey, and
 turned a metre so its ends fall on odd metres, where the shrines' 2 m altars end. Its top is black marble.
+The factions' cache pedestals are `pedestal-warden`, `pedestal-ash` and `pedestal-company`
+(`art/prompts/texture-pedestal-common.txt` and `texture-pedestal-<faction>.txt`, the style anchor, the
+faction's window and its material as references): four 0.5 m panels of the faction's emblem a 2 m strip
+0.9 m tall, cropped to the panel row (the cap and base overhang it, magenta beside them), so a 0.9 m box on
+a floor shows whole panels on any 0.5 m edge. Each stands on a 0.3 m step: a box a plain floor cell looks
+onto gets the room's dressed plinth over its foot.
 
 (`marble`, `coffers` and `mosaic` were generated with `texture-common.txt` and their own prompt, the
 style anchor as the reference, and `beam-2` or `floor-flags-2` as a second for the coffers; the mosaic's prompt is

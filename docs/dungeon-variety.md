@@ -291,6 +291,15 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The Deepwardens' cache room](dungeon-variety/cache-deepwardens.jpg)
 
+16. ✅ **Every faction's cache room dressed, and carved pedestals.** Each faction's cache now stands on a
+    pedestal carved with its emblem (`pedestal-warden`, `-ash`, `-company`: the Wardens' lantern and key,
+    the Temple's censer under a sun of cinders, the Company's halved shield and coin on iron-bound oak),
+    on a step. The Temple's and the Company's rooms: a plinth and a carved cornice, their banners, a
+    runner, urns and amphorae (the Temple) or barrels, crates and sacks (the Company), bones and decals.
+
+![The Ashen Temple's cache room](dungeon-variety/cache-ashen-temple.jpg)
+![The Free Company's cache room](dungeon-variety/cache-free-company.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)

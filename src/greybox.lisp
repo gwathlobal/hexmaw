@@ -112,6 +112,12 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw cult-altar) image #p"textures/cult-altar.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw pedestal-warden) image #p"textures/pedestal-warden.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw pedestal-ash) image #p"textures/pedestal-ash.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw pedestal-company) image #p"textures/pedestal-company.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
@@ -170,6 +176,11 @@ toward the whiteout's in one."
     ;; 0.4 m on a 1.25 m texture, so it fits a box from a 0.4 m dais to 1.1 m; 2 m across, its ends
     ;; on odd metres, where the shrines' altars end. Its top is black marble.
     (:cult-altar cult-altar marble-black dressed-stone)
+    ;; The factions' cache pedestals: a 0.9 m strip of their emblem in four 0.5 m panels on a 1 m
+    ;; texture, so it fits a box 0.9 m tall standing on a floor, its panels whole on any 0.5 m edge.
+    (:pedestal-warden pedestal-warden dressed-stone dressed-stone)
+    (:pedestal-ash pedestal-ash dressed-stone dressed-stone)
+    (:pedestal-company pedestal-company planks planks)
     (:coffers timber coffers coffers)
     (:mosaic wall-stone mosaic ceiling-stone)))
 

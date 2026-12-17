@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Every faction's cache room is dressed, and each cache stands on a carved pedestal of its faction's (new strip textures `pedestal-warden`, `pedestal-ash`, `pedestal-company`, on a 0.3 m step so the room's plinth trim doesn't wrap the pedestal's foot). The Temple's and the Company's rooms: plinth and frieze cornice, their banners (`banner temple`, `banner market`), a runner, urns and amphorae or barrels, crates and sacks, bones and decals.
+
 - The Deepwardens' cache rooms are dressed: plinth and frieze cornice, their banners by the doorway (`banner yard`), a mosaic runner, a step round the plinth (the first room), barrels, crates, sacks, skulls and wall decals.
 
 - The reliquary is dressed: plinth and frieze cornice, a mosaic runner to the screen, skulls by its gaps, urns, amphorae, two tapestries, wall decals, and urns and bones in the sanctum.

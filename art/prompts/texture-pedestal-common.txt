@@ -1,0 +1,17 @@
+Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: the SIDE of a carved PEDESTAL, waist high, on which a faction keeps a cache of supplies.
+
+THE IMAGE
+- One wide horizontal strip, exactly 2.2 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.
+- The strip is the side seen dead-on and perfectly flat: no perspective, no top or end of the pedestal visible, no floor, no shadow on the ground.
+- From bottom to top:
+  - The bottom sixth: a plain, slightly projecting base band with a moulded top edge.
+  - The middle: a row of exactly FOUR IDENTICAL CARVED PANELS side by side, all the same width, each framed by a raised border, each carved with the same bold emblem described below, simple enough to read at a tiny size. The left and right edges of the strip cut exactly through the middle of the raised border between two panels, so strips placed side by side continue seamlessly.
+  - The top sixth: a thick moulded cap band that overhangs the panels slightly, with a thin dark shadow line under it.
+- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper edges, darker recesses.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- No text, runes, letters or numbers.
+
+REFERENCE IMAGES
+1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.
+2. The faction's stained-glass window: take its emblem and colours from it. Do not draw glass.
+3. The material the pedestal is made of: its colour and surface. Do not copy its layout.
