@@ -105,8 +105,8 @@ is in."
                (setf (aref *portals* j) portal
                      (portal-index portal) j)
                (incf j)))
-    (setf (fill-pointer *portals*) j
-          *ways-stale* T)))
+    (shrink-vector *portals* j)
+    (setf *ways-stale* T)))
 
 (defun box-distance (box point)
   "Metres from POINT to the nearest point of BOX; 0 inside it."
@@ -125,8 +125,8 @@ is in."
 (defun clear-sent-rooms ()
   (loop for room across *sent-rooms* do (setf (buffer-index room) -1))
   (loop for portal across *sent-portals* do (setf (buffer-index portal) -1))
-  (setf (fill-pointer *sent-rooms*) 0
-        (fill-pointer *sent-portals*) 0))
+  (shrink-vector *sent-rooms*)
+  (shrink-vector *sent-portals*))
 
 (defun send-room (room)
   "ROOM's index in this frame's rooms, sending it if it isn't yet; -1 if they're full."

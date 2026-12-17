@@ -241,7 +241,8 @@ or NIL."
 
 (define-fx-animation pickup-letter "sprites/pickups/job-letter" :fps 4 :loop T :size (/ 20 64.0))
 
-(defvar *letter-factions* (make-hash-table :test 'eq) "The addressee of each letter pickup.")
+(defvar *letter-factions* (make-hash-table :test 'eq :weakness :key)
+  "The addressee of each letter pickup. Weak: a pickup of a level dropped mustn't keep the level alive.")
 (defun pickup-letter-faction (pickup) (gethash pickup *letter-factions*))
 (defun (setf pickup-letter-faction) (faction pickup) (setf (gethash pickup *letter-factions*) faction))
 

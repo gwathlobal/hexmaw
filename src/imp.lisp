@@ -708,4 +708,4 @@ straight to, clear of the level's creatures and the points in CLAIMED, or NIL."
                        (when spot
                          (push spot claimed)
                          (spawn-creature (make-instance 'imp :location spot :facing (facing leader)) container)))))))
-    (setf (fill-pointer *pack-leaders*) 0)))
+    (shrink-vector *pack-leaders*)))

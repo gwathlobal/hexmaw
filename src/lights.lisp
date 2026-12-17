@@ -212,7 +212,7 @@ the rooms of those that moved or are new."
                     (v<- (location lamp) (location source))
                     (locate-lamp lamp)
                     (setf (aref *lamps* j) lamp) (incf j))))
-    (setf (fill-pointer *lamps*) j)))
+    (shrink-vector *lamps* j)))
 
 (declaim (inline sphere-in-view-p))
 (defun sphere-in-view-p (dx dy dz r cos-yaw sin-yaw cos-pitch sin-pitch tan-x tan-y)
@@ -245,7 +245,7 @@ lights nothing on screen. Insertion sort: the order barely changes from frame to
          (tan-y (float (tan (* (/ pi 360) (if frustum (fov camera) 180))) 0f0))
          (tan-x (* tan-y (/ (float (max 1 (width context)) 0f0) (max 1 (height context))))))
     (declare (type single-float reach pitch yaw tan-y tan-x))
-    (setf (fill-pointer lit) 0)
+    (shrink-vector lit)
     (loop with cos-yaw = (cos yaw) and sin-yaw = (sin yaw)
           and cos-pitch = (cos pitch) and sin-pitch = (sin pitch)
           for lamp across *lamps*

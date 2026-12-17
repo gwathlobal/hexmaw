@@ -353,6 +353,14 @@ thread. Check the game's output, then restart `./run.sh`.
   `slot-offset` on a struct only takes single-value fields, so array offsets come from
   its class (`put-rooms` in lights.lisp).
 
+**Empty a vector with `shrink-vector` (dev.lisp), never by lowering its fill pointer alone.** The
+slots given up keep what they held: `*creatures*`' old creatures held their scenes, so every level built
+since launch stayed alive (27 scenes and a 1 GB heap after a long session; the full GC of each scene swap
+took 7.6 s, and a level change felt twice as slow). It clears out to the vector's capacity. A table keyed
+by a level's objects is weak (`*letter-factions*`, `:weakness :key`) or emptied by `clear-level`. To check:
+count `trial:scene` objects with `sb-vm:map-allocated-objects` after `(sb-ext:gc :full t)` (one or two),
+and `sb-ext:search-roots` on a weak pointer to an old one says what holds it.
+
 ## Per-frame code
 
 Tick handlers and render methods run 100 times a second. Avoid allocating in them:

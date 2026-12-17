@@ -245,7 +245,7 @@ COUNT how many of its item (or, gold, coins) it gives."
   "Every pickup back in its place, for a new run, and those dropped in play gone."
   (loop for i from *built-pickups* below (length *pickups*)
         do (despawn (aref *pickups* i)))
-  (setf (fill-pointer *pickups*) (min *built-pickups* (length *pickups*)))
+  (shrink-vector *pickups* (min *built-pickups* (length *pickups*)))
   (loop for pickup across *pickups* do (setf (taken pickup) NIL)))
 
 (defun taken-pickup-indices ()

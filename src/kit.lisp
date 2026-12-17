@@ -225,11 +225,11 @@ the layout and every other creature stay as they were. Returns how many."
             (when (set-difference (unreachable-doorways) free)
               (v:info :hexmaw "Uprooted ~a at ~a: it stood in the way." (type-of c) (home c))
               (when (container c) (despawn c))
-              (setf (fill-pointer *creatures*)
-                    (let ((j 0))
-                      (loop for d across *creatures*
-                            unless (eq d c) do (setf (aref *creatures* j) d) (incf j))
-                      j))
+              (shrink-vector *creatures*
+                             (let ((j 0))
+                               (loop for d across *creatures*
+                                     unless (eq d c) do (setf (aref *creatures* j) d) (incf j))
+                               j))
               (incf removed))))))
     removed))
 

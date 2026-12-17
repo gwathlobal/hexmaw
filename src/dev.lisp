@@ -59,6 +59,19 @@ a standalone build ships data/ as its pool, pool/hexmaw/ beside the executable."
 ;;; nobody is watching), errors in event handlers and rendering are recorded
 ;;; here and the offending event or frame is skipped.
 
+(defun shrink-vector (vector &optional (length 0))
+  "Cut VECTOR (with a fill pointer) down to LENGTH, clearing the slots it gives up. Only lowering the
+fill pointer left them holding what they held: *CREATURES*' old creatures kept their scenes, and so
+every level built since the game started, alive (over a long session, 27 scenes and a heap of 1 GB,
+the full GC of each scene swap taking 7 s)."
+  ;; To its whole capacity, not just its fill pointer: slots an earlier shrink skipped hold on too.
+  (when (<= length (fill-pointer vector))
+    (unless (subtypep (array-element-type vector) 'number)
+      (setf (fill-pointer vector) (array-dimension vector 0))
+      (fill vector NIL :start length))
+    (setf (fill-pointer vector) length))
+  vector)
+
 (defvar *runtime-errors* (make-array 0 :adjustable T :fill-pointer T)
   "Recent distinct runtime errors, oldest first. Each is a plist.")
 (defvar *runtime-error-count* 0

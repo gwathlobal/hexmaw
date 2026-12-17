@@ -106,39 +106,11 @@ grudge. Returns them."
   (setf *ambient-scale* 1.0
         *whiteout* 0.0
         *drawn-boss* NIL
-        *augury* NIL
-        (fill-pointer *augury-shrines*) 0)
-  (setf (fill-pointer *solids*) 0
-        (fill-pointer *creatures*) 0
-        (fill-pointer *lamps*) 0
-        (fill-pointer *skin-patches*) 0
-        *skins* ()
-        (fill-pointer *torch-points*) 0
-        (fill-pointer *prop-spots*) 0
-        (fill-pointer *decal-spots*) 0
-        (fill-pointer *drip-sources*) 0
+        *augury* NIL)
+  (setf *skins* ()
         *reliefs-shown* 0
         *tapestries-hung* 0
-        (fill-pointer *torches*) 0
         *unlit-torch-points* ()
-        (fill-pointer *ember-sources*) 0
-        (fill-pointer *vortices*) 0
-        (fill-pointer *winds*) 0
-        (fill-pointer *rooms*) 0
-        (fill-pointer *portals*) 0
-        (fill-pointer *liquids*) 0
-        (fill-pointer *falls-points*) 0
-        (fill-pointer *map-blocks*) 0
-        (fill-pointer *pickup-spots*) 0
-        (fill-pointer *pickups*) 0
-        (fill-pointer *pack-leaders*) 0
-        (fill-pointer *level-exits*) 0
-        (fill-pointer *level-zones*) 0
-        (fill-pointer *level-altars*) 0
-        (fill-pointer *cache-spots*) 0
-        (fill-pointer *captive-spots*) 0
-        (fill-pointer *grooves*) 0
-        (fill-pointer *panes*) 0
         *level-doorways* ()
         *arena* NIL
         *settlement* NIL
@@ -150,6 +122,13 @@ grudge. Returns them."
         *newest-nova* NIL
         *nova-sweep-radius* 0.0
         *nova-sweep-trail* 0.0)
+  ;; SHRINK-VECTOR, not just the fill pointer: the slots given up would keep the old level alive.
+  (dolist (vector (list *augury-shrines* *solids* *creatures* *lamps* *skin-patches* *torch-points*
+                        *prop-spots* *decal-spots* *drip-sources* *torches* *ember-sources* *vortices*
+                        *winds* *rooms* *portals* *liquids* *falls-points* *map-blocks* *pickup-spots*
+                        *pickups* *pack-leaders* *level-exits* *level-zones* *level-altars*
+                        *cache-spots* *captive-spots* *grooves* *panes*))
+    (shrink-vector vector))
   (setf (vx *spawn-point*) 0.0 (vy *spawn-point*) 0.0 (vz *spawn-point*) 5.0))
 
 (defun generate-run-level (container depth seed settings &key settlement (entry (nth (1- depth) (run-levels))))

@@ -883,7 +883,7 @@ boss and its own out of the level: a test of the boss, not of the level's last r
             do (if (or (typep c 'boss) (typep (summoner c) 'boss))
                    (progn (setf (aref *creatures* j) c) (incf j))
                    (despawn c)))
-      (setf (fill-pointer *creatures*) j)
+      (shrink-vector *creatures* j)
       (multiple-value-bind (dx dz) (direction-step (connector-direction door))
         (setf (vx (feet player)) (float (+ (vx p) (* 2 dx)) 0f0)
               (vy (feet player)) (float (vy p) 0f0)
@@ -1029,7 +1029,7 @@ the same but freezes for half a second (a forced full GC, reloaded resources)."
     (loop for creature across *creatures*
           do (cond ((summoned creature) (despawn creature))
                    (T (setf (aref *creatures* j) creature) (incf j))))
-    (setf (fill-pointer *creatures*) j))
+    (shrink-vector *creatures* j))
   (loop for creature across *creatures*
         do (revive creature)
            (update-creature-look creature))

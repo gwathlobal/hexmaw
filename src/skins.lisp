@@ -289,7 +289,7 @@ its last second, as a look and as footing.")
     (if (container skin)
         (despawn skin)
         (setf *skins* (delete skin *skins*))))
-  (setf (fill-pointer *skin-patches*) 0))
+  (shrink-vector *skin-patches*))
 
 (defun in-skin-p (skin creature)
   "True if CREATURE stands on SKIN: on its floor's storey and within its radius."

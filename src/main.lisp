@@ -398,7 +398,7 @@ void main(){
 
 (defmethod sort-frame ((pass layer-pass) frame)
   (let ((late *late-entries*) (j 0) (early 0))
-    (setf (fill-pointer late) 0)
+    (shrink-vector late)
     ;; A stable partition in place: each entry is a cons (object . program) the frame reuses.
     (loop for i from 0 below (length frame)
           for entry = (aref frame i)

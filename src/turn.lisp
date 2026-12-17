@@ -241,8 +241,8 @@ of one of its view strips, :ATTACK naming its attack strip now."
       (refresh-nav-hazards (aref s 0) (aref s 2) (aref s 3) (aref s 5))))
   (setf (turn-liquids arena) ())
   (when (turn-embers arena)
-    (setf (fill-pointer *ember-sources*) (min (fill-pointer *ember-sources*) (turn-embers arena))
-          (turn-embers arena) NIL)))
+    (shrink-vector *ember-sources* (min (fill-pointer *ember-sources*) (turn-embers arena)))
+    (setf (turn-embers arena) NIL)))
 
 (defun arena-torch-lamps (arena)
   "The lamps of the torches in ARENA's block."
