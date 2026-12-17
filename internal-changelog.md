@@ -7,6 +7,14 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A creature planning a wander, a chase or a flight makes only the path it keeps: the spots a
+  wander could go to were collected in a list (hundreds of conses), and every cell along the way got
+  a point, a list and a vector before smoothing kept a few. `nav-reachable-spot` counts the spots
+  and finds the one drawn again (the same draw, the same spot), and `nav-walk-path` smooths over the
+  cells in a kept buffer, making a point only for each it keeps (`nav-smooth-path` and
+  `nav-path-points` are gone). 82 paths from random cells, with and without an end point, came out
+  the same as before.
+
 - Reading the monotonic clock allocates nothing: precise-time's `get-monotonic-time` read its
   `timespec` through CFFI's slot accessors, which box the pointer, 16 bytes a read, inlined into
   Trial's `current-time` (the render loop, twice a frame) and into the gamepad poll on the main
