@@ -953,7 +953,7 @@ bounces off what it hits, leaving a splat, and rests on the floor once slow enou
 (defmethod render ((pool blood-pool) (program shader-program))
   (let ((count (write-blood-vertices pool)))
     (when (< 0 count)
-      (update-buffer-data (pool-vbo pool) (pool-data pool) :count (* count *blood-vertex-floats* 4))
+      (stream-vertex-data (pool-vbo pool) (pool-data pool) (* count *blood-vertex-floats* 4))
       (setf (uniform program "view_matrix") (view-matrix))
       (setf (uniform program "projection_matrix") (projection-matrix))
       (set-fog-uniforms program)

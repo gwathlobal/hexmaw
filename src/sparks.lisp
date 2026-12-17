@@ -602,7 +602,7 @@ and ember in the pool: a hook for a glow layer to put halos round them. Nothing 
 (defmethod render ((pool spark-pool) (program shader-program))
   (let ((count (write-spark-vertices pool)))
     (when (< 0 count)
-      (update-buffer-data (pool-vbo pool) (pool-data pool) :count (* count *spark-vertex-floats* 4))
+      (stream-vertex-data (pool-vbo pool) (pool-data pool) (* count *spark-vertex-floats* 4))
       (setf (uniform program "view_matrix") (view-matrix))
       (setf (uniform program "projection_matrix") (projection-matrix))
       (setf (uniform program "texels_per_metre") (float *texels-per-metre* 0f0))
@@ -824,7 +824,7 @@ chance a finished segment is left out, a bolt breaking up. It lasts LIFE seconds
                            (setf (aref data (+ v 6)) r (aref data (+ v 7)) g (aref data (+ v 8)) b
                                  (aref data (+ v 9)) (+ (* 4f0 (aref *spark-corners* c)) (* 2f0 (aref *spark-corners* (1+ c))) (* 0.125f0 width)))
                            (incf k)))))))
-        (update-buffer-data (bolt-vbo bolts) data :count (* k *bolt-vertex-floats* 4))
+        (stream-vertex-data (bolt-vbo bolts) data (* k *bolt-vertex-floats* 4))
         (setf (uniform program "view_matrix") (view-matrix)
               (uniform program "projection_matrix") (projection-matrix)
               (uniform program "view_rows") (float (render-size (height *context*)) 0f0)

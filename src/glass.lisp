@@ -761,7 +761,7 @@ nearest to where the blow from FROM struck the fastest."
 (defmethod render ((pool shard-pool) (program shader-program))
   (let ((count (write-shard-vertices pool)))
     (when (< 0 count)
-      (update-buffer-data (pool-vbo pool) (pool-data pool) :count (* count *shard-vertex-floats* 4))
+      (stream-vertex-data (pool-vbo pool) (pool-data pool) (* count *shard-vertex-floats* 4))
       (setf (uniform program "view_matrix") (view-matrix))
       (setf (uniform program "projection_matrix") (projection-matrix))
       (set-fog-uniforms program)

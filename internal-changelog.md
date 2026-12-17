@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The stream buffers rewritten every frame (blood, sparks, lightning, skins, glass shards, roots
+  and their tufts) upload through `stream-vertex-data` (`src/uniforms.lisp`): the array pinned and
+  its address handed to Trial's `update-buffer-data/ptr`, 16 bytes a call, where Trial's
+  `update-buffer-data` made an `&rest` list and a memory region, about 95.
+
 - Sight lines and other per-tick maths allocate nothing: `clear-path-p`, `clear-line-p` and
   `lowest-ceiling-along` took each sample point's share of the line as a ratio of two integers (a
   rational made every step), now a single-float division, the same float; a flyer's bob phase was
