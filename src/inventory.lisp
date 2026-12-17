@@ -651,23 +651,28 @@ slot's key."))
     (when reason
       (format NIL "~:(~a~): ~a" (spell-tier spell) reason))))
 
+(defun delivery-text (spell)
+  "How SPELL is delivered, a phrase: \"Seeker, homing on what you aim at\"."
+  (case (spell-delivery spell)
+    (:projectile "Projectile")
+    (:seeker "Seeker, homing on what you aim at")
+    (:beam (format NIL "Beam held, to ~d m" (round *beam-range*)))
+    (:nova (format NIL "Nova, ~,1f m around you" (+ (spell-nova-radius spell) (spell-burst-radius spell))))
+    (:touch "Touch")
+    (:self (if (absorb-spell-p spell) "Held on yourself" "Cast on yourself"))
+    (:vortex (format NIL "Tornado for ~d s" (round (effect-duration (first (spell-effects spell))))))
+    (T (string-capitalize (spell-delivery spell)))))
+
+(defun overcharge-lines (spell)
+  (when (and (forged-kinds-p spell) (overchargeable-p spell))
+    (list (format NIL "Hold to overcharge: up to x~,1f for twice the cost; full, it breaks a guard"
+                  (+ 1 *overcharge-strength*)))))
+
 (defun spell-lines (spell)
   "SPELL's delivery and what it takes, why it isn't free, then each effect, for a tooltip."
-  (append (list (format NIL "~a, ~a"
-                        (case (spell-delivery spell)
-                          (:projectile "Projectile")
-                          (:seeker "Seeker, homing on what you aim at")
-                          (:beam "Beam held, to 12 m")
-                          (:nova (format NIL "Nova, ~,1f m around you" (+ (spell-nova-radius spell) (spell-burst-radius spell))))
-                          (:touch "Touch")
-                          (:self (if (absorb-spell-p spell) "Held on yourself" "Cast on yourself"))
-                          (:vortex (format NIL "Tornado for ~d s" (round (effect-duration (first (spell-effects spell))))))
-                          (T (string-capitalize (spell-delivery spell))))
-                        (spell-cost-text spell)))
+  (append (list (format NIL "~a, ~a" (delivery-text spell) (spell-cost-text spell)))
           (let ((line (tier-line spell))) (when line (list line)))
-          (when (and (forged-kinds-p spell) (overchargeable-p spell))
-            (list (format NIL "Hold to overcharge: up to x~,1f for twice the cost; full, it breaks a guard"
-                          (+ 1 *overcharge-strength*))))
+          (overcharge-lines spell)
           (mapcan #'effect-lines (spell-effects spell))))
 
 (defun enchantment-lines (label spell)

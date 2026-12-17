@@ -10,7 +10,8 @@ instead of cycling. What it is now is in CLAUDE.md's `src/forge.lisp` and `src/i
 entries. Screenshots of the built screen: `forge-visual/built-*.png`. Later the world behind the panel was
 calmed (the HUD, weapons and the altar's sigil hidden, the world blocked out):
 `forge-visual/before-calm.png` against `built-calm-altar.png` and `built-calm-hall.png`. Then its
-rows were held in place whatever the number of effects (`built-steady-1.png`, `built-steady-3.png`).
+rows were held in place whatever the number of effects (`built-steady-1.png`, `built-steady-3.png`),
+the cards spaced and the description led by its delivery (`built-spaced.png`, `built-rune.png`).
 
 The spellforge works, but it reads like a form. This is a set of ideas for making it show
 pictures in place of most of its words, so players take it in faster and so it looks good in a

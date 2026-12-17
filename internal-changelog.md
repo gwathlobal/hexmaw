@@ -7,6 +7,10 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The forge: more room between effect cards; a control's hint shows whenever the pointer is on it
+  (coming back to one showed nothing until it was pressed); the draft's description starts with its
+  delivery ("A nova around you that deals ..."); a rune it shows lists its delivery and no longer why
+  it is mana or stamina.
 - Nothing on the forge's panel moves when an effect is added or removed, the tab changed or a rune
   looked at: the room missing effects would take is kept above the buttons. More room between the
   deliveries and the first effect.

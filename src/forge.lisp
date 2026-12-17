@@ -686,11 +686,14 @@ four layers inside BOUNDS-FORM."
   (when (and value (hint-panel control))
     (show-hint (hint-panel control) (hint-text control) control)))
 
-;; Left by the pointer, the control whose hint shows gives the row back to the spell's description.
+;; The pointer on a control shows its hint, and left by it the control whose hint shows gives the
+;; row back to the spell's description. Not by focus alone: a control the pointer comes back to
+;; still has the focus, so its hint came back only when it was pressed.
 (defmethod (setf alloy:hovered-p) :after (value (control hinted))
   (let ((panel (hint-panel control)))
-    (when (and (not value) panel (eq control (hint-owner panel)))
-      (show-description panel))))
+    (when panel
+      (cond (value (show-hint panel (hint-text control) control))
+            ((eq control (hint-owner panel)) (show-description panel))))))
 
 (defun show-hint (panel text &optional owner)
   "Show TEXT in PANEL's hint row: OWNER's hint, or with none the draft's description. A new label
@@ -1438,14 +1441,34 @@ seconds.\" A weapon's begin \"Each blow\". One too long for the hint row is said
     (if (null effects)
         ""
         (let* ((text (format NIL "~{~a~#[~; and ~:;, ~]~}." (mapcar (lambda (e) (effect-phrase e delivery)) effects)))
-               (full (if weapon (concatenate 'string "Each blow " text) (capitalized text))))
+               (full (if weapon
+                         (concatenate 'string "Each blow " text)
+                         (concatenate 'string (delivery-lead delivery) text))))
           ;; Measured a little narrow: near the edge Alloy may break a line a word sooner.
           (if (<= (note-lines full (* 0.92 (forge-hint-width)) *forge-hint-size*) *forge-hint-lines*)
               full
               (let ((short (format NIL "~{~a~^; ~}." (mapcar (lambda (e) (short-effect-phrase e delivery)) effects))))
-                (if weapon
-                    (concatenate 'string "Each blow: " short)
-                    (capitalized short))))))))
+                (concatenate 'string (if weapon "Each blow" (delivery-title delivery)) ": " short)))))))
+
+(defun delivery-lead (delivery)
+  "How the description of a spell DELIVERY delivers begins, its effects' phrases after it."
+  (ecase delivery
+    (:projectile "A projectile that ")
+    (:seeker "A homing projectile that ")
+    ;; A held beam strikes with its effects whole each *BEAM-CAST-TIME* (BEAM-PULSE-SHARE).
+    (:beam (format NIL "A held beam that, every ~a s, " (seconds-number *beam-cast-time*)))
+    (:nova "A nova around you that ")
+    (:touch "A touch that ")
+    (:self "Cast on yourself, it ")))
+
+(defun seconds-number (seconds)
+  "SECONDS as few digits as say it: \"0.5\", \"2\"."
+  (if (= seconds (round seconds)) (princ-to-string (round seconds)) (format NIL "~,1f" seconds)))
+
+(defun delivery-title (delivery)
+  (ecase delivery
+    (:projectile "Projectile") (:seeker "Seeker") (:beam "Beam")
+    (:nova "Nova") (:touch "Touch") (:self "On yourself")))
 
 ;;; Hints' text, from the parameters, so it stays true when they're tuned.
 
@@ -1583,6 +1606,9 @@ longer than the hint row holds."
   "Extra UI units between the deliveries (or the weapon) and the first effect's card, so the two
 read as apart.")
 
+(defparameter *forge-card-gap* 10
+  "UI units between one effect's card and the next, its row's gap included, so each reads as one.")
+
 (defun card-height ()
   "UI units an effect's card takes in the column: its tiles' and dials' rows, each with the card's
 margin of 2 above and below, and the column's gap."
@@ -1602,6 +1628,7 @@ gauge, the deliveries, every effect a spell may have, the hint row and the note.
      (+ *forge-tile-size* *forge-gap*)
      *forge-section-gap*
      (* *max-spell-effects* (card-height))
+     (* (1- *max-spell-effects*) *forge-card-gap*)
      (+ (hint-row-height) *forge-gap*)
      (+ (note-row-height (max 2 (note-lines (dust-problem 9999 99999)))) *forge-gap*)))
 
@@ -1708,6 +1735,8 @@ CLASS made with INITARGS. The row, and the text's widget."
    :pattern *forge-card-border*))
 
 (defun build-effect-rows (panel column effect index focus player)
+  (when (< 0 index)
+    (forge-row column '(T) (- *forge-card-gap* *forge-gap*)))
   (let* ((draft *forge-draft*)
          (column (let ((card (make-instance 'forge-card :cell-margins (alloy:margins 3 2))))
                    (alloy:enter card column)
@@ -1777,7 +1806,10 @@ CLASS made with INITARGS. The row, and the text's widget."
   (let ((spell (sink-spell player sink)))
     (if (weapon-sink-p sink)
         (mapcan #'effect-lines (spell-effects spell))
-        (append (rest (spell-lines spell))
+        ;; Its cost is in the header, and why it is of its tier isn't said: the gauge shows it.
+        (append (list (delivery-text spell))
+                (overcharge-lines spell)
+                (mapcan #'effect-lines (spell-effects spell))
                 (list (format NIL "Made for ~d dust, ~a" (spell-dust spell)
                               (let ((key (stack-key player sink))) (if key (format NIL "on key ~d" (1+ key)) "in the bag"))))))))
 

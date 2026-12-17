@@ -1697,7 +1697,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the rest an empty row above the buttons (`work-spacer`), so adding or removing an effect, changing
   tab or looking at a rune leaves the header and buttons where they are. The column has no minimum row
   height, which stretched those small rows. `*forge-section-gap*` sets the deliveries apart from the
-  first effect's card.
+  first effect's card, `*forge-card-gap*` each card from the next. A rune it only shows lists its
+  delivery (`delivery-text`, inventory.lisp), overcharge and effects, not why it is of its tier (the
+  gauge shows it; the tooltip still says).
   Making costs arcane dust (an item, `:dust`): a spell `*dust-per-mana*` (1) a point of its power
   (`spell-dust`, `spell-power`), an enchantment `*enchant-dust-scale*` (3) a point of its mana per blow
   (`enchant-dust`); destroying one gives back `*dust-refund*` (0.5) of that (`refund-dust`). Two tabs
@@ -1745,11 +1747,14 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   every tile, dial, the gauge and Add an effect has a hint (`hinted`: `kind-hint`, `element-hint` with
   who resists it, `resist-phrase`, `dial-hint`, `delivery-hint`, `gauge-hint`, `locked-hint`, all
   built from the parameters) shown in a hint row (`forge-hint`) of `*forge-hint-lines*` (3) lines at
-  `*forge-hint-size*` while the control has the focus. A hover gives the focus; the pointer leaving
+  `*forge-hint-size*` while the pointer is on the control, or it has the keyboard's focus (the hover
+  shows it itself: a control the pointer came back to kept the focus, so its hint showed only when
+  pressed); the pointer leaving
   the control whose hint shows (`hint-owner`) gives the row back to the **draft's description**
-  (`draft-description`, kept current by `refresh-readout`: "Deals 10-14 frost damage and slows
-  targets by 25-35% for 4 seconds.", a weapon's "Each blow ...", or in short, "11-15 fire damage/s
-  for 4 s in 1.5 m; ...", where the full one wouldn't fit). Ranges take a plain hyphen: Alloy breaks
+  (`draft-description`, kept current by `refresh-readout`, led by its delivery, `delivery-lead`: "A
+  nova around you that deals 10-14 frost damage and slows targets by 25-35% for 4 seconds.", a beam's
+  "A held beam that, every 0.5 s, ...", a weapon's "Each blow ...", or in short, "Nova: 11-15 fire
+  damage/s for 4 s in 1.5 m; ...", where the full one wouldn't fit). Ranges take a plain hyphen: Alloy breaks
   a line after an en dash. **Alloy keeps a wrapped label's first size and place when its text
   changes**, so the hint row gets a new label each time (`show-hint`, `hint-row`, `hint-widget`); a
   label whose text changes in place drew a longer text over the row above. An effect's controls
