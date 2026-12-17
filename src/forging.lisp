@@ -809,7 +809,12 @@ gather and the burn, thrown back out at the release, and turning back at the end
          (spell (ceremony-spell ceremony)))
     ;; The forge flares with it (forge-altar.lisp), most at the release.
     (setf *forge-flare* (forging-flare time)
-          *forge-flare-color* (ceremony-light ceremony))
+          *forge-flare-color* (ceremony-light ceremony)
+          ;; The glyphs out wide from the wake till the rune or weapon has flown.
+          *forge-glyph-spread* (float (* (ease (span-k time *forging-wake*))
+                                         (- 1.0 (ease (span-k time (list (+ *forging-fly-start* *forging-fly-time*)
+                                                                          *forging-time*)))))
+                                      0f0))
     ;; The room goes dark as the forge wakes and comes back as the rune flies; the forge's lamp
     ;; burns brighter as it flares.
     (let ((dark (* (ease (span-k time *forging-wake*))
@@ -908,7 +913,7 @@ gather and the burn, thrown back out at the release, and turning back at the end
 comes up again."
   (let ((ceremony *forging*))
     (when ceremony
-      (setf *forging* NIL *forge-flare* 0.0 *world-light* 1.0
+      (setf *forging* NIL *forge-flare* 0.0 *world-light* 1.0 *forge-glyph-spread* 0.0
             *nova-sweep-radius* 0.0 *nova-sweep-trail* 0.0)
       (let ((forge (ceremony-forge ceremony)))
         (when forge

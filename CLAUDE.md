@@ -1679,22 +1679,27 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the spell-secondary branch. A spell's own landing hook is `spell-impact` (spells.lisp), on its name.
   To look at one: `(game (lay-frost-patch (vec -8.5 0.5 2.0) (scene +main+) :radius 3.5 :time 60.0))`
   on the debug level, by the hall's west wall.
-- `src/forge-altar.lisp` (after pickups.lisp): the spellforge's altar, a forge-altar shaped like a maw
+- `src/forge-altar.lisp` (after sword.lisp, whose glyph frames it once used): the spellforge's altar, a forge-altar shaped like a maw
   (`add-altar`, from a blueprint's `altar FACING [bare]` or the debug level's at `(-7.2 0 -7.2)`):
   a body on a dais (`*forge-dais*`, a plain `add-box`), its front a carved maw whose mouth is cut out of its panel (the atlas's alpha 0, its box the atlas's `:mouth`), so its fangs stand in front of a dark cavity `*forge-mouth-depth*` deep,
   its top the rune bed whose middle `*level-altars*` holds, a pillar at each corner with a horned
   brazier on it (`forge-brazier`, a `torch` subclass in no torch's list, so no arena douses it; its
-  strip `tools/overlay_strip.py` of the brazier and the torch's flame sliced at 64 a metre), three
-  bronze rings turning over it (`forge-orrery`, a mesh in code, its rings tilted in the vertex shader)
-  and a ring of runes in the floor round it (left out where a wall is within `*forge-ring*`,
+  strip `tools/overlay_strip.py` of the brazier and the torch's flame sliced at 64 a metre), its script's
+  runes burning in and out of the air over the rune bed (`forge-glyph`, `*forge-rune-count*` a forge,
+  each on its own cycle, `rebirth-glyph`: appearing at a random spot, burning in and dissolving a texel
+  at a time by a hash, `*forge-rune-fade*`, drifting up `*forge-rune-rise*`, flickering; a strip cut
+  from generated sheets, `art/forge/runes-1.png` and `runes-2.png`, `art/prompts/forge-runes.txt`;
+  bronze rings, solid, hid what hung over the rune bed, and the elements' icons weren't menacing) and
+  a ring of runes in the floor round it (left out where a wall is within `*forge-ring*`,
   `forge-ring-fits-p`). Built of boxes in its own frame (`forge-boxes`; solids and automap twins,
   `forge-solid`) but drawn as one mesh (`forge-vertices`, `forge-altar`) with its own atlas,
   `data/textures/forge/atlas.png`, a panel a face at 64 texels a metre: the levels' world-space
   texturing can't lay a painted panel on a box placed anywhere. Its texels of alpha 128 are runes'
   grooves, which glow (`*forge-glow*`, pulsing), alpha 0 is cut away (the floor ring's background).
   `bare` leaves out the dais and ring (the town's, on the temple's dais). While a rune is forged
-  `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light and spins the rings
-  up and lights them. The panels are generated (`art/prompts/forge-panel-*.txt`, `forge-brazier.txt`,
+  `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light, and its runes come
+  thicker, faster and further out (`*forge-glyph-spread*`, kept out till what hangs over the rune bed
+  has flown) and turn to the spell's light by their brightness. The panels are generated (`art/prompts/forge-panel-*.txt`, `forge-brazier.txt`,
   `forge-floor-ring.txt`, the concept `art/forge/concept-rest-1.png` and the anchor as references;
   the concepts `art/forge/concept-rest-1.png`, `art/forge/concept-burn-1.png`,
   `art/forge/concept-release-1.png` and `art/forge/concept-enchant-1.png` from `forge-altar-*.txt`,

@@ -3,7 +3,7 @@
 ;;; The spellforge's altar (forge.lisp): a forge-altar shaped like a maw. A stone body on a low
 ;;; dais, its front a carved maw, its fangs round a dark cavity, its top the rune bed where a rune's
 ;;; sigil burns and a weapon is laid to be enchanted (forging.lisp), a squat pillar at each corner with a horned
-;;; brazier on it, three bronze rings turning over it, and a ring of runes cut in the floor round
+;;; brazier on it, runes burning in and out of the air over it, and a ring of runes cut in the floor round
 ;;; it. Built of boxes, as the levels are, but drawn as one mesh with a texture of its own
 ;;; (data/textures/forge/atlas.png, tools/make_forge_atlas.py): each face a panel painted for it,
 ;;; which the levels' world-space texturing can't lay on a box placed anywhere. Its texels whose
@@ -34,22 +34,13 @@ away (its box is the atlas's :MOUTH), so the fangs stand in front of it.")
 
 (defvar *forge-flare* 0.0
   "0 to 1: how far the forges flare while a rune is forged (forging.lisp sets it): their runes glow,
-their rings spin up and burn.")
+their runes come thicker, faster and further out.")
 (defparameter *forge-fill* 0.55
   "How much of its braziers' light (*FORGE-LIGHT-COLOR*) lights every face of the forge while the room
 is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed lights only its tops.")
 (defparameter *flare-glow* 0.9 "How much brighter the runes glow at the flare's height.")
 (defvar *forge-flare-color* (vec 1 0.6 0.3) "The light of the rune being forged, which the flare turns the glow to.")
-(defparameter *flare-spin* 8.0 "How much faster the rings turn at the flare's height.")
-(defparameter *flare-ring-glow* 0.9 "How bright the rings burn at the flare's height.")
-
 (defparameter *brazier-size* 0.84 "Metres from a brazier's foot to the top of its strip's cells (54 texels).")
-
-(defparameter *orrery-height* 1.05 "Metres over the rune bed the rings' middle hangs.")
-(defparameter *orrery-rings* '((0.62 0.0 0.45 0.35) (0.52 1.1 -0.62 0.9) (0.42 2.2 0.8 1.4))
-  "Each ring: radius, its tilt's heading, its tilt, and how fast it turns (radians a second).")
-(defparameter *orrery-band* 0.05 "Metres across a ring's band.")
-(defparameter *orrery-color* (vec 0.62 0.43 0.22) "The rings' bronze.")
 
 (define-asset (hexmaw forge-atlas) image #p"textures/forge/atlas.png"
   :min-filter :nearest :mag-filter :nearest)
@@ -162,7 +153,7 @@ a face. With RING, the ring of runes on the floor round it too."
    (lamp :initform NIL :accessor forge-lamp :documentation "Its lamp over the rune bed, from the braziers.")
    (facing :initarg :yaw :reader forge-yaw :documentation "The way its maw faces (the player's convention).")
    (bare :initarg :bare :initform NIL :reader forge-bare)
-   (orrery :initform NIL :accessor forge-orrery))
+)
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
 (defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring)
@@ -260,130 +251,115 @@ void main(){
 (define-shader-entity forge-brazier (torch) ()
   (:documentation "A brazier on one of the forge's pillars."))
 
-;;; The rings: three bronze hoops over the rune bed, each turning about its own tilted axis.
+;;; The runes: the forge's script burnt into the air over the rune bed, a few at a time, each
+;;; appearing a texel at a time somewhere over it, drifting up, flickering, and dissolving away
+;;; (tools/slice_frames.py of a generated sheet, art/forge/runes-*.png). While a rune is forged they
+;;; come thicker and faster, further out (clear of what hangs over the rune bed), in its light.
 
-(defparameter *orrery-segments* 40)
+(defparameter *forge-rune-size* (/ 26 64.0) "Metres a rune's cell is tall: its texels at the house's 64 a metre.")
+(define-fx-animation forge-runes "sprites/forge/runes" :fps 1 :loop T :size *forge-rune-size*)
+(defparameter *forge-rune-count* 6 "How many runes a forge keeps in the air, each on its own cycle.")
+(defparameter *forge-rune-life* '(1.8 3.2) "Seconds a rune lasts, least and most, at rest.")
+(defparameter *forge-rune-reach* '(0.15 0.6) "Metres from the rune bed's middle a rune appears at rest, least and most.")
+(defparameter *forge-rune-spread* 0.45 "Metres further out they appear while a rune is forged (*FORGE-GLYPH-SPREAD*).")
+(defparameter *forge-rune-height* '(0.35 0.75) "Metres over the rune bed a rune appears, least and most.")
+(defparameter *forge-rune-rise* 0.35 "Metres a rune drifts up over its life.")
+(defparameter *forge-rune-fade* '(0.3 0.4) "Shares of its life it takes to burn in and to dissolve.")
+(defvar *forge-glyph-spread* 0.0
+  "0 to 1: how far out and how thick the runes come, set by the forging (forging.lisp) so they keep
+clear of what hangs over the rune bed until it has flown.")
 
-(defun orrery-vertices ()
-  "Every ring's band as quads round its axis, in its own frame (a hoop in XZ): position, then the
-ring's index in the next float."
-  (let ((out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T))
-        (h (/ *orrery-band* 2)))
-    (loop for (radius) in *orrery-rings*
-          for index from 0
-          do (loop for s below *orrery-segments*
-                   for a0 = (* 2 pi (/ s *orrery-segments*))
-                   for a1 = (* 2 pi (/ (1+ s) *orrery-segments*))
-                   do (let ((corners (list (list (* radius (cos a0)) (- h) (* radius (sin a0)))
-                                           (list (* radius (cos a1)) (- h) (* radius (sin a1)))
-                                           (list (* radius (cos a1)) h (* radius (sin a1)))
-                                           (list (* radius (cos a0)) h (* radius (sin a0))))))
-                        (dolist (i '(0 1 2 0 2 3))
-                          (dolist (x (append (nth i corners) (list index)))
-                            (vector-push-extend (float x 0f0) out))))))
-    (coerce out '(simple-array single-float (*)))))
+(define-shader-entity forge-glyph (fx-sprite)
+  ((centre :initarg :centre :reader glyph-centre :documentation "The rune bed's middle.")
+   (start :initform (vec 0 0 0) :reader glyph-start)
+   (frame :initform 0 :accessor glyph-frame)
+   (life :initform 1.0 :accessor glyph-life)
+   (seed :initform 0.0 :accessor glyph-seed :documentation "Which texels go first as it dissolves.")
+   (tint :initform (vec 1 1 1) :reader glyph-tint :documentation "The light of the rune being forged, which it turns to as the forge flares."))
+  (:documentation "One of the runes burnt into the air over the forge, on its own cycle."))
 
-(define-shader-entity forge-orrery (lit-entity renderable listener)
-  ((vao :reader orrery-vao)
-   (count :reader orrery-count)
-   (centre :initarg :centre :reader orrery-centre)
-   (spin :initform 1.0 :accessor orrery-spin :documentation "How fast it turns, over its rings' own speeds.")
-   (angle :initform (vec 0 0 0) :reader orrery-angles :documentation "Each ring's turn so far.")
-   (glow :initform 0.0 :accessor orrery-glow :documentation "How bright it glows, for the forging."))
-  (:documentation "The forge's rings."))
+(defmethod faces-camera-p ((glyph forge-glyph)) NIL)
 
-(defmethod initialize-instance :after ((orrery forge-orrery) &key)
-  (let* ((data (orrery-vertices))
-         (vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw))
-         (stride (* 4 4)))
-    (setf (slot-value orrery 'count) (floor (length data) 4)
-          (slot-value orrery 'vao) (make-instance 'vertex-array
-                                                  :vertex-form :triangles
-                                                  :bindings `((,vbo :size 3 :offset 0 :stride ,stride :index 0)
-                                                              (,vbo :size 1 :offset 12 :stride ,stride :index 1))))))
+(defun rebirth-glyph (glyph)
+  "Burn GLYPH in somewhere new over its rune bed, as another rune."
+  (destructuring-bind (r0 r1) *forge-rune-reach*
+    (destructuring-bind (h0 h1) *forge-rune-height*
+      (destructuring-bind (l0 l1) *forge-rune-life*
+        (let* ((spread *forge-glyph-spread*)
+               (a (random (* 2 pi)))
+               (r (+ r0 (random (- r1 r0)) (* spread *forge-rune-spread*)))
+               (c (glyph-centre glyph))
+               (atlas (animation-atlas (sprite-animation glyph))))
+          (vsetf (glyph-start glyph) (+ (vx c) (* r (cos a))) (+ (vy c) h0 (random (- h1 h0))) (+ (vz c) (* r (sin a))))
+          (setf (glyph-frame glyph) (random (getf atlas :frames))
+                ;; Faster while a rune is forged.
+                (glyph-life glyph) (* (+ l0 (random (- l1 l0))) (- 1.0 (* 0.45 spread)))
+                (glyph-seed glyph) (random 100.0)
+                (age glyph) 0.0))))))
 
-(defmethod stage :after ((orrery forge-orrery) (area staging-area))
-  (stage (orrery-vao orrery) area))
+;; It runs whatever the world does: through the forging, frozen, most of all.
+(define-handler (forge-glyph tick) (dt)
+  (when (< (glyph-life forge-glyph) (incf (age forge-glyph) dt))
+    (rebirth-glyph forge-glyph))
+  (let ((k (/ (age forge-glyph) (glyph-life forge-glyph)))
+        (loc (location forge-glyph))
+        (start (glyph-start forge-glyph)))
+    (setf (vx loc) (vx start) (vy loc) (+ (vy start) (* k *forge-rune-rise*)) (vz loc) (vz start)))
+  (let ((atlas (animation-atlas (sprite-animation forge-glyph))))
+    (strip-uv (frame-uv forge-glyph) atlas (glyph-frame forge-glyph) (getf atlas :frames)))
+  (v<- (glyph-tint forge-glyph) *forge-flare-color*)
+  ;; Upright, turned only about +Y to the camera, as a torch is.
+  (let ((camera (camera (scene +main+))))
+    (when (typep camera 'fps-camera)
+      (!qfrom-angle (orientation forge-glyph) +vy+ (- (vy (rotation camera)))))))
 
-(define-handler (forge-orrery tick) (dt)
-  ;; Through the forging the world is frozen, but the rings spin up with it.
-  (setf (orrery-spin forge-orrery) (+ 1.0 (* *flare-spin* *forge-flare*))
-        (orrery-glow forge-orrery) (* *flare-ring-glow* *forge-flare*))
-  (unless (and (frozen-p) (not (eq *game-state* :forging)))
-    (let ((angles (orrery-angles forge-orrery)))
-      (loop for (nil nil nil speed) in *orrery-rings*
-            for i from 0
-            do (let ((a (+ (case i (0 (vx angles)) (1 (vy angles)) (T (vz angles))) (* dt speed (orrery-spin forge-orrery)))))
-                 (setf a (float (mod a (* 2 pi)) 0f0))
-                 (case i (0 (setf (vx angles) a)) (1 (setf (vy angles) a)) (T (setf (vz angles) a))))))))
+(defmethod render :before ((glyph forge-glyph) (program shader-program))
+  (destructuring-bind (fin fout) *forge-rune-fade*
+    (let* ((k (/ (age glyph) (glyph-life glyph)))
+           ;; Gone at its birth and death, whole between: the texels under it are left out.
+           (gone (max (- 1.0 (/ k fin)) (/ (- k (- 1.0 fout)) fout) 0.0))
+           (atlas (animation-atlas (sprite-animation glyph))))
+      (setf (uniform program "dissolve") (float (min 1.0 gone) 0f0)
+            (uniform program "seed") (float (glyph-seed glyph) 0f0)
+            (uniform program "cell") (vec2 (getf atlas :cell-width) (getf atlas :cell-height))
+            (uniform program "tint") (glyph-tint glyph)
+            ;; Its colour turns to the light of the rune being forged as the forge flares.
+            (uniform program "tint_share") (float (* 0.85 *forge-flare*) 0f0)
+            (uniform program "flicker") (float (+ 0.8 (* 0.2 (sin (+ (* 23.0 (age glyph)) (glyph-seed glyph))))) 0f0)))))
 
-(defmethod render ((orrery forge-orrery) (program shader-program))
-  (setf (uniform program "view_matrix") (view-matrix)
-        (uniform program "projection_matrix") (projection-matrix))
-  (set-fog-uniforms program)
-  (setf (uniform program "light_snap") (float *wall-light-snap* 0f0)
-        (uniform program "light_bands") (float *wall-light-bands* 0f0)
-        (uniform program "centre") (orrery-centre orrery)
-        (uniform program "angles") (orrery-angles orrery)
-        (uniform program "bronze") *orrery-color*
-        (uniform program "glow_color") (vlerp *forge-glow-color* *forge-flare-color* 0.7)
-        (uniform program "glow") (float (orrery-glow orrery) 0f0))
-  (destructuring-bind (a b c) *orrery-rings*
-    (setf (uniform program "headings") (vec (second a) (second b) (second c))
-          (uniform program "tilts") (vec (third a) (third b) (third c))))
-  (gl:disable :cull-face)
-  (render-array (orrery-vao orrery) :vertex-count (orrery-count orrery))
-  (gl:enable :cull-face))
-
-(define-class-shader (forge-orrery :vertex-shader)
-  "layout (location = 0) in vec3 position;
-layout (location = 1) in float in_ring;
-uniform mat4 view_matrix;
-uniform mat4 projection_matrix;
-uniform vec3 centre;
-uniform vec3 angles;
-uniform vec3 headings;
-uniform vec3 tilts;
-out vec3 v_world_position;
-out vec3 v_view_position;
-
-vec3 turn_y(vec3 p, float a){ return vec3(p.x * cos(a) + p.z * sin(a), p.y, -p.x * sin(a) + p.z * cos(a)); }
-vec3 turn_x(vec3 p, float a){ return vec3(p.x, p.y * cos(a) - p.z * sin(a), p.y * sin(a) + p.z * cos(a)); }
-
-void main(){
-  int i = int(in_ring + 0.5);
-  float spin = i == 0 ? angles.x : (i == 1 ? angles.y : angles.z);
-  float heading = i == 0 ? headings.x : (i == 1 ? headings.y : headings.z);
-  float tilt = i == 0 ? tilts.x : (i == 1 ? tilts.y : tilts.z);
-  // Turning about its own axis, which is tilted off upright, toward its heading.
-  vec3 p = turn_y(turn_x(turn_y(position, spin), tilt), heading);
-  vec3 world = centre + p;
-  vec4 view_position = view_matrix * vec4(world, 1.0);
-  gl_Position = projection_matrix * view_position;
-  v_world_position = world;
-  v_view_position = view_position.xyz;
-}")
-
-(define-class-shader (forge-orrery :fragment-shader)
-  "in vec3 v_world_position;
-in vec3 v_view_position;
-uniform vec3 bronze;
-uniform vec3 glow_color;
-uniform float glow;
+;; The whole fragment, as the sigil's: a texel at a time it burns in and dissolves.
+(define-class-shader (forge-glyph :fragment-shader)
+  "uniform sampler2D texture_image;
+uniform vec4 frame_uv;
+uniform float dissolve;
+uniform float seed;
+uniform vec2 cell;
+uniform vec3 tint;
+uniform float tint_share;
+uniform float flicker;
+in vec2 uv;
 out vec4 color;
 
 void main(){
-  // Flat faces, turned toward the eye, as the icicles' are.
-  vec3 face = normalize(cross(dFdx(v_world_position), dFdy(v_world_position)));
-  vec3 to_eye = camera_position - v_world_position;
-  if(dot(face, to_eye) < 0.0) face = -face;
-  // Bronze in three hard tones, lighter where it faces up.
-  float tone = face.y > 0.5 ? 1.25 : (face.y > -0.3 ? 1.0 : 0.7);
-  vec3 surface = bronze * tone;
-  vec3 light = band_light(light_at(snap_position(v_world_position), face, 1.0, v_world_position + face * 0.05));
-  vec3 lamp = lamp_part(light);
-  color = vec4(fog_lit(surface * (light - lamp), surface * lamp + glow * glow_color, length(v_view_position)), 1.0);
+  color = texture(texture_image, uv);
+  if(color.a < 0.5) discard;
+  vec2 texel = floor(vec2((uv.x - frame_uv.x) / frame_uv.z, (uv.y - frame_uv.y) / frame_uv.w) * cell);
+  float h = fract(sin(dot(texel + seed, vec2(12.9898, 78.233))) * 43758.5453);
+  if(h < dissolve) discard;
+  // Toward the spell's light by its brightness: multiplied, ember red under blue went black.
+  float bright = max(color.r, max(color.g, color.b));
+  color.rgb = mix(color.rgb, min(vec3(1.0), tint * bright * 1.4), tint_share) * flicker;
+  color.a = 1.0;
 }")
+
+(defun add-forge-glyphs (container top)
+  "The runes burnt into the air over the rune bed at TOP, each on its own cycle, staggered."
+  (dotimes (i *forge-rune-count*)
+    (let ((glyph (make-instance 'forge-glyph :animation (find-fx-animation 'forge-runes)
+                                             :centre (vcopy top) :location (vcopy top))))
+      (rebirth-glyph glyph)
+      (setf (age glyph) (random (glyph-life glyph)))
+      (enter glyph container))))
 
 ;;; Placing one.
 
@@ -403,7 +379,7 @@ void main(){
 
 (defun add-altar (container base &key (yaw 0.0) bare)
   "A spellforge altar standing on the floor at BASE, its maw toward YAW (the player's convention):
-its solids, its mesh, its braziers, its rings and its lamp. BARE leaves out its dais and floor
+its solids, its mesh, its braziers, its glyphs and its lamp. BARE leaves out its dais and floor
 ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
   (let* ((dh (if bare 0.0 (third *forge-dais*)))
          (top (vec (vx base) (+ (vy base) dh (third *forge-body*)) (vz base)))
@@ -435,9 +411,7 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
                    (setf (torch-embers brazier) (aref *ember-sources* (1- (fill-pointer *ember-sources*))))
                    (push brazier (forge-braziers (aref *forges* (1- (fill-pointer *forges*)))))
                    (enter brazier container))))
-      (let ((orrery (make-instance 'forge-orrery :centre (v+ top (vec 0 *orrery-height* 0)))))
-        (setf (forge-orrery (aref *forges* (1- (fill-pointer *forges*)))) orrery)
-        (enter orrery container))
+      (add-forge-glyphs container top)
       (setf (forge-lamp (aref *forges* (1- (fill-pointer *forges*))))
             (add-lamp (v+ top (vec 0 0.6 0)) *forge-light-color* *forge-light-radius* :flicker 0.15 :altar T))
       top)))
