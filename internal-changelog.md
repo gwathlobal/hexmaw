@@ -15,7 +15,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   the cave systems' rock is the new banded `rock-strata`, rolled for the first block of a system and
   handed on through the doorways (rolled per block, it changed at corners mid-cave). Mirrored caves
   had none of the scatter (`mirrored` didn't copy the header): fixed, and the lava rivers (`scatter
-  lava 12`) and creeks (`scatter cave`) have it too. The scatter no longer places
+  lava 12`) and creeks (`scatter cave`) have it too. A blueprint's `lips` gives each doorway a
+  ragged lip of rock standing out of its reveal, drawn only: where a cave met a built block the two
+  reveals lay flush, half rock and half brick on one face; now the rock steps forward of the brick. The scatter no longer places
   solid props (stalagmites by rule stranded knights and ogres). The scorch decal is redrawn as a flat
   burn stain and is back in the long corridor and the outpost.
 - An `ashlar` texture, squared blocks in courses, for walls built inside the dungeon: the outpost's

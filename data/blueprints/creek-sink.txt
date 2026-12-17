@@ -11,6 +11,7 @@ material cave-floor 0.4 0.35 0.3
 remap wall rock
 remap ceiling rock
 remap floor cave-floor
+lips                             ; ragged rock in its doorways, proud of the reveal (blueprint.lisp)
 scatter cave                     ; stones, mushrooms, roots, stalactites and decals along the rock (blueprint.lisp)
 legend
   ~ water

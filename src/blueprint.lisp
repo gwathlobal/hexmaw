@@ -224,6 +224,8 @@ nearest wall, which a pilaster would become.")
            :documentation "(FROM . TO) material names: the block draws TO wherever it would draw FROM.")
    (dress :initform () :accessor dress
           :documentation "The trim the dressing pass adds (DRESS-PLAN): (FEATURE MATERIAL . NUMBERS) each.")
+   (lips :initform NIL :accessor lips
+         :documentation "True to give each doorway a ragged lip of its border wall's material (DOOR-LIPS).")
    (scatter :initform NIL :accessor scatter
             :documentation "(SET SHARE SKIP): props of *SCATTER-SETS*' SET along the walls (SCATTER-SPOTS), or NIL.")
    (legend :initform (make-hash-table) :accessor legend
@@ -477,6 +479,7 @@ nearest wall, which a pilaster would become.")
                    (append (remove (first feature) (dress blueprint) :key #'first :test #'string-equal)
                            (list (list* (first feature) (string-downcase (second args))
                                         (append numbers (nthcdr (length numbers) (second feature)))))))))
+          ((string-equal key "lips") (need 0) (setf (lips blueprint) T))
           ((string-equal key "scatter")
            ;; scatter SET [SHARE SKIP]: see *SCATTER-SETS*.
            (unless (<= 1 (length args) 3) (fail line NIL "scatter takes a set, then a share and a skip if wanted."))
@@ -1040,6 +1043,38 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                         (and (dress-floor-p blueprint k r c)
                                              (let ((ceil (cell-ceiling blueprint k r c))) (and ceil (near ceil ceiling))))))))))))
 
+;; A cave's doorways (`lips`): where a cave meets a built block, the two blocks' reveals lay flush,
+;; half rock and half masonry on one face, which read as wallpaper. A lip of rough rock standing
+;; proud of the cave's reveal turns that seam into an edge.
+(defparameter *lip-depth* '(0.08 0.22) "Least and most metres a lip's pieces stand out of the reveal.")
+(defparameter *lip-pieces* 5 "Pieces a lip's jamb is made of up its height, and its lintel across.")
+
+(defun door-lips (side centre half base height w d)
+  "The boxes (X0 Y0 Z0 X1 Y1 Z1) of a doorway's lip: each jamb in *LIP-PIECES* pieces up its
+height and its lintel in as many across, each standing out a depth of *LIP-DEPTH* from a hash of
+where it is, so the edge is ragged. Drawn only (no collision): the doorway keeps its width for walking.
+They stand 2 cm in from both faces of the wall, so a plug filling the doorway hides them whole."
+  (destructuring-bind (lo hi) *lip-depth*
+    (let* ((ns (member side '(:north :south)))
+           ;; Across the wall's thickness, the doorway's depth: inset 2 cm at both faces.
+           (t0 (+ (ecase side (:north (/ d -2)) (:south (- (/ d 2) *border*)) (:west (/ w -2)) (:east (- (/ w 2) *border*))) 0.02))
+           (t1 (- (+ t0 *border*) 0.04))
+           (pieces ()))
+      (flet ((depth (i salt) (+ lo (* (- hi lo) (/ (cell-hash (round (* 4 centre)) i salt) 99.0))))
+             (piece (a0 a1 y0 y1)
+               ;; A0 A1 along the doorway, Y0 Y1 up; T0 T1 through the wall.
+               (push (if ns (list a0 y0 t0 a1 y1 t1) (list t0 y0 a0 t1 y1 a1)) pieces)))
+        (dotimes (i *lip-pieces*)
+          (let ((y0 (+ base (* height (/ i *lip-pieces*))))
+                (y1 (+ base (* height (/ (1+ i) *lip-pieces*)))))
+            ;; Each jamb from 1 cm into the wall, so its back face never shares the jamb's plane.
+            (piece (- centre half 0.01) (+ (- centre half) (depth i 1)) y0 y1)
+            (piece (- (+ centre half) (depth i 2)) (+ centre half 0.01) y0 y1))
+          (let ((a0 (+ (- centre half) (* 2 half (/ i *lip-pieces*))))
+                (a1 (+ (- centre half) (* 2 half (/ (1+ i) *lip-pieces*)))))
+            (piece a0 a1 (- (+ base height) (depth i 3)) (+ base height 0.01)))))
+      pieces)))
+
 (defparameter *hang-share* 7 "Percent of a scatter's open floor cells with something hanging over them.")
 (defparameter *hang-clearance* 2.3 "The least a hanging prop's tip may be over the floor: a head clears it.")
 
@@ -1568,6 +1603,11 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                                (fail (+ (line plan) (first rc)) (1+ (second rc))
                                      "~:[A ~a doorway has ~a m of ~a down its middle and bank on each side~;A ~a doorway is all ~*~a~]; this cell should be ~:[bank~;~a~]."
                                      (<= (second spec) (fourth spec)) kind (fourth spec) what (not lava) what))))
+                  ;; A cave's ragged lip in its doorway (`lips`).
+                  (when (lips blueprint)
+                    (loop for (x0 y0 z0 x1 y1 z1) in (door-lips side centre half base (third spec) w d)
+                          do (box "deco_" (border-wall blueprint rows (first start) (second start)) NIL
+                                  x0 y0 z0 x1 y1 z1)))
                   (push (list :storey k :side side :kind kind :along centre :width (second spec)
                               :wall (border-wall blueprint rows (first start) (second start))
                               :position (ecase side
@@ -1649,7 +1689,7 @@ there are floor cells all round it for 2 m but by the one wall it stands against
 
 (defun mirrored (blueprint)
   (let ((m (make-instance 'blueprint :name (format NIL "~a-mirror" (name blueprint)) :path (path blueprint))))
-    (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps dress scatter))
+    (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps dress scatter lips))
       (setf (slot-value m slot) (slot-value blueprint slot)))
     (maphash (lambda (char entry)
                (setf (gethash (mirror-char char) (legend m))
