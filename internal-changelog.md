@@ -7,6 +7,13 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Creatures' facing maths allocates nothing: `billboard-view` (every sprite, every tick) and the
+  walks' and `face-target`'s `atan` took arguments the compiler didn't know were single floats, so
+  `atan` worked in a boxed double; `turn-to` wrapped angles with the double `pi`. `atan2f` and
+  `wrap-angle` (sprite.lisp) do both in single floats. A sprite's width over its height
+  (`show-view-frame`, `show-front-frame`, a corpse's) was a ratio of two integers, made afresh each
+  tick, and is a float division now.
+
 - The music director's tick allocates nothing: it made its list of tracks afresh every tick
   (`music-tracks`, an `append` and a `remove-duplicates` whose hash table was most of it), and now
   keeps it until `*music-moods*`, `*screen-music*` or `*boss-themes*` changes; and it asked each

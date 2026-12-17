@@ -61,16 +61,30 @@ the STRIP.png and STRIP.lisp that tools/slice_frames.py writes."
         (h (float (sprite-height sprite) 0f0)))
     (setf (scaling sprite) (vec (* h (/ (getf atlas :cell-width) (getf atlas :cell-height))) h 1))))
 
+(declaim (inline atan2f wrap-angle))
+(defun atan2f (y x)
+  "ATAN of Y over X in single floats. Per-frame code uses it: ATAN on arguments the compiler
+doesn't know are single floats boxes a double."
+  (atan (float y 0f0) (float x 0f0)))
+
+(defun wrap-angle (angle)
+  "ANGLE in radians brought within -pi to pi, in single floats: PI is a double, and arithmetic
+with it boxes one."
+  (- (mod (+ (float angle 0f0) #.(float pi 0f0)) #.(float (* 2 pi) 0f0)) #.(float pi 0f0)))
+
 (defun billboard-view (sprite camera-location)
   "The view index (0 front .. 4 back) for a camera at CAMERA-LOCATION, and whether
-the camera is on the side that needs the mirrored view."
+the camera is on the side that needs the mirrored view. Allocates nothing."
   (let* ((loc (location sprite))
-         (dx (- (vx camera-location) (vx loc)))
-         (dz (- (vz camera-location) (vz loc)))
-         (fx (sin (facing sprite)))
-         (fz (- (cos (facing sprite))))
+         (facing (float (facing sprite) 0f0))
+         (dx (- (float (vx camera-location) 0f0) (float (vx loc) 0f0)))
+         (dz (- (float (vz camera-location) 0f0) (float (vz loc) 0f0)))
+         (fx (sin facing))
+         (fz (- (cos facing)))
          ;; Signed angle from the facing direction to the camera, around +Y.
-         (angle (atan (- (* fz dx) (* fx dz)) (+ (* fx dx) (* fz dz)))))
+         (angle (atan2f (- (* fz dx) (* fx dz)) (+ (* fx dx) (* fz dz)))))
+    (declare (type single-float facing dx dz fx fz)
+             (type (single-float #.(float (- pi) 0f0) #.(float pi 0f0)) angle))
     (values (min 4 (round (abs angle) #.(float (/ pi 4) 0f0)))
             (< angle 0))))
 
