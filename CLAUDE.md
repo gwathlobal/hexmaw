@@ -1698,8 +1698,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   grooves, which glow (`*forge-glow*`, pulsing), alpha 0 is cut away (the floor ring's background).
   `bare` leaves out the dais and ring (the town's, on the temple's dais). **It notices the player**
   within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own
-  tick, `player-near-forge-p`): its braziers flare one after another once (`kindle`, `*kindle-gap*`,
-  its lamp flashing `*kindle-flash*`), its grooves burn `*notice-glow*` brighter and its lamp
+  tick, `player-near-forge-p`, only in play, at the forge or forging: a menu over the game holds it,
+  or it forgot the player on the pause menu and flared again on resuming): its braziers flare one
+  after another once (`kindle`, `*kindle-gap*`, its lamp flashing `*kindle-flash*`, `forge-notice`), its grooves burn `*notice-glow*` brighter and its lamp
   `*notice-light*`, `*forge-rune-extra*` more runes burn in the air (each extra rune `hidden` a cycle
   unless a roll against the notice passes), and red motes drift in its maw, whose cavity is drawn pitch black (it takes no light, only fog far off)
   (`*maw-motes*`, `step-maw-motes`: a slow random walk in the cavity's frame, `forge-cavity`, each fading
@@ -1941,7 +1942,8 @@ tools/make_voxels.py data/sprites/voxels $(for l in fire frost shock drain heal 
   shader's `dissolve`, those about to go burning in its light), a weapon's enchantment is torn out of
   it and the plain weapon flies back to its key (`*unweave-return*`); the dust given back streams from
   it into the hands (`*unweave-dust*`). The room goes `*unweave-dark*` as dark as for a forging.
-  **Its sounds** (`audio/sfx.md`): `forge-wake`, `forge-gather` with `forge-dust` at the maw,
+  **Its sounds** (`audio/sfx.md`): `forge-wake` (the braziers' own crackles, `torch-kindle`, buried it),
+  `forge-gather` with `forge-dust` at the maw,
   `forge-ring` (the runes' whirl, cut at the height of its rise and started `*forging-ring-sound*` of
   play before the release, `ceremony-pace`), `forge-burn`, `forge-release` with `forge-scatter`,
   `forge-rune`, `forge-rise`; undoing, `forge-strain` (`*unweave-strain-sound*` before the crack, cut

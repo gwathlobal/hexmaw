@@ -80,6 +80,7 @@
 (:name "forge-dust" :files ("forge-dust.ogg") :seconds (1.0) :space T :loop NIL)
 (:name "forge-gather" :files ("forge-gather.ogg") :seconds (1.48) :space T :loop NIL)
 (:name "forge-maw" :files ("forge-maw.ogg") :seconds (4.0) :space T :loop T)
+(:name "forge-notice" :files ("forge-notice.ogg") :seconds (0.762) :space T :loop NIL)
 (:name "forge-release" :files ("forge-release.ogg") :seconds (2.2) :space T :loop NIL)
 (:name "forge-ring" :files ("forge-ring.ogg") :seconds (1.25) :space T :loop NIL)
 (:name "forge-rise" :files ("forge-rise.ogg") :seconds (1.0) :space T :loop NIL)

@@ -283,7 +283,7 @@ where each is in the world and how far it shows."
 
 (defun player-near-forge-p (forge)
   (let ((player *player*))
-    (and player (member *game-state* '(:playing :forge :forging))
+    (and player
          (let ((feet (feet player)) (base (forge-base forge)))
            (and (< (+ (expt (- (vx feet) (vx base)) 2) (expt (- (vz feet) (vz base)) 2)) (expt *forge-notice-reach* 2))
                 (< (abs (- (vy feet) (vy base))) 2.5))))))
@@ -295,12 +295,15 @@ where each is in the world and how far it shows."
 ;; It runs whatever the world does.
 (define-handler (forge-altar tick) (dt)
   (let ((forge forge-altar))
-    (destructuring-bind (up down) *forge-notice-rate*
-      (setf (forge-notice forge)
-            (float (if (player-near-forge-p forge)
-                       (min 1.0 (+ (forge-notice forge) (* up dt)))
-                       (max 0.0 (- (forge-notice forge) (* down dt))))
-                   0f0)))
+    ;; Only while the player is about it: a menu over the game (the pause menu, the inventory, the
+    ;; map) holds its notice where it is, or it forgot them and flared again on resuming.
+    (when (member *game-state* '(:playing :forge :forging))
+      (destructuring-bind (up down) *forge-notice-rate*
+        (setf (forge-notice forge)
+              (float (if (player-near-forge-p forge)
+                         (min 1.0 (+ (forge-notice forge) (* up dt)))
+                         (max 0.0 (- (forge-notice forge) (* down dt))))
+                     0f0))))
     ;; Its braziers flare once as it notices the player, and again only after they have gone off.
     (cond ((and (< 0.5 (forge-notice forge)) (not (forge-kindled forge)) (null *forging*))
            (setf (forge-kindled forge) T (forge-kindle forge) 0.0))
@@ -314,7 +317,7 @@ where each is in the world and how far it shows."
                 when (<= kindle at now)
                   do (spray-sparks (location brazier) NIL 10 :ramp :fire :speed '(1.2 3.0) :spread 0.5)
                      (spray-sparks (location brazier) NIL 4 :kind :ember :ramp :fire :speed '(0.5 1.2)))
-          (when (<= kindle 0.0 now) (play-sound :torch-kindle (forge-top forge)))
+          (when (<= kindle 0.0 now) (play-sound :forge-notice (forge-top forge)))
           (setf (forge-kindle forge) (if (< now 1.5) now NIL)))))
     ;; The lamp over its rune bed, brighter for its notice (the forging sets it while one runs).
     (unless *forging*

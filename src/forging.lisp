@@ -604,8 +604,8 @@ drawn in from it to the rune bed."
           do (let ((brazier (nth (ceremony-kindled ceremony) braziers)))
                (incf (ceremony-kindled ceremony))
                (spray-sparks (location brazier) NIL 14 :ramp :fire :speed '(1.5 3.5) :spread 0.5)
-               (spray-sparks (location brazier) NIL 5 :kind :ember :ramp :fire :speed '(0.5 1.2))
-               (play-sound :torch-kindle (location brazier))))
+               ;; No crackle of its own: FORGE-WAKE is the braziers flaring, and four on it buried it.
+               (spray-sparks (location brazier) NIL 5 :kind :ember :ramp :fire :speed '(0.5 1.2))))
     (when (< 0.1 k 0.98)
       (loop repeat (floor (+ (* 30 dt) (random 1.0)))
             do (draw-mote (ring-point ceremony (random (* 2 pi))) (ceremony-altar ceremony) 0.6 (ceremony-ramp ceremony))))))
