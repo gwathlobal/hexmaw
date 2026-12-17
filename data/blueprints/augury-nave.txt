@@ -3,12 +3,20 @@
 ; fire pits. Each side wall holds a lancet (a boss, true or false) and a power window, in sealed
 ; niches lit by torches, and a third power window stands over the altar stone at the far end. No
 ; tag growth picks: the generator places it itself (*RUN-LEVELS* :augury-chance).
+; Dressed: a plinth and a carved cornice; in the narthex the maw and the descent hung by the passage,
+; an urn and an amphora, skulls and bones, a handprint and a crack; in the nave a black marble aisle
+; to a black ring round the dais, skulls by the altar, bones by the fire pits, shackles and a
+; bloody handprint on its back walls, and an urn and an amphora either side of the altar.
 cells 3 4
 tags augury
 material stone 0.42 0.36 0.38
 material cult-altar 0.30 0.16 0.16
 material dais 0.45 0.18 0.16
 material pillar 0.36 0.26 0.28
+material marble-black 0.12 0.10 0.10
+material frieze 0.60 0.58 0.55
+dress plinth stone 0.4 0.1
+dress cornice frieze
 legend
   K glass augury-kind 1.0                             ; a boss, true or false
   Q glass augury-kind 1.0
@@ -27,22 +35,32 @@ legend
   E box 0 0.4 dais, box 0.4 1.1 cult-altar, prop candles 30  ; its ends, candles on them
   M spawn any-rime-hag south 30
   $ pickup floor
+  x floor marble-black                                  ; the aisle and the dais's ring
+  U prop urn 40                                         ; props (props.lisp)
+  Y prop amphora 50
+  k prop skulls 40
+  b prop bones 50
+  W banner maw 3.1 40                                   ; tapestries (banner.lisp)
+  X banner descent 3.1 40
+  c decal chain 1.2 50                                  ; decals (decals.lisp)
+  h decal handprint 0.8 50
+  z decal crack 1.0 50
 
 plan 0
 #####T###nnnnnn###T#####
-#......................#
-#..$$..............$$..#
+#U....................Y#
+#z.$$..............$$.h#
 #..........MM..........#
-#......................#
+#k..W..............X..b#
 #########......#########
-######............######
-#ooooK............Qoooo#
-#ovoo#P..........P#oovo#
-#tooo#..LL....LL..#ooot#
-#oooop............qoooo#
-#oooo#P..........P#oooo#
-######...%%aa%%...######
-######...%EAAE%...######
+######.....xx.....######
+#ooooK.....xx.....Qoooo#
+#ovoo#P.b..xx....P#oovo#
+#tooo#..LL.xx.LL..#ooot#
+#oooop.....xx...b.qoooo#
+#oooo#P.xxxxxxxx.P#oooo#
+######ckx%%aa%%xkh######
+######U.x%EAAE%x.Y######
 ###########rr###########
 #########ootooo#########
 ########################

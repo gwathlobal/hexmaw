@@ -271,6 +271,14 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![The shrine's dais by candlelight](dungeon-variety/shrine-candles.jpg)
 ![Offerings before the false door](dungeon-variety/shrine-false-door.jpg)
 
+13. ✅ **The augury nave dressed.** A plinth and a carved cornice throughout. The narthex: the maw and the
+    descent hung either side of the passage, an urn and an amphora, skulls and bones, a handprint and a
+    crack. The nave: a black marble aisle to a black ring round the dais, skulls by the altar, bones by
+    the fire pits, an urn and an amphora either side of the altar, shackles and a handprint behind.
+
+![The augury nave](dungeon-variety/augury-nave.jpg)
+![Its narthex](dungeon-variety/augury-narthex.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)

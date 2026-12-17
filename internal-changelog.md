@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The augury nave is dressed: plinth and frieze cornice; in the narthex two tapestries by the passage, an urn, an amphora, skulls, bones and wall decals; in the nave a black marble aisle and a ring round the dais, skulls, bones, an urn and an amphora by the altar, shackles and a handprint.
+
 - No torch by lava: lava lights its room, and torches over it burnt the room out. Torches taken out of `lava-lake`, `cave` (its north one, by the pool), `forge`, `gallery-chasm`'s lower storey, `ice-bridge`, both camps, both Ashen Temple cache rooms (their sealed niches' stay) and `arena-hearth`'s lower storey (`tools/cave_plans.py` for the caves). `check-kit` now reports a torch with a clear line to its block's lava within `*torch-lava-reach*` (4.5 m).
 
 - Candles within `*candle-merge*` (2.5 m) share one lamp, set between them: the two candle clusters on an augury altar's ends, with the fire pits, burnt out the narrow gallery.
