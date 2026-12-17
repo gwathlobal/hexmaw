@@ -88,6 +88,25 @@ CLEAR-LEVEL empties it, and ADD-PROP-POOL draws them.")
 the point, so the same level always has the same props, and the level's random states untouched."
   (and (eq *level* :generated) (plusp skip) (< (point-roll point 0) skip)))
 
+(defun clear-of-walls (point clearance)
+  "POINT moved, a little at a time, until no solid is within CLEARANCE of it in any of eight
+directions at 0.2 m over its floor: 45° walls too, which WALL-NEAR skips (an urn by one stood in its
+plinth). A fresh vec."
+  (let ((p (vcopy point)) (y (float (+ (vy point) 0.2) 0f0)))
+    (loop repeat 4
+          do (let ((best NIL) (bx 0.0) (bz 0.0))
+               (dotimes (k 8)
+                 (let* ((a (* k (/ pi 4))) (dx (float (cos a) 0f0)) (dz (float (sin a) 0f0)))
+                   (loop for d from 0.05 to clearance by 0.05
+                         when (solid-at (+ (vx p) (* dx d)) y (+ (vz p) (* dz d)))
+                           do (when (or (null best) (< d best)) (setf best d bx dx bz dz))
+                              (return))))
+               (unless best (return))
+               (let ((out (- clearance best)))
+                 (decf (vx p) (* bx out))
+                 (decf (vz p) (* bz out)))))
+    p))
+
 (defun add-prop (name point &optional (skip 0))
   "A prop NAME standing at POINT (PLACE-BLOCK, from a block's prop_ empty), unless left out by
 chance (PROP-SKIPPED-P), or one on the floor within *GLOW-CLEARANCE* of a glowing clump (a cave's
@@ -95,16 +114,9 @@ torch turned into one, placed before its scatter). One that blocks the way gets 
   (when (prop-skipped-p point skip)
     (return-from add-prop))
   ;; Clear of the walls: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in
-  ;; the wall. Twice, for a corner's two walls.
-  (unless (or (getf (prop-kind name) :hangs) (getf (prop-kind name) :solid))
-    (setf point (vcopy point))
-    (loop repeat 2
-          do (multiple-value-bind (distance nx nz)
-                 (wall-near (vx point) (+ (vy point) 0.2) (vz point) *prop-wall-clearance*)
-               (when distance
-                 (let ((out (- *prop-wall-clearance* distance)))
-                   (incf (vx point) (* nx out))
-                   (incf (vz point) (* nz out)))))))
+  ;; the wall.
+  (unless (getf (prop-kind name) :hangs)
+    (setf point (clear-of-walls point *prop-wall-clearance*)))
   (unless (or (getf (prop-kind name) :glow) (getf (prop-kind name) :hangs))
     (when (find-if (lambda (p)
                      (and (getf (prop-kind (prop-name p)) :glow)

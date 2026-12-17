@@ -7,7 +7,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
-- A floor prop steps out to 0.42 m from a wall it stands closer to: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in the wall.
+- A prop on the floor steps out to 0.42 m from any solid it stands closer to, 45° walls and its own kind's solid ones (urns, crates) too: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in the wall.
 
 - A dressed room's plinth runs on along its 45° walls (the chapel's nave). The chapel's braziers stand inside its dais instead of over its edge, and the two torches behind the dais are gone, the braziers lighting it.
 

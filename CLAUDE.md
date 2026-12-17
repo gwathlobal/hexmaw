@@ -868,8 +868,8 @@ real time instead.
 - `src/props.lisp` (after glass.lisp): props, things standing on a level's floors: urns, an amphora,
   a crate, a barrel, bones, skulls, candles, a brazier, rubble, a column stump, sacks and a dead
   tree in a planter. A blueprint's `prop NAME [SKIP]` stands one in the middle of its cells, on the
-  floor or the cell's highest box (a floor prop stepped out to `*prop-wall-clearance*`, 0.42 m, from a wall it
-  stands closer to: in a wall's half-metre cell an urn stood in the plinth), left out SKIP percent of the time on a generated level
+  floor or the cell's highest box (a prop on the floor stepped out to `*prop-wall-clearance*`, 0.42 m, from any solid
+  it stands closer to, 45° walls too, `clear-of-walls`: in a wall's half-metre cell an urn stood in the plinth), left out SKIP percent of the time on a generated level
   (`prop-skipped-p`: rolled from where it stands with a hash of its own, so a seed keeps its props
   and no random state is drawn). `hexmaw.blueprint:*prop-kinds*` says what each is: its height, and
   for one that blocks the way (`:solid`, a half-width) the material of the box `add-prop` puts round
