@@ -154,7 +154,7 @@
 (:name "player-burn" :files ("player-burn.ogg") :seconds (0.6) :space NIL :loop NIL)
 (:name "player-death" :files ("player-death.ogg") :seconds (1.48) :space NIL :loop NIL)
 (:name "player-hurt" :files ("player-hurt-1.ogg" "player-hurt-2.ogg" "player-hurt-3.ogg" "player-hurt-4.ogg") :seconds (0.48 0.48 0.48 0.48) :space NIL :loop NIL)
-(:name "pot-smash" :files ("pot-smash.ogg") :seconds (0.711) :space T :loop NIL)
+(:name "pot-smash" :files ("pot-smash.ogg") :seconds (0.908) :space T :loop NIL)
 (:name "potion-drink" :files ("potion-drink.ogg") :seconds (0.755) :space NIL :loop NIL)
 (:name "prison-close" :files ("prison-close.ogg") :seconds (0.636) :space T :loop NIL)
 (:name "prison-crumble" :files ("prison-crumble.ogg") :seconds (1.549) :space T :loop NIL)
