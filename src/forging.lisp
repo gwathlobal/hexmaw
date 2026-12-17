@@ -130,7 +130,7 @@ void main(){
 
 ;;; A weapon being enchanted: its pickup's picture (the shield, which has none, its icon) extruded into
 ;;; texel cubes, one texel thick (tools/make_voxels.py writes their texels to data/sprites/voxels/),
-;;; so laid on the lip and turned over the forge it stays as crisp as the room's art: a flat sprite
+;;; so laid on the rune bed and turned over it it stays as crisp as the room's art: a flat sprite
 ;;; turned in 3D smeared into slivers. Drawn at the house's density, lit as the level is; its rim (the
 ;;; cubes with an empty side) glows in the spell's colour and the whole of it brightens toward it.
 
@@ -339,7 +339,6 @@ is left from the wake's end to the rune's flight, so the forge lights the room."
    (sink :initarg :sink :initform NIL :reader ceremony-sink
          :documentation "The weapon being enchanted (a weapon's stack or a guard's name), or NIL for a rune.")
    (weapon :initform NIL :accessor ceremony-weapon :documentation "Its FORGE-WEAPON, once laid.")
-   (weapon-lamp :initform NIL :accessor weapon-lamp :documentation "The spell's light on it, while it lies on the lip.")
    (touch :initarg :touch :reader ceremony-touch :documentation "Its spell's touch (FORGING-TOUCH).")
    (time :initform 0.0 :accessor ceremony-time)
    (pitch :initarg :pitch :reader start-pitch)
@@ -525,12 +524,20 @@ drawn in from it to the rune bed."
             do (draw-mote (ring-point ceremony (random (* 2 pi))) (ceremony-altar ceremony) 0.6 (ceremony-ramp ceremony))))))
 
 (defun enchant-point (ceremony)
-  "Where a weapon being enchanted lies: on the forge's lip, or with no forge just under the sigil."
+  "Where a weapon being enchanted lies: on the rune bed, over the sigil."
+  (ceremony-altar ceremony))
+
+(defun forge-across (ceremony)
+  "The way across the forge's rune bed, its right as one faces its maw: what a weapon lies along."
   (let ((forge (ceremony-forge ceremony)))
-    (if forge (forge-lip forge) (v- (ceremony-altar ceremony) (vec 0 0.3 0)))))
+    (if forge
+        (multiple-value-bind (point direction) (forge-frame (forge-base forge) (forge-yaw forge))
+          (declare (ignore point))
+          (funcall direction 1 0 0))
+        (let ((yaw (vy (rotation *player*)))) (vec (cos yaw) 0 (sin yaw))))))
 
 (defun forging-gather (ceremony time dt)
-  "The spell's light pouring from the hands into the forge, or into the weapon on its lip, the view
+  "The spell's light pouring from the hands into the forge, or into the weapon on its rune bed, the view
 shaking harder as it does."
   (let ((k (span-k time *forging-gather*))
         (top (if (ceremony-sink ceremony) (enchant-point ceremony) (ceremony-altar ceremony))))
@@ -558,7 +565,9 @@ height at the release, gone by the rune's flight."
               (ceremony-pillar ceremony)
               (make-instance 'aurora :centre (vcopy top) :radius 0.14 :colors colors :spin 0.8 :twist 0.5))
         (enter (ceremony-curtain ceremony) scene)
-        (enter (ceremony-pillar ceremony) scene)))
+        ;; Enchanting has no pillar: the weapon over the rune bed is the light there.
+        (unless (ceremony-sink ceremony)
+          (enter (ceremony-pillar ceremony) scene))))
     (dolist (aurora (list (ceremony-curtain ceremony) (ceremony-pillar ceremony)))
       (when aurora
         (incf (aurora-clock aurora) 0.016)
@@ -689,89 +698,91 @@ its key, a trail of sparks behind it."
                 *slot-flash-left* *slot-flash-time*)
           (play-sound :forge-rise))))))
 
-(defparameter *enchant-lay-time* 0.7 "Seconds the weapon takes from the hands to the lip, from the gather's start.")
+(defparameter *enchant-lay-time* 0.7 "Seconds the weapon takes from the hands to the rune bed, from the gather's start.")
 (defparameter *enchant-rim* '(0.25 1.6 2.4)
   "Its outline's strength as it is laid, at the burn's end, and at the release.")
-(defparameter *enchant-lift* 2.85 "When the weapon lifts off the lip.")
-(defparameter *enchant-span* 0.95 "Metres the weapon spans along the lip at most: a spear is shrunk to fit.")
+(defparameter *enchant-lift* 2.85 "When the weapon lifts off the rune bed.")
+(defparameter *enchant-span* 0.95 "Metres the weapon spans across the rune bed at most: a spear is shrunk to fit.")
 (defparameter *enchant-sway* 0.5 "Radians the weapon sways either way as it hangs, facing the viewer: turned further, its edge showed.")
-(defparameter *enchant-hang-out* 0.55 "Metres toward the viewer from over the rune bed the weapon hangs, out over the lip.")
+(defparameter *enchant-hang-out* 0.3 "Metres toward the viewer from over the rune bed the weapon hangs.")
+(defparameter *enchant-float* 0.12 "Metres over the rune bed the weapon floats while it is filled.")
+(defparameter *enchant-tip* 0.6
+  "Radians the weapon tips toward the viewer as it floats over the rune bed: lying flat, from where the
+player stands, it was a line.")
+
+(defun floating-turn (right tip)
+  "Lying across the rune bed along RIGHT, tipped TIP radians toward the viewer about RIGHT."
+  (q* (lay-flat-turn right) (qfrom-angle right (float tip 0f0))))
 
 (defun forging-weapon (ceremony time dt burn)
-  "The weapon being enchanted: brought down from the hands and laid on the forge's lip, its outline
-glowing in the spell's colour as the sigil's light pours into it from the rune bed, blazing at the
-release; then lifted out over the lip, upright and swaying, and streaking to its key."
+  "The weapon being enchanted: brought down from the hands and laid across the rune bed, over the
+sigil, its outline glowing in the spell's colour as the sigil's light rises into it, blazing at the
+release; then lifted from there, upright and swaying, and carried to its key, turning still."
   (let* ((sink (ceremony-sink ceremony))
          (spell (ceremony-spell ceremony))
          (ramp (ceremony-ramp ceremony))
          (top (ceremony-altar ceremony))
+         (right (forge-across ceremony))
          (start (first *forging-gather*))
          (hang (let* ((eye (location *player*))
                       (dx (- (vx eye) (vx top))) (dz (- (vz eye) (vz top)))
                       (d (max 0.01 (sqrt (+ (* dx dx) (* dz dz))))))
                  (v+ top (vec (* *enchant-hang-out* (/ dx d)) *forging-hang* (* *enchant-hang-out* (/ dz d)))))))
-    (multiple-value-bind (lip right) (if (ceremony-forge ceremony)
-                                         (forge-lip (ceremony-forge ceremony))
-                                         (values (enchant-point ceremony) (vec 1 0 0)))
-      (when (and (<= start time) (null (ceremony-weapon ceremony)))
-        (let ((weapon (make-voxel-weapon sink spell)))
-          (enter weapon (scene +main+))
-          (setf (ceremony-weapon ceremony) weapon
-                (weapon-lamp ceremony) (add-lamp (v+ lip (vec 0 0.2 0)) (vec 0 0 0) 2.5 :altar T))))
-      ;; The hands step out of view once it has left them: low in the view, they hid it on the lip.
-      (setf *hands-forging* (< time (+ start *enchant-lay-time*)))
-      (let ((weapon (ceremony-weapon ceremony)))
-        (when weapon
-          (destructuring-bind (laid burnt released) *enchant-rim*
-            (let* ((lay (ease (/ (- time start) *enchant-lay-time*)))
-                   (lift (ease (span-k time (list *enchant-lift* (second *forging-condense*)))))
-                   (fly (ease (/ (- time *forging-fly-start*) *forging-fly-time*)))
-                   (fit (min 1.0 (/ *enchant-span* (voxel-length weapon))))
-                   (loc (voxel-place weapon)))
-              ;; Its outline: faint as it is laid, filling through the burn, blazing at the release.
-              (setf (rim-strength weapon)
-                    (cond ((< time *forging-release*) (+ laid (* (- burnt laid) (max 0.0 (min 1.0 burn)))))
-                          (T (max burnt (- released (* 2.0 (- time *forging-release*)))))))
-              (cond ((< lift 0.001)
-                     ;; From the hand down onto the lip, lying along it, a texel's half over it.
-                     (let ((hand (hand-point 1))
-                           (rest (v+ lip (vec 0 (* 0.5 (voxel-texel weapon) fit) 0))))
-                       (v<- loc (v+ hand (v* (v- rest hand) lay)))
-                       (setf (voxel-turn weapon) (lay-flat-turn right)
-                             (voxel-size weapon) fit)))
-                    (T
-                     ;; Lifted upright over the forge, turning about +Y, then away to its key,
-                     ;; shrinking to a slot's size.
-                     (multiple-value-bind (target across) (slot-world-point (ceremony-slot ceremony) 0.6)
-                       (let* ((over (v+ lip (v* (v- hang lip) lift)))
-                              (since (max 0.0 (- time *enchant-lift*)))
-                              (camera-yaw (vy (rotation *player*)))
-                              (stand (let ((sway (qfrom-angle +vy+ (float (- (* *enchant-sway* (sin (* 1.8 since))) camera-yaw) 0f0))))
-                                       ;; The maul's picture lies head down: turned head up about its depth first.
-                                       (if (third (getf *voxel-weapons* (voxel-name weapon)))
-                                           (q* (qfrom-angle +vz+ (float pi 0f0)) sway)
-                                           sway))))
-                         (v<- loc (v+ over (v* (v- target over) fly)))
-                         (setf (voxel-turn weapon) (if (< lift 1.0) (qslerp (lay-flat-turn right) stand lift) stand)
-                               (voxel-size weapon) (float (+ (* fit (- 1.0 fly)) (* (/ (* across 0.8) (voxel-length weapon)) fly)) 0f0))))))
-              ;; Its light on the lip and the maw round it, with its glow; gone as it lifts.
-              (let ((lamp (weapon-lamp ceremony)))
-                (when lamp
-                  (v<- (color lamp) (v* (ceremony-light ceremony) (* 0.7 (min 2.0 (rim-strength weapon)) (- 1.0 lift))))))
-              ;; The sigil's light poured into it from the rune bed, along its length.
-              (when (and (< 0.0 burn 1.0) (< lift 0.001))
-                (loop repeat (floor (+ (* 45 dt) (random 1.0)))
-                      do (draw-mote top (v+ lip (v* right (- (random 0.9) 0.45))) 0.35 ramp)))
-              (when (and (released-p ceremony) (< (- time *forging-release*) dt))
-                (spray-sparks lip NIL 25 :ramp ramp :speed '(1.0 3.0)))
-              (when (< 0.0 fly 1.0)
-                (spray-sparks (vcopy loc) NIL 2 :ramp ramp :speed '(0.1 0.4)))
-              (when (and (not (flashed-p ceremony)) (<= (+ *forging-fly-start* *forging-fly-time*) time))
-                (setf (flashed-p ceremony) T)
-                (leave weapon (container weapon))
-                (setf *slot-flash* (ceremony-slot ceremony)
-                      *slot-flash-left* *slot-flash-time*)
-                (play-sound :forge-rise)))))))))
+    (when (and (<= start time) (null (ceremony-weapon ceremony)))
+      (let ((weapon (make-voxel-weapon sink spell)))
+        (enter weapon (scene +main+))
+        (setf (ceremony-weapon ceremony) weapon)))
+    (let ((weapon (ceremony-weapon ceremony)))
+      (when weapon
+        (destructuring-bind (laid burnt released) *enchant-rim*
+          (let* ((lay (ease (/ (- time start) *enchant-lay-time*)))
+                 (lift (ease (span-k time (list *enchant-lift* (second *forging-condense*)))))
+                 (fly (ease (/ (- time *forging-fly-start*) *forging-fly-time*)))
+                 (fit (min 1.0 (/ *enchant-span* (voxel-length weapon))))
+                 (rest (v+ top (vec 0 *enchant-float* 0)))
+                 (since (max 0.0 (- time *enchant-lift*)))
+                 (loc (voxel-place weapon)))
+            ;; Its outline: faint as it is laid, filling through the burn, blazing at the release.
+            (setf (rim-strength weapon)
+                  (cond ((< time *forging-release*) (+ laid (* (- burnt laid) (max 0.0 (min 1.0 burn)))))
+                        (T (max burnt (- released (* 2.0 (- time *forging-release*)))))))
+            (if (< lift 0.001)
+                ;; From the hand down onto the rune bed, lying across it over the sigil.
+                (let ((hand (hand-point 1)))
+                  (v<- loc (v+ hand (v* (v- rest hand) lay)))
+                  (setf (voxel-turn weapon) (floating-turn right *enchant-tip*)
+                        (voxel-size weapon) fit))
+                ;; Lifted from there upright, swaying to face the viewer, then carried to its key,
+                ;; shrinking to a slot's size and swaying still: it stays the weapon all the way.
+                (multiple-value-bind (target across) (slot-world-point (ceremony-slot ceremony) 0.6)
+                  (let* ((over (v+ rest (v* (v- hang rest) lift)))
+                         (stand (let ((sway (qfrom-angle +vy+ (float (- (* *enchant-sway* (sin (* 1.8 since)))
+                                                                         (vy (rotation *player*)))
+                                                                      0f0))))
+                                  ;; The maul's picture lies head down: turned head up about its depth first.
+                                  (if (third (getf *voxel-weapons* (voxel-name weapon)))
+                                      (q* (qfrom-angle +vz+ (float pi 0f0)) sway)
+                                      sway))))
+                    (v<- loc (v+ over (v* (v- target over) fly)))
+                    (setf (voxel-turn weapon) (if (< lift 1.0) (qslerp (floating-turn right *enchant-tip*) stand lift) stand)
+                          (voxel-size weapon) (float (+ (* fit (- 1.0 fly)) (* (/ (* across 0.8) (voxel-length weapon)) fly)) 0f0)))))
+            ;; The sigil's light rising into it from round the rune bed, along its length.
+            (when (and (< 0.0 burn 1.0) (< lift 0.001))
+              (loop repeat (floor (+ (* 45 dt) (random 1.0)))
+                    do (let ((a (random (* 2 pi))))
+                         (draw-mote (v+ top (vec (* 0.22 (cos a)) 0.02 (* 0.22 (sin a))))
+                                    (v+ rest (v* right (* fit (- (random 0.9) 0.45))))
+                                    0.3 ramp))))
+            (when (and (released-p ceremony) (< (- time *forging-release*) dt))
+              (spray-sparks rest NIL 25 :ramp ramp :speed '(1.0 3.0)))
+            (when (< 0.0 fly 1.0)
+              (spray-sparks (vcopy loc) NIL 2 :ramp ramp :speed '(0.1 0.4)))
+            (when (and (not (flashed-p ceremony)) (<= (+ *forging-fly-start* *forging-fly-time*) time))
+              (setf (flashed-p ceremony) T)
+              (leave weapon (container weapon))
+              (setf *slot-flash* (ceremony-slot ceremony)
+                    *slot-flash-left* *slot-flash-time*)
+              (play-sound :forge-rise))))))))
 
 (defun forging-view (ceremony time)
   "The player's view at TIME: tilting to the forge and taking it in, pushing in on it through the
@@ -897,14 +908,13 @@ gather and the burn, thrown back out at the release, and turning back at the end
 comes up again."
   (let ((ceremony *forging*))
     (when ceremony
-      (setf *forging* NIL *forge-flare* 0.0 *world-light* 1.0 *hands-forging* T
+      (setf *forging* NIL *forge-flare* 0.0 *world-light* 1.0
             *nova-sweep-radius* 0.0 *nova-sweep-trail* 0.0)
       (let ((forge (ceremony-forge ceremony)))
         (when forge
           (setf (forge-wake forge) 0.0)
           (when (forge-lamp forge) (v<- (color (forge-lamp forge)) *forge-light-color*))))
       (when *player* (setf (restore-flash *player*) 0.0))
-      (when (weapon-lamp ceremony) (remove-lamp (weapon-lamp ceremony)))
       (dolist (thing (list (ceremony-sigil ceremony) (ceremony-rune ceremony)))
         (when (and thing (container thing)) (despawn thing)))
       (dolist (thing (list (ceremony-curtain ceremony) (ceremony-pillar ceremony) (ceremony-weapon ceremony)))

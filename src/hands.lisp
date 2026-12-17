@@ -183,13 +183,9 @@ out when standing or airborne."
     (setf (bob-phase weapon) (mod (+ (bob-phase weapon) (* speed dt *hands-bob-rate* #.(float (* 2 pi) 0f0)))
                                   #.(float (* 2 pi) 0f0)))))
 
-(defvar *hands-forging* T
-  "True if the hands show while forging (forging.lisp): not once a weapon being enchanted has left
-them for the forge's lip, where they hid it.")
-
 (defmethod render :around ((hands hands) (program shader-program))
   ;; While a rune is forged (forging.lisp) they cast it, whatever is in hand.
-  (when (and *player* (or (eq (weapon *player*) :hands) (and (eq *game-state* :forging) *hands-forging*)))
+  (when (and *player* (or (eq (weapon *player*) :hands) (eq *game-state* :forging)))
     (call-next-method)))
 
 (defun layout-hands (hands)

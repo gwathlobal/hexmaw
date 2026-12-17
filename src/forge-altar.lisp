@@ -1,8 +1,8 @@
 (in-package #:hexmaw)
 
 ;;; The spellforge's altar (forge.lisp): a forge-altar shaped like a maw. A stone body on a low
-;;; dais, its front a carved maw, its fangs round a dark cavity with an iron lip in it where a weapon is laid, its top the rune
-;;; bed where a rune's sigil burns (forging.lisp), a squat pillar at each corner with a horned
+;;; dais, its front a carved maw, its fangs round a dark cavity, its top the rune bed where a rune's
+;;; sigil burns and a weapon is laid to be enchanted (forging.lisp), a squat pillar at each corner with a horned
 ;;; brazier on it, three bronze rings turning over it, and a ring of runes cut in the floor round
 ;;; it. Built of boxes, as the levels are, but drawn as one mesh with a texture of its own
 ;;; (data/textures/forge/atlas.png, tools/make_forge_atlas.py): each face a panel painted for it,
@@ -18,10 +18,6 @@
 ;; its maw.
 (defparameter *forge-dais* '(3.4 2.7 0.2) "Width, depth and height of the dais it stands on.")
 (defparameter *forge-body* '(1.8 1.1 0.95) "Width, depth and height of its body: the maw and the rune bed.")
-(defparameter *forge-lip* '(1.0 0.05 0.09 0.44 0.22)
-  "The iron lip lying in its maw on the lower fangs' tips (where the front panel's painted bar was,
-0.35 to 0.44 m up): width, how far it juts out of the face (barely: further, it hid the lower fangs
-from above), thickness, its top's height over the body's foot, and how far into the mouth it reaches.")
 (defparameter *forge-mouth-depth* 0.35
   "Metres the mouth's cavity reaches into the body behind the face: the front panel's mouth is cut
 away (its box is the atlas's :MOUTH), so the fangs stand in front of it.")
@@ -79,19 +75,16 @@ is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed li
   (destructuring-bind (dw dd dh) *forge-dais*
     (declare (ignore dw dd))
     (destructuring-bind (bw bd bh) *forge-body*
-      (destructuring-bind (lw lout lthick ltop lin) *forge-lip*
         (destructuring-bind (ps ph px pz) *forge-pillars*
           (let ((y (if bare 0.0 dh))
                 (hw (/ bw 2)) (hd (/ bd 2)) (s (/ ps 2)))
             (append
              (list (list (- hw) y (- hd) hw (+ y bh) hd
-                         '(:front :front :back :back :left :side :right :side :top :top))
-                   (list (- (/ lw 2)) (+ y ltop (- lthick)) (- hd lin) (/ lw 2) (+ y ltop) (+ hd lout)
-                         '(:front :lip :left :iron :right :iron :top :iron)))
+                         '(:front :front :back :back :left :side :right :side :top :top)))
              (loop for (sx sz) in '((-1 -1) (1 -1) (-1 1) (1 1))
                    for cx = (* sx px) for cz = (* sz pz)
                    collect (list (- cx s) y (- cz s) (+ cx s) (+ y ph) (+ cz s)
-                                 '(:front :pillar :back :pillar :left :pillar :right :pillar :top :cap))))))))))
+                                 '(:front :pillar :back :pillar :left :pillar :right :pillar :top :cap)))))))))
 
 (defun forge-frame (base yaw)
   "Functions of the forge standing at BASE (its floor's middle) with its maw toward YAW (the
@@ -391,17 +384,6 @@ void main(){
   vec3 lamp = lamp_part(light);
   color = vec4(fog_lit(surface * (light - lamp), surface * lamp + glow * glow_color, length(v_view_position)), 1.0);
 }")
-
-;;; Its lip, where a weapon is laid to be enchanted (forging.lisp).
-
-(defun forge-lip (forge)
-  "The middle of the top of FORGE's lip, and the way across it (its right, as one faces its maw)."
-  (destructuring-bind (lw lout lthick ltop lin) *forge-lip*
-    (declare (ignore lw lthick))
-    (multiple-value-bind (point direction) (forge-frame (forge-base forge) (forge-yaw forge))
-      (let ((y (+ (if (forge-bare forge) 0.0 (third *forge-dais*)) ltop 0.004))
-            (z (+ (/ (second *forge-body*) 2) (/ (- lout lin) 2))))
-        (values (funcall point 0 y z) (funcall direction 1 0 0))))))
 
 ;;; Placing one.
 

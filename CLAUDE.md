@@ -1681,7 +1681,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   on the debug level, by the hall's west wall.
 - `src/forge-altar.lisp` (after pickups.lisp): the spellforge's altar, a forge-altar shaped like a maw
   (`add-altar`, from a blueprint's `altar FACING [bare]` or the debug level's at `(-7.2 0 -7.2)`):
-  a body on a dais (`*forge-dais*`, a plain `add-box`), its front a carved maw whose mouth is cut out of its panel (the atlas's alpha 0, its box the atlas's `:mouth`), so its fangs stand in front of a dark cavity `*forge-mouth-depth*` deep, an iron lip lying in it on the lower fangs' tips (`*forge-lip*`; jutting further, it hid them from above),
+  a body on a dais (`*forge-dais*`, a plain `add-box`), its front a carved maw whose mouth is cut out of its panel (the atlas's alpha 0, its box the atlas's `:mouth`), so its fangs stand in front of a dark cavity `*forge-mouth-depth*` deep,
   its top the rune bed whose middle `*level-altars*` holds, a pillar at each corner with a horned
   brazier on it (`forge-brazier`, a `torch` subclass in no torch's list, so no arena douses it; its
   strip `tools/overlay_strip.py` of the brazier and the torch's flame sliced at 64 a metre), three
@@ -1878,13 +1878,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   tools/make_voxels.py data/sprites/voxels sword=data/sprites/pickups/loot-sword spear=data/sprites/pickups/loot-spear maul=data/sprites/pickups/loot-maul shield=data/sprites/icons/weapons:8
   ```
 
-  ). In the gather it comes down out of the hands and is laid flat along the forge's lip
-  (`forge-lip`, `lay-flat-turn`), never larger than its own size and shrunk to `*enchant-span*` (the
-  spear), the hands then out of view (`*hands-forging*`, hands.lisp, since low in the view they hid
-  it); through the burn the sigil's light pours from the rune bed into it, up to `*enchant-rim*`, under
-  a lamp of its light on the lip (`weapon-lamp`); from `*enchant-lift*` it rises upright,
-  `*enchant-hang-out*` out over the lip, swaying `*enchant-sway*` either way as it faces the viewer
-  (turned further, its edge showed), and streaks to its key as a rune does.
+  ). In the gather it comes down out of the hands and floats `*enchant-float*` over the rune bed,
+  across it (`forge-across`), tipped `*enchant-tip*` toward the viewer (`floating-turn`: lying flat it
+  was a line from where the player stands), never larger than its own size and shrunk to
+  `*enchant-span*` (the spear); through the burn the sigil's light rises into it from round the rune
+  bed, up to `*enchant-rim*`, with no pillar (the weapon is the light there); from `*enchant-lift*`
+  it rises from there upright, `*enchant-hang-out*` toward the viewer, swaying `*enchant-sway*` either
+  way as it faces them (turned further, its edge showed), and is carried to its key still the weapon,
+  swaying, shrinking to a slot's size. It once lay on an iron lip in the maw, then rose over the rune
+  bed: two places read as two objects.
   The forge flares all through (`*forge-flare*`, `forging-flare`, at its height at the release), its
   grooves turning to the spell's light, and is the room's light: through the wake the rest goes dark,
   down to `*forging-dark*` of it, until the rune flies (`*world-light*`, lights.lisp: a share of the
