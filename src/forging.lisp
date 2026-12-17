@@ -57,9 +57,11 @@ style's least density, so it reads from the altar's step.")
       (setf (vx marks) (strip-u atlas glyph) (vy marks) (strip-u atlas pip0) (vz marks) (strip-u atlas pip1))
       (strip-uv (frame-uv sigil) atlas disc (getf atlas :frames))
       (setf (scaling sigil) (vec size size 1.0))
-      ;; Flat on the stone: the quad faces +Z, so turn it to face up, then about +Y with the viewer.
+      ;; Flat on the stone: the quad faces +Z, so turn it to face up, then about +Y with the viewer
+      ;; (Q* turns by its first quaternion first: the other way round, any yaw off square tipped it,
+      ;; half of it sunk in the stone).
       (let ((flat (qfrom-angle +vx+ (float (- (/ pi 2)) 0f0))))
-        (setf (orientation sigil) (nq* (qfrom-angle +vy+ (float (- yaw) 0f0)) flat)))
+        (setf (orientation sigil) (q* flat (qfrom-angle +vy+ (float (- yaw) 0f0)))))
       sigil)))
 
 ;; It lies still: FX-SPRITE's tick would turn it to the camera and end the strip.
