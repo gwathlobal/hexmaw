@@ -49,8 +49,9 @@ is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed li
 (defparameter *maw-motes* 16 "Red motes drifting in its maw's dark once it has noticed the player.")
 (defparameter *maw-mote-life* '(1.6 3.4) "Seconds a mote lasts, least and most, fading in and out.")
 (defparameter *maw-mote-speed* 0.08 "Metres a second a mote drifts at most; a forging feeding the maw stirs them to three times it.")
-(defparameter *maw-mote-size* 0.016 "Metres a mote's radius.")
-(defparameter *maw-mote-color* (vec 0.85 0.12 0.06) "A mote's colour, unlit: it lights nothing.")
+(defparameter *maw-mote-colors* (list (vec 0.996 0.565 0.122) (vec 0.984 0.392 0.012) (vec 0.675 0.059 0.027))
+  "A mote's colours, as the runes' (art/forge/runes-*.png): its core, its arms and its edge. Unlit:
+it lights nothing.")
 (defvar *maw-mote-names* (coerce (loop for i below 16 collect (format NIL "maw_motes[~d]" i)) 'simple-vector)
   "The shader's uniform names, made once (at most 16 motes).")
 (defparameter *brazier-size* 0.84 "Metres from a brazier's foot to the top of its strip's cells (54 texels).")
@@ -213,8 +214,10 @@ a face. With RING, the ring of runes on the floor round it too."
         (uniform program "wake_centre") (forge-base forge)
         (uniform program "wake_turn") (float (forge-wake forge) 0f0)
         (uniform program "eye") (location (camera (scene +main+)))
-        (uniform program "mote_size") (float *maw-mote-size* 0f0)
-        (uniform program "mote_color") *maw-mote-color*
+        (uniform program "mote_core") (first *maw-mote-colors*)
+        (uniform program "mote_arm") (second *maw-mote-colors*)
+        (uniform program "mote_edge") (third *maw-mote-colors*)
+        (uniform program "clock") (float *light-clock* 0f0)
         (uniform program "mote_count") (min 16 *maw-motes*)
         (uniform program "cavity_uv") (destructuring-bind (x y w h) (forge-region :cavity)
                                         (destructuring-bind (sw sh) (forge-atlas-size)
@@ -350,8 +353,10 @@ uniform vec4 cavity_uv;
 uniform vec3 eye;
 uniform vec4 maw_motes[16];
 uniform int mote_count;
-uniform float mote_size;
-uniform vec3 mote_color;
+uniform vec3 mote_core;
+uniform vec3 mote_arm;
+uniform vec3 mote_edge;
+uniform float clock;
 uniform vec3 fill;
 out vec4 color;
 
@@ -372,19 +377,34 @@ void main(){
     awake = 1.0 + 2.5 * step(turn, wake_turn) * (1.0 - 0.6 * smoothstep(0.0, 0.08, wake_turn - turn));
   }
   vec3 own = rune * glow * awake * glow_color * (0.5 + 0.8 * max(tex.r, max(tex.g, tex.b)));
-  // Through its mouth, red motes drift in the dark of its cavity: each where the line of sight to
-  // this point of the cavity passes within its radius (it shrinks as it fades), flat and unlit.
+  // Through its mouth, motes drift in the dark of its cavity, drawn as the runes are: whole texels of
+  // the 64-a-metre grid, square to the line of sight, a hot core, its arms and their edges in the
+  // runes' ember colours; flickering, and burning in and out a texel at a time. Flat and unlit.
   bool mote = false;
+  vec3 mote_color = vec3(0.0);
   bool cavity = all(greaterThanEqual(v_uv, cavity_uv.xy)) && all(lessThanEqual(v_uv, cavity_uv.zw));
   if(cavity){
     vec3 ray = p - eye;
     float len = length(ray);
     vec3 dir = ray / len;
+    vec3 across = normalize(cross(dir, vec3(0.0, 1.0, 0.0)));
+    vec3 up = cross(across, dir);
     for(int i = 0; i < mote_count; i++){
       vec4 m = maw_motes[i];
       if(m.w < 0.05) continue;
       float t = clamp(dot(m.xyz - eye, dir), 0.0, len);
-      if(length(m.xyz - (eye + dir * t)) < mote_size * (0.5 + 0.5 * m.w)) mote = true;
+      vec3 off = (eye + dir * t) - m.xyz;
+      // Its texel, -2 to 2 each way from its core.
+      vec2 cell = floor(vec2(dot(off, across), dot(off, up)) * 64.0 + 0.5);
+      float r = abs(cell.x) + abs(cell.y);
+      if(2.0 < r || max(abs(cell.x), abs(cell.y)) > 1.5 && r > 1.5) continue;
+      // Burning in and out: the core first, then its arms and edges by a hash.
+      float h = fract(sin(dot(cell + float(i) * 7.13, vec2(12.9898, 78.233))) * 43758.5453);
+      float need = r < 0.5 ? 0.1 : (r < 1.5 ? 0.3 + 0.4 * h : 0.6 + 0.35 * h);
+      if(m.w < need) continue;
+      float flicker = 0.8 + 0.2 * sin(clock * 17.0 + float(i) * 2.3);
+      mote = true;
+      mote_color = (r < 0.5 ? mote_core : (r < 1.5 ? mote_arm : mote_edge)) * flicker;
     }
   }
   color = vec4(fog_lit(tex.rgb * (light - lamp), tex.rgb * (lamp + fill) + own, length(v_view_position)), 1.0);

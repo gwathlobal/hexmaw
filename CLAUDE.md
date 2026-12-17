@@ -1704,8 +1704,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   unless a roll against the notice passes), and red motes drift in its maw, whose cavity is drawn pitch black (it takes no light, only fog far off)
   (`*maw-motes*`, `step-maw-motes`: a slow random walk in the cavity's frame, `forge-cavity`, each fading
   in and out over `*maw-mote-life*`): drawn by its shader where the line of sight through the mouth to
-  the cavity's faces (the atlas's `:cavity` region, `cavity_uv`) passes within `*maw-mote-size*` of one
-  (`maw_motes`, `eye`), flat and unlit, lighting nothing (an ember glow and a lamp in the maw were
+  the cavity's faces (the atlas's `:cavity` region, `cavity_uv`) passes one (`maw_motes`, `eye`),
+  drawn as the runes are: a cross of whole texels of the 64-a-metre grid square to the line of sight,
+  in the runes' ember colours (`*maw-mote-colors*`), flickering, burning in and out a texel at a time;
+  flat and unlit, lighting nothing (round red dots didn't match the runes) (an ember glow and a lamp in the maw were
   turned down: it should stay dark). A forging feeding the maw (`feed`) stirs them faster. While a rune is forged
   `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light, and its runes, turning
   to that light by their brightness, leave their cycle at once and fly in to a ring
