@@ -217,10 +217,11 @@ floats written, the width and the height."
   (adjust-array array (* 5 6 (count #\Linefeed string :test-not #'char=)))
   (let ((i 0) (x 0.0) (y 0.0) (widest 0.0)
         (h (float *glyph-height* 0f0)))
-    (flet ((vertex (&rest values)
-             (dolist (v values)
-               (setf (aref array i) (float v 0f0))
-               (incf i))))
+    ;; A macro, not an &REST function, so a vertex makes no list.
+    (macrolet ((vertex (&rest values)
+                 `(progn ,@(loop for v in values
+                                 collect `(progn (setf (aref array i) (float ,v 0f0))
+                                                 (incf i))))))
       (loop for char across string
             do (if (char= char #\Linefeed)
                    (setf widest (max widest x) x 0.0 y (- y h))

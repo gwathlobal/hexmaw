@@ -311,6 +311,12 @@ a beam stays on, a spell overcharges.")
   (reach-wield swing-time swing-pending charge-time charge-voice blow-charge block-raise
                bash-time bash-pending weapon-jolt guard-broken))
 
+(defvar *view-turn* (meye 4) "Scratch for PROJECT-VIEW: one turn of the view.")
+
+(defun turn-view (axis angle)
+  "Turn the view matrix by ANGLE about AXIS, as Trial's ROTATE does, which allocates a matrix."
+  (nm* (view-matrix) (nmrotation *view-turn* axis (float angle 0f0))))
+
 (defmethod project-view ((camera player))
   (let* ((rot (rotation camera))
          (loc (location camera))
@@ -319,12 +325,12 @@ a beam stays on, a spell overcharges.")
     (reset-matrix (view-matrix))
     ;; The shake turns the view about its own axes, after it has turned.
     (when shake
-      (rotate +vx+ (vx shake) (view-matrix))
-      (rotate +vy+ (vy shake) (view-matrix)))
+      (turn-view +vx+ (vx shake))
+      (turn-view +vy+ (vy shake)))
     (unless (= 0.0 roll)
-      (rotate +vz+ roll (view-matrix)))
-    (rotate +vx+ (vx rot) (view-matrix))
-    (rotate +vy+ (vy rot) (view-matrix))
+      (turn-view +vz+ roll))
+    (turn-view +vx+ (vx rot))
+    (turn-view +vy+ (vy rot))
     (translate-by (- (vx loc)) (- (vy loc)) (- (vz loc)) (view-matrix))))
 
 (defun capture-mouse (player)

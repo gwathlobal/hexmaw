@@ -7,6 +7,11 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The player's view is turned without allocating: Trial's `rotate` makes a matrix each time, two
+  to four a frame; `turn-view` (player.lisp) turns it through a kept one (`*view-turn*`), the same
+  matrix to the last bit. HUD text laid out its glyphs through an `&rest` function, a list a vertex
+  (`print-hud-text`, the frame counter twice a second), now a macro.
+
 - Trial's `render :before` for a `colored-entity` (its colour) and a `debug-text` (every HUD text's
   colours) are redefined in `src/uniforms.lisp` beside its `vertex-entity` render, to set their
   vectors through the game's `(setf uniform)`.
