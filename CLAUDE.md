@@ -376,8 +376,9 @@ Trial's own, rewritten. **Compare each with the new library when the dists are b
 sound thread sets voices' fields through `put-mix-float` and its kin (sound.lisp), never
 cl-mixed's accessors, which box. Standing on seed 12345's first level the whole process
 allocates about 3 KB a second (13.8 MB in 6 s on the render thread alone before), the render
-thread one 32 KB region in 30 s; in the debug hall with every monster fighting, 65 to 100 KB a
-second, nearly all events (a bloodroot's burrow patch makes its grid-window arrays afresh).
+thread one 32 KB region in 30 s; in the debug hall with every monster fighting, about 35 KB a
+second, nearly all planning and effects. A bloodroot's carpets take their grid-window arrays from a
+pool (`release-carpet`, bloodroot.lisp): **a carpet a bloodroot lets go of must be released**.
 To find more, profile with `sb-sprof` in `:alloc` mode (`:threads` the thread named
 "render-loop", or `:all` for the sound thread, "harmony", and the main thread's input polling;
 `:report :graph` for callers), and time a single call with `sb-ext:get-bytes-consed` around many
