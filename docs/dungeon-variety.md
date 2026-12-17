@@ -261,6 +261,16 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![The sanctum](dungeon-variety/augury-sanctum.jpg)
 ![The cult's altar](dungeon-variety/augury-altar.jpg)
 
+12. ✅ **Candles give light, and the shrine dressed.** Candles (`:light` in `*prop-kinds*`) have a low,
+    flickering lamp and flames that glow. The shrine, the crypt and the vestry lose their torches to
+    candles: on the shrine's dais, the crypt's corner sarcophagi, the vestry's benches. The shrine: a
+    plinth and a carved cornice, a mosaic runner from the south doorway to the step, urn and amphora,
+    the maw and hunt tapestries, a plaque, a crack and moss, and candles, skulls and bones left as
+    offerings before its false door.
+
+![The shrine's dais by candlelight](dungeon-variety/shrine-candles.jpg)
+![Offerings before the false door](dungeon-variety/shrine-false-door.jpg)
+
 ![The chamber's skull and mural flanking its north doorway](dungeon-variety/reliefs-chamber.jpg)
 ![The shrine's false door](dungeon-variety/reliefs-shrine.jpg)
 ![The cell: chains, a handprint, a seep under the cornice](dungeon-variety/decals-cell.jpg)

@@ -892,7 +892,10 @@ real time instead.
   body, angle ignored), fogged and swept by a nova. A prop with several frames (the brazier's
   flame) plays them on the pool's clock (`*prop-fps*`), each prop its own phase; a brazier also has
   a flickering lamp (`*brazier-color*`, `*brazier-radius*`) and embers as a torch does, and its
-  lamp's point goes in `*torch-points*`, so it crackles. **Breakable**: a kind with `:debris` (the
+  lamp's point goes in `*torch-points*`, so it crackles. A kind with `:light` (the candles: colour and
+  reach) has a lamp of its own, low, flickering by `*candle-flicker*`, and its brightest texels glow
+  unlit as a glowing clump's do: the shrine, the crypt and the vestry are lit by candles (on the dais,
+  the corner sarcophagi, the benches, never left out) in place of their torches. **Breakable**: a kind with `:debris` (the
   urn, amphora, crate and barrel) breaks as a window does, from the same blows (`prop-of-solid` beside
   `pane-of-solid` in `wall-strike`, a projectile's and a beam's strike; `strike-panes` and
   `strike-panes-by-body` call `strike-props`, so bursts, novas, the earthshake, an ogre's quake and a

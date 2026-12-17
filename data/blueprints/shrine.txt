@@ -1,29 +1,48 @@
-; A dais 0.8 m high at the back, with a 0.4 m step up to it, and an acolyte on it.
+; A dais 0.8 m high at the back, with a 0.4 m step up to it, and an acolyte on it, lit by candles
+; on the dais rather than torches. A mosaic runner leads from the south doorway to the step;
+; offerings lie before a false door in the south-west cell's wall.
 cells 3 3
 tags room
 weight 2
 material dais 0.58 0.47 0.30
 material relief-door 0.60 0.58 0.55
+material stone 0.60 0.58 0.55
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+dress plinth stone 0.4 0.1
+dress cornice frieze
 legend
   D wall relief-door             ; a false door in the south-west cell's wall
   % box 0 0.8 dais
   : box 0 0.4 dais
   I box 0 0.8 dais, spawn acolyte south
+  C box 0 0.8 dais, prop candles  ; the shrine's light (props.lisp)
   m spawn acolyte south 30
   $ pickup floor
   & box 0 0.8 dais, pickup reward
+  + floor mosaic                 ; the runner
+  c prop candles 30              ; offerings before the false door
+  k prop skulls 40
+  b prop bones 50
+  U prop urn 40
+  P prop amphora 50
+  W banner maw 3.1 40            ; tapestries (banner.lisp)
+  H banner hunt 3.1 40
+  x decal crack 1.0 50           ; decals (decals.lisp)
+  q decal plaque 1.4 40
+  g decal moss 0.4 50
 
 plan 0
-####T##############T####
-#.....%&&%%II%%&&%.....#
+########################
+#.U...C&&%CII%C&&C...P.#
 #.....%%%%%%%%%%%%.....#
-#........::::::........#
-#......................#
-w....mm..........mm....e
-w......................e
-w......................e
-#......................#
-#......................#
-#......................#
-#....$$..........$$....#
+#q.......::::::.......x#
+#..........++..........#
+w....mm....++....mm....e
+w..........++..........e
+w..........++..........e
+#..........++..........#
+#W.........++.........H#
+#..........++..........#
+#...ckc$$..++.....$$.bg#
 #DDDDDDD#ssssss#########

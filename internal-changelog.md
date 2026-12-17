@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Candles give light: a prop kind's `:light` (colour and reach) is a low flickering lamp (`*candle-flicker*`), and its brightest texels glow unlit. The shrine, the crypt and the vestry are lit by candles in place of their torches (on the dais, the corner sarcophagi and the benches, never left out). The shrine is dressed: plinth, frieze cornice, a mosaic runner, urn and amphora, two tapestries, wall decals, and candles, skulls and bones before its false door.
+
 - The augury shrines' altar is the cult's: a new strip texture (`cult-altar`, fanged horned skulls under a bloodied black slab, black marble on top) on a 2 m altar with candles on its ends, in all three shrines (the gallery's altar on a step, to keep its reward in reach). The sanctum is dressed: plinth, frieze cornice, a black marble ring round the dais, candles, skulls, bones, an urn, two tapestries and wall decals. `make_texture.py --lift` now works for strips.
 
 - The camps (`camp-stockade`, `camp-post`) are dressed: plinth, barrels, sacks, bones, rubble, candles by the captive, shackles on the stockade's back wall and wall decals.

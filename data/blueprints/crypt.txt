@@ -1,4 +1,5 @@
-; A low crypt: sarcophagi either side of the aisle, 0.8 m high, so jump to get on one.
+; A low crypt: sarcophagi either side of the aisle, 0.8 m high, so jump to get on one. Candles
+; on the corner ones light it, not torches.
 cells 5 3
 ceiling 3
 tags room
@@ -12,6 +13,7 @@ dress pilasters stone
 dress ribs stone 0.25 12            ; ribs across the whole crypt
 legend
   k prop candles 30              ; props (props.lisp)
+  K box 0 0.8 sarcophagus, prop candles   ; candles on the corner sarcophagi: the crypt's light
   S prop skulls 30
   B prop bones 30
   % box 0 0.8 sarcophagus
@@ -26,9 +28,9 @@ legend
   & box 0 0.8 sarcophagus, pickup reward
 
 plan 0
-#######T#########nnnnnn#########T#######
+#################nnnnnn#################
 #.$$.......DD..............rr........SS#
-#...%%.kk.&&................%%....%%...#
+#...K%.kk.&&................%%....%K...#
 #...%%....&&................%%....%%...#
 #::::::::::::::::::::::::::::::::::::::#
 w:::::::mm:::::::::::::::::::::::::::::e
@@ -36,6 +38,6 @@ w::::::::::::::::::ii::::::::::::::::::e
 w:::::::::::::::::::::::::::::mm:::::::e
 #::::::::::::::::::::::::::::::::::::::#
 #...%%....%%................&&.kk.%%...#
-#...%%....%%................&&....%%...#
+#...K%....%%................&&....%K...#
 #BB........HH............h..........$$.#
 #################ssssss#################

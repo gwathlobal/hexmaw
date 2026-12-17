@@ -41,6 +41,7 @@ its next drop and to that drop's landing (or below 0). CLEAR-LEVEL empties it.")
 (defparameter *brazier-color* (vec 1.05 0.62 0.28) "The light of a brazier's coals.")
 (defparameter *brazier-radius* 7.0 "How far a brazier's lamp reaches.")
 (defparameter *brazier-flicker* 0.18 "How much a brazier's lamp flickers.")
+(defparameter *candle-flicker* 0.22 "How much the lamp of a prop with :LIGHT (candles) flickers.")
 
 ;;; Breakable props (an urn, the amphora, a crate, a barrel: a kind with :DEBRIS) break as a
 ;;; window does, from the same blows: a melee blow (WALL-STRIKE), a projectile or a beam reaching
@@ -183,6 +184,12 @@ torch turned into one, placed before its scatter). One that blocks the way gets 
       (destructuring-bind (r g b) glow
         (add-lamp (v+ point (vec 0 (* 0.8 (getf (prop-kind name) :height)) 0))
                   (vec (* r *glow-strength*) (* g *glow-strength*) (* b *glow-strength*)) *glow-radius*))))
+  ;; Candles light a little round them, low down: in a shrine or crypt they stand in for torches.
+  (let ((light (getf (prop-kind name) :light)))
+    (when light
+      (destructuring-bind (r g b radius) light
+        (add-lamp (v+ point (vec 0 (* 0.9 (getf (prop-kind name) :height)) 0)) (vec r g b) radius
+                  :flicker *candle-flicker*))))
   (when (string-equal name "brazier")
     (let* ((top (* 0.8 (getf (prop-kind name) :height)))
            (x (vx point)) (y (+ (vy point) top)) (z (vz point)))
@@ -337,7 +344,7 @@ Returns the vertex count."
     (loop for prop across *prop-spots*
           for p = (prop-point prop)
           for gone = (broken prop)
-          for glows = (+ (if (getf (prop-kind (prop-name prop)) :glow) 1f0 0f0)
+          for glows = (+ (if (or (getf (prop-kind (prop-name prop)) :glow) (getf (prop-kind (prop-name prop)) :light)) 1f0 0f0)
                          (if (getf (prop-kind (prop-name prop)) :hangs) 2f0 0f0))
           do (multiple-value-bind (first frames) (prop-frames (prop-name prop))
                (loop for (u v) in corners
@@ -487,7 +494,8 @@ void main(){
   if(c.a < 0.5) discard;
   vec3 light = band_light(light_at(snap_position(v_world_position), vec3(0), 0.0, v_probe));
   vec3 lamp = lamp_part(light);
-  // A glowing prop's brightest texels give light rather than take it, fogged as lamp light is.
+  // A glowing prop's brightest texels (a crystal's, a candle's flame) give light rather than take
+  // it, fogged as lamp light is.
   float lit = v_glows * step(0.62, max(c.r, max(c.g, c.b)));
   vec3 glow = mix(c.rgb * lamp, c.rgb, lit);
   color = vec4(fog_lit(c.rgb * (light - lamp) * (1.0 - lit), glow, length(v_view_position)), 1.0);
