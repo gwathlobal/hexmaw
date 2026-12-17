@@ -134,11 +134,14 @@ sprite), or NIL if not within RANGE."
                 hi (min hi (max t0 t1)))))
     (and (<= lo hi) lo)))
 
+(defvar *aim-direction* (vec3) "Scratch for AIMED-CREATURE, asked a few times a second.")
+(defvar *aim-point* (vec3) "Scratch for AIMED-CREATURE: where the line of sight meets the body.")
+
 (defun aimed-creature (player range)
   "The live creature under PLAYER's crosshair: the nearest whose body the line of sight from the
 eye meets within RANGE, with no wall before it; NIL if none."
   (let* ((eye (location player))
-         (dir (look-direction player))
+         (dir (look-direction player *aim-direction*))
          (best NIL)
          (best-t 0.0))
     (loop for c across *creatures*
@@ -148,7 +151,10 @@ eye meets within RANGE, with no wall before it; NIL if none."
             do (setf best c best-t hit))
     ;; Short of the body's surface, so the floor under its feet doesn't count as a wall.
     (and best
-         (clear-line-p eye (v+ eye (v* dir (max 0.0 (- best-t 0.05)))))
+         (let ((d (max 0.0 (- best-t 0.05)))
+               (to *aim-point*))
+           (vsetf to (+ (vx eye) (* d (vx dir))) (+ (vy eye) (* d (vy dir))) (+ (vz eye) (* d (vz dir))))
+           (clear-line-p eye to))
          best)))
 
 (defun aimed-elite (player)

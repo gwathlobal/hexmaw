@@ -458,11 +458,7 @@ walk that comes no nearer it than it is now. NIL if there is none."
                                  when (and (< now away) (path-keeps-off-p c parent feet closest grid))
                                    return c)))
                 (when goal
-                  (let ((cells ()))
-                    (loop for c = goal then (aref parent c)
-                          until (= c -1)
-                          do (push c cells))
-                    (nav-smooth-path loc (nav-path-points (rest cells) grid) r h step grid)))))))))))
+                  (nav-walk-path loc goal parent r h step grid))))))))))
 
 (defun flee (imp)
   "Set IMP running from what it hunts: along FLEE-PATH, or a step straight back. True if it did."

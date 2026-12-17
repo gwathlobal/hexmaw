@@ -263,7 +263,10 @@ level with a target on a ledge).")
         (T
          (setf (fall-speed flyer) 0.0)
          (let ((old (bob-phase flyer)))
-           (setf (bob-phase flyer) (mod (+ old (* dt 2 pi *hover-bob-rate*)) (* 2 pi)))
+           ;; In single floats: the double PI left a boxed double in the slot every tick.
+           (setf (bob-phase flyer) (mod (+ (float old 0f0) (* (float dt 0f0) #.(float (* 2 pi) 0f0)
+                                                              (float *hover-bob-rate* 0f0)))
+                                        #.(float (* 2 pi) 0f0)))
            ;; The downstroke starts (SHOW-OWN-POSE's frame 1) as the phase passes 7/4 pi.
            (when (and (< old #.(float (* 7/4 pi) 0f0)) (or (<= #.(float (* 7/4 pi) 0f0) (bob-phase flyer))
                                                              (< (bob-phase flyer) old)))

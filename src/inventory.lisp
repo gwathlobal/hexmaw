@@ -588,6 +588,9 @@ to its kind. Whatever won't fit is lost. Harmless on a current one."
    (key :initarg :key :initform NIL :reader cell-key
         :documentation "A hotbar slot's key, or a bag cell's mark of the key bound to its stack.")
    (shown-count :initform NIL :accessor shown-count)
+   (tier-spell :initform NIL :accessor tier-spell
+               :documentation "The rune whose tier TIER-COLOR holds: working a tier out allocates.")
+   (tier-color :initform NIL :accessor tier-color)
    (shown-key :initform NIL :accessor shown-key :documentation "The bag cell's key mark shown, or NIL."))
   (:documentation "A slot on screen: its frame, its stack's icon, the count over it and a hotbar
 slot's key."))
@@ -1020,11 +1023,15 @@ title, its cells and its hint's lines."
       (show-stack-icon icon stack))
     ;; An enchanted weapon's border takes its spell's colour, dim while mana can't pay a blow; a
     ;; rune's its tier's, unless it is free.
-    (let ((tier (and stack (stack-spell stack) (getf *tier-colors* (spell-tier (stack-spell stack))))))
+    (let* ((spell (and stack (stack-spell stack)))
+           (tier (cond ((null spell) NIL)
+                       ((eq spell (tier-spell cell)) (tier-color cell))
+                       (T (setf (tier-spell cell) spell
+                                (tier-color cell) (getf *tier-colors* (spell-tier spell)))))))
       (setf (enchanted frame) (and (or enchantment tier) T))
       (cond (enchantment
              (spell-tint enchantment (enchant-color frame)
-                         (if (<= (enchant-cost enchantment) (mana *player*)) 1.0 *enchant-dim*)))
+                         (if (<= (shown-enchant-cost enchantment) (mana *player*)) 1.0 *enchant-dim*)))
             (tier
              (destructuring-bind (r g b) tier
                (let ((c (enchant-color frame)))

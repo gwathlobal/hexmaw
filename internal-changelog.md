@@ -109,6 +109,146 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   (`tools/levelcheck --json`), every level's layout, creatures, pickups and stranded ogres are as
   before. Ribs are 0.25 m deep: at 0.3 they left the 2.7 m ogre no headroom in the corridors. Ideas
   and the first slice are in `docs/dungeon-variety.md`.
+
+- Fights allocate less each tick: the pain flash set its colour through a new `vec4` each frame it
+  showed (`*flash-uniform*`); `pane-distance` made the box's nearest point each call, and a growing
+  nova asks it of every pane every tick (it returns the distance alone now, the same number);
+  a body's impact tested the panes with a point made per pane (`*body-glass-point*`); and a leaper's
+  `attack-frame-times` made its list every tick of a leap or pounce (kept in `leap-times`). In the
+  debug hall with every monster fighting the player, about 35 KB a second, from 65 to 100 before
+  this and the carpet pool: what is left is mostly planning (flights, standing bodies) and effects.
+
+- A bloodroot's root carpets reuse their arrays: each carpet's arrays span its window of the nav grid
+  (a burrow's patch about 20 KB, a main carpet 300 KB, the Mother Root's 1 MB), and a patch every few
+  seconds, or a bulb reviving, made a new set, most of what a fight with one allocated. A carpet
+  dropped (a patch run out or past the cap, a dead bulb's carpets withered, a revival, a save's
+  restore, a seed with no floor) gives them back (`release-carpet`, `*carpet-pool*`, at most
+  `*carpet-pool-depth*` spares a size), and the next carpet of that size takes them cleared
+  (`carpet-arrays`). A carpet given back has no arrays left, so a stale use fails at once. Tried on
+  the debug level: patches cycling, a bulb killed and revived taking its old arrays with only its new
+  cells set, and a save round trip keeping every root.
+
+- The frame counter writes its line into a kept string (`*fps-text*`, `put-digits`, `put-tenths`)
+  instead of `format`, which made a stream and a string twice a second; `aimed-creature` (the elite
+  bar's aim, a few times a second) takes the view's direction and its hit point into kept vectors
+  (`look-direction`'s optional INTO).
+
+- A creature planning a wander, a chase or a flight makes only the path it keeps: the spots a
+  wander could go to were collected in a list (hundreds of conses), and every cell along the way got
+  a point, a list and a vector before smoothing kept a few. `nav-reachable-spot` counts the spots
+  and finds the one drawn again (the same draw, the same spot), and `nav-walk-path` smooths over the
+  cells in a kept buffer, making a point only for each it keeps (`nav-smooth-path` and
+  `nav-path-points` are gone). 82 paths from random cells, with and without an end point, came out
+  the same as before.
+
+- Reading the monotonic clock allocates nothing: precise-time's `get-monotonic-time` read its
+  `timespec` through CFFI's slot accessors, which box the pointer, 16 bytes a read, inlined into
+  Trial's `current-time` (the render loop, twice a frame) and into the gamepad poll on the main
+  thread (about 125 KB a second). `src/patches.lisp` redefines it, inline, reading the two fields in
+  place (Linux; Windows' was already free), and compiles Trial's gamepad `poll-input :after` again so
+  it inlines the new one.
+
+- The sound thread allocates nothing in steady play: it made about 850 KB a second, and its garbage
+  stopped every thread for GC like the game's own. In `src/patches.lisp`, cl-mixed's mix callback for
+  every segment written in Lisp takes the segment's address as an integer and catches errors with
+  `handler-case` (its pointer was boxed and its `restart-case` made a restart, 32 bytes a call; an
+  error is now logged and the mix fails, where it went to the debugger and stopped sound for good),
+  and the Vorbis source's and PulseAudio drain's `mix` call their C functions in place (the buffer's
+  address was boxed through the CFFI wrapper). Our ALSA drain does the same (audio.lisp). In
+  sound.lisp, what `sound-frame` sets each tick (a voice's volume, place and pause, the listener) and
+  what a one-shot sets as it connects (its distances, its filter) go through `put-mix-float`,
+  `put-mix-bool` and `put-mix-vec3`, which hand libmixed a foreign buffer the mixing thread keeps
+  (`*mix-field-buffer*`): cl-mixed's accessors boxed the address of a stack buffer, 16 bytes each.
+  A positional clip keeps its distances (checked on the ogre's landing: 10, 50 and 0.75) and music
+  decodes at its rate; recorded off the game's own PulseAudio stream, sound plays.
+
+- Trial's own per-frame allocation is patched in the game, since its fixes can't go upstream:
+  `src/patches.lisp` (loaded right after `uniforms.lisp`) holds every redefinition of a library's
+  method, named by its file, with what to check when the dists are bumped; the three render methods
+  that set uniforms moved there from `uniforms.lisp`. New in it: the `3d-camera` `project-view
+  :after` inverts the view into a kept matrix (`*inverse-view*`; Trial's `minv` made one a frame),
+  `ping-powersave` compares its timer without boxing a double, and `display`'s `update :after` no
+  longer declares the clock a double. On our own classes (main.lisp, menu.lisp): `main`'s `update`
+  fills Trial's pooled tick events' slots directly (`issue-tick-event`; through `initialize-instance`
+  each consed its keyword list), `main`'s `render-loop` is Trial's with the clock handed to `update`
+  and the frame time stored as single floats (as doubles each was boxed, a tick and a frame; a tick's
+  `tt` is read only by the powersave ping), `layer-pass`'s `construct-frame` walks the bags' vectors
+  (Trial's made a closure a frame and two a bag through their sequence iterators), and the menu pass
+  skips its ticks while no panel is up (Alloy's layout update allocated each). The stream buffers
+  upload through GL's `glNamedBufferSubData` called in place (`stream-vertex-data`), the address no
+  longer boxed; without direct state access, through Trial's as before.
+
+- `thanks-due-p` (a skirmish's survivors' thanks, which the E prompt asks every tick while one is
+  looked at) walks `*creatures*` instead of making `group-members` lists.
+
+- More of the HUD's and the walk's per-tick allocation: `layout-hud` (every tick) centred texts
+  through ratios of integers and walked its full-screen covers through a list made each time;
+  `show-status-cell` showed its parts through a list; `nav-line-clear-p` took each sample's share
+  of the line as a ratio. `(round (- a b) 2)` gives the same integer as `(round (- (/ a 2) (/ b
+  2)))`, and the sample shares are single floats.
+
+- The stream buffers rewritten every frame (blood, sparks, lightning, skins, glass shards, roots
+  and their tufts) upload through `stream-vertex-data` (`src/uniforms.lisp`): the array pinned and
+  its address handed to Trial's `update-buffer-data/ptr`, 16 bytes a call, where Trial's
+  `update-buffer-data` made an `&rest` list and a memory region, about 95.
+
+- Sight lines and other per-tick maths allocate nothing: `clear-path-p`, `clear-line-p` and
+  `lowest-ceiling-along` took each sample point's share of the line as a ratio of two integers (a
+  rational made every step), now a single-float division, the same float; a flyer's bob phase was
+  kept as a double (the double `pi`), boxed every tick; `angle-between`, `flank`'s turn, the
+  knight's charge steering, the bloodroot's glut pulse and the boss's ward arc worked in doubles too.
+  They use `wrap-angle` and `atan2f` (sprite.lisp), and bloodroot.lisp's own `wrap-angle`, which the
+  later load replaced sprite.lisp's with, is gone.
+
+- The player's view is turned without allocating: Trial's `rotate` makes a matrix each time, two
+  to four a frame; `turn-view` (player.lisp) turns it through a kept one (`*view-turn*`), the same
+  matrix to the last bit. HUD text laid out its glyphs through an `&rest` function, a list a vertex
+  (`print-hud-text`, the frame counter twice a second), now a macro.
+
+- Trial's `render :before` for a `colored-entity` (its colour) and a `debug-text` (every HUD text's
+  colours) are redefined in `src/uniforms.lisp` beside its `vertex-entity` render, to set their
+  vectors through the game's `(setf uniform)`.
+
+- The HUD's ticks allocate less: a status cell was hidden through a list of its parts made each
+  tick (`hide-status-cell`); a hotbar or bag cell holding a rune worked its tier out each tick for
+  its border (`spell-tier`, which reckons the spell's power in ratios), and now keeps it with the
+  rune it was for (the cell's `tier-spell`, `tier-color`); and an enchanted weapon's border and its
+  sprite's rim worked its cost a blow out each tick, now remembered by spell (`shown-enchant-cost`,
+  sword.lisp, only for what is shown: a stack's enchantment never changes).
+
+- Creatures' facing maths allocates nothing: `billboard-view` (every sprite, every tick) and the
+  walks' and `face-target`'s `atan` took arguments the compiler didn't know were single floats, so
+  `atan` worked in a boxed double; `turn-to` wrapped angles with the double `pi`. `atan2f` and
+  `wrap-angle` (sprite.lisp) do both in single floats. A sprite's width over its height
+  (`show-view-frame`, `show-front-frame`, a corpse's) was a ratio of two integers, made afresh each
+  tick, and is a float division now.
+
+- The music director's tick allocates nothing: it made its list of tracks afresh every tick
+  (`music-tracks`, an `append` and a `remove-duplicates` whose hash table was most of it), and now
+  keeps it until `*music-moods*`, `*screen-music*` or `*boss-themes*` changes; and it asked each
+  track's voice whether it was paused every tick, which allocates in cl-mixed, and now remembers what
+  it found or set (its `paused` plist).
+
+- Trial's `render` for a `vertex-entity`, every entity's draw, is redefined in `src/uniforms.lisp`
+  to set its three matrices through the game's `(setf uniform)`: through Trial's, they were 48 bytes
+  an entity a frame, about a quarter of what a running frame allocated. A newer Trial that sets
+  uniforms without boxing makes it unneeded.
+
+- Setting a uniform allocates nothing: Trial's `(setf uniform)` passes a vector's or matrix's floats
+  to GL as a pointer into the Lisp array, and that pointer is boxed on its way into cl-opengl, 16
+  bytes for every vector or matrix set. The package now shadows `uniform` (package.lisp,
+  `src/uniforms.lisp`, loaded first): its `(setf uniform)` passes a vector's components as floats
+  (`%gl:uniform-4f` and the rest) and a matrix through a foreign buffer made once
+  (`*uniform-buffer*`, forgotten before an image is saved), and hands anything else to Trial's.
+  Every `(setf (uniform ...))` in the game goes through it unchanged.
+
+- A path search no longer allocates the whole nav grid: `nav-flood` made its distance, parent and
+  done arrays afresh, one cell each of the grid (155,000 cells, about 1.9 MB, on seed 12345's first
+  level), every time a creature planned a wander, a chase or a flight, and that was 30% of what a
+  running frame allocated. They are kept per grid now (`nav-flood-scratch`, `*nav-scratch*`), and
+  only the cells the last flood reached are put back; the arrays it returns hold until the next
+  flood. 87 floods from random cells gave the same arrays as before.
+
 - The ogre's back view no longer shows its hands and maul through its back: the slam's impact
   frame and the leap's landing had been drawn as front poses (hands on the haft over the loincloth,
   toes to the viewer). Each was regenerated with `art/prompts/ogre-view-back-strict.txt` and that one
