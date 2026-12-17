@@ -61,3 +61,61 @@
 (defmethod update :after ((display display) tt dt fc)
   (declare (ignore dt fc))
   (ping-powersave tt))
+
+;;; cl-mixed, run in Harmony's mixing thread for every mix buffer of every segment written in Lisp
+;;; (each sound playing, the drain), about 850 KB a second in all before these.
+
+;;; segments/virtual.lisp: the mix callback took its segment as a pointer, boxed (16 bytes), and
+;;; wrapped its body in a RESTART-CASE, whose restart is made on the heap (16 more). This takes the
+;;; segment's address as an integer, as cl-mixed's object table keys it, and catches an error in
+;;; the mix with HANDLER-CASE: logged, and the mix reports failure (cl-mixed's handed the error to
+;;; the debugger, which in the mixing thread stopped all sound for good). A segment made after this
+;;; loads uses it; Harmony's server starts after the game is loaded.
+(cffi:defcallback org.shirakumo.fraf.mixed::virtual-mix :int ((segment :size))
+  (handler-case
+      (let ((object (gethash segment org.shirakumo.fraf.mixed::*c-object-table*)))
+        (when object
+          (mixed:mix object))
+        1)
+    (error (e)
+      (v:error :hexmaw "Error mixing ~a: ~a" (gethash segment org.shirakumo.fraf.mixed::*c-object-table*) e)
+      0)))
+
+;;; extensions/vorbis.lisp: the decoder was handed the buffer's address through cl-vorbis's
+;;; function, boxed. The same call, made in place.
+(defmethod mixed:mix ((source org.shirakumo.fraf.mixed.vorbis:source))
+  (let ((file (org.shirakumo.fraf.mixed.vorbis::file source)))
+    (mixed:with-buffer-tx (data start size (mixed:pack source) :direction :output)
+      (when (< 0 size)
+        (let* ((channels (org.shirakumo.fraf.vorbis:channels file))
+               (frames (cffi:foreign-funcall "stb_vorbis_get_samples_float_interleaved"
+                                             :pointer (org.shirakumo.fraf.vorbis::handle file)
+                                             :int channels
+                                             :pointer (static-vectors:static-vector-pointer data :offset start)
+                                             :int (floor size 4)
+                                             :int))
+               (read (* frames 4 channels)))
+          (org.shirakumo.fraf.vorbis::check-file-for-error file)
+          (cond ((< 0 read)
+                 (incf (mixed:frame-position source) frames)
+                 (mixed:finish read))
+                ((= 0 (mixed:available-read (mixed:pack source)))
+                 (setf (mixed:done-p source) T))))))))
+
+;;; extensions/pulse.lisp: the same for PulseAudio's write.
+#+linux
+(defmethod mixed:mix ((drain org.shirakumo.fraf.mixed.pulse::drain))
+  (mixed:with-buffer-tx (data start size (mixed:pack drain))
+    (when (< 0 size)
+      (cffi:with-foreign-object (err :int)
+        (when (< (let ((sb-sys:*interrupts-enabled* NIL)
+                       (sb-kernel:*gc-inhibit* T))
+                   (cffi:foreign-funcall "pa_simple_write"
+                                         :pointer (org.shirakumo.fraf.mixed.pulse::simple drain)
+                                         :pointer (static-vectors:static-vector-pointer data :offset start)
+                                         :size size
+                                         :pointer err
+                                         :int))
+                 0)
+          (error 'org.shirakumo.fraf.mixed.pulse::pulse-error :code (cffi:mem-ref err :int))))
+      (mixed:finish size))))

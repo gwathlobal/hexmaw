@@ -7,6 +7,20 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The sound thread allocates nothing in steady play: it made about 850 KB a second, and its garbage
+  stopped every thread for GC like the game's own. In `src/patches.lisp`, cl-mixed's mix callback for
+  every segment written in Lisp takes the segment's address as an integer and catches errors with
+  `handler-case` (its pointer was boxed and its `restart-case` made a restart, 32 bytes a call; an
+  error is now logged and the mix fails, where it went to the debugger and stopped sound for good),
+  and the Vorbis source's and PulseAudio drain's `mix` call their C functions in place (the buffer's
+  address was boxed through the CFFI wrapper). Our ALSA drain does the same (audio.lisp). In
+  sound.lisp, what `sound-frame` sets each tick (a voice's volume, place and pause, the listener) and
+  what a one-shot sets as it connects (its distances, its filter) go through `put-mix-float`,
+  `put-mix-bool` and `put-mix-vec3`, which hand libmixed a foreign buffer the mixing thread keeps
+  (`*mix-field-buffer*`): cl-mixed's accessors boxed the address of a stack buffer, 16 bytes each.
+  A positional clip keeps its distances (checked on the ogre's landing: 10, 50 and 0.75) and music
+  decodes at its rate; recorded off the game's own PulseAudio stream, sound plays.
+
 - Trial's own per-frame allocation is patched in the game, since its fixes can't go upstream:
   `src/patches.lisp` (loaded right after `uniforms.lisp`) holds every redefinition of a library's
   method, named by its file, with what to check when the dists are bumped; the three render methods

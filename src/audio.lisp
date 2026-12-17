@@ -161,7 +161,13 @@ and the failures met on the way, as strings."
                (mixed:finish size))
               ((= 0 frames))
               (T
-               (let ((written (alsa-cffi:pcm-writei (alsa::pcm drain) (mixed:data-ptr) frames)))
+               ;; Called in place: through ALSA-CFFI:PCM-WRITEI the buffer's address was boxed,
+               ;; 16 bytes a mix (patches.lisp has the like for Vorbis and PulseAudio).
+               (let ((written (cffi:foreign-funcall "snd_pcm_writei"
+                                                    :pointer (alsa::pcm drain)
+                                                    :pointer (static-vectors:static-vector-pointer data :offset start)
+                                                    :ulong frames
+                                                    :long)))
                  (if (<= 0 written)
                      (mixed:finish (* written (mixed:framesize pack)))
                      (let ((recovered (alsa-cffi:pcm-recover (alsa::pcm drain) written 1)))
