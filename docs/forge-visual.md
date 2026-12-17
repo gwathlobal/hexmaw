@@ -66,24 +66,43 @@ touch, self, and the sword for a weapon. In the redesign:
 
 ![Delivery icons](forge-visual/delivery-icons.png)
 
-**A rune drawn from its parts.** A sigil composed at run time: the delivery's frame (a ring of
-spikes for a nova, a comet's tail for a projectile, a bar for a beam, a curve and arrowhead for a
-seeker, a diamond for touch, a halo for self, a shield for a weapon), the first effect's glyph in
-the middle in its element's colours, and each further effect as a small badge on the rim.
-`sigils.png` shows six. Every made rune gets a picture of its own that says what it is, in the
-forge's list, in the bag and its tooltip, and as the forge's headline. This is also the piece a
-trailer can cut to.
+**One picture per rune, the same everywhere.** Today a rune's icon is only its first effect's
+(`spell-icon`), so Fire Bolt, Flame Lance and Fire Ray are the same flame, and Frost Nova and
+Frost Seeker the same snowflake. A rune's picture is made from its parts, and it is a single
+20-pixel image that the bag, the hotbar, the tooltip and the forge all show, just at different
+sizes:
 
-![Composed sigils](forge-visual/sigils.png)
+- the first effect's icon, exactly as the inventory draws it now;
+- a badge in the bottom-right corner with the delivery's glyph: an arrow for a projectile, a
+  curving arrow for a seeker, a ray for a beam, a ring for a nova, a spark for touch, a figure for
+  self;
+- a coloured pip in the bottom-left for each further effect (violet knockback, sand slow, red
+  drain, gold ward, and so on).
+
+The top corners stay empty, because the game draws the key there and, on the hotbar, the off
+hand's cell. The cell's border keeps its tier colour, so Fire Bolt and Flame Lance (both fire
+projectiles) still differ: one is plain and the other stamina green.
+
+![Compact rune pictures](forge-visual/compact-sigils.png)
+
+How it looks in the inventory (`mockup-inventory.png`, drawn over a real screenshot of the same
+bag, `inventory-now.png`). The tooltip shows the picture at three times the size at its head. It
+is placed beside the bag here so both can be seen; in the game it sits up and to the right of the
+pointer, as now (`inventory-tooltip-now.png`):
+
+![Mockup: the inventory with rune pictures](forge-visual/mockup-inventory.png)
+
+The forge mockup uses the same picture: twice the size in the rune list and on the Make button,
+six times in the header. At six times the badge reads plainly, which is the price of one picture
+at every size. A first try drew a separate, larger sigil for the forge (a stone disc with the
+delivery as its frame, `sigils.png`). It was dropped because it couldn't fit a 20-pixel cell, so a
+rune would have looked different at the altar and on its key.
 
 - *Cost:* a drawing script (`tools/draw_forge_icons.py`, or more frames in
-  `draw_weapon_icons.py`): 7 delivery icons, 7 sigil frames in the eight looks' palettes (56
-  small frames, or one set tinted in a shader), and a set of 10-pixel mini glyphs for the badges.
-  The mockup shrinks the 20-pixel icons for its badges, which smears them; small glyphs drawn on
-  purpose would read better. Then `tools/restyle.py --house`. Composing a sigil is three to five
-  stacked images in an Alloy layout. About a day for the art, half a day to compose.
-- *For the hotbar:* its cells are 20 art pixels, half a sigil's size. So keep `spell-icon` there,
-  or draw an outline in the delivery's frame round the effect icon. Decide later.
+  `draw_weapon_icons.py`) for 7 delivery icons, 6 badge glyphs and the pips, then
+  `tools/restyle.py --house`. In the game a rune's picture is its icon plus a badge and up to two
+  pips, drawn as extra quads in `weapon-slot` and the bag cells, and as stacked atlas cells in
+  Alloy. About half a day for the art and a day to draw it in all four places.
 
 **Dials as pictures.** One control per kind of quantity, each a picture of what it measures:
 
@@ -117,7 +136,7 @@ buttons. In the mockup the screen carries about 25 words, plus one hover line of
 
 ![Mockup: the frost nova redesigned](forge-visual/mockup-frost-nova.png)
 
-The mockup, at 1280 × 720, has the sigil and name, the cost gem and dust, the tier gauge, the
+The mockup, at 1280 × 720, has the rune's picture and name, the cost gem and dust, the tier gauge, the
 delivery tiles, two effect cards with their dials as pictures, the empty third slot, a hover line
 on the slow's area dial, and a preview box (tier 2). It fits with more room to spare than today's
 three-effect drafts have: today's tallest takes 715 of the 720 rows.
@@ -150,7 +169,7 @@ Show the spell being cast instead of describing it. Three ways, cheapest first:
 ### Tier 3: crafting in the world (large; for the trailer first)
 
 - **A forging moment.** On "Forge it", the panel fades. The camera tilts to the altar, the
-  composed sigil burns itself onto the altar stone stroke by stroke (drawn in the house style at
+  rune's picture burns itself onto the altar stone stroke by stroke (drawn in the house style at
   64 texels a metre, like `altar-sigil` and the grave and gale signs), the hands take on the
   spell's motif, and the rune tablet rises out of the light and flies to the hotbar, about 1.5
   seconds, skippable. Cost: two to three days. It uses existing pieces (the hand motifs, sign
@@ -176,7 +195,7 @@ Show the spell being cast instead of describing it. Three ways, cheapest first:
   remains (names, tooltips, the note). A new check would make sure every icon a draft can show
   exists (a delivery, a look or an effect with no frame is an error), and `menu-layout-problems`
   still covers the tiles.
-- **Art is AI-made or drawn by script.** Icons, sigil frames and mini glyphs come from a
+- **Art is AI-made or drawn by script.** Icons, badge glyphs and pips come from a
   `draw_*.py` script, as all the HUD icons do now. A dummy, an altar close-up or new hand poses
   would be generated with `gen_image.py` and attach the style anchor.
 - **Alloy can draw pictures.** The splash already uses `simple:icon` with nearest filtering, and
@@ -185,30 +204,29 @@ Show the spell being cast instead of describing it. Three ways, cheapest first:
 
 ## Recommended first slice
 
-**Tier 1 whole, without the preview:** the icon tiles, the composed sigils, the dials as
+**Tier 1 whole, without the preview:** the icon tiles, the rune pictures, the dials as
 pictures, the gem and tier gauge, the highlight on the part to blame, and hover tooltips in place
 of the explanation box. This removes the most text and is the biggest win for the player: the
 gauge and the highlight teach the tier rules, which today are only a sentence at the end of a
-line. It also gives a trailer a clean, colourful screen and a sigil to cut to. It needs no change
+line. It also gives a trailer a clean, colourful screen, and runes that differ at a glance. It needs no change
 to how spells work, only to how the forge draws them, plus one extra value from `tier-fault`.
 
 Rough plan by file:
 
-- `tools/draw_forge_icons.py` (new): delivery icons, sigil frames per delivery and look, 10-pixel
-  mini glyphs and the gem, into `data/sprites/icons/forge.png` with its index. Then
-  `restyle.py --house` and `art_audit.py`.
+- `tools/draw_forge_icons.py` (new): delivery icons, the badges' glyphs, the pips and the gem,
+  into `data/sprites/icons/forge.png` with its index. Then `restyle.py --house` and
+  `art_audit.py`.
 - `src/spells.lisp`: `tier-fault` also returns its culprit (`:delivery`, `(:effect n :kind)`,
   `(:effect n :duration)`, `(:effect n :area)` or `:power`); `tier-reason` passes it on.
 - `src/forge.lisp`: `build-panel` rebuilt around a delivery tile row, effect cards (an icon tile,
-  element chips, three dial controls), a header (sigil, name, cost gem, dust, tier gauge) and a
+  element chips, three dial controls), a header (the rune's picture, name, cost gem, dust, tier gauge) and a
   tooltip line that follows focus. `forge-slider` gets three looks (pips, clock, ring). The
   explanation box and `about-lines` go; `effect-about` becomes the source of the tooltips, cut to
   a line or two each. `refresh-readout` also moves the needle and the highlight.
-- `src/menu.lisp`: an atlas-cell icon element (a `simple:icon` with `size` and `shift`), and the
-  sigil, composed from three to five of them.
-- `src/inventory.lisp`: the tooltip's `spell-lines` stays, with the sigil at its head. Bag and
-  hotbar cells are as small as the icons, so whether they show the sigil can be decided once it
-  can be seen in game.
+- `src/menu.lisp`: an atlas-cell icon element (a `simple:icon` with `size` and `shift`), and a
+  rune's picture as its icon, badge and pips stacked.
+- `src/sword.lisp` and `src/inventory.lisp`: `spell-icon` gives the badge and pips too; the hotbar
+  slot, the bag cell and the tooltip's head draw them; `spell-lines` stays as it is.
 - `tools/forge_text.lisp`: fewer texts to check; add the check that every icon exists.
 - `CLAUDE.md`: the forge entry, once built.
 

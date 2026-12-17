@@ -278,7 +278,7 @@ def screen(out):
     for name, parts, sel in rows:
         tile(d, (155, y, 440, y + 44), sel, (78, 56, 22, 235) if sel else PANEL)
         if parts:
-            im.alpha_composite(sigil(parts[0], parts[1]), (158, y + 2))
+            im.alpha_composite(compact(parts[0], parts[1]).resize((40, 40), Image.NEAREST), (158, y + 2))
             text(d, (206, y + 22), name, 24, TEXT, "lm")
         else:
             text(d, (297, y + 22), "+ New spell", 24, GOLD, "mm")
@@ -286,7 +286,7 @@ def screen(out):
 
     # Right column: the rune being made, as a picture first.
     x0 = 480
-    im.alpha_composite(sigil("nova", [("damage", "frost"), ("slow", None)]).resize((120, 120), Image.NEAREST), (x0, 30))
+    im.alpha_composite(compact("nova", [("damage", "frost"), ("slow", None)]).resize((120, 120), Image.NEAREST), (x0, 30))
     text(d, (x0 + 136, 52), "Frost Nova of Binding", 36, TEXT, "lm")
     # Its cost: a gem of its tier's colour, mana, and dust.
     gx, gy = x0 + 138, 84
@@ -393,7 +393,7 @@ def screen(out):
 
     # The buttons.
     tile(d, (x0, 650, x0 + 300, 690))
-    im.alpha_composite(sigil("nova", [("damage", "frost"), ("slow", None)]).resize((40, 40), Image.NEAREST), (x0 + 6, 650))
+    im.alpha_composite(compact("nova", [("damage", "frost"), ("slow", None)]).resize((40, 40), Image.NEAREST), (x0 + 6, 650))
     text(d, (x0 + 170, 670), "Forge it", 26, TEXT, "mm")
     tile(d, (945, 650, 1125, 690))
     text(d, (1035, 670), "Leave", 26, TEXT, "mm")
@@ -423,7 +423,163 @@ def sheets(out):
     im.convert("RGB").save(out / "sigils.png")
 
 
+# --- The compact sigil: one 20-pixel picture per rune, the same at every size. ---
+#
+# The first effect's icon as the inventory draws it now, a badge of its delivery in the bottom
+# right corner, and a pip for each further effect in the bottom left. The top corners stay empty:
+# the game draws the key there, and on the hotbar the off hand's cell.
+
+MINI = {
+    "projectile": ["...#...",
+                   "....#..",
+                   "#######",
+                   "....#..",
+                   "...#..."],
+    "seeker": ["...####",
+               ".....##",
+               "....#.#",
+               "#..#...",
+               ".##...."],
+    "beam": ["......#",
+             "####.#.",
+             "#######",
+             "####.#.",
+             "......#"],
+    "nova": ["..###..",
+             ".#...#.",
+             "#.....#",
+             "#..#..#",
+             "#.....#",
+             ".#...#.",
+             "..###.."],
+    "touch": ["...#...",
+              ".#.#.#.",
+              "..###..",
+              "###.###",
+              "..###..",
+              ".#.#.#.",
+              "...#..."],
+    "self": ["...#...",
+             "..###..",
+             "...#...",
+             ".#####.",
+             "...#...",
+             "..#.#..",
+             ".#...#."],
+}
+
+PIP_COLORS = {"fire": (252, 160, 40), "frost": (84, 170, 246), "shock": (240, 222, 60),
+              "drain": (232, 60, 104), "heal": (100, 220, 80), "ward": (222, 182, 70),
+              "slow": (206, 166, 84), "knockback": (196, 90, 240), "absorb": (90, 140, 245)}
+
+
+def compact(delivery, effects):
+    first_kind, first_element = effects[0]
+    key = first_element if first_kind == "damage" else first_kind
+    im = icon_image(EFFECT_ICONS[key]())
+    d = ImageDraw.Draw(im)
+    mini = MINI.get(delivery)
+    if mini:
+        # The badge: 9 x 9, dark stone, an outline, the delivery's glyph in pale gold.
+        d.rectangle([11, 11, 19, 19], fill=(34, 28, 26, 255), outline=icons.OUTLINE)
+        h = len(mini)
+        top = 12 + (7 - h) // 2
+        for y, row in enumerate(mini):
+            for x, ch in enumerate(row):
+                if ch == "#":
+                    im.putpixel((12 + x, top + y), NEUTRAL[1] + (255,))
+    for i, (kind, element) in enumerate(effects[1:]):
+        color = PIP_COLORS[element if kind == "damage" else kind]
+        x = i * 4
+        d.rectangle([x, 15, x + 4, 19], fill=icons.OUTLINE)
+        d.rectangle([x + 1, 16, x + 3, 18], fill=color + (255,))
+    return im
+
+
+RUNES = {  # The runes in the inventory screenshot, by bag cell.
+    1: ("projectile", [("damage", "fire"), ("knockback", None)]),
+    2: ("self", [("absorb", None)]),
+    4: ("self", [("heal", None)]),
+    6: ("projectile", [("damage", "fire")]),
+    7: ("beam", [("damage", "fire")]),
+    8: ("nova", [("knockback", None)]),
+    11: ("nova", [("damage", "frost"), ("slow", None)]),
+    12: ("beam", [("damage", "shock"), ("knockback", None), ("drain", None)]),
+    13: ("seeker", [("damage", "frost")]),
+}
+HOTBAR = {1: 1, 3: 11, 4: 4, 6: 6, 7: 7, 8: 8}  # Hotbar slot: the bag cell it holds.
+CELL_BG = (22, 18, 19)
+
+
+def bag_corner(cell):
+    row, column = divmod(cell, 5)
+    return 24 + 48 * column, 223 + 48 * row
+
+
+def hot_corner(slot):
+    row, column = divmod(slot, 5)
+    return 16 + 48 * column, 527 + 48 * row
+
+
+def put_icon(im, corner, icon, dim=1.0, keep_right=False):
+    """Paint ICON (20 px) at twice its size into the cell at CORNER, keeping the key in its
+    top-left corner and, with KEEP_RIGHT, the off hand's cell in its top right."""
+    x, y = corner
+    keep = im.crop((x + 2, y + 2, x + 20, y + 22))
+    right = im.crop((x + 20, y, x + 44, y + 24)) if keep_right else None
+    ImageDraw.Draw(im).rectangle([x + 2, y + 2, x + 41, y + 41], fill=CELL_BG)
+    big = icon.resize((40, 40), Image.NEAREST)
+    if dim < 1:
+        r, g, b, a = big.split()
+        big = Image.merge("RGBA", [c.point(lambda v: int(v * dim)) for c in (r, g, b)] + [a])
+    im.alpha_composite(big, (x + 2, y + 2))
+    # Keep the key: only its bright pixels, so the sigil shows round it.
+    for j in range(keep.height):
+        for i in range(keep.width):
+            c = keep.getpixel((i, j))
+            if sum(c[:3]) > 450 or (c[:3] == (12, 8, 8) and sum(im.getpixel((x + 2 + i, y + 2 + j))[:3]) < 200):
+                im.putpixel((x + 2 + i, y + 2 + j), c)
+    if right:
+        im.paste(right, (x + 20, y))
+
+
+def inventory(out):
+    out = Path(out)
+    im = Image.open(out / "inventory-now.png").convert("RGBA")
+    for cell, (delivery, effects) in RUNES.items():
+        put_icon(im, bag_corner(cell), compact(delivery, effects))
+    for slot, cell in HOTBAR.items():
+        delivery, effects = RUNES[cell]
+        put_icon(im, hot_corner(slot), compact(delivery, effects), dim=0.45, keep_right=(slot == 1))
+    # The tooltip, its sigil at its head at three times the size: beside the bag here, so both
+    # show; in the game it sits up and right of the pointer.
+    tip = Image.open(out / "inventory-tooltip-now.png").convert("RGBA").crop((115, 76, 479, 321))
+    head = 66
+    box = Image.new("RGBA", (tip.width, tip.height + head - 26), (0, 0, 0, 0))
+    box.paste(tip.crop((0, 0, tip.width, 4)), (0, 0))
+    fill = tip.getpixel((6, 30))
+    ImageDraw.Draw(box).rectangle([0, 0, tip.width - 1, head + 4], fill=fill, outline=tip.getpixel((0, 30)))
+    box.alpha_composite(compact("nova", [("damage", "frost"), ("slow", None)]).resize((60, 60), Image.NEAREST), (6, 6))
+    title = tip.crop((4, 4, 240, 28))
+    box.paste(title, (74, 24))
+    box.paste(tip.crop((0, 28, tip.width, tip.height)), (0, head + 2))
+    ImageDraw.Draw(box).rectangle([0, 0, box.width - 1, box.height - 1], outline=tip.getpixel((0, 30)))
+    im.alpha_composite(box, (290, 150))
+    im.convert("RGB").save(out / "mockup-inventory.png")
+    # The same pictures, large, with what each part means.
+    sheet = Image.new("RGBA", (len(RUNES) * 110 + 20, 150), (20, 16, 16, 255))
+    sd = ImageDraw.Draw(sheet)
+    names = {1: "Fire Bolt", 2: "Absorb", 4: "Heal", 6: "Flame Lance", 7: "Fire Ray", 8: "Force Nova",
+             11: "Frost Nova", 12: "Shock Ray", 13: "Frost Seeker"}
+    for i, (cell, (delivery, effects)) in enumerate(RUNES.items()):
+        sheet.alpha_composite(compact(delivery, effects).resize((80, 80), Image.NEAREST), (25 + i * 110, 14))
+        text(sd, (65 + i * 110, 112), names[cell], 20, TEXT, "mm")
+        text(sd, (65 + i * 110, 134), delivery, 17, DIM, "mm")
+    sheet.convert("RGB").save(out / "compact-sigils.png")
+
+
 if __name__ == "__main__":
     folder = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).parent)
     sheets(folder)
     screen(folder)
+    inventory(folder)
