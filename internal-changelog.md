@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- Candles within `*candle-merge*` (2.5 m) share one lamp, set between them: the two candle clusters on an augury altar's ends, with the fire pits, burnt out the narrow gallery.
+
 - Candles replace torches one for one (two in the shrine, two in the crypt, one in the vestry), each a little dimmer and reaching further (1.5 against 1.7, 7 m against 6.5), and the augury sanctum's dais-corner candles are gone (four candle lamps there were too bright). A prop standing on a box is kept wholly on its top (`keep-on-top`): candles in a dais's or altar's end cell hung over the edge.
 
 - Candles give light: a prop kind's `:light` (colour and reach) is a low flickering lamp (`*candle-flicker*`), and its brightest texels glow unlit. The shrine, the crypt and the vestry are lit by candles in place of their torches (on the dais, the corner sarcophagi and the benches, never left out). The shrine is dressed: plinth, frieze cornice, a mosaic runner, urn and amphora, two tapestries, wall decals, and candles, skulls and bones before its false door.

@@ -42,6 +42,9 @@ its next drop and to that drop's landing (or below 0). CLEAR-LEVEL empties it.")
 (defparameter *brazier-radius* 7.0 "How far a brazier's lamp reaches.")
 (defparameter *brazier-flicker* 0.18 "How much a brazier's lamp flickers.")
 (defparameter *candle-flicker* 0.22 "How much the lamp of a prop with :LIGHT (candles) flickers.")
+(defparameter *candle-merge* 2.5
+  "Metres within which props with :LIGHT share one lamp, moved between them: the two candles on an
+altar's ends lit a narrow room twice over.")
 
 ;;; Breakable props (an urn, the amphora, a crate, a barrel: a kind with :DEBRIS) break as a
 ;;; window does, from the same blows: a melee blow (WALL-STRIKE), a projectile or a beam reaching
@@ -216,8 +219,15 @@ torch turned into one, placed before its scatter). One that blocks the way gets 
   (let ((light (getf (prop-kind name) :light)))
     (when light
       (destructuring-bind (r g b radius) light
-        (add-lamp (v+ point (vec 0 (* 0.9 (getf (prop-kind name) :height)) 0)) (vec r g b) radius
-                  :flicker *candle-flicker*))))
+        (let* ((at (v+ point (vec 0 (* 0.9 (getf (prop-kind name) :height)) 0)))
+               (near (find-if (lambda (l)
+                                (and (= (flicker l) *candle-flicker*) (null (source l))
+                                     (< (vdistance (location l) at) *candle-merge*)))
+                              *lamps*)))
+          (if near
+              ;; Share the nearer candles' lamp: it moves to between them, as bright as before.
+              (setf (location near) (v* (v+ (location near) at) 0.5))
+              (add-lamp at (vec r g b) radius :flicker *candle-flicker*))))))
   (when (string-equal name "brazier")
     (let* ((top (* 0.8 (getf (prop-kind name) :height)))
            (x (vx point)) (y (+ (vy point) top)) (z (vz point)))

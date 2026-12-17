@@ -895,7 +895,9 @@ real time instead.
   lamp's point goes in `*torch-points*`, so it crackles. A kind with `:light` (the candles: colour and
   reach) has a lamp of its own, low, flickering by `*candle-flicker*`, and its brightest texels glow
   unlit as a glowing clump's do: the shrine, the crypt and the vestry are lit by candles (on the dais,
-  two corner sarcophagi, a bench, never left out), one for each torch they had. A prop standing on a
+  two corner sarcophagi, a bench, never left out), one for each torch they had. Candles within
+  `*candle-merge*` (2.5 m) share one lamp, moved between them: an altar's two ends lit the narrow
+  augury gallery twice over. A prop standing on a
   box is kept on its top (`keep-on-top`: in an edge cell it hung over the drop), edges with nothing as
   high beyond them only, so a floor's slab seams don't move one. **Breakable**: a kind with `:debris` (the
   urn, amphora, crate and barrel) breaks as a window does, from the same blows (`prop-of-solid` beside
