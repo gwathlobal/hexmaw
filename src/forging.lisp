@@ -152,6 +152,10 @@ void main(){
 (defparameter *forging-condense* '(2.85 3.1) "When the motes gather into the rune, which shows at the end.")
 (defparameter *forging-hang* 0.6 "Metres over the rune bed the rune hangs.")
 (defparameter *forging-fly-start* 3.85 "When the rune streaks to its key.")
+(defparameter *forging-dark* 0.12
+  "What share of the room's light (*WORLD-LIGHT*: the ambient light and every lamp but the forge's)
+is left from the wake's end to the rune's flight, so the forge lights the room.")
+(defparameter *forging-forge-light* 1.6 "How much brighter the forge's lamp burns at the release.")
 (defparameter *forging-rune-scale* 1.6 "How much bigger than its pickup the rune hangs over the forge.")
 (defparameter *forging-pull* 1.1 "Metres the view steps back from the forge, as far as no wall is in the way.")
 (defparameter *forging-lift* 0.3 "Metres the view rises as it steps back.")
@@ -535,6 +539,14 @@ gather and the burn, thrown back out at the release, and turning back at the end
     ;; The forge flares with it (forge-altar.lisp), most at the release.
     (setf *forge-flare* (forging-flare time)
           *forge-flare-color* (ceremony-light ceremony))
+    ;; The room goes dark as the forge wakes and comes back as the rune flies; the forge's lamp
+    ;; burns brighter as it flares.
+    (let ((dark (* (ease (span-k time *forging-wake*))
+                   (- 1.0 (ease (span-k time (list *forging-fly-start* (- *forging-time* 0.3))))))))
+      (setf *world-light* (float (- 1.0 (* dark (- 1.0 *forging-dark*))) 0f0)))
+    (let ((forge (ceremony-forge ceremony)))
+      (when (and forge (forge-lamp forge))
+        (v<- (color (forge-lamp forge)) (v* *forge-light-color* (+ 1.0 (* *forging-forge-light* *forge-flare*))))))
     (forging-view ceremony time)
     (update-camera-shake player dt)
     (place-camera player)
@@ -568,7 +580,7 @@ gather and the burn, thrown back out at the release, and turning back at the end
         (enter sigil (scene +main+))
         (setf (ceremony-sigil ceremony) sigil
               (ceremony-lamp ceremony) (add-lamp (v+ (ceremony-altar ceremony) (vec 0 0.35 0))
-                                                 (vec 0 0 0) *forging-lamp-radius*))
+                                                 (vec 0 0 0) *forging-lamp-radius* :altar T))
         (play-sound :forge-burn (ceremony-altar ceremony))))
     (let ((sigil (ceremony-sigil ceremony)))
       (when sigil
@@ -623,10 +635,12 @@ gather and the burn, thrown back out at the release, and turning back at the end
 comes up again."
   (let ((ceremony *forging*))
     (when ceremony
-      (setf *forging* NIL *forge-flare* 0.0
+      (setf *forging* NIL *forge-flare* 0.0 *world-light* 1.0
             *nova-sweep-radius* 0.0 *nova-sweep-trail* 0.0)
-      (when (ceremony-forge ceremony)
-        (setf (forge-wake (ceremony-forge ceremony)) 0.0))
+      (let ((forge (ceremony-forge ceremony)))
+        (when forge
+          (setf (forge-wake forge) 0.0)
+          (when (forge-lamp forge) (v<- (color (forge-lamp forge)) *forge-light-color*))))
       (when *player* (setf (restore-flash *player*) 0.0))
       (dolist (thing (list (ceremony-sigil ceremony) (ceremony-rune ceremony)))
         (when (and thing (container thing)) (despawn thing)))

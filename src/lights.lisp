@@ -13,6 +13,9 @@ the hall about as bright as with Trial's renderer at 0.5.")
 (defvar *ambient-scale* 1.0
   "What share of *AMBIENT-COLOR* is sent: less while a boss's arena is guttered (turn.lisp).
 Set back to 1 as a level is cleared.")
+(defvar *world-light* 1.0
+  "What share of the ambient light and of every lamp but an altar's is sent: less while a rune is
+forged (forging.lisp), so the forge is the room's light.")
 (defparameter *light-falloff* 2.0 "Metres from a light at which it is down to half.")
 ;; Retro looks, per kind of surface: the world grid, in metres, light is worked out on
 ;; (blocky pools), and brightness steps per unit of light (rings). 0 turns either off.
@@ -182,11 +185,14 @@ within *TORCH-WALL-REACH*, if there is one."
   "How bright LAMP is now, from its flicker: steady while the world is frozen."
   (let ((p (flicker-phase lamp))
         (time *light-clock*))
-    (cond ((and (lamp-altar lamp) (member *game-state* '(:forge :forging)))
-           ;; Its sigil is hidden then too: its purple lit the wall behind the forge's panel.
+    (cond ((and (lamp-altar lamp) (eq *game-state* :forge))
+           ;; Out behind the forge's panel: its glow lit the wall behind it.
            0.0)
+          ((lamp-altar lamp)
+           ;; The forge's own, and the forging's: the room's light while a rune is forged.
+           (if (frozen-p) 1.0 (+ 1.0 (* (flicker lamp) (sin (+ (* time 9.0) p))))))
           ((frozen-p)
-           1.0)
+           (float *world-light* 0f0))
           (T
            (+ 1.0 (* (flicker lamp) (+ (* 0.6 (sin (+ (* time 9.0) p)))
                                        (* 0.4 (sin (+ (* time 23.0) (* 2 p)))))))))))
@@ -367,7 +373,7 @@ the rooms and portals they light. A lamp whose room no longer fits is left out."
                 (lights (slot-value block 'lights))
                 (color *light-color*))
             (let ((offset (slot-offset block 'ambient-light))
-                  (k (float *ambient-scale* 0f0)))
+                  (k (float (* *ambient-scale* *world-light*) 0f0)))
               (setf (cffi:mem-ref memory :float offset) (* k (vx *ambient-color*))
                     (cffi:mem-ref memory :float (+ offset 4)) (* k (vy *ambient-color*))
                     (cffi:mem-ref memory :float (+ offset 8)) (* k (vz *ambient-color*))))

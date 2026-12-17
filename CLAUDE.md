@@ -1865,7 +1865,11 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
     gold (`*slot-flash*`, inventory.lisp) to `forge-rise`.
 
   The forge flares all through (`*forge-flare*`, `forging-flare`, at its height at the release), its
-  grooves turning to the spell's light. What a spell's forging looks like where it differs is its
+  grooves turning to the spell's light, and is the room's light: through the wake the rest goes dark,
+  down to `*forging-dark*` of it, until the rune flies (`*world-light*`, lights.lisp: a share of the
+  ambient light and of every lamp but an altar's, `lamp-altar`, which the forge's and the forging's
+  lamps are), the forge's lamp `*forging-forge-light*` brighter at the release and its faces lit by its
+  braziers meanwhile (`*forge-fill*`, the forge shader's `fill`). What a spell's forging looks like where it differs is its
   `forging-touch` (`:fire`, `:frost`, `:shock`, `:drain`, `:heal`, `:ward`, `:absorb`, else `:force`).
   Then the sigil fades a texel at a time, the view turns back and the forge comes up again
   (`end-forging`, which takes away the curtains and the sweep). A key or a click ends it at once. The

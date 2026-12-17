@@ -103,7 +103,7 @@ grudge. Returns them."
 
 (defun clear-level ()
   "Forget the level last built, ahead of the next."
-  (setf *ambient-scale* 1.0
+  (setf *ambient-scale* 1.0 *world-light* 1.0
         *whiteout* 0.0
         *drawn-boss* NIL
         *augury* NIL

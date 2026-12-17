@@ -39,6 +39,9 @@ away (its box is the atlas's :MOUTH), so the fangs stand in front of it.")
 (defvar *forge-flare* 0.0
   "0 to 1: how far the forges flare while a rune is forged (forging.lisp sets it): their runes glow,
 their rings spin up and burn.")
+(defparameter *forge-fill* 0.55
+  "How much of its braziers' light (*FORGE-LIGHT-COLOR*) lights every face of the forge while the room
+is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed lights only its tops.")
 (defparameter *flare-glow* 0.9 "How much brighter the runes glow at the flare's height.")
 (defvar *forge-flare-color* (vec 1 0.6 0.3) "The light of the rune being forged, which the flare turns the glow to.")
 (defparameter *flare-spin* 8.0 "How much faster the rings turn at the flare's height.")
@@ -163,6 +166,7 @@ a face. With RING, the ring of runes on the floor round it too."
    (wake :initform 0.0 :accessor forge-wake
          :documentation "0 to 1: how far round its floor ring the runes have woken, for the forging.")
    (braziers :initform () :accessor forge-braziers)
+   (lamp :initform NIL :accessor forge-lamp :documentation "Its lamp over the rune bed, from the braziers.")
    (orrery :initform NIL :accessor forge-orrery))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
@@ -194,6 +198,7 @@ a face. With RING, the ring of runes on the floor round it too."
         (uniform program "glow") (float (* (forge-glow forge) (+ 1.0 (* *flare-glow* *forge-flare*))
                                            (+ *forge-glow* (* *forge-glow-pulse* (sin (* 1.7 *light-clock*)))))
                                         0f0)
+        (uniform program "fill") (v* *forge-light-color* (* *forge-fill* (- 1.0 *world-light*)))
         (uniform program "wake_centre") (forge-base forge)
         (uniform program "wake_turn") (float (forge-wake forge) 0f0))
   (render-array (forge-vao forge) :vertex-count (forge-count forge)))
@@ -228,6 +233,7 @@ uniform vec3 glow_color;
 uniform float glow;
 uniform vec3 wake_centre;
 uniform float wake_turn;
+uniform vec3 fill;
 out vec4 color;
 
 void main(){
@@ -247,7 +253,7 @@ void main(){
     awake = 1.0 + 2.5 * step(turn, wake_turn) * (1.0 - 0.6 * smoothstep(0.0, 0.08, wake_turn - turn));
   }
   vec3 own = rune * glow * awake * glow_color * (0.5 + 0.8 * max(tex.r, max(tex.g, tex.b)));
-  color = vec4(fog_lit(tex.rgb * (light - lamp), tex.rgb * lamp + own, length(v_view_position)), 1.0);
+  color = vec4(fog_lit(tex.rgb * (light - lamp), tex.rgb * (lamp + fill) + own, length(v_view_position)), 1.0);
   color.rgb = nova_sweep(color.rgb, p, true);
 }")
 
@@ -437,5 +443,6 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
       (let ((orrery (make-instance 'forge-orrery :centre (v+ top (vec 0 *orrery-height* 0)))))
         (setf (forge-orrery (aref *forges* (1- (fill-pointer *forges*)))) orrery)
         (enter orrery container))
-      (add-lamp (v+ top (vec 0 0.6 0)) *forge-light-color* *forge-light-radius* :flicker 0.15 :altar T)
+      (setf (forge-lamp (aref *forges* (1- (fill-pointer *forges*))))
+            (add-lamp (v+ top (vec 0 0.6 0)) *forge-light-color* *forge-light-radius* :flicker 0.15 :altar T))
       top)))
