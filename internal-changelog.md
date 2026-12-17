@@ -25,7 +25,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   runes of its script burning in and out of the air over it and a ring of runes in the floor, all
   glowing ember red; while a rune is forged its runes flare, and those in the air fly in to
   a ring round it, turning faster and faster till the release flings them out, dissolving, a trail of sparks behind each. The forged rune's
-  stone is texel cubes too, a disc four deep, turning as the weapon does. In the sanctum (`shrine-altar`), the town's
+  stone is texel cubes too, a disc two deep, turning as the weapon does. In the sanctum (`shrine-altar`), the town's
   temple and the debug level, replacing the slab and its floating sigil. A blueprint's `altar` takes
   the way its maw faces, and `bare` for one with no dais. E reaches an altar's top from 1.45 m below
   (was 1.3), for the town's from the temple's step.

@@ -114,19 +114,19 @@ void main(){
 }")
 
 ;;; A weapon being enchanted, or the rune being forged: its pickup's picture (the shield, which has
-;;; none, its icon) extruded into texel cubes, a texel thick (a rune's stone four) (tools/make_voxels.py writes their texels to data/sprites/voxels/),
+;;; none, its icon) extruded into texel cubes, a texel thick (a rune's stone two) (tools/make_voxels.py writes their texels to data/sprites/voxels/),
 ;;; so laid on the rune bed and turned over it it stays as crisp as the room's art: a flat sprite
 ;;; turned in 3D smeared into slivers. Drawn at the house's density, lit as the level is; its rim (the
 ;;; cubes with an empty side) glows in the spell's colour and the whole of it brightens toward it.
 
 (defparameter *voxel-weapons*
   '(:sword (:sword 64) :spear (:spear 64) :maul (:maul 64 T) :shield (:shield 48)
-    :rune-fire (:rune-fire 64 NIL 4) :rune-frost (:rune-frost 64 NIL 4) :rune-shock (:rune-shock 64 NIL 4)
-    :rune-drain (:rune-drain 64 NIL 4) :rune-heal (:rune-heal 64 NIL 4) :rune-arcane (:rune-arcane 64 NIL 4)
-    :rune-storm (:rune-storm 64 NIL 4))
+    :rune-fire (:rune-fire 64 NIL 2) :rune-frost (:rune-frost 64 NIL 2) :rune-shock (:rune-shock 64 NIL 2)
+    :rune-drain (:rune-drain 64 NIL 2) :rune-heal (:rune-heal 64 NIL 2) :rune-arcane (:rune-arcane 64 NIL 2)
+    :rune-storm (:rune-storm 64 NIL 2))
   "Each picture the forge extrudes: its texels' file in data/sprites/voxels/, its texels a metre (the
 shield's icon at the house's least, as the sigil is), true if it hangs upside down (the maul's pickup
-lies head down), and how many texels deep it is, 1 if not given (a rune's stone is a disc 4 deep).")
+lies head down), and how many texels deep it is, 1 if not given (a rune's stone is a disc 2 deep).")
 (defparameter *voxel-fill* 0.6
   "How much of its spell's colour lights a weapon being enchanted, at full glow: hanging before the
 forge, the forge's lamp behind it, it was a dark shape.")

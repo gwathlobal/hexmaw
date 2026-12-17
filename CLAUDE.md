@@ -1869,7 +1869,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
     (`forging-sweep`, the lit shaders' `*nova-sweep-...*`, `*forging-sweep-reach*`);
   - **the rune** (`forging-rune`, `*forging-condense*`): motes gather over the rune bed, the rune's
     stone appears there `*forging-rune-scale*` its pickup's size with the `forge-rune` sound, texel cubes as an
-    enchanted weapon is (below; its look's, `rune-voxel`, four texels deep: a flat sprite turned showed
+    enchanted weapon is (below; its look's, `rune-voxel`, two texels deep: a flat sprite turned showed
     as a coin squashed edge-on), hangs `*forging-hang*` over it, upright, turning about its upright
     (`forging-spin`), glowing in its light (`*forging-rune-glow*`), and from `*forging-fly-start*`
     streaks to its key on the hotbar, turning still, sparks trailing, shrinking to a slot's size
