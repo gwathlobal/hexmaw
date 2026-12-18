@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A cresset's flame rises from inside its bowl: `tools/assemble_props.py --flame-behind` lays a flame behind its picture, sunk half as deep, so the rim and coals hide its foot (it was drawn over the rim). The flame is a little smaller (1.45 times the brazier's) and the cressets over an upper floor stand 1.9 m up, so the fire, now 2.0 m tall, stays under the roof.
+
 - A cresset over an upper floor stands 2.0 m up on its slab alone (`cresset ... flat`): at 2.6 m its fire burnt through a 4 m storey's roof. A cresset whose fire would reach its ceiling (`*cresset-tall*`) now stops the blueprint building.
 
 - The band and the cornice run on along a 45° wall as the plinth does: the high quarter's gallery corner had its band stopping at both ends of its diagonal whenever no tapestry or relief hung there (the band is a gap piece by a tall hanging, put back where none hangs), and the augury sanctum's 45° head gets its cornice.

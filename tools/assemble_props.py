@@ -84,6 +84,8 @@ def main():
     ap.add_argument("--flame-density", type=float, default=135.0, help="the flame strip's pixels a metre")
     ap.add_argument("--flame-scale", type=float, default=1.0)
     ap.add_argument("--flame-sink", type=float, default=0.3, help="how far into the prop's top the flame's foot goes, of its height")
+    ap.add_argument("--flame-behind", action="append", default=[], metavar="NAME",
+                    help="lay NAME's flame behind its picture rather than over it: a bowl's rim and coals hide its foot")
     ap.add_argument("--flip", action="append", default=[], metavar="NAME",
                     help="store NAME upside down: one that hangs from a ceiling, drawn root up, its root on the cell's bottom")
     ap.add_argument("--mute", action="append", default=[], metavar="NAME=SAT,VAL",
@@ -136,7 +138,8 @@ def main():
                 # The base's top: its highest drawn row in its middle third.
                 third = base.width // 3
                 top = min(y for y in range(base.height) for x in range(third, 2 * third) if base.getpixel((x, y))[3])
-                sink = round(fh * args.flame_sink)
+                # Behind a bowl's rim half as deep, so the flame's bright foot shows over it.
+                sink = round(fh * args.flame_sink * (0.5 if name in args.flame_behind else 1.0))
             else:
                 top = round(base.height * (1 - burning[name]))
                 sink = 0
@@ -145,9 +148,15 @@ def main():
             out = []
             for f in flames:
                 img = Image.new("RGBA", (w, h))
-                img.alpha_composite(base, ((w - base.width) // 2, h - base.height))
                 fy = h - base.height + top + sink - f.height
-                img.alpha_composite(f, ((w - f.width) // 2, fy))
+                at = ((w - base.width) // 2, h - base.height)
+                if name in args.flame_behind:
+                    # In a bowl: the flame first, the bowl over it, so its rim and coals hide the foot.
+                    img.alpha_composite(f, ((w - f.width) // 2, fy))
+                    img.alpha_composite(base, at)
+                else:
+                    img.alpha_composite(base, at)
+                    img.alpha_composite(f, ((w - f.width) // 2, fy))
                 out.append(img)
             pictures[i] = (name, out)
 

@@ -203,7 +203,7 @@ opens a walk and the nav grid never changes.")
 (defparameter *cresset-half* 0.4 "Half the width of a cresset's top slab along its wall.")
 (defparameter *cresset-slab* 0.12 "How thick a cresset's top slab is.")
 (defparameter *cresset-corbel* 0.5 "How far out and how far down the prism under a cresset's slab reaches.")
-(defparameter *cresset-tall* 1.9 "How far a cresset's fire reaches over its slab: the bowl and its flame (props.lisp).")
+(defparameter *cresset-tall* 2.0 "How far a cresset's fire reaches over its slab: the bowl and its flame (props.lisp).")
 (defparameter *cresset-bowl-out* 0.55
   "How far out from its wall a cresset's bowl stands: on its slab's front edge, so it shows from below.")
 

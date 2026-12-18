@@ -25,7 +25,7 @@ legend
   R box 0 2.5 stone, pickup reward
   X banner tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, rolled per wall, a quarter of the time none (banner.lisp)
   Q wall, cresset 1.4 3               ; an iron fire bowl on a corbel over the band, its fire rolled (props.lisp)
-  q wall, cresset 2.0 3 stone flat     ; the same over an upper floor: the slab alone, above a head and its fire under the roof
+  q wall, cresset 1.9 3 stone flat     ; the same over an upper floor: the slab alone, above a head and its fire under the roof
 
 plan 0
 ################################

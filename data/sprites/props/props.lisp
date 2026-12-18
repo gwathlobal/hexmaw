@@ -1,6 +1,6 @@
 ;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
- :cell-width 104 :cell-height 122 :gap 0
+ :cell-width 104 :cell-height 127 :gap 0
  :frames 115
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
