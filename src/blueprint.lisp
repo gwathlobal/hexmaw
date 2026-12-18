@@ -1220,6 +1220,19 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
 relief, as tall as the band is high: the band breaks round it rather than running across it."
   (or (search "tall-" who) (search "relief-" who)))
 
+(defun diagonal-hung-p (blueprint plan x z)
+  "True if a tall hanging (TALL-HANGING-P) is drawn in PLAN within *HANGING-HALF-WIDTH* of X Z: a 45°
+wall's band there is a gap piece, as behind one on a square wall."
+  (let ((rows (rows plan)))
+    (loop for r below (length rows)
+          thereis (loop for c below (length (aref rows r))
+                        for banner = (action :banner (char-actions blueprint (char (aref rows r) c)))
+                        thereis (and banner (tall-hanging-p (second banner))
+                                     (multiple-value-bind (cx0 cx1) (col-span blueprint c)
+                                       (multiple-value-bind (cz0 cz1) (row-span blueprint r)
+                                         (< (+ (expt (- (/ (+ cx0 cx1) 2) x) 2) (expt (- (/ (+ cz0 cz1) 2) z) 2))
+                                            (expt *hanging-half-width* 2)))))))))
+
 (defun cut-runs (runs centres)
   "RUNS, (A0 . A1) each, with *HANGING-HALF-WIDTH* either side of each of CENTRES cut out."
   (let ((runs (copy-list runs)))
@@ -1870,7 +1883,35 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                        (2 (decf px0 e) (decf pz0 e))
                                                        (3 (decf px0 e) (incf pz1 e))
                                                        (4 (incf px1 e) (incf pz1 e)))
-                                                     (box (format NIL "deco_wedge_~d_" cut) material NIL px0 base pz0 px1 (+ base height) pz1 cut)))))))))))
+                                                     (box (format NIL "deco_wedge_~d_" cut) material NIL px0 base pz0 px1 (+ base height) pz1 cut)))))
+                                             ;; So do the band and, under the roof, the cornice: each
+                                             ;; the wedge at its heights, moved its depth out. The band
+                                             ;; is a gap piece by a tall hanging (PLACE-BLOCK puts it
+                                             ;; back where none hangs), as on a square wall.
+                                             (flet ((trim (material depth y0* y1* prefix)
+                                                      (progn
+                                                        (let ((e (* depth (sqrt 2.0))) (px0 x0) (px1 x1) (pz0 z0) (pz1 z1))
+                                                          (ecase cut
+                                                            (1 (incf px1 e) (decf pz0 e))
+                                                            (2 (decf px0 e) (decf pz0 e))
+                                                            (3 (decf px0 e) (incf pz1 e))
+                                                            (4 (incf px1 e) (incf pz1 e)))
+                                                          (box (format NIL "~awedge_~d_" prefix cut) material NIL
+                                                               px0 y0* pz0 px1 y1* pz1 cut)))))
+                                               (when (every (lambda (a) (member (first a) '(:diagonal :floor :open))) actions)
+                                                 (let ((band (find "band" (dress blueprint) :key #'first :test #'string-equal))
+                                                       (cornice (find "cornice" (dress blueprint) :key #'first :test #'string-equal))
+                                                       (wedge-top (min cap (+ base y1))))
+                                                   (when band
+                                                     (destructuring-bind (material by bh depth) (rest band)
+                                                       (when (<= (+ base y0) (+ base by) (+ base by bh) wedge-top)
+                                                         (trim material depth (+ base by) (+ base by bh)
+                                                               (if (diagonal-hung-p blueprint plan (/ (+ x0 x1) 2) (/ (+ z0 z1) 2))
+                                                                   "deco_bandgap_" "deco_")))))
+                                                   (when (and cornice (>= (+ base y1) (- cap 1e-3))
+                                                              (or (= k (1- (storeys blueprint))) (slab-cell-p blueprint (1+ k) r c)))
+                                                     (destructuring-bind (material ch depth) (rest cornice)
+                                                       (trim material depth (- cap ch) cap "deco_"))))))))))))
                                  (incf c 2)))))))
             ;; Props along the walls, by rule (scatter).
             (when (scatter blueprint)

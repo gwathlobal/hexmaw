@@ -5648,7 +5648,7 @@ along the foot of the walls, drawn only (`deco`), so the nav grid never sees it;
 MATERIAL [HEIGHT DEPTH]` (0.5, 0.25) under the ceiling, over a doorway whose lintel reaches it,
 solid but above every head (it needs a ceiling: the block's, the slab of the storey above or a wall
 over the cell; not under a `hang`); both wrap round a pillar's outer corners, and the plinth runs on along a 45° wall the full storey tall
-(the wall's wedge again, its diagonal moved the plinth's depth out). **Debris meets what is drawn only**:
+(the wall's wedge again, its diagonal moved the plinth's depth out). So do a `band` and, under the roof, a `cornice` (both drawn only), the band a gap piece by a tall hanging, put back where none hangs, as on a square wall (`diagonal-hung-p`, `deco_bandgap_wedge_<n>_`). **Debris meets what is drawn only**:
 every `deco` piece (a plinth, a lip, a `deco` box; not a lip's 45° corner, `deco_chamfer_`, whose box is twice
 it) is filed in `*debris-solids*` (gore.lisp, by 4 m column, `add-debris-solid` from `enter-piece`), and drops,
 gibs, shards, sparks and grit ask `debris-solid-at`, so an urn's shards rest on a plinth or against it, not in

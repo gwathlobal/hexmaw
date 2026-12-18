@@ -45,8 +45,10 @@
   (org.shirakumo.fraf.trial.gltf::gltf-node-transform* node))
 
 (defun wedge-name-cut (name)
-  "The corner a piece named wedge_<n>_... (or deco_wedge_<n>_..., drawn only) has cut away (1 to 4), or 0."
-  (let ((name (if (and (< 5 (length name)) (string-equal "deco_" name :end2 5)) (subseq name 5) name)))
+  "The corner a piece named wedge_<n>_... (or deco_wedge_<n>_..., drawn only, or deco_bandgap_wedge_<n>_...,
+a band gap on a 45° wall) has cut away (1 to 4), or 0."
+  (let* ((name (if (and (< 5 (length name)) (string-equal "deco_" name :end2 5)) (subseq name 5) name))
+         (name (if (and (< 8 (length name)) (string-equal "bandgap_" name :end2 8)) (subseq name 8) name)))
     (if (and (< 7 (length name)) (string-equal "wedge_" name :end2 6) (digit-char-p (char name 6)))
         (digit-char-p (char name 6))
         0)))
