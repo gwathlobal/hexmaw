@@ -1217,6 +1217,7 @@ out vec3 v_normal;
 out float v_shade;
 out float v_rune;
 out float v_t;
+out vec3 v_light_position;
 
 void main(){
   vec3 d = to_point - from_point;
@@ -1243,7 +1244,11 @@ void main(){
     sway += 0.35 * g * (1.0 - 2.0 * mod(float(i), 2.0));
   }
   jolt += (up * floor(lift / texel + 0.5) + side * floor(sway / texel + 0.5)) * texel;
-  vec3 world = p + jolt + (along * position.x + up * position.y + side * position.z) * texel;
+  vec3 shape = (along * position.x + up * position.y + side * position.z) * texel;
+  vec3 world = p + jolt + shape;
+  // Lit where it would be unjolted: a texel's jolt beside a brazier or the forge's lamp stepped its
+  // light, which at 14 jolts a second shimmered like faces fighting.
+  v_light_position = p + shape;
   vec4 view_position = view_matrix * vec4(world, 1.0);
   gl_Position = projection_matrix * view_position;
   v_world_position = world;
@@ -1261,6 +1266,7 @@ in vec3 v_normal;
 in float v_shade;
 in float v_rune;
 in float v_t;
+in vec3 v_light_position;
 uniform vec3 iron;
 uniform vec3 rune_color;
 uniform float rune_glow;
@@ -1269,7 +1275,7 @@ out vec4 color;
 
 void main(){
   vec3 n = normalize(v_normal);
-  vec3 p = v_world_position;
+  vec3 p = v_light_position;
   vec3 light = band_light(light_at(snap_position(p), n, 1.0, p + n * 0.05));
   vec3 lamp = lamp_part(light);
   vec3 surface = iron * v_shade;

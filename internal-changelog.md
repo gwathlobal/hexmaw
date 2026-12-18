@@ -7,7 +7,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
-- A forge chain's links are a texel thinner than their wire is wide, so their faces lie on whole texels and the holes' on half ones: links jolted by whole texels while it strains laid faces of two in one plane, which flickered up close.
+- A forge chain's links are a texel thinner than their wire is wide, so their faces lie on whole texels and the holes' on half ones: links jolted by whole texels while it strains laid faces of two in one plane, which flickered up close; and they are lit where they would be unjolted, since a texel's jolt beside a brazier or the forge's lamp stepped their light 14 times a second.
 
 - The town forge's chains hang from iron eyes (a rosette and an eyelet loop out of the stone, the first link threading it on edge, `chain-eye`) on the obelisks and its pillars, on the faces looking most toward each other, and its ward is Warded's blues and violets, standing on the floor under its ring (`ring-floor`: the pedestal's lower step), where it floated at the top's height. Its ward's numbers were named as boss.lisp's (`*ward-colors*`, `*ward-height*`, `*ward-strength*`) and loaded after them, so a Warded boss or elite was gold and its arc's height a list: now `*forge-ward-...*`.
 
