@@ -449,6 +449,7 @@ def river_narrows():
            fill='~', pairs=POOL)
     lava_rock(g)
     put(g, 7, 3, '//')  # the west bank's tip, dry
+    put(g, 5, 13, '<<')  # the east bank's tip ends on rock, not a sliver of lava along the wall
     return g
 
 
