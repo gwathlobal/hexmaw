@@ -178,7 +178,7 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
     (setf name (let ((*room-hangings* NIL)) (banner-choice name point))))
   ;; Clear of the walls: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in
   ;; the wall.
-  (unless (getf (prop-kind name) :hangs)
+  (unless (or (getf (prop-kind name) :hangs) (getf (prop-kind name) :placed))
     (setf point (keep-on-top (clear-of-walls point (min *prop-wall-clearance*
                                                        (+ *prop-wall-margin* (prop-half-width name))))
                              (prop-half-width name))))

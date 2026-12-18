@@ -95,23 +95,24 @@ and a slide is its narrow kind: the ice caves' river.")
     ("icicle-fringe" :height 0.6 :hangs T)
     ;; Cressets, iron fire bowls on corbels high on the walls (art/props/cressets-*.png, the `cresset`
     ;; action): each bowl with the torch's flame in three fires, a lamp and embers of its colour.
-    ("cresset-1-fire" :height 1.0 :fire 0.8 :light (1.7 1.0 0.45 9.0))
-    ("cresset-1-green" :height 1.0 :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
-    ("cresset-1-blue" :height 1.0 :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
-    ("cresset-2-fire" :height 1.0 :fire 0.8 :light (1.7 1.0 0.45 9.0))
-    ("cresset-2-green" :height 1.0 :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
-    ("cresset-2-blue" :height 1.0 :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
-    ("cresset-3-fire" :height 1.0 :fire 0.8 :light (1.7 1.0 0.45 9.0))
-    ("cresset-3-green" :height 1.0 :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
-    ("cresset-3-blue" :height 1.0 :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost))
+    ("cresset-1-fire" :height 1.0 :placed T :fire 0.8 :light (1.7 1.0 0.45 9.0))
+    ("cresset-1-green" :height 1.0 :placed T :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
+    ("cresset-1-blue" :height 1.0 :placed T :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
+    ("cresset-2-fire" :height 1.0 :placed T :fire 0.8 :light (1.7 1.0 0.45 9.0))
+    ("cresset-2-green" :height 1.0 :placed T :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
+    ("cresset-2-blue" :height 1.0 :placed T :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
+    ("cresset-3-fire" :height 1.0 :placed T :fire 0.8 :light (1.7 1.0 0.45 9.0))
+    ("cresset-3-green" :height 1.0 :placed T :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
+    ("cresset-3-blue" :height 1.0 :placed T :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
 blow on it strikes): solid and never drawn (SOLID-HIDDEN-P). One with no SOLID is walked through.
 One with GLOW gives light: a lamp of that colour, and its brightest texels drawn unlit. One that HANGS
 hangs from the ceiling over its point, its picture stored upside down in the strip (its root on the
-cell's bottom: tools/assemble_props.py --flip), and one that DRIPS lets fall drops of water. One with
-LIGHT (R G B RADIUS) has a flickering lamp (a hanging one's near its foot), and one with FIRE burns
+cell's bottom: tools/assemble_props.py --flip), and one that DRIPS lets fall drops of water. One
+PLACED stands exactly where it is put (a cresset's bowl, on its slab), not moved clear of the walls.
+One with LIGHT (R G B RADIUS) has a flickering lamp (a hanging one's near its foot), and one with FIRE burns
 (embers, of its EMBERS spark ramp if it names one, a brazier's lamp, in its LIGHT if it has one, and a
 crackle) from that share of its height up from its foot.")
 
@@ -199,13 +200,15 @@ opens a walk and the nav grid never changes.")
 (defparameter *cresset-designs* '(1 2 3) "The cressets' bowls (*PROP-KINDS*' cresset-<n>-<fire>).")
 (defparameter *cresset-fires* '("fire" "fire" "green" "blue")
   "What a cresset burns, rolled from where it stands: each as likely as its share of this list.")
-(defparameter *cresset-reach* 0.6 "How far a cresset's corbel stands out from its wall, its top slab.")
+(defparameter *cresset-reach* 0.85 "How far a cresset's corbel stands out from its wall, its top slab.")
 (defparameter *cresset-half* 0.4 "Half the width of a cresset's top slab along its wall.")
 (defparameter *cresset-slab* 0.12 "How thick a cresset's top slab is.")
 (defparameter *cresset-corbel* 0.5 "How far out and how far down the prism under a cresset's slab reaches.")
 (defparameter *cresset-tall* 2.0 "How far a cresset's fire reaches over its slab: the bowl and its flame (props.lisp).")
-(defparameter *cresset-bowl-out* 0.55
-  "How far out from its wall a cresset's bowl stands: on its slab's front edge, so it shows from below.")
+(defparameter *cresset-bowl-out* 0.5
+  "How far out from its wall a cresset's bowl stands: well in from its slab's front edge, since its picture
+turns to face the camera and, seen aslant, a foot at the edge hung past it; but no less than half the bowl's
+width (its picture reaches 0.5 m either side), so the picture never turns into the wall.")
 
 (defun cresset-choice (design)
   "The prop choice a cresset of DESIGN stands: its bowl with each of *CRESSET-FIRES*."
