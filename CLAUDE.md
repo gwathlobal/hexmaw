@@ -6172,7 +6172,8 @@ name; the roles' numbers and step sounds are their templates', `define-monster`,
 trainer a two-handed chop with its wooden sword, the
 guard's one set recoloured per faction (`guard-<faction>`). Guards step in armour, commoners and the trainer lightly;
 none of them has a voice. They keep to their posts (`wander-radius` 0; a commoner 3 m, a guard 0.5, standing
-`*guard-pause*`, 4 to 9 s, between steps, `pause-range`):
+`*guard-pause*`, 4 to 9 s, between steps, `pause-range`; idle there it turns to `post-facing`, its
+placed way or, for a guard within `*forge-watch-reach*` of a bound forge, the forge, before it strolls again):
 drawn off by a fight, a push or a raid, one walks home once it stops hunting, from up to 80 m (its
 `wander` method: `nav-path-to` its `home` once more than its radius and `*post-reach*` away; plain
 `plan-wander` looks only a few metres round and never got home), and there turns back to its

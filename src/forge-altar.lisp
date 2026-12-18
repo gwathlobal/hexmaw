@@ -925,6 +925,20 @@ its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and i
                   (forge-ward forge) ward)
             (enter ward container))))))
 
+(defparameter *forge-watch-reach* 8.0
+  "Metres across from a bound forge within which a guard, idle at its post, turns to watch it.")
+
+(defmethod post-facing ((guard guard))
+  (let ((loc (location guard)) (best NIL) (best-d *forge-watch-reach*))
+    (loop for forge across *forges*
+          for at = (forge-base forge)
+          for d = (sqrt (+ (expt (- (vx at) (vx loc)) 2) (expt (- (vz at) (vz loc)) 2)))
+          when (and (forge-chains forge) (< d best-d))
+            do (setf best at best-d d))
+    (if best
+        (atan (- (vx best) (vx loc)) (- (vz loc) (vz best)))
+        (call-next-method))))
+
 (defparameter *chain-rattle-volume* 0.7
   "A chain's rattle, as a share of `*forge-volume*'.")
 (defparameter *chain-rattle-fallback*
