@@ -796,7 +796,7 @@ it, drawn later, covered its light (it writes no depth)."))
 (defvar *chain-meshes* NIL "Each chain's mesh, by its number of links: (vertex-array count length).")
 
 (defun chain-vertices (links)
-  "LINKS interlocking links, alternately flat and on edge, along +X from 0, in texels: 9 floats a
+  "LINKS interlocking links, alternately on edge and flat, the first on edge, along +X from 0, in texels: 9 floats a
 corner (position about its link's middle, normal, the link's middle's share of the chain's length,
 shade, rune). Returns them and the chain's length in texels."
   (destructuring-bind (len wid wire) *chain-link*
@@ -809,7 +809,7 @@ shade, rune). Returns them and the chain's length in texels."
                     (not (and (member u (list 0 (1- len))) (member v (list 0 (1- wid)))))
                     (not (and (<= wire u (- len wire 1)) (<= wire v (- wid wire 1)))))))
         (dotimes (i links)
-          (let ((edge (oddp i)) (tc (/ (+ (/ len 2.0) (* i pitch)) total)))
+          (let ((edge (evenp i)) (tc (/ (+ (/ len 2.0) (* i pitch)) total)))
             (flet ((quad (corners normal shade rune)
                      ;; On edge, its width is across (Z) and its thickness up (Y).
                      (flet ((turn (p) (if edge (list (first p) (third p) (second p)) p)))
@@ -835,17 +835,18 @@ shade, rune). Returns them and the chain's length in texels."
                         (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7 0.0)))))))))
         (values (coerce out '(simple-array single-float (*))) total)))))
 
-(defparameter *chain-eye* '(12 2 4 14 3)
-  "An eye a chain is made fast to (CHAIN-EYE): its plate's side and thickness on the stone, its bolt's
-length out of the plate, and the side and wire of the ring hanging on the bolt, in texels.")
+(defparameter *chain-eye* '(8 1 13 12 2)
+  "An eye a chain is made fast to (CHAIN-EYE), in texels: the side and thickness of the rosette on
+the stone, and the length out of it, height and wire of the eyelet standing out of the rosette, a
+closed loop upright and square to the face, which the chain's first link, on edge, threads.")
 
 (defun eye-vertices ()
   "An eye in texels, as CHAIN-VERTICES lays a link: X out of the stone from its face, Y up, Z across;
-a plate on the face, a bolt out of it, and a ring hanging on the bolt square to it, which the chain
-hangs from. Returns them and 64, the length its chain's frame is drawn over (a texel at 64 a metre)."
-  (destructuring-bind (plate thick bolt ring wire) *chain-eye*
+a rosette on the face and an eyelet loop standing out of it in the X-Y plane, its cells as a link's.
+Returns them and 64, the length its chain's frame is drawn over (a texel at 64 a metre)."
+  (destructuring-bind (rosette thick len high wire) *chain-eye*
     (let ((out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T))
-          (h (/ plate 2.0)))
+          (h (/ rosette 2.0)))
       (labels ((quad (corners normal shade)
                  (dolist (k '(0 1 2 0 2 3))
                    (dolist (v (append (nth k corners) normal (list 0.0 shade 0.0)))
@@ -857,30 +858,32 @@ hangs from. Returns them and 64, the length its chain's frame is drawn over (a t
                  (unless (member :x1 skip) (quad (list (list x1 y0 z1) (list x1 y0 z0) (list x1 y1 z0) (list x1 y1 z1)) '(1 0 0) 1.0))
                  (unless (member :y1 skip) (quad (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0) 0.9))
                  (unless (member :y0 skip) (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7))))
-        ;; The plate, its back on the stone; the bolt out of its upper half.
-        (box 0 thick (- h) h (- h) h '(:x0))
-        (box thick (+ thick bolt) 1 4 -1.5 1.5 '(:x0))
-        ;; The ring, square to the bolt, its hole's top resting on it, cells as a link's.
-        (let ((x0 (- (+ thick (/ bolt 2.0)) (/ wire 2.0))) (top (+ 4 wire)))
-          (flet ((in-ring (u v)
-                   (and (< -1 u ring) (< -1 v ring)
-                        (not (and (member u (list 0 (1- ring))) (member v (list 0 (1- ring)))))
-                        (not (and (<= wire u (- ring wire 1)) (<= wire v (- ring wire 1)))))))
-            (dotimes (u ring)
-              (dotimes (v ring)
-                (when (in-ring u v)
-                  (let ((z0 (- u (/ ring 2.0))) (y1 (- top v)))
-                    (box x0 (+ x0 wire) (1- y1) y1 z0 (1+ z0)
-                         (append (when (in-ring (1- u) v) '(:z0)) (when (in-ring (1+ u) v) '(:z1))
-                                 (when (in-ring u (1- v)) '(:y1)) (when (in-ring u (1+ v)) '(:y0)))))))))))
+        ;; The rosette, its back on the stone, its corners cut.
+        (box 0 thick (- h) h (+ 1 (- h)) (- h 1) '(:x0))
+        (box 0 thick (+ 1 (- h)) (- h 1) (- h) h '(:x0))
+        ;; The eyelet: a closed loop of cells, U out of the stone, V up, a wire thick across.
+        ;; Rounded outside and in: two texels off each outer corner, one into each of the hole's.
+        (flet ((in-loop (u v)
+                 (and (< -1 u len) (< -1 v high)
+                      (<= 2 (+ (min u (- len 1 u)) (min v (- high 1 v))))
+                      (let ((du (min (- u wire) (- len wire 1 u))) (dv (min (- v wire) (- high wire 1 v))))
+                        (or (< du 0) (< dv 0) (= 0 (+ du dv)))))))
+          (dotimes (u len)
+            (dotimes (v high)
+              (when (in-loop u v)
+                (let ((x0 (+ thick u)) (y0 (- v (/ high 2.0))))
+                  (box x0 (1+ x0) y0 (1+ y0) (/ wire -2.0) (/ wire 2.0)
+                       (append (when (in-loop (1- u) v) '(:x0)) (when (in-loop (1+ u) v) '(:x1))
+                               (when (in-loop u (1- v)) '(:y0)) (when (in-loop u (1+ v)) '(:y1))
+                               (when (and (= u 0) (< 0 v (1- high))) '(:x0))))))))))
       (values (coerce out '(simple-array single-float (*))) 64))))
 
 (defun eye-point (face out)
-  "Where a chain hangs from the eye on the stone at FACE, OUT the way out of it: the bottom of its ring."
-  (destructuring-bind (plate thick bolt ring wire) *chain-eye*
-    (declare (ignore plate))
-    (let ((tx (/ 1.0 *texels-per-metre*)))
-      (v+ face (v* out (* tx (+ thick (/ bolt 2.0)))) (vec 0 (* tx (- (+ 4 wire) ring (/ wire -2.0))) 0)))))
+  "Where a chain's end is made fast to the eye on the stone at FACE, OUT the way out of it: the end
+of its first link, on edge, in the eyelet's hole, so the two interlock."
+  (destructuring-bind (rosette thick len high wire) *chain-eye*
+    (declare (ignore rosette len high))
+    (v+ face (v* out (/ (+ thick wire 1) *texels-per-metre*)))))
 
 (defun chain-mesh (links)
   "The mesh of a chain of LINKS links, made once: its vertex array, its corners and its length in
@@ -927,7 +930,9 @@ texels; LINKS :EYE is an eye's (EYE-VERTICES)."
   (destructuring-bind (len wid wire) *chain-link*
     (declare (ignore wid))
     (let ((texels (* (vdistance a b) 1.03 *texels-per-metre*)))
-      (max 3 (1+ (round (- texels len) (- len (* 2 wire))))))))
+      ;; Odd, so its first and last links are on edge, threading the eyes at its ends.
+      (let ((n (max 3 (1+ (round (- texels len) (- len (* 2 wire)))))))
+        (if (evenp n) (1+ n) n)))))
 
 (defun make-forge-chain (from to &key (slack *chain-sag*))
   (make-instance 'forge-chain :from (vcopy from) :to (vcopy to) :links (chain-links-between from to) :slack slack))

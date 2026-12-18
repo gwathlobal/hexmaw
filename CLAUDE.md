@@ -1699,8 +1699,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `bare` leaves out the dais and ring (the town's, in the temple's vault). **Bound** (`bind-forge`): in the
   town it is the enemy's device, kept by the Ashen Temple, and a blueprint's `obelisk` cells in its
   block stand obelisks round it, part of its mesh (`forge-boxes`' OBELISKS, `*obelisk*`: its pillars'
-  rune panels, three high, so its chains slope down to the forge), each chained to its nearest pillar from an iron eye on each, a plate, a bolt and a ring hanging on it
-  (`chain-eye`, `*chain-eye*`, `eye-vertices`, on the face looking most toward the other end,
+  rune panels, three high, so its chains slope down to the forge), each chained to its nearest pillar from an iron eye on each, a rosette and an eyelet loop standing out of the
+  stone, the chain's first link threading it on edge (odd link counts, so both end links are) (`chain-eye`, `*chain-eye*`, `eye-vertices`, on the face looking most toward the other end,
   `face-toward`) (`forge-chain`: links of texel cubes,
   alternately flat and on edge, `*chain-link*`, ember runes on them, one mesh per length, `chain-mesh`,
   bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*forge-ward-colors*`, Warded's blues and violets, standing
