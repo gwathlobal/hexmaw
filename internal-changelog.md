@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The treasury is dressed: a plinth and carved cornice in both rooms, an inlaid mosaic runner up the hall to the altar, candles at the dais's ends and a brazier either side, tapestries in the antechamber, an urn, an amphora and a crate, plaques and a crack.
+
 - The pool (cistern room) is dressed: four columns standing in the water to the roof, pilasters in line with them, a plinth, a carved cornice, coping round the water, and urns, an amphora, a crate, bones, skulls, seeps, moss, a crack and a chain.
 
 - A rib may spring from corbels cut at 45° (`dress ribs MATERIAL HEIGHT SPAN CORBEL`), as the canals' arches now do; a blueprint's `torch Y SKIP` is left out SKIP percent of the time on a generated level, rolled from where it stands, and all but one of each canal block's torches are, half the time.
