@@ -815,8 +815,10 @@ shade, rune). Returns them and the chain's length in texels."
         (dotimes (i links)
           (let ((edge (evenp i)) (tc (/ (+ (/ len 2.0) (* i pitch)) total)))
             (flet ((quad (corners normal shade rune)
-                     ;; On edge, its width is across (Z) and its thickness up (Y).
-                     (flet ((turn (p) (if edge (list (first p) (third p) (second p)) p)))
+                     ;; On edge, its width is across (Z) and its thickness up (Y): turned a quarter
+                     ;; about its length. Swapping Y and Z mirrored it, which turned its faces inside
+                     ;; out, and with back faces culled half of every other link went missing.
+                     (flet ((turn (p) (if edge (list (first p) (- (third p)) (second p)) p)))
                        (dolist (k '(0 1 2 0 2 3))
                          (dolist (v (append (turn (nth k corners)) (turn normal) (list tc shade rune)))
                            (vector-push-extend (float v 0f0) out))))))
