@@ -153,10 +153,10 @@ def hang_over(g, r0, L, R):
     which keep its sunken ice under them."""
     for r, a, b, lp, rp in edges(L, R, r0):
         for c in range(a, b):
-            if g[r][c] not in ROCK:
+            if g[r][c] not in ROCK and g[r][c] not in '[]':  # a shore's diagonal stays one
                 g[r][c] = 'x' if g[r][c] == '_' else 'v'
         for p in (lp, rp):
-            if p and g[r][p[0]] not in ROCK and g[r][p[0] + 1] not in ROCK:
+            if p and g[r][p[0]] not in ROCK | set('[]') and g[r][p[0] + 1] not in ROCK | set('[]'):
                 pond = g[r][p[0]] == '_' and g[r][p[0] + 1] == '_'
                 g[r][p[0]] = g[r][p[0] + 1] = ('PQ' if pond else 'AB')[0 if p[1] == '/' else 1]
 
@@ -792,10 +792,12 @@ def creek_falls():
 def frozen_river():
     g = blank(2, 2)
     put(g, 0, 1, FROZEN_NS); put(g, 8, 1, FROZEN_NS); down(g, 0, 5, '+++')
-    outline(g, L=[1] * 8, R=[15, 15, 15, 13, 13, 15, 15, 15])
-    fill(g, range(1, 8), range(5, 11), '_')
+    outline(g, L=[1, 3, 3, 1, 1, 1, 1, 1], R=[15, 15, 15, 15, 15, 13, 13, 15])
+    # The channel meanders between 45-degree shores, as the lava river's, meeting the doorways square.
+    region(g, 1, L=[5, 5, 7, 5, 3, 3, 5, 5], R=[11, 11, 13, 11, 11, 9, 11, 11], fill='_', pairs=POND)
+    pond_rock(g)
     hang_over(g, 4, L=[7, 5, 5, 7], R=[9, 11, 11, 9])
-    put(g, 2, 2, '$$'); g[2][0] = 'T'; g[7][15] = 'T'
+    put(g, 2, 3, '$$'); g[4][0] = 'T'; g[3][15] = 'T'
     return g
 
 
@@ -816,10 +818,11 @@ def frozen_ford():
 def frozen_bend():
     g = blank(3, 3)
     put(g, 12, 9, FROZEN_NS); down(g, 23, 1, FROZEN_EW); down(g, 0, 5, '+++')
-    outline(g, L=[9] * 12, R=[23] * 12)
+    outline(g, L=[13, 11] + [9] * 10, R=[23] * 12)  # the corner by the inner bank cut at 45°
     fill(g, (5, 6, 7), range(1, 9), '.')
-    region(g, 3, L=[17, 15, 13, 13, 13, 13, 13, 13, 13, 13], R=[23, 23, 23, 23, 21, 19, 19, 19, 19, 19],
+    region(g, 3, L=[17, 15, 13, 13, 13, 11, 11, 13, 13, 13], R=[23, 23, 23, 23, 21, 19, 21, 21, 19, 19],
            fill='_', pairs=POND)
+    put(g, 2, 18, '[[]]')  # a bite out of the north bank
     hang_over(g, 8, L=[15, 13, 13, 15], R=[17, 19, 19, 17])
     g[0][14] = 'T'; g[10][23] = 'T'
     return g
@@ -846,10 +849,11 @@ def frozen_narrows():
     # banks run out and its last cell is ice wall to wall.
     put(g, 12, 1, FROZEN_NS); put(g, 0, 9, SLIDE_NS)
     outline(g, L=[9, 9, 9, 9, 9, 7, 5, 3, 1, 1, 1, 1], R=[15] * 12)
-    region(g, 1, L=[9, 9, 9, 9, 9, 7, 5, 5, 5, 5, 5, 5], R=[15, 15, 15, 15, 15, 13, 11, 11, 11, 11, 11, 11],
+    region(g, 1, L=[9, 9, 9, 9, 9, 7, 5, 5, 5, 3, 5, 5], R=[15, 15, 15, 15, 15, 13, 11, 11, 11, 9, 11, 11],
            fill='_', pairs=POND)
     pond_rock(g)
     put(g, 7, 3, '//')  # the west bank's tip, snow
+    put(g, 5, 13, '<<')  # the east bank's tip ends on rock, not a sliver of ice along the wall
     g[10][0] = 'T'; g[10][15] = 'T'
     return g
 
@@ -858,7 +862,8 @@ def frozen_slide():
     # Ice wall to wall, sunk: no bank to stop on, so it is taken at a slide.
     g = blank(1, 2)
     put(g, 0, 1, SLIDE_NS); put(g, 8, 1, SLIDE_NS); down(g, 0, 5, '+++')
-    outline(g, L=[1] * 8, R=[7] * 8, fill='_')
+    outline(g, L=[1, 1, 3, 3, 1, 1, 1, 1], R=[7, 7, 7, 7, 7, 5, 7, 7], fill='_')
+    pond_rock(g)
     g[2][7] = 'T'
     return g
 
@@ -880,11 +885,11 @@ def frozen_spring():
     put(g, 12, 9, FROZEN_NS); put(g, 0, 9, '++++++'); down(g, 0, 5, '+++')
     # The east bank runs straight up into the room, 2 m wide, so both banks join here.
     outline(g, L=[7, 5, 3, 1, 1, 1, 1, 1, 3, 5, 7, 9], R=[19, 21, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23])
-    region(g, 3, L=[13, 11, 11, 11, 11, 13, 13, 13, 13, 13], R=[17, 19, 19, 19, 19, 19, 19, 19, 19, 19],
+    region(g, 3, L=[13, 11, 11, 11, 11, 13, 11, 11, 13, 13], R=[17, 19, 21, 21, 19, 19, 19, 21, 19, 19],
            fill='_', pairs=POND)
     # The frozen fall it comes out from under: icicles hanging low over the pool's head.
     hang_over(g, 3, L=[15, 13, 13, 15], R=[17, 19, 19, 17])
-    put(g, 6, 5, 'ii'); put(g, 2, 12, 'mm'); put(g, 9, 20, 'mm')
+    put(g, 6, 5, 'ii'); put(g, 2, 12, 'mm'); put(g, 9, 21, 'mm')
     put(g, 8, 5, '$$')
     g[4][0] = 'T'; g[8][23] = 'T'
     pond_rock(g)
@@ -895,7 +900,7 @@ def frozen_sink():
     g = blank(3, 3)
     put(g, 0, 9, FROZEN_NS); down(g, 0, 5, '+++'); down(g, 23, 5, '+++')
     outline(g, L=[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 5], R=[23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 21, 19])
-    region(g, 1, L=[13, 13, 13, 11, 9, 7, 7, 9, 11], R=[19, 19, 19, 21, 21, 21, 21, 21, 19], fill='_', pairs=POND)
+    region(g, 1, L=[13, 13, 11, 11, 9, 7, 7, 9, 11], R=[19, 19, 21, 21, 21, 21, 21, 21, 19], fill='_', pairs=POND)
     hang_over(g, 5, L=[11, 9, 9, 11], R=[13, 15, 15, 13])
     put(g, 7, 17, '&&'); put(g, 10, 11, '$$')
     g[2][0] = 'T'; g[2][23] = 'T'; g[12][11] = 'T'

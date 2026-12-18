@@ -14,15 +14,19 @@ legend
   F door frozen                                     ; a frozen river's doorway: bank
   f door frozen, pit 0.4, floor ice                 ; and its sunken ice
   _ pit 0.4, floor ice                              ; the river's ice, sunk a step
+  [ diagonal / floor -0.4 0, pit 0.4, floor ice     ; a shore: snow on one half, ice on the other
+  ] diagonal \ floor -0.4 0, pit 0.4, floor ice
+  < diagonal /, pit 0.4, floor ice                  ; 45-degree ice-rock standing on the ice
+  > diagonal \, pit 0.4, floor ice
   | door slide, pit 0.4, floor ice                   ; a slide's doorway: ice wall to wall
 
 plan 0
 #||||||#
 #______#
-#______T
-#______#
-#______#
-+______#
-+______#
+#>>____T
+###____#
+#<<____#
++____<<#
++____>>#
 +______#
 #||||||#
