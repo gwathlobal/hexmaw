@@ -78,10 +78,21 @@ distance and the X and Z of its outward normal, or NIL. WALL-NEAR's for a wall a
                  (return)))
     (when best (values best nx nz))))
 
+(defun banner-choice (who at)
+  "WHO, or if it is a choice (`tall-maw|tall-giant|relief-colossus`) one of its names, each as
+likely, rolled from where it hangs: so walls differ, and a seed's level keeps its look."
+  (let ((names (loop with start = 0
+                     for bar = (position #\| who :start start)
+                     collect (subseq who start bar)
+                     while bar do (setf start (1+ bar)))))
+    (nth (mod (point-roll at 13) (length names)) names)))
+
 (defun add-banner (container who at &optional (skip 0))
   "WHO's banner, or the tapestry WHO names, hung from AT, against the nearest wall within
 *BANNER-WALL-REACH*, a square one or else one at 45°, facing out from it; none without a wall, or
-when left out by chance (SKIP percent of the time on a generated level, PROP-SKIPPED-P)."
+when left out by chance (SKIP percent of the time on a generated level, PROP-SKIPPED-P). WHO may be
+a choice of names, `a|b|c` (BANNER-CHOICE)."
+  (setf who (banner-choice who at))
   (multiple-value-bind (distance nx nz)
       (multiple-value-bind (d x z) (wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)
         (if d (values d x z) (diagonal-wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)))

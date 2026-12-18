@@ -21,8 +21,8 @@ legend
   k spawn knight|acolyte|necromancer south
   m spawn ogre north 30
   M spawn knight|acolyte|necromancer south 30
-  Z banner tall-maw 8.2 30   ; a tall tapestry from 8.2 m nearly to the floor, the band broken behind it (banner.lisp)
-  V banner relief-colossus 8.1 0              ; a colossal relief carved into the wall (banner.lisp)
+  Z banner tall-maw|tall-giant|tall-tower|relief-colossus 8.2 25   ; a tall tapestry or the relief, rolled per wall, a quarter of the time none (banner.lisp)
+  V banner tall-maw|tall-giant|tall-tower|relief-colossus 8.2 25   ; a tall tapestry or the relief, rolled per wall, a quarter of the time none (banner.lisp)
 
 plan 0
 ####T####HHHHHHHHHHHHHH####T####

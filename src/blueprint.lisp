@@ -1071,8 +1071,16 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                      (push (list dir face p (second numbers) depth y1 material) pilasters))
                    (if (eq name :cornice)
                        (push (list dir face depth y0 y1 material merged) cornices)
-                       (loop for (a0 . a1) in (if (eq name :band) (cut-runs merged (gethash (list dir face) band-cuts)) merged)
-                             do (dress-box box dir face depth a0 a1 (+ base y0) (+ base y1) material NIL)))))))
+                       (let ((kept (if (eq name :band) (cut-runs merged (gethash (list dir face) band-cuts)) merged)))
+                         (loop for (a0 . a1) in kept
+                               do (dress-box box dir face depth a0 a1 (+ base y0) (+ base y1) material NIL))
+                         ;; What a hanging cut out of the band, kept apart: PLACE-BLOCK puts it back
+                         ;; where the hanging was left out (blocks.lisp's band gaps).
+                         (when (eq name :band)
+                           (loop for (a0 . a1) in (subtract-runs merged kept)
+                                 do (dress-box (lambda (prefix &rest rest) (declare (ignore prefix))
+                                                 (apply box "deco_bandgap_" rest))
+                                               dir face depth a0 a1 (+ base y0) (+ base y1) material NIL)))))))))
          runs)
         ;; Ribs: a beam from each pilaster on a north or west face to the one facing it. It rests on
         ;; both pilasters, which stop under it, and runs on into the walls, the cornice breaking round
@@ -1158,9 +1166,9 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
   "Half the width of the band a tall hanging or relief breaks (DRESS-PLAN): it hangs in front of it.")
 
 (defun tall-hanging-p (who)
-  "True if a banner of WHO is one of the high quarter's tall tapestries or a relief, as tall as the
-band is high: the band breaks round it rather than running across it."
-  (or (eql 0 (search "tall-" who)) (eql 0 (search "relief-" who))))
+  "True if a banner of WHO (or one it may choose) is one of the high quarter's tall tapestries or a
+relief, as tall as the band is high: the band breaks round it rather than running across it."
+  (or (search "tall-" who) (search "relief-" who)))
 
 (defun cut-runs (runs centres)
   "RUNS, (A0 . A1) each, with *HANGING-HALF-WIDTH* either side of each of CENTRES cut out."
@@ -1171,6 +1179,16 @@ band is high: the band breaks round it rather than running across it."
                          if (or (<= a1 c0) (>= a0 c1)) collect (cons a0 a1)
                          else nconc (append (when (> c0 (+ a0 1e-3)) (list (cons a0 c0)))
                                             (when (> a1 (+ c1 1e-3)) (list (cons c1 a1))))))))))
+
+(defun subtract-runs (runs taken)
+  "The parts of RUNS, (A0 . A1) each, that none of TAKEN covers."
+  (let ((left (copy-list runs)))
+    (loop for (t0 . t1) in taken
+          do (setf left (loop for (a0 . a1) in left
+                              if (or (<= a1 (+ t0 1e-3)) (>= a0 (- t1 1e-3))) collect (cons a0 a1)
+                              else nconc (append (when (> t0 (+ a0 1e-3)) (list (cons a0 t0)))
+                                                 (when (> a1 (+ t1 1e-3)) (list (cons t1 a1)))))))
+    left))
 
 (defun dress-box (box dir face depth a0 a1 y0 y1 material solid)
   "A box of trim DEPTH out into the room from the face at FACE (looked onto from DIR's side),

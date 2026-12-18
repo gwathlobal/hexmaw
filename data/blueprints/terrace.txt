@@ -23,7 +23,7 @@ legend
   $ pickup floor
   & pickup reward
   R box 0 2.5 stone, pickup reward
-  X banner tall-tower 8.2 30   ; a tall tapestry from 8.2 m nearly to the floor, the band broken behind it (banner.lisp)
+  X banner tall-maw|tall-giant|tall-tower|relief-colossus 8.2 25   ; a tall tapestry or the relief, rolled per wall, a quarter of the time none (banner.lisp)
 
 plan 0
 ################################

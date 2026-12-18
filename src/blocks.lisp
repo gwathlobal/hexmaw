@@ -51,6 +51,9 @@
         (digit-char-p (char name 6))
         0)))
 
+(defparameter *band-gap-reach* 2.0
+  "How near across a hanging must hang to a band gap (PLACE-BLOCK) for the gap to stay open.")
+
 (defun prefixp (prefix string)
   (and (<= (length prefix) (length string))
        (string-equal prefix string :end2 (length prefix))))
@@ -181,7 +184,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
   (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
-        (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ())
+        (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ()) (band-gaps ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
     (org.shirakumo.fraf.gltf:with-gltf (gltf path)
@@ -211,6 +214,9 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                      ;; A plug's trim, drawn only (a plinth).
                                      ((prefixp "deco_plug_" name)
                                       (push (cons (subseq name (length "deco_plug_")) piece) plugs))
+                                     ;; Band a tall hanging stands in front of, put back where it is left out.
+                                     ((prefixp "deco_bandgap_" name)
+                                      (push piece band-gaps))
                                      ;; A liquid's mesh is only its volume; LIQUID-SURFACE draws it.
                                      ((liquid-name-kind name)
                                       (push (list :kind (liquid-name-kind name) :bounds bounds) liquids))
@@ -312,7 +318,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
           :altars (nreverse altars) :caches (nreverse caches)
           :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :props (nreverse props) :decals (nreverse decals) :liquids (nreverse liquids)
-          :arrivals (nreverse arrivals) :npcs (nreverse npcs)
+          :arrivals (nreverse arrivals) :npcs (nreverse npcs) :band-gaps (nreverse band-gaps)
           :falls (loop for (n corner lo) in falls-corners
                        when (string= corner "lo")
                          collect (list lo (third (find-if (lambda (c) (and (string= (first c) n) (string= (second c) "hi")))
@@ -837,8 +843,18 @@ first cave of a system; the generator passes on the choice of the cave block it 
               for (prop p skip) in (getf def :props)
               do (add-prop prop (world p) skip drips))
         ;; A faction's banner, after the solids, so it finds its wall (banner.lisp).
-        (loop for (who p skip) in (getf def :banners)
-              do (add-banner container who (world p) skip))
+        (let ((hung (loop for (who p skip) in (getf def :banners)
+                          for banner = (add-banner container who (world p) skip)
+                          when banner collect banner)))
+          ;; The band a tall hanging stands in front of, where none was hung (blueprint.lisp's band
+          ;; gaps): a piece with no hanging within *BAND-GAP-REACH* across of its middle.
+          (dolist (piece (getf def :band-gaps))
+            (destructuring-bind (lo hi) (getf piece :bounds)
+              (let ((mid (world (vlerp lo hi 0.5))))
+                (unless (find-if (lambda (b) (< (+ (expt (- (vx (location b)) (vx mid)) 2) (expt (- (vz (location b)) (vz mid)) 2))
+                                                (expt *band-gap-reach* 2)))
+                                 hung)
+                  (enter-piece piece container #'world rotation))))))
         ;; Decals, after the solids too: each lies on the wall nearest it (decals.lisp).
         (loop for (decal p skip) in (getf def :decals)
               do (add-decal decal (world p) skip))
