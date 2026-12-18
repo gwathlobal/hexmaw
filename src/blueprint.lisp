@@ -203,6 +203,7 @@ opens a walk and the nav grid never changes.")
 (defparameter *cresset-half* 0.4 "Half the width of a cresset's top slab along its wall.")
 (defparameter *cresset-slab* 0.12 "How thick a cresset's top slab is.")
 (defparameter *cresset-corbel* 0.5 "How far out and how far down the prism under a cresset's slab reaches.")
+(defparameter *cresset-tall* 1.9 "How far a cresset's fire reaches over its slab: the bowl and its flame (props.lisp).")
 (defparameter *cresset-bowl-out* 0.55
   "How far out from its wall a cresset's bowl stands: on its slab's front edge, so it shows from below.")
 
@@ -438,12 +439,15 @@ nearest wall, which a pilaster would become.")
                  (fail line NIL "A pit is more than 0 and less than ~a m deep, the floor slab." *border*))
                (list :pit depth)))
             ((string-equal op "cresset")
-             ;; cresset Y [DESIGN] [MATERIAL]: an iron fire bowl of DESIGN (1, 2 or 3) on a stone
-             ;; corbel of MATERIAL, its top Y up, on the border wall this cell is (props.lisp).
+             ;; cresset Y [DESIGN] [MATERIAL] [flat]: an iron fire bowl of DESIGN (1, 2 or 3) on a
+             ;; stone corbel of MATERIAL, its top Y up, on the border wall this cell is (props.lisp);
+             ;; flat, the slab alone, for one low over an upper floor, where the prism would meet a head.
              (let ((design (if (second args) (parse-integer (second args)) 1)))
                (unless (member design *cresset-designs*)
                  (fail line NIL "A cresset's design is one of ~{~a~^, ~}." *cresset-designs*))
-               (list :cresset (parse-number (arg 0) line) design (or (third args) "stone"))))
+               (when (and (fourth args) (not (string-equal (fourth args) "flat")))
+                 (fail line NIL "A cresset's last word is flat or nothing, not ~s." (fourth args)))
+               (list :cresset (parse-number (arg 0) line) design (or (third args) "stone") (and (fourth args) T))))
             ((string-equal op "torch")
              (list :torch (if args (parse-number (first args) line) *torch-height*)
                    (if (rest args) (parse-integer (second args)) 0)))
@@ -1792,7 +1796,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                       (when cresset
                         ;; A corbel on the border wall, drawn only: a slab over a prism cut off at 45°
                         ;; below, toward the wall; and on it a fire bowl, its flame rolled (props.lisp).
-                        (destructuring-bind (y design material) (rest cresset)
+                        (destructuring-bind (y design material flat) (rest cresset)
                           (multiple-value-bind (x z) (cell-centre r c)
                             (let* ((side (cond ((= r 0) :north) ((= r (1- nr)) :south) ((= c 0) :west) ((= c (1- nc)) :east)
                                                (T (fail (+ (line plan) r) (1+ c) "A cresset stands on a border wall."))))
@@ -1805,15 +1809,22 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                            (:east (col-span blueprint c))))
                                    (along (if ns x z))
                                    (top (+ base y))
-                                   (under (- top *cresset-slab*)))
+                                   (under (- top *cresset-slab*))
+                                   ;; The cell in front of it, whose ceiling its fire must stay under.
+                                   (ceiling (cell-ceiling blueprint k (case side (:north 1) (:south (- nr 2)) (T r))
+                                                          (case side (:west 1) (:east (- nc 2)) (T c)))))
+                              (when (and ceiling (< ceiling (+ y *cresset-tall*)))
+                                (fail (+ (line plan) r) (1+ c) "A cresset ~a m up, its fire ~a m tall, reaches its ceiling ~a m up."
+                                      y *cresset-tall* ceiling))
                               (flet ((piece (prefix out half y0 y1 &optional cut)
                                        (let ((o0 face) (o1 (+ face (* sign out))))
                                          (if ns
                                              (box prefix material NIL (- along half) y0 (min o0 o1) (+ along half) y1 (max o0 o1) cut)
                                              (box prefix material NIL (min o0 o1) y0 (- along half) (max o0 o1) y1 (+ along half) cut)))))
                                 (piece "deco_" *cresset-reach* *cresset-half* under top)
-                                (piece "deco_chamfer_" *cresset-corbel* (* 0.8 *cresset-half*) (- under *cresset-corbel*) under
-                                       (list :chamfer (if ns :x :z) (if (= sign 1) :left :right))))
+                                (unless flat
+                                  (piece "deco_chamfer_" *cresset-corbel* (* 0.8 *cresset-half*) (- under *cresset-corbel*) under
+                                         (list :chamfer (if ns :x :z) (if (= sign 1) :left :right)))))
                               (let ((out (+ face (* sign *cresset-bowl-out*))))
                                 (push (list (format NIL "prop_~a_~d" (cresset-choice design) (incf (gethash "prop" counts 0)))
                                             (list (if ns along out) top (if ns out along)) NIL)

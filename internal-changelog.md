@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A cresset over an upper floor stands 2.0 m up on its slab alone (`cresset ... flat`): at 2.6 m its fire burnt through a 4 m storey's roof. A cresset whose fire would reach its ceiling (`*cresset-tall*`) now stops the blueprint building.
+
 - The band and the cornice run on along a 45° wall as the plinth does: the high quarter's gallery corner had its band stopping at both ends of its diagonal whenever no tapestry or relief hung there (the band is a gap piece by a tall hanging, put back where none hangs), and the augury sanctum's 45° head gets its cornice.
 
 - The high quarter's upper halves lit by cressets in place of their upper torches: a blueprint's `cresset Y [DESIGN] [MATERIAL]` builds a corbel (drawn only, a 45° underside) on a border wall and stands an iron fire bowl on its edge, its fire rolled per cresset (orange, green or blue: lamp, embers and coals in that colour). A blueprint's prop may name a choice (`prop a|b|c`); props with `:fire` take a `:light` colour and `:embers` ramp; `tools/assemble_props.py --flame-on NAME[@FRAC][:STRIP][*SCALE]` gives a prop a flame strip and size of its own; the props' strip index is read again with each scene. Hanging chandeliers and lanterns were tried first and dropped: seen from under them they are flat cards.
