@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A blueprint's `dress coping MATERIAL [HEIGHT DEPTH]` lays a strip of slabs, drawn only, along every edge of floor over an open channel, half a metre wide whichever way the edge runs: the canals' coping was floor cells, a metre wide along the rows.
+
 - Dressing runs on through a doorway wall to wall (a canal's, a corridor's) to the block's edge, along the side walls only, so two blocks' plinths and cornices meet; the canals' coping runs through their doorway rows too.
 
 - The canals are dressed: a stone arch over the water on a pilaster each side (ribs may now span an open channel), a plinth and cornice, a coping of grey slabs along each bank's edge, chains, seeps and moss on the walls, and sacks, bones, barrels and crates where the banks are wide enough.

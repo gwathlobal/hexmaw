@@ -190,14 +190,17 @@ pool stands this far out of the water, within a step.")
   '(("plinth" (0.3 0.08) height depth)
     ("cornice" (0.5 0.25) height depth)
     ("pilasters" (4.0 0.5 0.2 0.0) spacing width depth offset)
-    ("ribs" (0.25 8.0) height span))
+    ("ribs" (0.25 8.0) height span)
+    ("coping" (0.06 0.5) height depth))
   "What a blueprint's dress lines may add (DRESS-PLAN), each with its numbers' defaults and names.
 A plinth runs along the foot of every wall, HEIGHT tall and DEPTH out from it, and is drawn only
 (no collision), so the nav grid never sees it. A cornice runs under the ceiling, HEIGHT tall,
 DEPTH out, and over a doorway whose lintel reaches it; it is solid, but above every head. Both
 wrap round a pillar's corners. Pilasters stand from floor to ceiling every SPACING metres along
 walls, OFFSET plus whole SPACINGs from the block's corner, WIDTH wide and DEPTH out, solid; never
-by a torch, nor on a wall too short for one. Ribs join two pilasters facing each other across at
+by a torch, nor on a wall too short for one. Coping runs along every edge of floor
+over an open cell (a canal's channel), DEPTH into the floor and HEIGHT over it, drawn only: a
+row is a metre deep, too deep for a band of floor slabs along the edge. Ribs join two pilasters facing each other across at
 most SPAN metres of floor under one ceiling: a beam their width, HEIGHT deep under the ceiling,
 resting on both (they stop under it) and running on into the walls, the cornice broken round it.
 Under a 3 m ceiling it must leave the ogre its 2.7 m.")
@@ -923,6 +926,10 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                    (ecase dir
                      (:north (values x0 x1 z0)) (:south (values x0 x1 z1))
                      (:west (values z0 z1 x0)) (:east (values z0 z1 x1))))))
+             (open-p (rr cc)
+               (and (< -1 rr nr) (< -1 cc nc) (equal (char-actions blueprint (char (aref rows rr) cc)) '((:open)))))
+             (floor-p (rr cc)
+               (and (< -1 rr nr) (< -1 cc nc) (slab-cell-p blueprint k rr cc) (not (covers rr cc 0.0 0.1))))
              (convex-p (rr cc fr fc y0 y1)
                ;; Past the end of a face: an interior cell on the wall's side that doesn't cover,
                ;; beside floor that doesn't either, is the wall's outer corner (a pillar's).
@@ -966,7 +973,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                     ;; A doorway's cell dresses only the side wall it runs up against at the
                     ;; block's corner, never its jambs: so a doorway wall to wall (a canal's)
                     ;; carries the trim on to the block's edge, to meet the next block's.
-                    when (or (not edge) (and (member rr (list 0 (1- nr))) (member cc (list 0 (1- nc)))))
+                    for corner = (and (member rr (list 0 (1- nr))) (member cc (list 0 (1- nc))))
+                    when (or (not edge) corner (open-p rr cc))
                     do (multiple-value-bind (a0 a1 face) (along dir r c)
                          (when (action :torch (char-actions blueprint (char (aref rows rr) cc)))
                            (push (/ (+ a0 a1) 2) (gethash (list dir face) torches)))
@@ -977,8 +985,23 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                         (:plinth (values 0.0 (first numbers)))
                                         (:cornice (if ceiling (values (- ceiling (first numbers)) ceiling) (values NIL NIL)))
                                         (:pilasters (if ceiling (values 0.0 ceiling) (values NIL NIL)))
-                                        (:ribs (values NIL NIL)))
+                                        (:ribs (values NIL NIL))
+                                        (:coping (values 0.0 (first numbers))))
                                     (cond ((null y0))
+                                          ((eq name :coping)
+                                           (when (open-p rr cc)
+                                             (let ((depth (second numbers)) (lo a0) (hi a1))
+                                               ;; A strip along a west or east edge gives way to one along
+                                               ;; the cell's north or south edge, which runs across it,
+                                               ;; and runs on round a corner of the channel into the
+                                               ;; floor beyond, where the next cell's strip begins.
+                                               (when (member dir '(:west :east))
+                                                 (if (open-p (- r 1) c) (incf lo depth)
+                                                     (when (floor-p (- r 1) c) (unless (or (open-p (- rr 1) cc) (not (floor-p (- rr 1) cc))) (decf lo depth))))
+                                                 (if (open-p (+ r 1) c) (decf hi depth)
+                                                     (when (floor-p (+ r 1) c) (unless (or (open-p (+ rr 1) cc) (not (floor-p (+ rr 1) cc))) (incf hi depth)))))
+                                               (note name dir face y0 y1 lo hi))))
+                                          ((and edge (not corner)))
                                           ((covers rr cc y0 y1)
                                            (let ((depth (second numbers)) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)
