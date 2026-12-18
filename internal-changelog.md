@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The river bend's inner bank ends in a 45° rock corner, 2 m across, rather than a square one.
+
 - No water drips from the stalactites of a block with lava (the lava caves and rivers): they still hang there, dry.
 , given its date and version when a release is cut. The changelog
 - Fix: lava under a 45-degree shore's floor half lost its whole surface, a hole down to the pit floor, since a liquid with a solid just over its middle was taken for one flooded to its ceiling (`add-liquid`). Only a solid starting at its top counts now: five lava boxes on one level got theirs back.

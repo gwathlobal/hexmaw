@@ -400,7 +400,7 @@ def river_ford():
 def river_bend():
     g = blank(3, 3)
     put(g, 12, 9, WIDE_NS); down(g, 23, 1, WIDE_EW); down(g, 0, 5, 'www')
-    outline(g, L=[9] * 12, R=[23] * 12)
+    outline(g, L=[13, 11] + [9] * 10, R=[23] * 12)  # the corner by the inner bank cut at 45°
     fill(g, (5, 6, 7), range(1, 9), '.')
     region(g, 3, L=[17, 15, 13, 13, 13, 11, 11, 13, 13, 13], R=[23, 23, 23, 23, 21, 19, 21, 21, 19, 19],
            fill='~', pairs=POOL)
