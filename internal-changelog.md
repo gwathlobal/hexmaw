@@ -11,7 +11,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 - The forge's chains and eyes are drawn as runs of texels (`grid-quads`), 21,216 vertices for the town's four chains and eight eyes against 106,464: under llvmpipe they cost about 6 ms a frame at the vault, against about 18.
 
-- A free forge in the dungeon is the cult's: candles flickering on its dais's corners, a bowl of blood before its maw, skulls, bones and a cultist slumped against its dais (`dress-forge`, `cult-prop`), and blood spilt in its floor ring (`lay-forge-blood`). The town's bound forge has none.
+- A free forge in the dungeon is the cult's: candles flickering on its dais's corners, a bowl of blood before its maw, skulls and bones (`dress-forge`, `cult-prop`), and blood spilt in its floor ring (`lay-forge-blood`). The town's bound forge has none.
 
 - The bound forge's ward hums (`forge-ward`, a loop: a crystalline shimmer over a drone, layered from two takes since each alone was all treble or all sub-bass), louder as it rises and loudest at a release's flare.
 

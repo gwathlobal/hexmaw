@@ -1401,23 +1401,22 @@ void main(){
 
 
 ;;; The cult's forges: a forge free in the dungeon has the cult's offerings round it, candles on its
-;;; dais, skulls, a bowl of blood, bones and one of their own slumped against its dais, and blood in
-;;; its floor ring (LAY-FORGE-BLOOD). One generated sheet, art/forge/cult-props-1.png
-;;; (art/prompts/forge-cult-props.txt), sliced at 64 a metre, the body at its own scale.
+;;; dais, skulls, a bowl of blood and bones, and blood in its floor ring (LAY-FORGE-BLOOD). One
+;;; generated sheet, art/forge/cult-props-1.png (art/prompts/forge-cult-props.txt), sliced at 64 a
+;;; metre; its slumped cultist is left out.
 
 (define-asset (hexmaw cult-candles) image #p"sprites/cult/candles.png" :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw cult-skulls) image #p"sprites/cult/skulls.png" :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw cult-bowl) image #p"sprites/cult/bowl.png" :min-filter :nearest :mag-filter :nearest)
-(define-asset (hexmaw cult-corpse) image #p"sprites/cult/corpse.png" :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw cult-bones) image #p"sprites/cult/bones.png" :min-filter :nearest :mag-filter :nearest)
 
 (defparameter *cult-props*
   '((candles 1.45 T 1.12) (candles -1.45 T 1.12) (candles 1.45 T -1.12) (candles -1.45 T -1.12)
-    (bowl 0.7 T 1.05) (skulls -1.15 NIL 1.85) (corpse -2.05 NIL 0.15) (bones 1.55 NIL 1.85)
+    (bowl 0.7 T 1.05) (skulls -1.15 NIL 1.85) (bones 1.55 NIL 1.85)
     (bones -0.35 NIL -1.95))
   "The cult's offerings round a free forge, in its frame (X its right as one faces its maw, Z toward
 its maw): each a prop, X, T on its dais or NIL on the floor, and Z. The candles on the dais's corners,
-the bowl before its maw, the rest round it; the body slumped against its dais's side.")
+the bowl before its maw, the rest round it.")
 (defparameter *cult-candle-fps* 8.0 "Frames a second of the candles' flicker.")
 (defparameter *cult-blood* '((0.0 2.15) (-1.7 1.6) (2.05 0.35) (-1.95 -1.15) (1.0 -1.95))
   "Where blood was spilt in a free forge's floor ring, in its frame (X, Z).")

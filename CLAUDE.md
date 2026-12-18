@@ -1698,15 +1698,14 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   grooves, which glow (`*forge-glow*`, pulsing), alpha 0 is cut away (the floor ring's background).
   `bare` leaves out the dais and ring (the town's, in the temple's vault). **A free forge** (not bare,
   not bound: the dungeon's) is the cult's (`dress-forge`, `*cult-props*`): candles flickering on its dais's
-  corners, a bowl of blood before its maw, skulls, bones and a cultist slumped against its dais, `cult-prop`
+  corners, a bowl of blood before its maw, skulls and bones, `cult-prop`
   billboards lit as the monsters are, and blood in its floor ring (`lay-forge-blood`, from `setup-scene`,
   not on a load; `*cult-blood*`). One generated sheet, `art/forge/cult-props-1.png`
-  (`art/prompts/forge-cult-props.txt`):
+  (`art/prompts/forge-cult-props.txt`; its slumped cultist is left out):
 
   ```bash
   D=data/sprites/cult; python3 tools/slice_frames.py art/forge/cult-props-1.png $D --pixel 10.5 --filter box --anchor bottom candles:4 skulls:1 bowl:1 xcorpse:1 bones:1 && rm $D/xcorpse.*
-  python3 tools/slice_frames.py art/forge/cult-props-1.png /tmp/cs --pixel 6.7 --filter box --anchor bottom a:4 b:1 c:1 corpse:1 d:1 && cp /tmp/cs/corpse.* $D/
-  for s in candles skulls bowl corpse bones; do tools/restyle.py --house $D/$s.png; done
+  for s in candles skulls bowl bones; do tools/restyle.py --house $D/$s.png; done
   ```
 
   **Bound** (`bind-forge`): in the
