@@ -927,7 +927,10 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                      (:north (values x0 x1 z0)) (:south (values x0 x1 z1))
                      (:west (values z0 z1 x0)) (:east (values z0 z1 x1))))))
              (open-p (rr cc)
-               (and (< -1 rr nr) (< -1 cc nc) (equal (char-actions blueprint (char (aref rows rr) cc)) '((:open)))))
+               ;; Open, its doorway's open channel too (a canal's `door canal, open`).
+               (and (< -1 rr nr) (< -1 cc nc)
+                    (let ((actions (char-actions blueprint (char (aref rows rr) cc))))
+                      (and (action :open actions) (every (lambda (a) (member (first a) '(:open :door))) actions)))))
              (floor-p (rr cc)
                (and (< -1 rr nr) (< -1 cc nc) (slab-cell-p blueprint k rr cc) (not (covers rr cc 0.0 0.1))))
              (convex-p (rr cc fr fc y0 y1)
