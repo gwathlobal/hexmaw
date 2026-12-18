@@ -1,0 +1,13 @@
+A sprite sheet of a demonic cult's offerings left at a stone forge-altar, for a 1990s first-person dark fantasy dungeon game. Flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells. No text, no shadows on the ground, no glow painted into the background. Every item is seen from the front at eye level, standing on the ground line at the bottom of its cell, centred, with clear magenta all round it; nothing crosses a cyan line.
+
+Two rows, four columns.
+
+Row 1, a candle cluster, four frames of a looping flicker: five thick black wax candles of different heights standing close together, red wax drips running down them and pooled at their feet, each with a small bright orange flame. The candles never move; only the flames change shape from frame to frame.
+
+Row 2, four separate offerings, one per cell:
+1. A pile of three human skulls stacked on a few long bones, a stub of black candle melted onto the top skull, its small flame lit.
+2. A wide dark bronze offering bowl on a short stem, brimming with dark red blood, a few drips running down its side.
+3. A sacrificed cultist slumped against a wall, seen from the front: a body in a ragged dark crimson hooded robe sitting on the ground with its back to the wall, head fallen forward on its chest, arms limp at its sides, legs stretched out, a dark blood stain down its front. Grim but not gory: no wounds shown, no face visible under the hood.
+4. A scatter of a few loose long bones and a cracked skull lying low on the ground, much smaller and lower than the others.
+
+All items are the same scale: the candle cluster about knee high, the skull pile about the same, the bowl a little lower, the slumped body about waist high sitting.

@@ -215,6 +215,9 @@ RGBA-ICON would put them. An icon that won't load only logs."
   ;; Blood for the debug level's bloodroot to drink (bloodroot.lisp).
   (when (and (eq *level* :test) (not *pending-load*))
     (lay-debug-blood))
+  ;; And blood in the cult's forges' floor rings (forge-altar.lisp).
+  (unless *pending-load*
+    (lay-forge-blood))
   (add-skin-floors scene)
   (add-root-floor scene)
   (add-spark-pool scene)

@@ -729,6 +729,9 @@ middle in *LEVEL-ALTARS* and returns it."
       (let ((forge (make-instance 'forge-altar :base base :foot (vcopy base) :yaw yaw :bare bare :ring ring :top top :obelisks feet)))
         (vector-push-extend forge *forges*)
         (enter forge container)
+        ;; A free forge in the dungeon is the cult's: its offerings round it (the town's is bound).
+        (unless (or bare obelisks)
+          (dress-forge container base yaw))
         ;; The middle of its maw's cavity, and the cavity's frame for its motes.
         (forge-region :front)
         (destructuring-bind (mx0 my0 mx1 my1) (getf *forge-regions* :mouth)
@@ -1366,3 +1369,64 @@ void main(){
   float glow = v_rune * (rune_glow + 1.5 * run) + 0.35 * run;
   color = vec4(fog_lit(surface * (light - lamp), surface * lamp + rune_color * glow, length(v_view_position)), 1.0);
 }")
+
+
+;;; The cult's forges: a forge free in the dungeon has the cult's offerings round it, candles on its
+;;; dais, skulls, a bowl of blood, bones and one of their own slumped against its dais, and blood in
+;;; its floor ring (LAY-FORGE-BLOOD). One generated sheet, art/forge/cult-props-1.png
+;;; (art/prompts/forge-cult-props.txt), sliced at 64 a metre, the body at its own scale.
+
+(define-asset (hexmaw cult-candles) image #p"sprites/cult/candles.png" :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw cult-skulls) image #p"sprites/cult/skulls.png" :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw cult-bowl) image #p"sprites/cult/bowl.png" :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw cult-corpse) image #p"sprites/cult/corpse.png" :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw cult-bones) image #p"sprites/cult/bones.png" :min-filter :nearest :mag-filter :nearest)
+
+(defparameter *cult-props*
+  '((candles 1.45 T 1.12) (candles -1.45 T 1.12) (candles 1.45 T -1.12) (candles -1.45 T -1.12)
+    (bowl 0.7 T 1.05) (skulls -1.15 NIL 1.85) (corpse -2.05 NIL 0.15) (bones 1.55 NIL 1.85)
+    (bones -0.35 NIL -1.95))
+  "The cult's offerings round a free forge, in its frame (X its right as one faces its maw, Z toward
+its maw): each a prop, X, T on its dais or NIL on the floor, and Z. The candles on the dais's corners,
+the bowl before its maw, the rest round it; the body slumped against its dais's side.")
+(defparameter *cult-candle-fps* 8.0 "Frames a second of the candles' flicker.")
+(defparameter *cult-blood* '((0.0 2.15) (-1.7 1.6) (2.05 0.35) (-1.95 -1.15) (1.0 -1.95))
+  "Where blood was spilt in a free forge's floor ring, in its frame (X, Z).")
+(defparameter *cult-blood-drops* 30 "Drops in each of those.")
+
+(define-shader-entity cult-prop (billboard)
+  ((frames :initarg :frames :initform 1 :reader prop-frames)
+   (age :initform (random 10.0) :accessor prop-age))
+  (:documentation "One of the cult's offerings at a forge: a sprite lit as the monsters are, turned to
+face the camera; candles flicker while the world runs."))
+
+(define-handler (cult-prop tick) (dt)
+  (unless (frozen-p) (incf (prop-age cult-prop) dt))
+  (let ((camera (camera (scene +main+))))
+    (when (typep camera 'fps-camera)
+      (!qfrom-angle (orientation cult-prop) +vy+ (- (vy (rotation camera))))))
+  (let ((atlas (atlas cult-prop)) (frames (prop-frames cult-prop)))
+    (strip-uv (frame-uv cult-prop) atlas (mod (floor (* (prop-age cult-prop) *cult-candle-fps*)) frames) frames)))
+
+(defun dress-forge (container base yaw)
+  "The cult's offerings round the free forge standing at BASE, its maw toward YAW."
+  (let ((point (forge-frame base yaw)) (dh (third *forge-dais*)))
+    (loop for (prop x on-dais z) in *cult-props*
+          do (let* ((atlas (read-atlas (format NIL "sprites/cult/~(~a~).lisp" prop)))
+                    (height (/ (getf atlas :cell-height) 64.0)))
+               (enter (make-instance 'cult-prop
+                                     :texture (// 'hexmaw (intern (format NIL "CULT-~:@(~a~)" prop) '#:hexmaw))
+                                     :atlas atlas :frames (getf atlas :frames) :sprite-height height
+                                     :location (funcall point x (if on-dais dh 0.0) z))
+                      container)))))
+
+(defun lay-forge-blood ()
+  "Blood spilt in every free forge's floor ring, as a level is built (SETUP-SCENE; not a load, whose
+blood is the save's)."
+  (when *blood-pool*
+    (loop for forge across *forges*
+          unless (or (forge-bare forge) (forge-chains forge) (forge-awake forge))
+            do (let ((point (forge-frame (forge-base forge) (forge-yaw forge))))
+                 (loop for (x z) in *cult-blood*
+                       do (spray-blood (v+ (funcall point x 0.0 z) (vec 0 0.3 0)) 0 0 *cult-blood-drops*
+                                       :speed '(0.4 1.2)))))))

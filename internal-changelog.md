@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A free forge in the dungeon is the cult's: candles flickering on its dais's corners, a bowl of blood before its maw, skulls, bones and a cultist slumped against its dais (`dress-forge`, `cult-prop`), and blood spilt in its floor ring (`lay-forge-blood`). The town's bound forge has none.
+
 - The bound forge's ward hums (`forge-ward`, a loop: a crystalline shimmer over a drone, layered from two takes since each alone was all treble or all sub-bass), louder as it rises and loudest at a release's flare.
 
 - The bound forge fights its chains through a forging at it: they jerk faster and faster and tremble harder to the release, when it yanks them all at once, sparks flying off every obelisk, and its ward rises and flares (`forging-here-p`, `*fight-pull*`, `*fight-ward*`).
