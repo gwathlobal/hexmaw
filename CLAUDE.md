@@ -959,7 +959,7 @@ real time instead.
   `*hang-clearance*` (2.3 m) up; and lays decals on its square walls (`decal-spots`, a decal lies on
   no 45° wall): moss, mineral veins, lichen, seeps, roots, cracks, `*decal-scatter-share*` (30) percent
   of the cells by one. A stalactite (`:drips`) lets fall a drop of water every 2.5 to 7 s while the
-  eye is within `*drip-reach*` (12 m), a `:water` spark, and the `cave-drip` plink plays as it reaches
+  eye is within `*drip-reach*` (12 m), a `:water` spark (none in a block with lava, `add-prop`'s DRIPS), and the `cave-drip` plink plays as it reaches
   the floor (`*drip-sources*`, `step-drips`, from the prop pool's tick); a glowing clump sends up motes
   of its colour as a torch sends up embers (`*spore-ramps*`). Half the cave systems' rock is `rock-strata`,
   rock in level bands with fossils in the paler ones, laid by world height so the bands run on across

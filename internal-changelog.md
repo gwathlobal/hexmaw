@@ -1,7 +1,9 @@
 # Internal changelog
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
-under `## Unreleased`, given its date and version when a release is cut. The changelog
+under `## Unreleased`
+- No water drips from the stalactites of a block with lava (the lava caves and rivers): they still hang there, dry.
+, given its date and version when a release is cut. The changelog
 - Fix: lava under a 45-degree shore's floor half lost its whole surface, a hole down to the pit floor, since a liquid with a solid just over its middle was taken for one flooded to its ceiling (`add-liquid`). Only a solid starting at its top counts now: five lava boxes on one level got theirs back.
 - The ice hall is dressed: a plinth and carved cornice, tapestries, glowing ice crystals in two corners, icicles hanging over the ice, frozen remains on it, frost and cracks on the walls. A blueprint's `prop` of a hanging kind (an icicle) now hangs from the ceiling.
 - A sealed lava or frozen river doorway ends in teeth of rock across the river instead of the lava running flat into the wall: its plug brings a slab and 45-degree wedges (`wedge_<n>_plug_`, `river-plug-teeth`). The jagged river plans keep the row by each river doorway plain, so every one gets all three teeth.

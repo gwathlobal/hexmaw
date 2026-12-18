@@ -827,8 +827,10 @@ first cave of a system; the generator passes on the choice of the cave block it 
                   (add-cave-glow w glows)
                   (add-torch container (vx w) (vy w) (vz w))))))
         ;; Props (props.lisp).
-        (loop for (prop p skip) in (getf def :props)
-              do (add-prop prop (world p) skip))
+        ;; No water drips from the roof of a block with lava.
+        (loop with drips = (notany (lambda (l) (eq (getf l :kind) :lava)) (getf def :liquids))
+              for (prop p skip) in (getf def :props)
+              do (add-prop prop (world p) skip drips))
         ;; A faction's banner, after the solids, so it finds its wall (banner.lisp).
         (loop for (who p skip) in (getf def :banners)
               do (add-banner container who (world p) skip))

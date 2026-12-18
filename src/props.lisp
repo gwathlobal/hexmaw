@@ -166,10 +166,11 @@ nothing as high beyond it counts, so the seams between a floor's slabs don't mov
             (setf (vz p) (- z1 h))))))
     p))
 
-(defun add-prop (name point &optional (skip 0))
+(defun add-prop (name point &optional (skip 0) (drips T))
   "A prop NAME standing at POINT (PLACE-BLOCK, from a block's prop_ empty), unless left out by
 chance (PROP-SKIPPED-P), or one on the floor within *GLOW-CLEARANCE* of a glowing clump (a cave's
-torch turned into one, placed before its scatter). One that blocks the way gets its box; a brazier burns."
+torch turned into one, placed before its scatter). One that blocks the way gets its box; a brazier burns.
+A stalactite drips only with DRIPS: never in a block with lava, whose heat would dry it."
   (when (prop-skipped-p point skip)
     (return-from add-prop))
   ;; Clear of the walls: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in
@@ -195,7 +196,7 @@ torch turned into one, placed before its scatter). One that blocks the way gets 
     (vector-push-extend (make-instance 'prop :name name :point (vcopy point) :solid solid) *prop-spots*))
   (let ((kind (prop-kind name)))
     ;; A stalactite drips onto the floor under its tip, if there is one (STEP-DRIPS).
-    (when (getf kind :drips)
+    (when (and drips (getf kind :drips))
       (let* ((tip (- (vy point) (getf kind :height)))
              (floor (floor-below (vx point) tip (vz point))))
         (when (and floor (< floor tip))
