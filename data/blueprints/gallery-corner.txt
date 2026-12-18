@@ -11,11 +11,12 @@ dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roo
 legend
   H door high
   X diagonal / wall 0 top, open     ; the cut corner over storey 1, with no slab under it
+  Y banner tall-tower 8.2 30                    ; a tall tapestry on the cut corner, at 45° (banner.lisp)
 
 plan 0
 ################
 #####//........H
-###//..........H
+###//Y.........H
 #//............H
 #..............H
 T..............H

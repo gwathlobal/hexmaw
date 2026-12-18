@@ -5424,6 +5424,16 @@ python3 tools/slice_frames.py art/tapestry/descent-1.png data/sprites/banner --p
 tools/restyle.py --house data/sprites/banner/tapestry-{maw,hunt,war,descent}.png
 ```
 
+The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, about 1.5 × 3 m, hung from
+8.2 m between the band and the cornice; `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on
+the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
+and `tapestry-tall-<name>.txt`, 1024 × 1536:
+
+```bash
+P=art/prompts; tools/gen_image.py art/tapestry/tall-maw.png --prompt "$(cat $P/tapestry-tall-common.txt $P/tapestry-tall-maw.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/deepwardens-1.png --size 1024x1536 -n 1
+for t in maw giant-2 tower; do python3 tools/slice_frames.py art/tapestry/tall-$t.png data/sprites/banner --pixel 7.8 --filter box --anchor bottom tapestry-tall-${t%-2}:1; tools/restyle.py --house data/sprites/banner/tapestry-tall-${t%-2}.png; done
+```
+
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its
 gaps (`art/prompts/gate-portcullis.txt`, the imp's turnaround and the stone wall as references),
 filling the square edge to edge so the sprite is the doorway's width; `--pixel 6.3` gives the

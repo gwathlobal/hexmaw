@@ -8,7 +8,8 @@
 ;;; is built, so nothing is saved.
 ;;;
 ;;; Tapestries hang the same way: WHO the name of one of *TAPESTRIES*, old woven pictures rotting on
-;;; the dungeon's walls (`banner maw 3.3`), each about 2.5 m wide and 1.5 m tall.
+;;; the dungeon's walls (`banner maw 3.3`), each about 2.5 m wide and 1.5 m tall, and the high quarter's
+;;; tall ones (`banner tall-giant 8.2`), 1.5 m wide and 3 m tall. A banner hangs on a 45° wall too.
 
 (defparameter *banner-factions* '(:ashen-temple :deepwardens :free-company))
 (defparameter *banner-stand-off* 0.05 "Metres off its wall a banner hangs.")
@@ -21,9 +22,11 @@
 (define-asset (hexmaw banner-free-company) image #p"sprites/banner/free-company.png"
   :min-filter :nearest :mag-filter :nearest)
 
-(defparameter *tapestries* '("maw" "hunt" "war" "descent")
+(defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower")
   "The tapestries a blueprint's banner may name: the Maw's cult feeding it, a noble house's hunt,
-knights holding a gate against imps, and a map of the way down. Each is sprites/banner/tapestry-NAME.")
+knights holding a gate against imps, and a map of the way down; and for the high quarter's tall walls,
+three long hangings about 1.5 m wide and 3 m tall: the descent into the Maw, a giant with a maul, and
+the high halls being built. Each is sprites/banner/tapestry-NAME.")
 
 (define-asset (hexmaw tapestry-maw) image #p"sprites/banner/tapestry-maw.png"
   :min-filter :nearest :mag-filter :nearest)
@@ -32,6 +35,12 @@ knights holding a gate against imps, and a map of the way down. Each is sprites/
 (define-asset (hexmaw tapestry-war) image #p"sprites/banner/tapestry-war.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw tapestry-descent) image #p"sprites/banner/tapestry-descent.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-tall-maw) image #p"sprites/banner/tapestry-tall-maw.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-tall-giant) image #p"sprites/banner/tapestry-tall-giant.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-tall-tower) image #p"sprites/banner/tapestry-tall-tower.png"
   :min-filter :nearest :mag-filter :nearest)
 
 (defvar *tapestries-hung* 0 "Tapestries the level built hangs (CLEAR-LEVEL resets it), for its report.")
@@ -52,11 +61,26 @@ gallery's, the first)."
           ((and *settlement* (string-equal who "watch")) (settlement-faction *settlement*))
           (T (first *banner-factions*)))))
 
+(defun diagonal-wall-near (x y z reach)
+  "The 45° wall (a wedge's diagonal) nearest X Y Z along a diagonal within REACH metres: its
+distance and the X and Z of its outward normal, or NIL. WALL-NEAR's for a wall at 45°."
+  (let ((s (float (/ (sqrt 2.0) 2) 0f0)) best nx nz)
+    (dolist (d '((1 1) (1 -1) (-1 1) (-1 -1)))
+      (loop for r from 0.05 to reach by 0.05
+            for hit = (solid-at (float (+ x (* (first d) s r)) 0f0) (float y 0f0) (float (+ z (* (second d) s r)) 0f0))
+            when hit
+              do (when (and (/= 0 (solid-cut hit)) (or (null best) (< r best)))
+                   (setf best r nx (- (* (first d) s)) nz (- (* (second d) s))))
+                 (return)))
+    (when best (values best nx nz))))
+
 (defun add-banner (container who at &optional (skip 0))
   "WHO's banner, or the tapestry WHO names, hung from AT, against the nearest wall within
-*BANNER-WALL-REACH*, facing out from it; none without a wall, or when left out by chance (SKIP
-percent of the time on a generated level, PROP-SKIPPED-P)."
-  (multiple-value-bind (distance nx nz) (wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)
+*BANNER-WALL-REACH*, a square one or else one at 45°, facing out from it; none without a wall, or
+when left out by chance (SKIP percent of the time on a generated level, PROP-SKIPPED-P)."
+  (multiple-value-bind (distance nx nz)
+      (multiple-value-bind (d x z) (wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)
+        (if d (values d x z) (diagonal-wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)))
     (when (and distance (not (prop-skipped-p at skip)))
       (let* ((tapestry (find who *tapestries* :test #'string-equal))
              (faction (unless tapestry (banner-who-faction who)))

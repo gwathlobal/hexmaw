@@ -9,6 +9,7 @@ material pillar 0.62 0.36 0.30
 material dais 0.58 0.47 0.30
 material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
+material ashlar 0.55 0.52 0.48
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, splitting the tall walls
 dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
@@ -21,6 +22,13 @@ legend
   k spawn knight|acolyte|necromancer south
   m spawn ogre north 30
   M spawn knight|acolyte|necromancer south 30
+  g glass lancet-flame 1.0 ashlar     ; clerestory lancets over the aisles, lit from behind by the torches in their niches
+  G glass lancet-frost 1.0 ashlar
+  J glass lancet-ash 1.0 ashlar
+  Y glass lancet-warden 1.0 ashlar
+  a wall ashlar                       ; the clerestory's wall, standing on the aisle's roof
+  X banner tall-giant 8.2 30                    ; a tall tapestry in the upper tier (banner.lisp)
+  Z banner tall-maw 8.2 30                    ; a tall tapestry in the upper tier (banner.lisp)
 
 plan 0
 ####T####HHHHHHHHHHHHHH####T####
@@ -35,7 +43,7 @@ T..............................T
 w..............................#
 w............iiiiii............#
 w............iiiiii............#
-#......oo....iiiiii....oo......#
+#X.....oo....iiiiii....oo.....Z#
 #............iiiiii............e
 #............iiiiii............e
 #........................mm....e
@@ -54,23 +62,23 @@ plan 1
 #                              #
 #                              #
 #                              #
+####                        ####
+#..a   PP              PP   a..#
+#..g                        G..#
+T..a                        a..T
+#..J                        Y..#
+#..a                        a..#
+####                        ####
 #                              #
 #      PP              PP      #
 #                              #
-T                              T
-#                              #
-#                              #
-#                              #
-#                              #
-#      PP              PP      #
-#                              #
-#                              #
-#                              #
-#                              #
-T                              T
-#                              #
-#      PP              PP      #
-#                              #
+####                        ####
+#..a                        a..#
+#..Y                        J..#
+T..a                        a..T
+#..g                        G..#
+#..a   PP              PP   a..#
+####                        ####
 #                              #
 #                              #
 #                              #

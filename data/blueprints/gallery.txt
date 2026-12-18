@@ -11,13 +11,14 @@ dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey lin
 dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
 legend
   H door high
+  Y banner tall-giant 8.2 40                    ; a tall tapestry in the upper tier (banner.lisp)
 
 plan 0
 #HHHHHHHHHHHHHH#
 #..............#
 ##............##
 #..............#
-T..............T
+TY.............T
 #..............#
 ##............##
 #..............#
@@ -28,7 +29,7 @@ plan 1
 #              #
 ##            ##
 #              #
-T              T
+#              T
 #              #
 ##            ##
 #              #
