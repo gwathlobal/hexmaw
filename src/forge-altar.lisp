@@ -763,7 +763,18 @@ a time, each with its rattle (`forge-chain'), which lasts about 1.1 s.")
 (defparameter *chain-pull-decay* 3.0 "How fast a jerk dies away, a second.")
 (defparameter *chain-shake* '(0.012 0.05)
   "Metres a straining chain's links jolt: as the forge has noticed the player, and in a jerk.")
-(defparameter *chain-run-time* 0.45 "Seconds the light of a jerk takes to run up a chain to its obelisk.")
+(defparameter *chain-run-time* 0.45
+  "Seconds the light of a jerk takes to run up a chain to its obelisk, riding the whip of its yank.")
+(defparameter *chain-whip* '(0.3 0.14)
+  "Metres the hump a jerk sends up a chain from the forge's end stands up off it: the yank's, and a
+loud beat of its rattle's at its loudest. Runs at the speed of *CHAIN-RUN-TIME*.")
+(defparameter *chain-whip-width* 0.14 "How long a whip's hump is, as a share of the chain's length.")
+(defparameter *chain-whip-fade* 1.5 "How fast a whip dies away, a second, as it runs.")
+(defparameter *chain-bounce* '(0.9 2.2 4.0)
+  "A yanked chain's bounce: how much of its sag it loses at the yank, how many times a second it
+bounces back, and how fast that dies away; it overshoots slack on the way.")
+(defparameter *chain-swing* '(0.16 1.4 2.5)
+  "A yanked chain's sideways swing at its middle: metres, swings a second, how fast it dies away.")
 (defparameter *chain-glow* '(0.12 0.5 0.9)
   "Its runes' glow at rest, more as the forge has noticed the player, and more in a jerk.")
 (defparameter *chain-iron* (vec 0.36 0.34 0.36) "Its links' iron.")
@@ -850,7 +861,13 @@ shade, rune). Returns them and the chain's length in texels."
    (envelope :initform NIL :accessor chain-envelope
              :documentation "The envelope of the rattle it plays (RATTLE-ENVELOPE).")
    (run :initform NIL :accessor chain-run :documentation "Seconds since a jerk's light set off up it, while it runs.")
-   (clock :initform (random 100.0) :accessor chain-clock))
+   (clock :initform (random 100.0) :accessor chain-clock)
+   (yank :initform NIL :accessor chain-yank :documentation "Seconds since it was last jerked, while it bounces and swings.")
+   (swing-side :initform 1.0 :accessor chain-swing-side :documentation "Which way its swing first goes, 1 or -1.")
+   (swing :initform 0.0 :accessor chain-swing :documentation "Metres its middle swings sideways now.")
+   (wave-ages :initform (vec -1 -1 -1) :reader chain-wave-ages
+              :documentation "Seconds each of its whips has run, -1 for none: up to three at once.")
+   (wave-amps :initform (vec 0 0 0) :reader chain-wave-amps :documentation "Metres each whip stands up."))
   (:documentation "A chain binding the spellforge, its links texel cubes bent along a sag by its vertex shader."))
 
 (defmethod initialize-instance :after ((chain forge-chain) &key)
@@ -927,9 +944,40 @@ server, or the clip not made): a jerked chain shakes and glows to the envelope o
         (nth (mod (sfx-turn sfx) (length (sfx-files sfx))) envelopes)
         *chain-rattle-fallback*)))
 
+(defun whip-chain (chain amp)
+  "Send a whip AMP metres high up CHAIN from the forge's end, in its oldest slot."
+  (let ((ages (chain-wave-ages chain)) (amps (chain-wave-amps chain)) (slot 0) (oldest -2.0))
+    (dotimes (i 3)
+      (let ((age (vref ages i)))
+        (when (or (< age 0.0) (< oldest age))
+          (setf slot i oldest (if (< age 0.0) 1000.0 age)))))
+    (setf (vref ages slot) 0.0 (vref amps slot) (float amp 0f0))))
+
+(defun step-yank (chain dt)
+  "CHAIN's whips, bounce and swing DT seconds on; its sag's factor for the bounce, 1 at rest."
+  ;; A whip is over once it has run past the obelisk's end.
+  (let ((ages (chain-wave-ages chain)) (life (* 1.3 *chain-run-time*)))
+    (dotimes (i 3)
+      (let ((age (vref ages i)))
+        (when (<= 0.0 age)
+          (setf (vref ages i) (if (< (+ age dt) life) (+ age dt) -1.0))))))
+  (let ((yank (chain-yank chain)))
+    (cond ((null yank) (setf (chain-swing chain) 0.0) 1.0)
+          (T
+           (let ((a (+ yank dt)))
+             (setf (chain-yank chain) (if (< a 3.0) a NIL))
+             (destructuring-bind (amp rate damp) *chain-swing*
+               (setf (chain-swing chain) (* (chain-swing-side chain) amp (exp (- (* damp a)))
+                                            (sin (* 2.0 (float pi 0f0) rate a)))))
+             (destructuring-bind (loss rate damp) *chain-bounce*
+               (- 1.0 (* loss (exp (- (* damp a))) (cos (* 2.0 (float pi 0f0) rate a))))))))))
+
 (defun jerk-chain (chain)
-  "The forge jerks CHAIN: it snaps taut, a light runs up it, sparks fly at its obelisk, and it rattles."
+  "The forge jerks CHAIN: it snaps taut and bounces, swings, a whip runs up it with a light on it,
+sparks fly at its obelisk, and it rattles."
   (let ((at (chain-from chain)))
+    (whip-chain chain (first *chain-whip*))
+    (setf (chain-yank chain) 0.0 (chain-swing-side chain) (if (< (random 1.0) 0.5) 1.0 -1.0))
     (setf (chain-pull chain) 1.0 (chain-run chain) 0.0
           (chain-rattle chain) 0.0 (chain-envelope chain) (rattle-envelope))
     (spray-sparks at (v- (chain-to chain) at) 7 :ramp :fire :speed '(1.0 2.6) :spread 0.7)
@@ -947,6 +995,7 @@ obelisk on each loud beat passed."
                 when (and (<= *chain-rattle-peak* (aref env k)) (<= (aref env (1- k)) (aref env k))
                           (<= (aref env (1+ k)) (aref env k)))
                   do (let ((at (chain-from chain)))
+                       (whip-chain chain (* (second *chain-whip*) (aref env k)))
                        (spray-sparks at (v- (chain-to chain) at) 4 :ramp :fire :speed '(0.8 2.0) :spread 0.8)))
           (cond ((< i (1- n))
                  (setf (chain-rattle chain) now)
@@ -975,8 +1024,8 @@ the player. A broken one hangs still."
               (let ((run (+ (chain-run chain) dt)))
                 (setf (chain-run chain) (if (< run *chain-run-time*) run NIL))))
             ;; It snaps taut as it is jerked, and shakes and glows as loud as its rattle is heard.
-            (let ((pull (chain-pull chain)) (rattle (step-rattle chain dt)))
-              (setf (chain-sag chain) (* (chain-slack chain) (- 1.0 (* *chain-taut* notice)) (- 1.0 (* 0.8 pull)))
+            (let ((pull (chain-pull chain)) (rattle (step-rattle chain dt)) (bounce (step-yank chain dt)))
+              (setf (chain-sag chain) (* (chain-slack chain) (- 1.0 (* *chain-taut* notice)) bounce)
                     (chain-shake chain) (if forging 0.0 (+ (* shake-noticed notice) (* shake-jerk rattle)))
                     (chain-glow chain) (+ rest (* noticed notice) (* jerk (max pull rattle)))))))))
     ;; Its ward rises as it strains, and gives way to a forging's own light.
@@ -1001,6 +1050,12 @@ the player. A broken one hangs still."
           (uniform program "sag") (float (chain-sag chain) 0f0)
           (uniform program "texel") (float (/ (vdistance (chain-from chain) (chain-to chain)) total) 0f0)
           (uniform program "shake") (float (chain-shake chain) 0f0)
+          (uniform program "swing") (float (chain-swing chain) 0f0)
+          (uniform program "wave_age") (chain-wave-ages chain)
+          (uniform program "wave_amp") (chain-wave-amps chain)
+          (uniform program "wave_speed") (float (/ 1.0 *chain-run-time*) 0f0)
+          (uniform program "wave_width") (float *chain-whip-width* 0f0)
+          (uniform program "wave_fade") (float *chain-whip-fade* 0f0)
           (uniform program "clock") (float (chain-clock chain) 0f0)
           (uniform program "iron") *chain-iron*
           (uniform program "rune_color") *forge-light-color*
@@ -1022,6 +1077,12 @@ uniform float sag;
 uniform float texel;
 uniform float shake;
 uniform float clock;
+uniform float swing;
+uniform vec3 wave_age;
+uniform vec3 wave_amp;
+uniform float wave_speed;
+uniform float wave_width;
+uniform float wave_fade;
 out vec3 v_world_position;
 out vec3 v_view_position;
 out vec3 v_normal;
@@ -1042,6 +1103,18 @@ void main(){
   float h1 = fract(sin(t * 413.1 + k * 12.7) * 43758.5453) - 0.5;
   float h2 = fract(sin(t * 271.7 + k * 31.9) * 24634.6345) - 0.5;
   vec3 jolt = (up * floor(h1 * 2.0 * shake / texel + 0.5) + side * floor(h2 * 2.0 * shake / texel + 0.5)) * texel;
+  // Yanked, it swings, and whips run up it from the forge's end, held at both ends; whole texels.
+  float held = smoothstep(0.0, 0.12, t) * smoothstep(0.0, 0.12, 1.0 - t);
+  float lift = 0.0;
+  float sway = swing * 4.0 * t * (1.0 - t);
+  for (int i = 0; i < 3; i++){
+    float a = wave_age[i];
+    float x = (t - (1.0 - a * wave_speed)) / wave_width;
+    float g = step(0.0, a) * wave_amp[i] * exp(-x * x) * exp(-a * wave_fade) * held;
+    lift += g;
+    sway += 0.35 * g * (1.0 - 2.0 * mod(float(i), 2.0));
+  }
+  jolt += (up * floor(lift / texel + 0.5) + side * floor(sway / texel + 0.5)) * texel;
   vec3 world = p + jolt + (along * position.x + up * position.y + side * position.z) * texel;
   vec4 view_position = view_matrix * vec4(world, 1.0);
   gl_Position = projection_matrix * view_position;

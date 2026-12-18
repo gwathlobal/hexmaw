@@ -1704,10 +1704,12 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*ward-colors*`,
   `late-rank` 0.45: drawn in the hash's order, the level's faces behind it covered its light). As it
   notices the player the chains draw taut (`*chain-taut*`), their runes glow, and it jerks one at a
-  time (`*chain-pull*`, `strain-chains`, `jerk-chain`): a light runs up it, sparks fly at its obelisk
-  and it rattles (`forge-chain`), its links jolting by whole texels and its runes glowing as loud as
-  the take playing is heard (its envelope, `rattle-envelope`, `step-rattle`), sparks flying again on
-  its loudest beats; the ward rises. A clip in make_sfx.py's `ENVELOPES` has each file's loudness
+  time (`*chain-pull*`, `strain-chains`, `jerk-chain`): it snaps taut and bounces back past slack
+  (`*chain-bounce*`), swings sideways (`*chain-swing*`), and a whip runs up it from the forge's end
+  with a light on it (`*chain-whip*`, `whip-chain`, `step-yank`: up to three humps at once, whole
+  texels, in its vertex shader), sparks fly at its obelisk and it rattles (`forge-chain`), its links jolting by whole texels and its runes glowing as loud as
+  the take playing is heard (its envelope, `rattle-envelope`, `step-rattle`), sparks and a smaller whip
+  flying again on its loudest beats; the ward rises. A clip in make_sfx.py's `ENVELOPES` has each file's loudness
   every 20th of a second in the sound index (`:envelopes`, `sfx-envelopes`), so a new pick in the
   picker keeps the chains in time. In a sacked town its chains hang broken from the obelisks and
   pillars, there is no ward, and it is `awake`, noticing for good. **It notices the player**

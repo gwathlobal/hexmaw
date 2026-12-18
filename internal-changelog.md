@@ -9,7 +9,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 - The forge holds still under the pause menu, the inventory, the map and a talk (`forge-running-p`): its runes, chains, motes and glow ran on there. It still runs at the spellforge and through a forging, and keeps a clock of its own (`forge-clock`) for its glow, since `*light-clock*` runs on under a menu.
 
-- A bound forge's chains rattle as they jerk (`forge-chain`, four variants). It jerks one chain at a time, each jerk with its rattle, and the chain shakes, glows and throws sparks to the loudness of the take playing, so what is seen and heard keep together: tools/make_sfx.py writes the envelopes of the clips in its `ENVELOPES` into the sound index (`:envelopes`, `sfx-envelopes`), so the picker keeps them current.
+- A bound forge's chains rattle as they jerk (`forge-chain`, four variants). It jerks one chain at a time, each jerk with its rattle, and the chain shakes, glows and throws sparks to the loudness of the take playing, so what is seen and heard keep together. A jerk is a yank: the chain snaps taut and bounces, swings sideways, and a whip runs up it from the forge with the light on it, a smaller one on each loud beat of its rattle: tools/make_sfx.py writes the envelopes of the clips in its `ENVELOPES` into the sound index (`:envelopes`, `sfx-envelopes`), so the picker keeps them current.
 
 - **The town's forge is bound.** It is the enemy's device, so the Ashen Temple keeps it in a vault at
   the back of the temple: sunk behind a rail, four rune obelisks round it, a chain from each to its
