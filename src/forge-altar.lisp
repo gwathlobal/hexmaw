@@ -820,7 +820,9 @@ shade, rune). Returns them and the chain's length in texels."
                 (dotimes (v wid)
                   (when (in-ring u v)
                     (let* ((x0 (- u (/ len 2.0))) (x1 (+ x0 1)) (y0 (- v (/ wid 2.0))) (y1 (+ y0 1))
-                           (z1 (/ wire 2.0)) (z0 (- z1))
+                           ;; A texel thinner than its wire is wide: its faces on whole texels,
+                           ;; the holes' on half ones, so no jolt lays two in one plane (they flickered).
+                           (z1 (/ (1- wire) 2.0)) (z0 (- z1))
                            ;; The runes: the middle of each long side, on its faces.
                            (rune (if (and (member v (list 0 (1- wid))) (<= 4 u (- len 5))) 1.0 0.0)))
                       (quad (list (list x0 y0 z1) (list x1 y0 z1) (list x1 y1 z1) (list x0 y1 z1)) '(0 0 1) 1.0 rune)

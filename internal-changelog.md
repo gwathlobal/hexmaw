@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A forge chain's links are a texel thinner than their wire is wide, so their faces lie on whole texels and the holes' on half ones: links jolted by whole texels while it strains laid faces of two in one plane, which flickered up close.
+
 - The town forge's chains hang from iron eyes (a rosette and an eyelet loop out of the stone, the first link threading it on edge, `chain-eye`) on the obelisks and its pillars, on the faces looking most toward each other, and its ward is Warded's blues and violets, standing on the floor under its ring (`ring-floor`: the pedestal's lower step), where it floated at the top's height. Its ward's numbers were named as boss.lisp's (`*ward-colors*`, `*ward-height*`, `*ward-strength*`) and loaded after them, so a Warded boss or elite was gold and its arc's height a list: now `*forge-ward-...*`.
 
 - The town's obelisks stand three pillar-heights tall, so their chains slope down to the forge. Guards keep to their posts: 0.5 m round them, not 1.5, standing 4 to 9 s between steps (`*guard-pause*`, `pause-range`, a generic `wander-pause` now asks). Idle at its post a townsperson turns to its watch (`post-facing`) and stands a pause before it strolls again, anywhere about its post (it turned only within 1 m of it and set off at once, so it faced the way it walked): the vault's guards watch the forge (`*forge-watch-reach*`).
