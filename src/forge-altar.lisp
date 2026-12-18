@@ -211,7 +211,9 @@ a face. With RING, the ring of runes on the floor round it too."
    (chains :initform () :accessor forge-chains :documentation "The chains binding it, if it is bound (FORGE-CHAIN).")
    (ward :initform NIL :accessor forge-ward :documentation "The ward round it while it is bound: an aurora.")
    (awake :initform NIL :accessor forge-awake
-          :documentation "True once its chains are broken (a sacked town's): it has noticed everyone for good."))
+          :documentation "True once its chains are broken (a sacked town's): it has noticed everyone for good.")
+   (rattle-gap :initform 0.0 :accessor forge-rattle-gap
+               :documentation "Seconds until a chain's jerk may rattle again (*CHAIN-RATTLE-GAP*)."))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
 (defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring obelisks)
@@ -890,10 +892,17 @@ its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and i
                   (forge-ward forge) ward)
             (enter ward container))))))
 
+(defparameter *chain-rattle-gap* 0.9
+  "Seconds at least between two rattles of a bound forge's chains (`forge-chain'): its four chains
+jerk about three times a second between them, which rattled without a break.")
+(defparameter *chain-rattle-volume* 0.7
+  "A chain's rattle, as a share of `*forge-volume*'.")
+
 (defun strain-chains (forge dt)
   "Its chains and ward as it strains against them: slack at rest, taut and jerking as it has noticed
 the player. A broken one hangs still."
   (let ((notice (forge-notice forge)) (live (not (forge-awake forge))) (forging *forging*))
+    (setf (forge-rattle-gap forge) (max 0.0 (- (forge-rattle-gap forge) dt)))
     (dolist (chain (forge-chains forge))
       (incf (chain-clock chain) dt)
       (when live
@@ -906,7 +915,11 @@ the player. A broken one hangs still."
                   (setf (chain-pull-timer chain) (+ lo (random (- hi lo)))))
                 (setf (chain-pull chain) 1.0 (chain-run chain) 0.0)
                 (let ((at (chain-from chain)))
-                  (spray-sparks at (v- (chain-to chain) at) 7 :ramp :fire :speed '(1.0 2.6) :spread 0.7))))
+                  (spray-sparks at (v- (chain-to chain) at) 7 :ramp :fire :speed '(1.0 2.6) :spread 0.7)
+                  ;; Four chains jerk about three times a second between them: one rattle at a time.
+                  (when (<= (forge-rattle-gap forge) 0.0)
+                    (setf (forge-rattle-gap forge) *chain-rattle-gap*)
+                    (play-sound :forge-chain at (* *forge-volume* *chain-rattle-volume*))))))
             (setf (chain-pull chain) (max 0.0 (- (chain-pull chain) (* *chain-pull-decay* dt))))
             (when (chain-run chain)
               (let ((run (+ (chain-run chain) dt)))

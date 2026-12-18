@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A bound forge's chains rattle as they jerk (`forge-chain`, two variants, at most one each `*chain-rattle-gap*`, 0.9 s).
+
 - **The town's forge is bound.** It is the enemy's device, so the Ashen Temple keeps it in a vault at
   the back of the temple: sunk behind a rail, four rune obelisks round it, a chain from each to its
   pillars and a ward of ash-gold light over it, a temple guard either side of the way in. As it
