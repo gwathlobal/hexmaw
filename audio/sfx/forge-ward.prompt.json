@@ -1,0 +1,21 @@
+{
+  "prompt": "A magical ward humming steadily: a warm resonant drone of arcane energy with a shimmering, glassy, crystalline overtone in the mid and high range, softly pulsing, like a force field of light. Steady, no beginning or end, seamless loop. Retro 1990s first-person fantasy game sound effect, no music.",
+  "prompt_file": "audio/prompts/sfx-forge-ward.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": true,
+  "duration_seconds": 4.0,
+  "output_format": "pcm_44100",
+  "n": 3,
+  "created": 1797601942,
+  "request_ids": [
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    4.0,
+    4.0,
+    4.0
+  ]
+}

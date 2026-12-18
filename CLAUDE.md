@@ -1718,7 +1718,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   every 20th of a second in the sound index (`:envelopes`, `sfx-envelopes`), so a new pick in the
   picker keeps the chains in time. Through a forging at it (`forging-here-p`) it fights them, jerking faster and
   faster and trembling harder to the release (`*fight-pull*`, `*fight-shake*`), when it yanks them all at
-  once with sparks off every obelisk and its ward flares (`*fight-whip*`, `*fight-ward*`); a forging at
+  once with sparks off every obelisk and its ward flares (`*fight-whip*`, `*fight-ward*`); the
+  ward hums (`forge-ward`, a loop at its middle, as loud as it stands strong, `*ward-volume*`); a forging at
   another forge still holds them. In a sacked town its chains hang broken from the obelisks and
   pillars, there is no ward, and it is `awake`, noticing for good. **It notices the player**
   within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own

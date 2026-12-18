@@ -200,3 +200,4 @@ forge-tear 3 gain=6
 forge-maw 2 even gain=10
 forge-chain 3 15 18 19 gain=4 # rattles, variants; 1-8 were knocks, 9-14 all treble
 forge-notice 3 gain=-3
+forge-ward 7 even         # take 6's shimmer over take 3's drone: alone each was all treble or all sub-bass

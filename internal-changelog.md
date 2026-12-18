@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The bound forge's ward hums (`forge-ward`, a loop: a crystalline shimmer over a drone, layered from two takes since each alone was all treble or all sub-bass), louder as it rises and loudest at a release's flare.
+
 - The bound forge fights its chains through a forging at it: they jerk faster and faster and tremble harder to the release, when it yanks them all at once, sparks flying off every obelisk, and its ward rises and flares (`forging-here-p`, `*fight-pull*`, `*fight-ward*`).
 
 - A forge chain's links are a texel thinner than their wire is wide, so their faces lie on whole texels and the holes' on half ones: links jolted by whole texels while it strains laid faces of two in one plane, which flickered up close; and they are lit where they would be unjolted, since a texel's jolt beside a brazier or the forge's lamp stepped their light. Their links no longer jolt each on its own (they came apart and flickered up close): the chain bends as one, a tremble running along it only through a jerk's rattle, each link turned along the bent chain, the whips lower and longer, and it holds still between jerks (`bend_at`, `*chain-tremble*`). Its links on edge were the flat ones with Y and Z swapped, a mirror, which turned their faces inside out: with back faces culled, every other link showed only its far half, a U, not an O; they are turned a quarter instead.

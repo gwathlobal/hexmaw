@@ -38,7 +38,7 @@ distance) to the minus this, so at 0.75 it loses 4.5 dB a doubling of distance (
                                     ;; the forge's notice from anywhere near it.
                                     :forge-wake 8.0 :forge-gather 8.0 :forge-dust 8.0 :forge-ring 8.0
                                     :forge-burn 8.0 :forge-release 8.0 :forge-scatter 8.0 :forge-rune 8.0
-                                    :forge-strain 8.0 :forge-crumble 8.0 :forge-tear 8.0 :forge-maw 6.0 :forge-chain 8.0
+                                    :forge-strain 8.0 :forge-crumble 8.0 :forge-tear 8.0 :forge-maw 6.0 :forge-chain 8.0 :forge-ward 6.0
                                     ;; A boss's omens must carry across its arena over the combat music.
                                     :boss-gather-move 16.0 :boss-gather-guard 16.0 :boss-gather-strike 16.0
                                     :boss-break 16.0 :boss-enrage 16.0 :arena-turn 16.0

@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-185 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 37 clips, 117.2 s of takes. About 10 credits a second: 633.5 s, about 6,335 credits for everything.
+186 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 38 clips, 129.2 s of takes. About 10 credits a second: 645.5 s, about 6,455 credits for everything.
 
 ## Player: weapons and shield
 
@@ -92,6 +92,7 @@ First-person, so stereo is fine (`:speech`).
 | forge-tear | 3 | P | 1.0 | 3 | `unforging-crack` forging.lisp, a weapon's enchantment torn out of it |
 | forge-maw | 3 | P L | 4 | 2 | forge tick forge-altar.lisp, the forge's maw breathing while it has noticed the player |
 | forge-chain | 3 | P | 1.2 | 5 | `strain-chains` forge-altar.lisp, a bound forge's chain jerked taut, one at a time; the chain shakes to the take's envelope (make_sfx.py's `ENVELOPES`) |
+| forge-ward | 3 | P L | 4 | 3 | forge tick forge-altar.lisp, the bound forge's ward humming, as loud as it stands strong |
 
 ## Player: body and movement
 

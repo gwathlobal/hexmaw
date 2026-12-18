@@ -90,6 +90,7 @@
 (:name "forge-strain" :files ("forge-strain.ogg") :seconds (0.75) :space T :loop NIL)
 (:name "forge-tear" :files ("forge-tear.ogg") :seconds (1.0) :space T :loop NIL)
 (:name "forge-wake" :files ("forge-wake.ogg") :seconds (1.6) :space T :loop NIL)
+(:name "forge-ward" :files ("forge-ward.ogg") :seconds (4.0) :space T :loop T)
 (:name "freeze" :files ("freeze.ogg") :seconds (1.0) :space T :loop NIL)
 (:name "frost-nova" :files ("frost-nova.ogg") :seconds (1.2) :space T :loop NIL)
 (:name "gale-gust" :files ("gale-gust.ogg") :seconds (4.0) :space NIL :loop T)
