@@ -1732,7 +1732,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   faster and trembling harder to the release (`*fight-pull*`, `*fight-shake*`), when it yanks them all at
   once with sparks off every obelisk and its ward flares (`*fight-whip*`, `*fight-ward*`); the
   ward hums (`forge-ward`, a loop at its middle, as loud as it stands strong, `*ward-volume*`); a forging at
-  another forge still holds them. A link is drawn as runs of texels, not texel by texel (`grid-quads`): four chains and
+  another forge still holds them. Its guards react (`startle-guards`, within `*guard-startle-reach*`, 7 m,
+  not fighting): each jerk may make one flinch (`*guard-flinch-chance*`), and after a forging's release,
+  as the world runs again, they all flinch and reel back from it (`*guard-startle-shove*`; the world is
+  frozen through the forging, so they can't before). A link is drawn as runs of texels, not texel by texel (`grid-quads`): four chains and
   their eight eyes are 21,216 vertices (106,464 a texel at a time). Measured at the vault's lower step
   facing the forge, vsync off: on this machine's GPU within the noise (2.65 ms a frame with them, 2.62
   without); `strain-chains` 2 µs a tick, nothing allocated; under llvmpipe ("Slow machines") 134.7 ms a
