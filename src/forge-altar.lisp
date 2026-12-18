@@ -212,6 +212,9 @@ a face. With RING, the ring of runes on the floor round it too."
    (ward :initform NIL :accessor forge-ward :documentation "The ward round it while it is bound: an aurora.")
    (awake :initform NIL :accessor forge-awake
           :documentation "True once its chains are broken (a sacked town's): it has noticed everyone for good.")
+   (clock :initform 0.0 :accessor forge-clock
+          :documentation "Seconds it has run, wrapped at 20 pi, for its glow's pulse and its motes' flicker:
+its own, since *LIGHT-CLOCK* runs on under a menu.")
    (rattle-gap :initform 0.0 :accessor forge-rattle-gap
                :documentation "Seconds until a chain's jerk may rattle again (*CHAIN-RATTLE-GAP*)."))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
@@ -243,7 +246,7 @@ a face. With RING, the ring of runes on the floor round it too."
         (uniform program "glow_color") (vlerp *forge-glow-color* *forge-flare-color* *forge-flare*)
         (uniform program "glow") (float (* (forge-glow forge) (+ 1.0 (* *flare-glow* *forge-flare*)
                                                                  (* *notice-glow* (forge-notice forge)))
-                                           (+ *forge-glow* (* *forge-glow-pulse* (sin (* 1.7 *light-clock*)))))
+                                           (+ *forge-glow* (* *forge-glow-pulse* (sin (* 1.7 (forge-clock forge))))))
                                         0f0)
         (uniform program "fill") (v* *forge-light-color* (* *forge-fill* (- 1.0 *world-light*)))
         (uniform program "wake_centre") (forge-base forge)
@@ -252,7 +255,7 @@ a face. With RING, the ring of runes on the floor round it too."
         (uniform program "mote_core") (first *maw-mote-colors*)
         (uniform program "mote_arm") (second *maw-mote-colors*)
         (uniform program "mote_edge") (third *maw-mote-colors*)
-        (uniform program "clock") (float *light-clock* 0f0)
+        (uniform program "clock") (float (forge-clock forge) 0f0)
         (uniform program "mote_count") (min 16 *maw-motes*)
         (uniform program "cavity_uv") (destructuring-bind (x y w h) (forge-region :cavity)
                                         (destructuring-bind (sw sh) (forge-atlas-size)
@@ -325,49 +328,57 @@ where each is in the world and how far it shows."
   (declare (ignore container))
   (setf (forge-maw-sound forge) (stop-loop (forge-maw-sound forge))))
 
-;; It runs whatever the world does.
+;; It runs in play, at the forge and through a forging, when the rest of the world is frozen; a
+;; menu over the game (the pause menu, the inventory, the map, a talk) holds it where it is, its
+;; notice too, or it forgot the player and flared again on resuming.
+(defun forge-running-p ()
+  (member *game-state* '(:playing :forge :forging)))
+
 (define-handler (forge-altar tick) (dt)
   (let ((forge forge-altar))
-    ;; Only while the player is about it: a menu over the game (the pause menu, the inventory, the
-    ;; map) holds its notice where it is, or it forgot them and flared again on resuming.
-    (when (member *game-state* '(:playing :forge :forging))
+    (when (forge-running-p)
+      (setf (forge-clock forge) (mod (+ (forge-clock forge) (float dt 0f0)) #.(float (* 20 pi) 0f0)))
       (destructuring-bind (up down) *forge-notice-rate*
         (setf (forge-notice forge)
               (float (if (player-near-forge-p forge)
                          (min 1.0 (+ (forge-notice forge) (* up dt)))
                          (max 0.0 (- (forge-notice forge) (* down dt))))
-                     0f0))))
-    ;; Its chains broken, it has noticed everyone for good.
-    (when (forge-awake forge) (setf (forge-notice forge) 1.0))
-    (when (forge-chains forge) (strain-chains forge dt))
-    ;; Its braziers flare once as it notices the player, and again only after they have gone off.
-    (cond ((and (< 0.5 (forge-notice forge)) (not (forge-kindled forge)) (null *forging*))
-           (setf (forge-kindled forge) T (forge-kindle forge) 0.0))
-          ((< (forge-notice forge) 0.1)
-           (setf (forge-kindled forge) NIL)))
-    (let ((kindle (forge-kindle forge)))
-      (when kindle
-        (let ((now (+ kindle dt)))
-          (loop for brazier in (forge-braziers forge)
-                for at from 0.0 by *kindle-gap*
-                when (<= kindle at now)
-                  do (spray-sparks (location brazier) NIL 10 :ramp :fire :speed '(1.2 3.0) :spread 0.5)
-                     (spray-sparks (location brazier) NIL 4 :kind :ember :ramp :fire :speed '(0.5 1.2)))
-          (when (and *forge-notice-sound* (<= kindle 0.0 now)) (play-sound *forge-notice-sound* (forge-top forge) (* *forge-volume* *forge-notice-volume*)))
-          (setf (forge-kindle forge) (if (< now 1.5) now NIL)))))
-    ;; The lamp over its rune bed, brighter for its notice (the forging sets it while one runs).
-    (unless *forging*
-      (let ((lamp (forge-lamp forge)))
-        (when lamp
-          (v<- (color lamp) (v* *forge-light-color*
-                                (+ 1.0 (* *notice-light* (forge-notice forge))
-                                   (if (forge-kindle forge) (* *kindle-flash* (max 0.0 (- 1.0 (forge-kindle forge)))) 0.0)))))))
-    (step-maw-motes forge dt)
+                     0f0)))
+      (step-forge forge dt))
     ;; Its maw breathes, as loud as it has noticed the player.
     (when (forge-mouth forge)
       (setf (forge-maw-sound forge)
             (hold-loop (forge-maw-sound forge) (and (< 0.02 (forge-notice forge)) :forge-maw)
                        (forge-mouth forge) (* *forge-volume* *maw-volume* (forge-notice forge)))))))
+
+(defun step-forge (forge dt)
+  "What FORGE does each tick it runs: its chains, its braziers' flare, its lamp and its motes."
+  ;; Its chains broken, it has noticed everyone for good.
+  (when (forge-awake forge) (setf (forge-notice forge) 1.0))
+  (when (forge-chains forge) (strain-chains forge dt))
+  ;; Its braziers flare once as it notices the player, and again only after they have gone off.
+  (cond ((and (< 0.5 (forge-notice forge)) (not (forge-kindled forge)) (null *forging*))
+         (setf (forge-kindled forge) T (forge-kindle forge) 0.0))
+        ((< (forge-notice forge) 0.1)
+         (setf (forge-kindled forge) NIL)))
+  (let ((kindle (forge-kindle forge)))
+    (when kindle
+      (let ((now (+ kindle dt)))
+        (loop for brazier in (forge-braziers forge)
+              for at from 0.0 by *kindle-gap*
+              when (<= kindle at now)
+                do (spray-sparks (location brazier) NIL 10 :ramp :fire :speed '(1.2 3.0) :spread 0.5)
+                   (spray-sparks (location brazier) NIL 4 :kind :ember :ramp :fire :speed '(0.5 1.2)))
+        (when (and *forge-notice-sound* (<= kindle 0.0 now)) (play-sound *forge-notice-sound* (forge-top forge) (* *forge-volume* *forge-notice-volume*)))
+        (setf (forge-kindle forge) (if (< now 1.5) now NIL)))))
+  ;; The lamp over its rune bed, brighter for its notice (the forging sets it while one runs).
+  (unless *forging*
+    (let ((lamp (forge-lamp forge)))
+      (when lamp
+        (v<- (color lamp) (v* *forge-light-color*
+                              (+ 1.0 (* *notice-light* (forge-notice forge))
+                                 (if (forge-kindle forge) (* *kindle-flash* (max 0.0 (- 1.0 (forge-kindle forge)))) 0.0)))))))
+  (step-maw-motes forge dt))
 
 (define-class-shader (forge-altar :vertex-shader)
   "layout (location = 0) in vec3 position;
@@ -589,7 +600,8 @@ then flung out from it, dissolving, a trail of sparks behind it, from the releas
 
 (define-handler (forge-glyph tick) (dt)
   (let ((time *glyph-ring-time*))
-    (cond ((and time (< (vdistance (glyph-centre forge-glyph) *glyph-ring-centre*) 0.05))
+    (when (forge-running-p)
+     (cond ((and time (< (vdistance (glyph-centre forge-glyph) *glyph-ring-centre*) 0.05))
            ;; The forging has begun at this forge: off to the ring from wherever it is.
            (unless (glyph-ringed forge-glyph)
              (setf (glyph-ringed forge-glyph) T
@@ -608,7 +620,7 @@ then flung out from it, dissolving, a trail of sparks behind it, from the releas
                  (loc (location forge-glyph))
                  (start (glyph-start forge-glyph)))
              (setf (vx loc) (vx start) (vy loc) (+ (vy start) (* k *forge-rune-rise*)) (vz loc) (vz start)
-                   (glyph-gone forge-glyph) (if (< (age forge-glyph) 0.0) 1.0 (rest-gone forge-glyph)))))))
+                   (glyph-gone forge-glyph) (if (< (age forge-glyph) 0.0) 1.0 (rest-gone forge-glyph))))))))
   (let ((atlas (animation-atlas (sprite-animation forge-glyph))))
     (strip-uv (frame-uv forge-glyph) atlas (glyph-frame forge-glyph) (getf atlas :frames)))
   (v<- (glyph-tint forge-glyph) *forge-flare-color*)
