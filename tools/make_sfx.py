@@ -31,6 +31,12 @@ data/sfx/index.lisp lists what was made, one plist a clip, which src/sound.lisp 
 
   (:name "imp-pain" :files ("imp-pain.ogg") :seconds (0.52) :space T :loop NIL)
 
+A clip in ENVELOPES also gets :envelopes, each file's loudness every 20th of a second from its
+start, its loudest 1 (envelope), for the game to move something in time with it (a forge's
+chains shake to their rattle):
+
+  (:name "forge-chain" ... :envelopes ((0.31 0.34 1.0 ...) (...)))
+
 A run rewrites the index with every clip made so far (it reads the old one), so converting
 one clip keeps the rest; a clip no longer in the table leaves it, and its files go. --check only says which clips have takes and what would be used.
 """
@@ -56,6 +62,18 @@ OUT = ROOT / "data/sfx"
 INDEX = OUT / "index.lisp"
 
 CEILING = 10 ** (-1 / 20)
+
+# Clips whose index entry carries each file's envelope, read by the game (src/sound.lisp).
+ENVELOPES = {"forge-chain"}
+ENVELOPE_RATE = 20
+
+
+def envelope(x, rate):
+    """X's RMS every 1/ENVELOPE_RATE s from its start, its loudest 1, to two places."""
+    mono = x.mean(1) if x.ndim > 1 else x
+    step = rate // ENVELOPE_RATE
+    env = np.array([np.sqrt((mono[i:i + step] ** 2).mean()) for i in range(0, len(mono), step)])
+    return [round(float(e), 2) for e in env / max(env.max(), 1e-9)]
 
 
 def read_table():
@@ -324,17 +342,21 @@ def main():
         for old in OUT.glob(f"{clip}*.ogg"):
             if re.fullmatch(rf"{re.escape(clip)}(-\d+)?\.ogg", old.name):
                 old.unlink()
-        files, seconds = [], []
+        files, seconds, envelopes = [], [], []
         for i, path in enumerate(paths, 1):
             name = f"{clip}.ogg" if len(paths) == 1 else f"{clip}-{i}.ogg"
             x, rate = make_clip(path, positional, loop, args.level, gain, even, lowcut, start, end)
             encode(x, rate, OUT / name)
             files.append(name)
             seconds.append(round(len(x) / rate, 3))
+            if clip in ENVELOPES:
+                envelopes.append(envelope(x, rate))
         print(f"{clip}: {', '.join(files)} ({kind}; {', '.join(f'{s:.2f} s' for s in seconds)})")
         index[clip] = (f'(:name "{clip}" :files ({" ".join(f"{chr(34)}{f}{chr(34)}" for f in files)})'
                        f' :seconds ({" ".join(map(str, seconds))})'
-                       f' :space {"T" if positional else "NIL"} :loop {"T" if loop else "NIL"})')
+                       f' :space {"T" if positional else "NIL"} :loop {"T" if loop else "NIL"}'
+                       + (f' :envelopes ({" ".join("(" + " ".join(map(str, e)) + ")" for e in envelopes)})'
+                          if envelopes else "") + ")")
     if not args.check:
         INDEX.write_text(";;; Written by tools/make_sfx.py: the sound effects in this folder.\n"
                          + "\n".join(index[c] for c in sorted(index)) + "\n")

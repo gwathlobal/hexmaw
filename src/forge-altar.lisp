@@ -848,7 +848,7 @@ shade, rune). Returns them and the chain's length in texels."
    (pull :initform 0.0 :accessor chain-pull :documentation "0 to 1: how hard the forge has just jerked it.")
    (rattle :initform NIL :accessor chain-rattle :documentation "Seconds into its rattle, while it rattles.")
    (envelope :initform NIL :accessor chain-envelope
-             :documentation "The rattle it plays: one of *CHAIN-RATTLE-ENVELOPES*.")
+             :documentation "The envelope of the rattle it plays (RATTLE-ENVELOPE).")
    (run :initform NIL :accessor chain-run :documentation "Seconds since a jerk's light set off up it, while it runs.")
    (clock :initform (random 100.0) :accessor chain-clock))
   (:documentation "A chain binding the spellforge, its links texel cubes bent along a sag by its vertex shader."))
@@ -910,27 +910,28 @@ its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and i
 
 (defparameter *chain-rattle-volume* 0.7
   "A chain's rattle, as a share of `*forge-volume*'.")
-(defparameter *chain-rattle-rate* 20.0 "Steps a second of *CHAIN-RATTLE-ENVELOPES*.")
-(defparameter *chain-rattle-envelopes*
-  '(#(0.31 0.34 1.00 0.55 0.68 0.61 0.49 0.28 0.72 0.39 0.91 0.69 0.26 0.13 0.16 0.15 0.16 0.08 0.28 0.04 0.04 0.02 0.01)
-    #(0.26 0.25 0.47 0.43 0.57 0.50 0.35 0.48 0.40 0.35 0.31 1.00 0.91 0.14 0.25 0.07 0.36 0.07 0.04 0.02 0.01 0.00)
-    #(0.02 0.10 0.34 0.35 1.00 0.49 0.64 0.67 0.87 0.13 0.15 0.15 0.31 0.37 0.08 0.06 0.29 0.12 0.15 0.04 0.01 0.01 0.00))
-  "How loud each variant of `forge-chain' is, a step each 20th of a second from its start, its loudest
-1, in the order the game plays them (audio/sfx-picks.txt: takes 19, 15, 18, trimmed as make_sfx.py
-trims them): a jerked chain shakes and glows to the one it plays, and throws sparks on its loudest
-beats, so it rattles as it is heard. Measure them again when the picks change.")
+(defparameter *chain-rattle-fallback*
+  (coerce '(0.3 0.4 1.0 0.6 0.7 0.6 0.5 0.3 0.7 0.4 0.9 0.7 0.3 0.15 0.15 0.15 0.15 0.1 0.25 0.05 0.0)
+          '(simple-array single-float (*)))
+  "A rattle's loudness every 20th of a second, for a chain jerked with no sound to follow (no sound
+server, or the clip not made): a jerked chain shakes and glows to the envelope of the variant of
+`forge-chain' it plays (`sfx-envelopes', written by tools/make_sfx.py), so it rattles as it is heard.")
 (defparameter *chain-rattle-peak* 0.7 "How loud, of its loudest, a rattle's beat must be to throw sparks.")
 
 (defun rattle-envelope ()
-  "The envelope of the variant of `forge-chain' the next PLAY-SOUND plays (SFX-TURN)."
-  (let ((sfx (find-sound :forge-chain)))
-    (nth (if sfx (mod (sfx-turn sfx) (length (sfx-files sfx))) 0) *chain-rattle-envelopes*)))
+  "The envelope of the variant of `forge-chain' the next PLAY-SOUND plays (its SFX-TURN), or
+*CHAIN-RATTLE-FALLBACK*."
+  (let* ((sfx (find-sound :forge-chain))
+         (envelopes (and sfx (sfx-envelopes sfx))))
+    (if envelopes
+        (nth (mod (sfx-turn sfx) (length (sfx-files sfx))) envelopes)
+        *chain-rattle-fallback*)))
 
 (defun jerk-chain (chain)
   "The forge jerks CHAIN: it snaps taut, a light runs up it, sparks fly at its obelisk, and it rattles."
   (let ((at (chain-from chain)))
     (setf (chain-pull chain) 1.0 (chain-run chain) 0.0
-          (chain-rattle chain) 0.0 (chain-envelope chain) (or (rattle-envelope) (first *chain-rattle-envelopes*)))
+          (chain-rattle chain) 0.0 (chain-envelope chain) (rattle-envelope))
     (spray-sparks at (v- (chain-to chain) at) 7 :ramp :fire :speed '(1.0 2.6) :spread 0.7)
     (play-sound :forge-chain at (* *forge-volume* *chain-rattle-volume*))))
 
@@ -941,8 +942,8 @@ obelisk on each loud beat passed."
     (if (not (and env then))
         0.0
         (let* ((now (+ then dt)) (n (length env))
-               (x (* now *chain-rattle-rate*)) (i (floor x)))
-          (loop for k from (1+ (floor (* then *chain-rattle-rate*))) to (min i (- n 2))
+               (x (* now *sfx-envelope-rate*)) (i (floor x)))
+          (loop for k from (1+ (floor (* then *sfx-envelope-rate*))) to (min i (- n 2))
                 when (and (<= *chain-rattle-peak* (aref env k)) (<= (aref env (1- k)) (aref env k))
                           (<= (aref env (1+ k)) (aref env k)))
                   do (let ((at (chain-from chain)))

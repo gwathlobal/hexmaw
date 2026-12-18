@@ -51,6 +51,9 @@ Read as a voice is connected (RETUNE-SOUNDS for those connected already).")
   ((name :initarg :name :reader sfx-name)
    (files :initarg :files :reader sfx-files)
    (seconds :initarg :seconds :reader sfx-seconds)
+   (envelopes :initarg :envelopes :initform NIL :reader sfx-envelopes
+              :documentation "For a clip in make_sfx.py's ENVELOPES, each file's loudness every
+*SFX-ENVELOPE-RATE*th of a second, its loudest 1: vectors of single-floats, file by file.")
    (space :initarg :space :reader sfx-space-p
           :documentation "T to play on the space mixer, at a point.")
    (loop-p :initarg :loop :reader sfx-loop-p)
@@ -120,6 +123,12 @@ For finding which sound misbehaves (MUTE).")
 (defun find-sound (name)
   (gethash name *sounds*))
 
+(defparameter *sfx-envelope-rate* 20.0 "Steps a second of a clip's envelopes (make_sfx.py's ENVELOPE_RATE).")
+
+(defun sound-envelopes (envelopes)
+  (mapcar (lambda (e) (coerce (mapcar (lambda (v) (float v 0f0)) e) '(simple-array single-float (*))))
+          envelopes))
+
 (defun read-sound-index ()
   (with-open-file (in (data-path "sfx/index.lisp"))
     (with-standard-io-syntax
@@ -160,11 +169,12 @@ enter the director."
                 (mixed:doppler-factor mixer) 0f0)))
       (setf (gethash :%mixer-set *sounds*) T))
     (dolist (entry (read-sound-index))
-      (destructuring-bind (&key name files seconds space loop) entry
+      (destructuring-bind (&key name files seconds space loop envelopes) entry
         (let ((key (sound-key name)))
           (unless (find-sound key)
             (let ((sfx (make-instance 'sfx :name key :files files :seconds seconds
-                                           :space space :loop loop)))
+                                           :space space :loop loop
+                                           :envelopes (sound-envelopes envelopes))))
               (loop for file in files
                     for s in seconds
                     do (dotimes (i (if loop *loop-voices* *sfx-voices*))
@@ -201,9 +211,10 @@ Returns the new clip, or NIL if the index no longer has it."
       (setf *loop-voice-list* (set-difference *loop-voice-list* (coerce (sfx-voices old) 'list)))
       (free-voices (coerce (sfx-voices old) 'list)))
     (when entry
-      (destructuring-bind (&key name files seconds space loop) entry
+      (destructuring-bind (&key name files seconds space loop envelopes) entry
         (declare (ignore name))
-        (let ((sfx (make-instance 'sfx :name key :files files :seconds seconds :space space :loop loop)))
+        (let ((sfx (make-instance 'sfx :name key :files files :seconds seconds :space space :loop loop
+                                       :envelopes (sound-envelopes envelopes))))
           (loop for file in files
                 for s in seconds
                 do (dotimes (i (if loop *loop-voices* *sfx-voices*))
