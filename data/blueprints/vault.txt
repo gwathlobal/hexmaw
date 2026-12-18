@@ -22,8 +22,8 @@ look bones-demon column-base column-base-bones column-cap column-cap-demon
 look bones-gargoyle column-base column-base-bones column-cap column-cap-gargoyle
 legend
   H door high
-  b box 0 top stone                 ; under the walkway
-  t box 0 2.5 stone                 ; the terrace
+  b box 0 top floor                 ; under the walkway
+  t box 0 2.5 floor                 ; the terrace
   d stairs north 0 2.5
   u stairs north 2.5 5
   o box 0 top pillar
@@ -34,7 +34,7 @@ legend
   M spawn imp|acolyte south 30
   $ pickup floor
   & pickup reward
-  R box 0 2.5 stone, pickup reward
+  R box 0 2.5 floor, pickup reward
   X banner tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, rolled per wall, a quarter of the time none (banner.lisp)
   Z banner tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, rolled per wall, a quarter of the time none (banner.lisp)
   Q wall, cresset 1.4 35 1               ; an iron fire bowl on a corbel over the band, its fire rolled, a third of the time none (props.lisp)
