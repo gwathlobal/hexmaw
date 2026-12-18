@@ -1,0 +1,5 @@
+{
+  "made_from": ["forge-release-2.wav"],
+  "how": "take 2 with its thud made heavier where a headset plays it: its part under 150 Hz driven hard through tanh (x8), the harmonics that adds (120-700 Hz) added at 2.5, and a copy an octave down (GStreamer's pitch element, 0.5) at 60-500 Hz at 0.5; normalised to -1 dBFS",
+  "tool": "gst-launch pitch + python (by hand)"
+}
