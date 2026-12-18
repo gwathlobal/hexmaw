@@ -7,6 +7,11 @@ tags room high
 weight 2
 material pillar 0.62 0.36 0.30
 material dais 0.58 0.47 0.30
+material stone 0.60 0.58 0.55
+material frieze 0.60 0.58 0.55
+dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
+dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, splitting the tall walls
+dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
 legend
   H door high
   o box 0 top pillar

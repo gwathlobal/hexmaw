@@ -191,7 +191,8 @@ pool stands this far out of the water, within a step.")
     ("cornice" (0.5 0.25) height depth)
     ("pilasters" (4.0 0.5 0.2 0.0) spacing width depth offset)
     ("ribs" (0.25 8.0 0.0) height span corbel)
-    ("coping" (0.06 0.5) height depth))
+    ("coping" (0.06 0.5) height depth)
+    ("band" (4.5 0.5 0.2) y height depth))
   "What a blueprint's dress lines may add (DRESS-PLAN), each with its numbers' defaults and names.
 A plinth runs along the foot of every wall, HEIGHT tall and DEPTH out from it, and is drawn only
 (no collision), so the nav grid never sees it. A cornice runs under the ceiling, HEIGHT tall,
@@ -910,6 +911,16 @@ height still runs along the walls behind it: the cornice over a dais."
          (action :door (char-actions blueprint (char (aref rows r) c)))
          (slab-cell-p blueprint k r c))))
 
+(defun cell-covers-up (blueprint k r c y0 y1)
+  "CELL-COVERS-P, Y0 to Y1 above storey K's floor reaching on up through the storeys over it:
+the walls round a room open to the roof of a storey above (a high block's)."
+  (let ((top (- (storey-top blueprint k) (storey-base k))))
+    (cond ((<= y1 (+ top 1e-3)) (cell-covers-p blueprint k r c y0 y1))
+          ((not (find (1+ k) (plans blueprint) :key #'storey)) NIL)
+          (T (and (or (>= y0 (- top 1e-3)) (cell-covers-p blueprint k r c y0 top))
+                  (cell-covers-up blueprint (1+ k) r c (max (- y0 *storey-height*) (- *border*))
+                                  (- y1 *storey-height*)))))))
+
 (defun cell-ceiling (blueprint k r c)
   "How high above storey K's floor cell R C's ceiling is: the block's ceiling, the slab of the
 storey above, or the wall above it; NIL if it is open above, or something hangs in it."
@@ -919,7 +930,12 @@ storey above, or the wall above it; NIL if it is open above, or something hangs 
     (cond ((action :hang actions) NIL)
           ((= k (1- (storeys blueprint))) top)
           ((slab-cell-p blueprint (1+ k) r c) (- top *border*))
-          ((cell-covers-p blueprint (1+ k) r c 0.0 0.1) top))))
+          ((cell-covers-p blueprint (1+ k) r c 0.0 0.1) top)
+          ;; Open to the storey above (a high block's): the roof up there.
+          ((equal (char-actions blueprint (char (aref (rows (find (1+ k) (plans blueprint) :key #'storey)) r) c))
+                  '((:open)))
+           (let ((up (cell-ceiling blueprint (1+ k) r c)))
+             (and up (+ up *storey-height*)))))))
 
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
@@ -934,7 +950,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
          (plug-runs (make-hash-table :test 'equal)) ; the same, across doorways
          (torches (make-hash-table :test 'equal)))  ; (dir face) -> torch cells' middles along it
     (labels ((covers (rr cc y0 y1)
-               (and (< -1 rr nr) (< -1 cc nc) (cell-covers-p blueprint k rr cc y0 y1)))
+               (and (< -1 rr nr) (< -1 cc nc) (cell-covers-up blueprint k rr cc y0 y1)))
              (along (dir r c)
                ;; The cell's extent along the face, and the face's coordinate across it.
                (multiple-value-bind (x0 x1) (col-span blueprint c)
@@ -1006,7 +1022,10 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                         (:cornice (if ceiling (values (- ceiling (first numbers)) ceiling) (values NIL NIL)))
                                         (:pilasters (if ceiling (values 0.0 ceiling) (values NIL NIL)))
                                         (:ribs (values NIL NIL))
-                                        (:coping (values 0.0 (first numbers))))
+                                        (:coping (values 0.0 (first numbers)))
+                                        (:band (if (and ceiling (< (+ (first numbers) (second numbers) 0.5) ceiling))
+                                                   (values (first numbers) (+ (first numbers) (second numbers)))
+                                                   (values NIL NIL))))
                                     (cond ((null y0))
                                           ;; Over a dais or an altar, only what clears it: the cornice.
                                           ((and standing (or (< y0 (+ standing 0.05)) (member name '(:pilasters :coping)))))
@@ -1025,7 +1044,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                (note name dir face y0 y1 lo hi))))
                                           ((and edge (not corner)))
                                           ((covers rr cc y0 y1)
-                                           (let ((depth (second numbers)) (lo a0) (hi a1))
+                                           (let ((depth (if (eq name :band) (third numbers) (second numbers))) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)
                                                (when (convex-p (- rr sr) (- cc sc) (- r sr) (- c sc) y0 y1) (decf lo depth))
                                                (when (convex-p (+ rr sr) (+ cc sc) (+ r sr) (+ c sc) y0 y1) (incf hi depth)))
@@ -1040,7 +1059,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
            (destructuring-bind (name dir face y0 y1) key
              (let* ((spec (spec-of name))
                     (material (second spec)) (numbers (cddr spec))
-                    (depth (if (eq name :pilasters) (third numbers) (second numbers)))
+                    (depth (if (member name '(:pilasters :band)) (third numbers) (second numbers)))
                     (merged (merge-runs pieces)))
                (if (eq name :pilasters)
                    (dolist (p (pilaster-spots merged dir face))
@@ -1114,10 +1133,10 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                               (apply plug-box dir prefix material solid coords)))
                       (merged (merge-runs pieces)))
                  (ecase name
-                   ((:plinth :cornice)
+                   ((:plinth :cornice :band)
                     (loop for (a0 . a1) in merged
-                          do (dress-box plug dir face (second numbers) a0 a1 (+ base y0) (+ base y1)
-                                        material (eq name :cornice))))
+                          do (dress-box plug dir face (if (eq name :band) (third numbers) (second numbers))
+                                        a0 a1 (+ base y0) (+ base y1) material (eq name :cornice))))
                    (:pilasters
                     (let* ((wall (merge-runs (gethash key runs)))
                            (old (pilaster-spots wall dir face))

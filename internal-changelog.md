@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The high quarter is dressed: a plinth, a carved band at the storey line (`dress band MATERIAL [Y HEIGHT DEPTH]`, new) splitting the 9 m walls, and a heavier cornice under the high roof. Dressing now reaches up through the storeys over a room open to the roof (`cell-covers-up`, and `cell-ceiling` through an open storey).
+
 - The frozen river's blocks have the lava river's jagged 45° shores (river, bend and its 45° corner, narrows, slide, spring, sink), and those with snow banks the ice caves' scatter; hanging ice in a plan no longer overwrites a shore's diagonal (the frozen cavern had one).
 
 - The frozen ford has jagged 45° shores, the ice biting into both banks either side of its causeway as the lava ford's does, and the ice caves' scatter on its snow: ice, frozen remains, glowing crystals, icicles and frost.
