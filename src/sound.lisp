@@ -458,7 +458,11 @@ music, :EFFECTS for every clip) until UNMUTE. Returns what is muted."
   "The loop a holder keeps in a slot while it wants one, called every tick: with NAME, VOICE
 (started if NIL) sounding at AT; with NAME NIL, VOICE given back. Returns what the slot holds
 next. Allocates nothing."
-  (cond (name (if voice (move-loop voice at volume) (start-loop name at volume)))
+  (cond ((and voice (sfx-freed (voice-sfx voice)))
+         ;; Its clip was made afresh (RELOAD-SOUND, the picker's swap): its voices are gone, so
+         ;; start one of the new clip's. Held, the old voice stayed silent for good.
+         (hold-loop NIL name at volume))
+        (name (if voice (move-loop voice at volume) (start-loop name at volume)))
         (T (stop-loop voice))))
 
 ;;; Ambience: loops on the nearest few of many sources (torches, lava, water), which

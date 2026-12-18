@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- A held loop picks up a clip the picker swapped in (`hold-loop` starts a voice of the new clip when the one it holds is a freed clip's): the forge's ward and maw, and every other held loop, fell silent for good after a swap.
+
 - The forge's chains and eyes are drawn as runs of texels (`grid-quads`), 21,216 vertices for the town's four chains and eight eyes against 106,464: under llvmpipe they cost about 6 ms a frame at the vault, against about 18.
 
 - A free forge in the dungeon is the cult's: candles flickering on its dais's corners, a bowl of blood before its maw, skulls, bones and a cultist slumped against its dais (`dress-forge`, `cult-prop`), and blood spilt in its floor ring (`lay-forge-blood`). The town's bound forge has none.
