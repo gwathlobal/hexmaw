@@ -1,0 +1,30 @@
+{
+  "prompt": "Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: one face of the carved stone PART OF A SQUARE PILLAR described below, in grey dressed stone.\n\nTHE IMAGE\n- One wide horizontal strip, exactly as wide as it is tall times the ratio given below, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.\n- The strip is the face seen dead-on and perfectly flat: no perspective, no top or side of the block visible, no floor, no shadow on the ground.\n- Across it, a row of exactly FOUR IDENTICAL CARVED PANELS side by side, all the same width, each framed by a narrow raised border, each carved with the same bold motif described below, simple and deep enough to read at a tiny size. The left and right edges of the strip cut exactly through the middle of the raised border between two panels, so strips placed side by side continue seamlessly.\n- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper edges, darker recesses.\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.\n- No text, runes, letters or numbers.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.\n2. The grey dressed stone the block is cut from: its colour and surface. Do not copy its layout.\n3. The game's carved frieze band: match its depth of carving and its grey stone. Do not copy its pattern.\nTHE BLOCK: the CAPITAL at the top of the pillar, under the ceiling. The strip is exactly 2.2 times as wide as it is tall. From bottom to top: the bottom eighth a plain necking ring, a narrow moulding; the rest the four panels. Each panel's motif: a snarling horned demon head seen from the front, its jaws wide open with fangs, its horns curling up and out to the panel's top corners, as if it holds up the ceiling. Grim, worn grey stone.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/textures/stone-2.png",
+    "art/textures/frieze-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797621942,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: one face of the carved stone PART OF A SQUARE PILLAR described below, in grey dressed stone.\n\nTHE IMAGE\n- One wide horizontal strip, exactly as wide as it is tall times the ratio given below, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.\n- The strip is the face seen dead-on and perfectly flat: no perspective, no top or side of the block visible, no floor, no shadow on the ground.\n- Across it, a row of exactly FOUR IDENTICAL CARVED PANELS side by side, all the same width, each framed by a narrow raised border, each carved with the same bold motif described below, simple and deep enough to read at a tiny size. The left and right edges of the strip cut exactly through the middle of the raised border between two panels, so strips placed side by side continue seamlessly.\n- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper edges, darker recesses.\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.\n- No text, runes, letters or numbers.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.\n2. The grey dressed stone the block is cut from: its colour and surface. Do not copy its layout.\n3. The game's carved frieze band: match its depth of carving and its grey stone. Do not copy its pattern.\nTHE BLOCK: the CAPITAL at the top of the pillar, under the ceiling. The strip is exactly 2.2 times as wide as it is tall. From bottom to top: the bottom eighth a plain necking ring, a narrow moulding; the rest the four panels. Each panel's motif: a snarling horned demon head seen from the front, its jaws wide open with fangs, its horns curling up and out to the panel's top corners, as if it holds up the ceiling. Grim, worn grey stone.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a28a9c-9bbe-74b1-8dee-365b2cfdb885",
+    "01a28a9d-52be-7311-8a7b-6b1306c51a78"
+  ],
+  "sizes": [
+    [
+      1860,
+      845
+    ],
+    [
+      1860,
+      846
+    ]
+  ]
+}

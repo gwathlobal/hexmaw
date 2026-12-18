@@ -4358,6 +4358,14 @@ augury imp's lancet and `stone-2` as references): a 0.7 m strip of four fanged h
 under a bloodied black slab, its margins cropped, lifted 0.4 m (`--lift`, the strip's bottom row
 repeated under it) on a 1.25 m texture, so it fits a box from a 0.4 m dais to 1.1 m on any storey, and
 turned a metre so its ends fall on odd metres, where the shrines' 2 m altars end. Its top is black marble.
+A free-standing pillar's base and capital (`dress columns MATERIAL [BASE CAP OUT DROP]`, `dress-columns`: every pillar no wall touches gets a solid base on its floor, BASE tall and OUT wider every way, of `<MATERIAL>-base`, and a capital CAP tall DROP under the roof, under the cornice, drawn only, of `<MATERIAL>-cap`; the vault and the high hall have them) are plain dressed stone, and the blocks' looks (`look skull-demon column-base column-base-skull column-cap column-cap-demon` and the other three pairs) carve them, so a block has one of four carved pairs or a fifth of the time plain ones. Each carving is a strip of four 0.5 m panels a 2 m texture (`art/prompts/texture-column-common.txt` and `texture-column-<name>.txt`, the anchor, `stone-2` and `frieze-1` as references), turned a quarter metre so a panel's middle lies on the half metre, as a pillar's edges do, and its faces, 1.5 m, show three whole panels; the base's stands on a 1 m texture from the floor, the capital's 0.15 m up a 2.5 m one, which puts it under a roof 9 m over a storey floor less the cornice. The kit gallery places blocks off the half-metre grid, so its panels don't line up; generated levels do:
+
+```bash
+for p in base-skull-2 base-bones-1; do tools/make_texture.py art/textures/column-$p.png data/textures/column-${p%-*} --metres 2 --strip 0.75 --period 1 --palette art/style/palette.txt; done
+for p in cap-demon-1 cap-gargoyle-1; do tools/make_texture.py art/textures/column-$p.png data/textures/column-${p%-*} --metres 2 --strip 0.75 --lift 0.15 --period 2.5 --palette art/style/palette.txt; done
+python3 -c "from PIL import Image, ImageChops; [ImageChops.offset(Image.open(p), 16, 0).save(p) for p in ['data/textures/column-%s.png' % n for n in ('base-skull', 'base-bones', 'cap-demon', 'cap-gargoyle')]]"
+```
+
 The factions' cache pedestals are `pedestal-warden`, `pedestal-ash` and `pedestal-company`
 (`art/prompts/texture-pedestal-common.txt` and `texture-pedestal-<faction>.txt`, the style anchor, the
 faction's window and its material as references): four 0.5 m panels of the faction's emblem a 2 m strip

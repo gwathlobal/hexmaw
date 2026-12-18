@@ -234,7 +234,8 @@ pool stands this far out of the water, within a step.")
     ("pilasters" (4.0 0.5 0.2 0.0) spacing width depth offset)
     ("ribs" (0.25 8.0 0.0) height span corbel)
     ("coping" (0.06 0.5) height depth)
-    ("band" (4.5 0.5 0.2) y height depth))
+    ("band" (4.5 0.5 0.2) y height depth)
+    ("columns" (0.75 0.75 0.25 0.6) base cap out drop))
   "What a blueprint's dress lines may add (DRESS-PLAN), each with its numbers' defaults and names.
 A plinth runs along the foot of every wall, HEIGHT tall and DEPTH out from it, and is drawn only
 (no collision), so the nav grid never sees it. A cornice runs under the ceiling, HEIGHT tall,
@@ -246,7 +247,10 @@ over an open cell (a canal's channel), DEPTH into the floor and HEIGHT over it, 
 row is a metre deep, too deep for a band of floor slabs along the edge. Ribs join two pilasters facing each other across at
 most SPAN metres of floor under one ceiling: a beam their width, HEIGHT deep under the ceiling,
 resting on both (they stop under it) and running on into the walls, the cornice broken round it.
-Under a 3 m ceiling it must leave the ogre its 2.7 m.")
+Under a 3 m ceiling it must leave the ogre its 2.7 m. Columns (DRESS-COLUMNS) give every free-standing
+pillar a base on its floor, BASE tall and OUT wider every way, solid, of MATERIAL-base, and a capital
+CAP tall, DROP under the roof (so the cornice caps it), OUT wider, drawn only, of MATERIAL-cap: a
+block's looks give them their carving.")
 
 (defparameter *pilaster-torch-reach* 1.0
   "How far along a wall from a torch's cell no pilaster stands: ADD-TORCH stands a torch off the
@@ -996,6 +1000,51 @@ storey above, or the wall above it; NIL if it is open above, or something hangs 
            (let ((up (cell-ceiling blueprint (1+ k) r c)))
              (and up (+ up *storey-height*)))))))
 
+(defun pillar-regions (blueprint k)
+  "The free-standing pillars of storey K, as (R0 C0 R1 C1): rectangles of interior cells solid
+the storey's whole height, with no cell round them solid a metre up from its floor."
+  (let* ((plan (find k (plans blueprint) :key #'storey))
+         (rows (rows plan)) (nr (length rows)) (nc (length (aref rows 0)))
+         (top (- (storey-top blueprint k) (storey-base k)))
+         (seen (make-hash-table :test 'equal)) (regions ()))
+    (flet ((pillar-p (r c)
+             (and (< 0 r (1- nr)) (< 0 c (1- nc)) (cell-covers-p blueprint k r c 0.05 (- top 0.05)))))
+      (dotimes (r nr regions)
+        (dotimes (c nc)
+          (when (and (pillar-p r c) (not (gethash (list r c) seen)))
+            (let ((r1 r) (c1 c))
+              (loop while (pillar-p r (1+ c1)) do (incf c1))
+              (loop while (loop for cc from c to c1 always (pillar-p (1+ r1) cc)) do (incf r1))
+              (loop for rr from r to r1 do (loop for cc from c to c1 do (setf (gethash (list rr cc) seen) T)))
+              (when (loop for rr from (1- r) to (1+ r1)
+                          always (loop for cc from (1- c) to (1+ c1)
+                                       always (or (and (<= r rr r1) (<= c cc c1))
+                                                  (and (< -1 rr nr) (< -1 cc nc)
+                                                       (not (cell-covers-p blueprint k rr cc 0.05 1.0))))))
+                (push (list r c r1 c1) regions)))))))))
+
+(defun dress-columns (blueprint plan box)
+  "A base and a capital for each free-standing pillar of storey PLAN (`dress columns`, *DRESS-FEATURES*):
+the base where the pillar starts, the capital under the roof where it ends, in the storey it ends in."
+  (destructuring-bind (material base-h cap-h out drop)
+      (rest (find "columns" (dress blueprint) :key #'first :test #'string-equal))
+    (let* ((k (storey plan)) (base (storey-base k))
+           (top (storey-top blueprint k))
+           (below (and (plusp k) (pillar-regions blueprint (1- k))))
+           (above (and (< k (1- (storeys blueprint))) (pillar-regions blueprint (1+ k)))))
+      (loop for region in (pillar-regions blueprint k)
+            do (destructuring-bind (r0 c0 r1 c1) region
+                 (let ((x0 (- (col-span blueprint c0) out)) (x1 (+ (nth-value 1 (col-span blueprint c1)) out))
+                       (z0 (- (row-span blueprint r0) out)) (z1 (+ (nth-value 1 (row-span blueprint r1)) out)))
+                   ;; Its foot is here unless the same pillar stands in the storey below.
+                   (unless (member region below :test #'equal)
+                     (funcall box "" (format NIL "~a-base" material) T x0 base z0 x1 (+ base base-h) z1))
+                   ;; Its head is here unless it goes on up, under the block's roof or a slab.
+                   (unless (member region above :test #'equal)
+                     (let ((roof (if (= k (1- (storeys blueprint))) top (- top *border*))))
+                       (funcall box "deco_" (format NIL "~a-cap" material) NIL
+                                x0 (- roof drop cap-h) z0 x1 (- roof drop) z1)))))))))
+
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
 (BLUEPRINT-GEOMETRY's). Each face of a wall, pillar or lintel that a plain floor cell
@@ -1080,6 +1129,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                            (push (/ (+ a0 a1) 2) (gethash (list dir face) torches)))
                          (loop for (feature material . numbers) in (dress blueprint)
                                for name = (intern (string-upcase feature) :keyword)
+                               unless (eq name :columns)  ; DRESS-COLUMNS', by pillar, not by face
                                do (multiple-value-bind (y0 y1)
                                       (ecase name
                                         (:plinth (values 0.0 (first numbers)))
@@ -1972,6 +2022,9 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
               (dress-plan blueprint plan #'box
                           (lambda (dir prefix material solid &rest coords)
                             (push (list* k dir prefix (remapped blueprint material) solid coords) plug-dress))))
+            ;; A free-standing pillar's base and capital.
+            (when (find "columns" (dress blueprint) :key #'first :test #'string-equal)
+              (dress-columns blueprint plan #'box))
             ;; Doorways: a connector on the outer face and a plug filling the hole.
             (dolist (run (door-runs blueprint plan))
               (destructuring-bind (&key side char kind start end) run

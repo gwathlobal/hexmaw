@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- Free-standing pillars get a base and a capital (`dress columns`, `dress-columns`, `pillar-regions`): a solid 0.75 m base on the floor and a 0.75 m capital under the cornice, each 0.25 m wider every way. The vault and the high hall have them, plain or, by the block's look, carved (two bases, horned skulls or crossed bones and a manacle, and two capitals, demon heads or gargoyles holding up the roof: four new textures of 0.5 m panels).
+
 - A cresset may be left out (`cresset Y SKIP ...`; 35% in the high blocks), its corbel with it: the corbel's pieces carry its index (`deco_[chamfer_]cresset<i>_`) and an empty at its bowl its skip, so one roll decides both.
 
 - A cresset's bowl stands on its slab: props are moved clear of the walls by their picture's half-width, which pushed the bowls 0.63 m out, past the 0.6 m slab, so the foot hung in the air. A prop kind with `:placed` stands where it is put; the bowl is 0.5 m out on a slab 0.85 m deep.

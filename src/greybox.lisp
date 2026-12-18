@@ -118,6 +118,14 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw pedestal-company) image #p"textures/pedestal-company.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw column-base-skull) image #p"textures/column-base-skull.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw column-base-bones) image #p"textures/column-base-bones.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw column-cap-demon) image #p"textures/column-cap-demon.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw column-cap-gargoyle) image #p"textures/column-cap-gargoyle.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
@@ -181,6 +189,17 @@ toward the whiteout's in one."
     (:pedestal-warden pedestal-warden stair-tread stair-tread)
     (:pedestal-ash pedestal-ash pillar-stone pillar-stone)
     (:pedestal-company pedestal-company planks planks)
+    ;; A free-standing pillar's base and capital (blueprint.lisp's `dress columns`), plain dressed
+    ;; stone, which a block's looks make carved: a 0.75 m strip of four 0.5 m panels a 2 m texture,
+    ;; turned a quarter metre so a panel's middle is on the half metre, as a pillar's edges are; the
+    ;; base's on a 1 m texture from the floor, the capital's on 2.5 m, 0.15 m up it, under a roof 9 m
+    ;; over a storey floor less the cornice.
+    (:column-base dressed-stone dressed-stone dressed-stone)
+    (:column-cap dressed-stone dressed-stone dressed-stone)
+    (:column-base-skull column-base-skull dressed-stone dressed-stone)
+    (:column-base-bones column-base-bones dressed-stone dressed-stone)
+    (:column-cap-demon column-cap-demon dressed-stone dressed-stone)
+    (:column-cap-gargoyle column-cap-gargoyle dressed-stone dressed-stone)
     (:coffers timber coffers coffers)
     (:mosaic wall-stone mosaic ceiling-stone)))
 

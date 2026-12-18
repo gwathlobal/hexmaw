@@ -12,6 +12,14 @@ material frieze 0.60 0.58 0.55
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, splitting the tall walls
 dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
+dress columns column 0.75 0.75 0.25 0.6               ; a base and a capital on each free-standing pillar (dress-columns)
+material column 0.6 0.58 0.55
+material column-base 0.6 0.58 0.55
+material column-cap 0.6 0.58 0.55
+look skull-demon column-base column-base-skull column-cap column-cap-demon     ; carved, or plain with no look
+look skull-gargoyle column-base column-base-skull column-cap column-cap-gargoyle
+look bones-demon column-base column-base-bones column-cap column-cap-demon
+look bones-gargoyle column-base column-base-bones column-cap column-cap-gargoyle
 legend
   H door high
   b box 0 top stone                 ; under the walkway
