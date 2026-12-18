@@ -17,8 +17,8 @@
 
 (defparameter *altar-reach* 1.8 "Metres across from an altar's middle the player can use it from.")
 (defparameter *altar-height* 1.45
-  "Metres up or down from an altar's top the player's feet may be: the town's rune bed is 1.35 m over
-the temple's step in front of it (forge-altar.lisp).")
+  "Metres up or down from an altar's top the player's feet may be: the town's rune bed is 0.95 m over
+the vault's floor, 0.55 m over the nave's (forge-altar.lisp).")
 (defvar *forge-anywhere* NIL "True to open the forge anywhere with E, in a debug version.")
 
 (defparameter *max-spell-effects* 3)

@@ -11,7 +11,7 @@
 ;;; ring's, whose alpha is 0 between its runes.
 ;;;
 ;;; A blueprint's `altar FACING [bare]` stands one on the floor of its cells, its maw toward
-;;; FACING; `bare` leaves out its dais and floor ring (the town's, on the temple's own dais).
+;;; FACING; `bare` leaves out its dais and floor ring (the town's, in the temple's vault, bound).
 ;;; *LEVEL-ALTARS* holds its rune bed's middle, the top everything else asks about.
 
 ;; Sizes in metres. The forge's own frame: +X its right as one faces its maw, +Y up, +Z out of
@@ -83,9 +83,14 @@ it lights nothing.")
 ;;; The mesh: each face two triangles, each corner its world position, its normal and its texel
 ;;; in the atlas.
 
-(defun forge-boxes (bare)
+(defparameter *obelisk* '(0.36 2)
+  "An obelisk binding the forge (BIND-FORGE): its side, and how many of its pillars' height it stands,
+one on another, its pillars' panels on its faces.")
+
+(defun forge-boxes (bare &optional obelisks)
   "The forge's boxes in its own frame: each (X0 Y0 Z0 X1 Y1 Z1 FACES), FACES a plist of :FRONT
-:BACK :LEFT :RIGHT :TOP to the atlas region drawn there (a face not named isn't drawn)."
+:BACK :LEFT :RIGHT :TOP to the atlas region drawn there (a face not named isn't drawn). OBELISKS
+are the feet of those binding it, in its frame."
   (destructuring-bind (dw dd dh) *forge-dais*
     (declare (ignore dw dd))
     (destructuring-bind (bw bd bh) *forge-body*
@@ -98,7 +103,21 @@ it lights nothing.")
              (loop for (sx sz) in '((-1 -1) (1 -1) (-1 1) (1 1))
                    for cx = (* sx px) for cz = (* sz pz)
                    collect (list (- cx s) y (- cz s) (+ cx s) (+ y ph) (+ cz s)
-                                 '(:front :pillar :back :pillar :left :pillar :right :pillar :top :cap)))))))))
+                                 '(:front :pillar :back :pillar :left :pillar :right :pillar :top :cap)))
+             (destructuring-bind (os sections) *obelisk*
+               (loop with h = (/ os 2)
+                     for (ox oy oz) in obelisks
+                     append (loop for k below sections
+                                  collect (list (- ox h) (+ oy (* k ph)) (- oz h) (+ ox h) (+ oy (* (1+ k) ph)) (+ oz h)
+                                                (append '(:front :pillar :back :pillar :left :pillar :right :pillar)
+                                                        (when (= k (1- sections)) '(:top :cap)))))))))))))
+
+(defun forge-frame-point (base yaw p)
+  "World point P in the frame of the forge at BASE facing YAW (FORGE-FRAME's inverse), as a list."
+  (let* ((fx (float (round (sin yaw)) 0f0)) (fz (float (- (round (cos yaw))) 0f0))
+         (rx fz) (rz (- fx))
+         (dx (- (vx p) (vx base))) (dz (- (vz p) (vz base))))
+    (list (+ (* dx rx) (* dz rz)) (- (vy p) (vy base)) (+ (* dx fx) (* dz fz)))))
 
 (defun forge-frame (base yaw)
   "Functions of the forge standing at BASE (its floor's middle) with its maw toward YAW (the
@@ -122,7 +141,7 @@ as seen from outside it, and its normal."
       ;; From above, its maw at the bottom.
       (:top (values (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0))))))
 
-(defun forge-vertices (base yaw bare ring)
+(defun forge-vertices (base yaw bare ring &optional obelisks)
   "The forge's mesh at BASE facing YAW, as floats: 8 a corner (position, normal, texel), 6 corners
 a face. With RING, the ring of runes on the floor round it too."
   (multiple-value-bind (point direction) (forge-frame base yaw)
@@ -139,7 +158,7 @@ a face. With RING, the ring of runes on the floor round it too."
                        (dolist (x (list (vx p) (vy p) (vz p) (vx n) (vy n) (vz n)
                                         (/ (first uv) (float (first size))) (/ (second uv) (float (second size)))))
                          (vector-push-extend (float x 0f0) out))))))))
-        (dolist (box (forge-boxes bare))
+        (dolist (box (forge-boxes bare obelisks))
           (loop for (face region) on (seventh box) by #'cddr
                 do (multiple-value-bind (corners normal) (forge-face-corners box face)
                      (quad corners normal region))))
@@ -188,11 +207,15 @@ a face. With RING, the ring of runes on the floor round it too."
    (motes :initform (make-array (* 16 8) :element-type 'single-float :initial-element 0f0) :reader forge-motes
           :documentation "Each mote's place in the cavity's frame, its velocity, its age and its life.")
    (mote-points :initform (coerce (loop repeat 16 collect (vec4 0 0 0 0)) 'simple-vector) :reader forge-mote-points
-                :documentation "Each mote in the world and how far it shows, for the shader."))
+                :documentation "Each mote in the world and how far it shows, for the shader.")
+   (chains :initform () :accessor forge-chains :documentation "The chains binding it, if it is bound (FORGE-CHAIN).")
+   (ward :initform NIL :accessor forge-ward :documentation "The ward round it while it is bound: an aurora.")
+   (awake :initform NIL :accessor forge-awake
+          :documentation "True once its chains are broken (a sacked town's): it has noticed everyone for good."))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
-(defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring)
-  (let* ((data (forge-vertices base yaw bare ring))
+(defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring obelisks)
+  (let* ((data (forge-vertices base yaw bare ring obelisks))
          (vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw))
          (stride (* 4 8)))
     (setf (slot-value forge 'count) (floor (length data) 8)
@@ -312,6 +335,9 @@ where each is in the world and how far it shows."
                          (min 1.0 (+ (forge-notice forge) (* up dt)))
                          (max 0.0 (- (forge-notice forge) (* down dt))))
                      0f0))))
+    ;; Its chains broken, it has noticed everyone for good.
+    (when (forge-awake forge) (setf (forge-notice forge) 1.0))
+    (when (forge-chains forge) (strain-chains forge dt))
     ;; Its braziers flare once as it notices the player, and again only after they have gone off.
     (cond ((and (< 0.5 (forge-notice forge)) (not (forge-kindled forge)) (null *forging*))
            (setf (forge-kindled forge) T (forge-kindle forge) 0.0))
@@ -650,13 +676,15 @@ void main(){
         never (solid-at (float (+ (vx base) (* *forge-ring* (cos a))) 0f0) (+ (vy base) 0.3)
                         (float (+ (vz base) (* *forge-ring* (sin a))) 0f0))))
 
-(defun add-altar (container base &key (yaw 0.0) bare)
+(defun add-altar (container base &key (yaw 0.0) bare obelisks)
   "A spellforge altar standing on the floor at BASE, its maw toward YAW (the player's convention):
 its solids, its mesh, its braziers, its glyphs and its lamp. BARE leaves out its dais and floor
-ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
+ring. OBELISKS, feet on the floor, stand round it and chain it under a ward (BIND-FORGE). Notes its rune bed's
+middle in *LEVEL-ALTARS* and returns it."
   (let* ((dh (if bare 0.0 (third *forge-dais*)))
          (top (vec (vx base) (+ (vy base) dh (third *forge-body*)) (vz base)))
-         (ring (and (not bare) (forge-ring-fits-p base))))
+         (ring (and (not bare) (forge-ring-fits-p base)))
+         (feet (mapcar (lambda (p) (forge-frame-point base yaw p)) obelisks)))
     (vector-push-extend (vcopy top) *level-altars*)
     (multiple-value-bind (point) (forge-frame base yaw)
       ;; The dais, textured as the levels' are, and the rest's solids.
@@ -665,11 +693,11 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
           (let ((a (funcall point (- (/ w 2)) 0 (- (/ d 2)))) (b (funcall point (/ w 2) h (/ d 2))))
             (let ((lo (vmin a b)) (hi (vmax a b)))
               (add-box container (vx lo) (vy lo) (vz lo) (vx hi) (vy hi) (vz hi) :surface :dais)))))
-      (dolist (box (forge-boxes bare))
+      (dolist (box (forge-boxes bare feet))
         (destructuring-bind (x0 y0 z0 x1 y1 z1 &rest _) box
           (declare (ignore _))
           (forge-solid container (funcall point x0 y0 z0) (funcall point x1 y1 z1))))
-      (let ((forge (make-instance 'forge-altar :base base :foot (vcopy base) :yaw yaw :bare bare :ring ring :top top)))
+      (let ((forge (make-instance 'forge-altar :base base :foot (vcopy base) :yaw yaw :bare bare :ring ring :top top :obelisks feet)))
         (vector-push-extend forge *forges*)
         (enter forge container)
         ;; The middle of its maw's cavity, and the cavity's frame for its motes.
@@ -698,4 +726,290 @@ ring. Notes its rune bed's middle in *LEVEL-ALTARS* and returns it."
       (add-forge-glyphs container top (aref *forges* (1- (fill-pointer *forges*))))
       (setf (forge-lamp (aref *forges* (1- (fill-pointer *forges*))))
             (add-lamp (v+ top (vec 0 0.6 0)) *forge-light-color* *forge-light-radius* :flicker 0.15 :altar T))
+      (when obelisks
+        (bind-forge container (aref *forges* (1- (fill-pointer *forges*))) obelisks point dh))
       top)))
+
+
+;;; Bound: in the town the forge is the enemy's device, kept by the Ashen Temple in a vault,
+;;; chained to four obelisks under a ward (a blueprint's ANCHOR, the town's). The chains are texel
+;;; cubes, as a forged weapon is, links of iron with ember runes; they hang slack, and as the forge
+;;; notices the player they draw taut and it strains against them: a chain jerks, shakes and spits
+;;; sparks at its obelisk, light running up it. In a sacked town they are broken, hanging from the
+;;; obelisks and the forge's pillars, the ward is gone and the forge is awake.
+
+(defparameter *chain-link* '(14 9 3)
+  "A link's length and width outside and its wire's thickness, in texels; links interlock, each
+the next's length less two wires along.")
+(defparameter *chain-sag* 0.22 "Metres a chain hangs below its straight line, slack.")
+(defparameter *chain-taut* 0.85 "How much of its sag a chain loses as the forge has noticed the player.")
+(defparameter *chain-pull* '(0.7 1.8) "Seconds between a chain's jerks while the forge strains against it.")
+(defparameter *chain-pull-decay* 3.0 "How fast a jerk dies away, a second.")
+(defparameter *chain-shake* '(0.012 0.05)
+  "Metres a straining chain's links jolt: as the forge has noticed the player, and in a jerk.")
+(defparameter *chain-run-time* 0.45 "Seconds the light of a jerk takes to run up a chain to its obelisk.")
+(defparameter *chain-glow* '(0.12 0.5 0.9)
+  "Its runes' glow at rest, more as the forge has noticed the player, and more in a jerk.")
+(defparameter *chain-iron* (vec 0.36 0.34 0.36) "Its links' iron.")
+(defparameter *chain-pillar-hold* 0.85 "How far up its pillars, of their height, the chains take hold of the forge.")
+(defparameter *ward-colors*
+  (list (vec 1.0 0.72 0.3) (vec 0.95 0.55 0.2) (vec 1.0 0.86 0.5) (vec 0.45 0.22 0.08) (vec 1.0 0.8 0.42))
+  "The Ashen Temple's ward round the bound forge: an aurora in ash-gold.")
+(defparameter *ward-radius* 1.9 "Metres from the forge's middle to its ward.")
+(defparameter *ward-height* '(0.7 1.4) "Its ward's height, the forge at rest and straining.")
+(defparameter *ward-strength* '(0.3 0.75) "Its ward's strength, the forge at rest and straining.")
+
+(define-shader-entity forge-ward (aurora) ()
+  (:documentation "The ward round the bound forge: an aurora drawn after the level, whose faces behind
+it, drawn later, covered its light (it writes no depth)."))
+
+(defmethod late-rank ((ward forge-ward)) 0.45)
+
+(defvar *chain-meshes* NIL "Each chain's mesh, by its number of links: (vertex-array count length).")
+
+(defun chain-vertices (links)
+  "LINKS interlocking links, alternately flat and on edge, along +X from 0, in texels: 9 floats a
+corner (position about its link's middle, normal, the link's middle's share of the chain's length,
+shade, rune). Returns them and the chain's length in texels."
+  (destructuring-bind (len wid wire) *chain-link*
+    (let* ((pitch (- len (* 2 wire)))
+           (total (+ len (* pitch (1- links))))
+           (out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T)))
+      (flet ((in-ring (u v)
+               (and (< -1 u len) (< -1 v wid)
+                    ;; Its corners cut, for a rounder link; its hole.
+                    (not (and (member u (list 0 (1- len))) (member v (list 0 (1- wid)))))
+                    (not (and (<= wire u (- len wire 1)) (<= wire v (- wid wire 1)))))))
+        (dotimes (i links)
+          (let ((edge (oddp i)) (tc (/ (+ (/ len 2.0) (* i pitch)) total)))
+            (flet ((quad (corners normal shade rune)
+                     ;; On edge, its width is across (Z) and its thickness up (Y).
+                     (flet ((turn (p) (if edge (list (first p) (third p) (second p)) p)))
+                       (dolist (k '(0 1 2 0 2 3))
+                         (dolist (v (append (turn (nth k corners)) (turn normal) (list tc shade rune)))
+                           (vector-push-extend (float v 0f0) out))))))
+              (dotimes (u len)
+                (dotimes (v wid)
+                  (when (in-ring u v)
+                    (let* ((x0 (- u (/ len 2.0))) (x1 (+ x0 1)) (y0 (- v (/ wid 2.0))) (y1 (+ y0 1))
+                           (z1 (/ wire 2.0)) (z0 (- z1))
+                           ;; The runes: the middle of each long side, on its faces.
+                           (rune (if (and (member v (list 0 (1- wid))) (<= 4 u (- len 5))) 1.0 0.0)))
+                      (quad (list (list x0 y0 z1) (list x1 y0 z1) (list x1 y1 z1) (list x0 y1 z1)) '(0 0 1) 1.0 rune)
+                      (quad (list (list x1 y0 z0) (list x0 y0 z0) (list x0 y1 z0) (list x1 y1 z0)) '(0 0 -1) 1.0 rune)
+                      (unless (in-ring (1- u) v)
+                        (quad (list (list x0 y0 z0) (list x0 y0 z1) (list x0 y1 z1) (list x0 y1 z0)) '(-1 0 0) 0.8 0.0))
+                      (unless (in-ring (1+ u) v)
+                        (quad (list (list x1 y0 z1) (list x1 y0 z0) (list x1 y1 z0) (list x1 y1 z1)) '(1 0 0) 0.8 0.0))
+                      (unless (in-ring u (1+ v))
+                        (quad (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0) 0.9 0.0))
+                      (unless (in-ring u (1- v))
+                        (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7 0.0)))))))))
+        (values (coerce out '(simple-array single-float (*))) total)))))
+
+(defun chain-mesh (links)
+  "The mesh of a chain of LINKS links, made once: its vertex array, its corners and its length in texels."
+  (or (getf *chain-meshes* links)
+      (multiple-value-bind (data total) (chain-vertices links)
+        (let* ((vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw))
+               (stride (* 4 9))
+               (vao (make-instance 'vertex-array :vertex-form :triangles
+                                                 :bindings `((,vbo :size 3 :offset 0 :stride ,stride :index 0)
+                                                             (,vbo :size 3 :offset 12 :stride ,stride :index 1)
+                                                             (,vbo :size 1 :offset 24 :stride ,stride :index 2)
+                                                             (,vbo :size 1 :offset 28 :stride ,stride :index 3)
+                                                             (,vbo :size 1 :offset 32 :stride ,stride :index 4)))))
+          (setf (getf *chain-meshes* links) (list vao (floor (length data) 9) total))))))
+
+(define-shader-entity forge-chain (lit-entity renderable listener)
+  ((from :initarg :from :reader chain-from :documentation "Where it is made fast: its obelisk's, or its own end's.")
+   (to :initarg :to :reader chain-to :documentation "Its other end: the forge's pillar, or the floor.")
+   (links :initarg :links :reader chain-links)
+   (slack :initarg :slack :initform *chain-sag* :reader chain-slack :documentation "Metres it sags at rest.")
+   (sag :initform 0.0 :accessor chain-sag)
+   (shake :initform 0.0 :accessor chain-shake)
+   (glow :initform (first *chain-glow*) :accessor chain-glow)
+   (pull :initform 0.0 :accessor chain-pull :documentation "0 to 1: how hard the forge has just jerked it.")
+   (pull-timer :initform (+ 0.3 (random 1.5)) :accessor chain-pull-timer)
+   (run :initform NIL :accessor chain-run :documentation "Seconds since a jerk's light set off up it, while it runs.")
+   (clock :initform (random 100.0) :accessor chain-clock))
+  (:documentation "A chain binding the spellforge, its links texel cubes bent along a sag by its vertex shader."))
+
+(defmethod initialize-instance :after ((chain forge-chain) &key)
+  (setf (chain-sag chain) (chain-slack chain)))
+
+(defun chain-links-between (a b)
+  "How many links a chain from A to B takes, its sag allowed for."
+  (destructuring-bind (len wid wire) *chain-link*
+    (declare (ignore wid))
+    (let ((texels (* (vdistance a b) 1.03 *texels-per-metre*)))
+      (max 3 (1+ (round (- texels len) (- len (* 2 wire))))))))
+
+(defun make-forge-chain (from to &key (slack *chain-sag*))
+  (make-instance 'forge-chain :from (vcopy from) :to (vcopy to) :links (chain-links-between from to) :slack slack))
+
+(defmethod stage :after ((chain forge-chain) (area staging-area))
+  (stage (first (chain-mesh (chain-links chain))) area))
+
+(defparameter *obelisk-hold* 0.88 "How far up an obelisk, of its height, its chain is made fast.")
+
+(defun bind-forge (container forge obelisks point dh)
+  "Chain FORGE to the obelisks with feet at OBELISKS, each to the pillar nearest it, POINT and DH
+its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and it awake."
+  (destructuring-bind (ps ph px pz) *forge-pillars*
+    (let* ((anchors (destructuring-bind (os sections) *obelisk*
+                      (loop for foot in obelisks
+                            collect (let* ((at (v+ foot (vec 0 (* *obelisk-hold* sections ph) 0)))
+                                           (in (v- (forge-base forge) at)))
+                                      (setf (vy in) 0.0)
+                                      ;; On its face toward the forge.
+                                      (v+ at (v* (vunit in) (/ os 2)))))))
+           (holds (loop for (sx sz) in '((-1 -1) (1 -1) (-1 1) (1 1))
+                        collect (funcall point (* sx (+ px (/ ps 2))) (+ dh (* ph *chain-pillar-hold*)) (* sz (+ pz (/ ps 2))))))
+           (sacked (equal (settlement-condition-name) "sacked"))
+           (floor (vy (forge-base forge))))
+      (dolist (anchor anchors)
+        (let ((hold (reduce (lambda (a b) (if (< (vdistance anchor a) (vdistance anchor b)) a b)) holds)))
+          (setf holds (remove hold holds))
+          (flet ((add (chain) (push chain (forge-chains forge)) (enter chain container))
+                 ;; A broken end, hanging from AT a little toward TOWARD, down to the floor.
+                 (stub (at toward)
+                   (let* ((out (v- toward at)))
+                     (setf (vy out) 0.0)
+                     (let ((end (v+ at (v* (vunit out) 0.35))))
+                       (setf (vy end) (+ floor 0.03))
+                       (make-forge-chain at end :slack 0.06)))))
+            (if sacked
+                (progn (add (stub anchor hold)) (add (stub hold anchor)))
+                (add (make-forge-chain anchor hold))))))
+      (if sacked
+          (setf (forge-awake forge) T)
+          (let ((ward (make-instance 'forge-ward :centre (vcopy (forge-base forge)) :radius *ward-radius*
+                                             :colors *ward-colors* :spin 0.15)))
+            (setf (aurora-height ward) (first *ward-height*) (aurora-strength ward) (first *ward-strength*)
+                  (forge-ward forge) ward)
+            (enter ward container))))))
+
+(defun strain-chains (forge dt)
+  "Its chains and ward as it strains against them: slack at rest, taut and jerking as it has noticed
+the player. A broken one hangs still."
+  (let ((notice (forge-notice forge)) (live (not (forge-awake forge))) (forging *forging*))
+    (dolist (chain (forge-chains forge))
+      (incf (chain-clock chain) dt)
+      (when live
+        (destructuring-bind (rest noticed jerk) *chain-glow*
+          (destructuring-bind (shake-noticed shake-jerk) *chain-shake*
+            ;; Jerks while it strains, not while a forging holds it.
+            (when (and (< 0.5 notice) (not forging))
+              (when (<= (decf (chain-pull-timer chain) dt) 0.0)
+                (destructuring-bind (lo hi) *chain-pull*
+                  (setf (chain-pull-timer chain) (+ lo (random (- hi lo)))))
+                (setf (chain-pull chain) 1.0 (chain-run chain) 0.0)
+                (let ((at (chain-from chain)))
+                  (spray-sparks at (v- (chain-to chain) at) 7 :ramp :fire :speed '(1.0 2.6) :spread 0.7))))
+            (setf (chain-pull chain) (max 0.0 (- (chain-pull chain) (* *chain-pull-decay* dt))))
+            (when (chain-run chain)
+              (let ((run (+ (chain-run chain) dt)))
+                (setf (chain-run chain) (if (< run *chain-run-time*) run NIL))))
+            (let ((pull (chain-pull chain)))
+              (setf (chain-sag chain) (* (chain-slack chain) (- 1.0 (* *chain-taut* notice)) (- 1.0 (* 0.8 pull)))
+                    (chain-shake chain) (if forging 0.0 (+ (* shake-noticed notice) (* shake-jerk pull)))
+                    (chain-glow chain) (+ rest (* noticed notice) (* jerk pull))))))))
+    ;; Its ward rises as it strains, and gives way to a forging's own light.
+    (let ((ward (forge-ward forge)))
+      (when ward
+        (let ((pull (reduce #'max (forge-chains forge) :key #'chain-pull :initial-value 0.0)))
+          (destructuring-bind (h0 h1) *ward-height*
+            (destructuring-bind (s0 s1) *ward-strength*
+              (setf (aurora-height ward) (+ h0 (* (- h1 h0) (min 1.0 (+ notice (* 0.3 pull)))))
+                    (aurora-strength ward) (if forging
+                                               (max 0.0 (- (aurora-strength ward) (* 2.0 dt)))
+                                               (min s1 (+ s0 (* (- s1 s0) notice) (* 0.15 pull))))))))))))
+
+(defmethod render ((chain forge-chain) (program shader-program))
+  (destructuring-bind (vao count total) (chain-mesh (chain-links chain))
+    (setf (uniform program "view_matrix") (view-matrix)
+          (uniform program "projection_matrix") (projection-matrix))
+    (set-fog-uniforms program)
+    (setf (uniform program "light_snap") 0.0 (uniform program "light_bands") 0.0
+          (uniform program "from_point") (chain-from chain)
+          (uniform program "to_point") (chain-to chain)
+          (uniform program "sag") (float (chain-sag chain) 0f0)
+          (uniform program "texel") (float (/ (vdistance (chain-from chain) (chain-to chain)) total) 0f0)
+          (uniform program "shake") (float (chain-shake chain) 0f0)
+          (uniform program "clock") (float (chain-clock chain) 0f0)
+          (uniform program "iron") *chain-iron*
+          (uniform program "rune_color") *forge-light-color*
+          (uniform program "rune_glow") (float (chain-glow chain) 0f0)
+          (uniform program "run_at") (float (if (chain-run chain) (- 1.0 (/ (chain-run chain) *chain-run-time*)) -1.0) 0f0))
+    (render-array vao :vertex-count count)))
+
+(define-class-shader (forge-chain :vertex-shader)
+  "layout (location = 0) in vec3 position;
+layout (location = 1) in vec3 in_normal;
+layout (location = 2) in float in_t;
+layout (location = 3) in float in_shade;
+layout (location = 4) in float in_rune;
+uniform mat4 view_matrix;
+uniform mat4 projection_matrix;
+uniform vec3 from_point;
+uniform vec3 to_point;
+uniform float sag;
+uniform float texel;
+uniform float shake;
+uniform float clock;
+out vec3 v_world_position;
+out vec3 v_view_position;
+out vec3 v_normal;
+out float v_shade;
+out float v_rune;
+out float v_t;
+
+void main(){
+  vec3 d = to_point - from_point;
+  float t = in_t;
+  // Hanging along a sag, each link turned along the way the chain runs there.
+  vec3 p = from_point + d * t - vec3(0.0, sag * 4.0 * t * (1.0 - t), 0.0);
+  vec3 along = normalize(d - vec3(0.0, sag * 4.0 * (1.0 - 2.0 * t), 0.0));
+  vec3 side = normalize(cross(along, vec3(0.0, 1.0, 0.0)));
+  vec3 up = cross(side, along);
+  // Straining, each link jolts on its own, whole texels at a time.
+  float k = floor(clock * 14.0);
+  float h1 = fract(sin(t * 413.1 + k * 12.7) * 43758.5453) - 0.5;
+  float h2 = fract(sin(t * 271.7 + k * 31.9) * 24634.6345) - 0.5;
+  vec3 jolt = (up * floor(h1 * 2.0 * shake / texel + 0.5) + side * floor(h2 * 2.0 * shake / texel + 0.5)) * texel;
+  vec3 world = p + jolt + (along * position.x + up * position.y + side * position.z) * texel;
+  vec4 view_position = view_matrix * vec4(world, 1.0);
+  gl_Position = projection_matrix * view_position;
+  v_world_position = world;
+  v_view_position = view_position.xyz;
+  v_normal = along * in_normal.x + up * in_normal.y + side * in_normal.z;
+  v_shade = in_shade;
+  v_rune = in_rune;
+  v_t = t;
+}")
+
+(define-class-shader (forge-chain :fragment-shader)
+  "in vec3 v_world_position;
+in vec3 v_view_position;
+in vec3 v_normal;
+in float v_shade;
+in float v_rune;
+in float v_t;
+uniform vec3 iron;
+uniform vec3 rune_color;
+uniform float rune_glow;
+uniform float run_at;
+out vec4 color;
+
+void main(){
+  vec3 n = normalize(v_normal);
+  vec3 p = v_world_position;
+  vec3 light = band_light(light_at(snap_position(p), n, 1.0, p + n * 0.05));
+  vec3 lamp = lamp_part(light);
+  vec3 surface = iron * v_shade;
+  // Its runes glow, a jerk's light running up it link by link to its obelisk.
+  float run = max(0.0, 1.0 - abs(v_t - run_at) * 7.0);
+  float glow = v_rune * (rune_glow + 1.5 * run) + 0.35 * run;
+  color = vec4(fog_lit(surface * (light - lamp), surface * lamp + rune_color * glow, length(v_view_position)), 1.0);
+}")

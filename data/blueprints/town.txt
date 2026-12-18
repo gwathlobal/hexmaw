@@ -1,6 +1,7 @@
 ; The settlement: once a run, a town in a 9 m vault that a level is grown from (settlement.lisp).
-; A plaza ringed by quarters: the temple, a roofed building with a dais, the Spellforge's altar on
-; it and the Ashen Temple's lancets onto the plaza and the recess; the descent's recess between it and
+; A plaza ringed by quarters: the temple, a roofed building, its nave before a vault where the
+; Spellforge, the enemy's device, lies chained to four obelisks behind a rail, guarded, and the
+; Ashen Temple's lancets onto the plaza and the recess; the descent's recess between it and
 ; the hall; the market's counter; the training yard; and the barracks, a roofed building with leaded
 ; windows onto the plaza and the market, two of them the watch's. Each quarter hangs its faction's
 ; banners, and the watch its own over the gates and on the barracks. Gates west and east, which the level's wing grows from.
@@ -10,15 +11,17 @@ cells 8 6
 storeys 2
 tags town
 material pillar 0.62 0.36 0.30
+material stone 0.6 0.58 0.55
 material dais 0.58 0.47 0.30
 material beam 0.35 0.25 0.18
 material platform 0.45 0.35 0.25
 material descent-arch 0.62 0.6 0.56
 legend
   q zone temple
-  % box 0 0.8 dais, zone temple
-  : box 0 0.4 dais, zone temple
-  a box 0 0.8 dais, altar south bare, zone temple   ; the Spellforge's altar on the dais, its rune bed in reach from the step
+  ~ pit 0.4, zone temple            ; the bound maw's vault, sunk a step behind the nave
+  a pit 0.4, altar south bare, zone temple   ; the Spellforge, in the vault, its rune bed in reach from its floor
+  I obelisk, zone temple            ; an obelisk on a plinth over the vault, a chain from it binding the forge (forge-altar.lisp)
+  | box 0 0.8 stone, zone temple    ; the vault's rail
   o box 0 top pillar
   P wall pillar                     ; the pillar over storey 1, with no slab under it
   X exit
@@ -48,7 +51,7 @@ legend
   L npc guard south thriving besieged
   M npc guard south thriving besieged
   N npc guard north thriving:50 besieged
-  D npc temple-guard east thriving besieged, zone temple    ; the quarters' own guards (*QUARTERS*)
+  D npc temple-guard south thriving besieged, zone temple   ; the quarters' own guards (*QUARTERS*): the Temple's keep the vault
   E npc yard-guard north thriving besieged
   F npc market-guard south thriving besieged, zone market
   O box 0 0.8 dais, pickup reward, zone temple    ; the Temple's offering, a job's (dialogue.lisp)
@@ -67,14 +70,14 @@ legend
   z box 3 top                     ; a building's doorway, under its lintel
 
 plan 0
-####T############T#######AAAAAA###########T#############T#######
-#qqq%%OO%%aa%%%%%%qqq####XXXXXX####............................#
-#qqq%%OO%%aa%%%%%%qqqyiyyXXXXXX####........QQ...............$$.#
-#qqq::::::::::::::qqq####T....T####T.....tttttt....tttttt......#
-#qqqqqqqqqqqqqqqqqppqyjyy......####............................#
-#qqqqqqqqqvvqqqqqqqqT####......####............................#
-TqDDqqqqqqqqqqqqqqqqq####.......MM................xx...........T
-#qqqqqqqqqqqqqqqqqqqq####......................................#
+#########################AAAAAA###########T#############T#######
+#qOO|II~~~~~~~~II|qqq####XXXXXX####............................#
+#qOO|~~~~~aa~~~~~|qqqyiyyXXXXXX####........QQ...............$$.#
+#qqq|~~~~~aa~~~~~|qqq####T....T####T.....tttttt....tttttt......#
+#qqq|II~~~~~~~~II|ppqyjyy......####............................#
+#qqq|||||qqqq|||||qqT####......####............................#
+TqqqqDDqqqqqqqqDDqqqq####.......MM................xx...........T
+#qqqqqqqqqvvqqqqqqqqq####......................................#
 ##jj#gg##zzzz##hh#ii#####.............oo......oo......oo..JJ...#
 w......11....11.......LL.......................................e
 w4..GG..........xx........cc..................................4e

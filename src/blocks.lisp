@@ -22,7 +22,8 @@
 ;;;    with a 30% chance of none), and empties named "torch_<anything>" a torch whose flame
 ;;;    stands there (ADD-TORCH), empties named "exit_<anything>" a way off the level
 ;;;    (*LEVEL-EXITS*), and empties named "altar_<anything>" a spellforge altar standing
-;;;    there, its maw toward the empty's -Z ("altar_bare_<n>": with no dais; forge-altar.lisp), and "cache_<anything>" the top of a
+;;;    there, its maw toward the empty's -Z ("altar_bare_<n>": with no dais; forge-altar.lisp),
+;;;    "obelisk_<anything>" the foot of an obelisk chained to the block's altar, and "cache_<anything>" the top of a
 ;;;    cache room's pedestal (*CACHE-SPOTS*, encounters.lisp), "captive_<anything>" and
 ;;;    "captor_<anything>" a prison's or camp's captive and its captors (*CAPTIVE-SPOTS*), and
 ;;;    "banner_<who>_<n>" a faction's banner (banner.lisp).
@@ -177,7 +178,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :CONDITIONS :POSITION and :YAW), :ZONES (each :NAME and :BOUNDS), :LIQUIDS (each :KIND and
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
-  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (liquids ()) (tags ()) (weight 1.0)
+  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (obelisks ()) (caches ()) (captives ()) (captors ()) (banners ()) (liquids ()) (tags ()) (weight 1.0)
         (arrivals ()) (npcs ()) (zone-corners ()) (falls-corners ()) (glass-corners ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
@@ -233,6 +234,8 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                             altars))
                      ((prefixp "cache_" name)
                       (push (vcopy (tlocation transform)) caches))
+                     ((prefixp "obelisk_" name)
+                      (push (vcopy (tlocation transform)) obelisks))
                      ((prefixp "banner_" name)
                       ;; banner_<who>_<n>
                       (let ((rest (subseq name (length "banner_"))))
@@ -285,7 +288,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
           do (v:warn :hexmaw "~a: plug_~a has no connector_~:*~a." (file-namestring path) rest))
     (list :pieces (nreverse pieces) :connectors (nreverse connectors) :spawns (nreverse spawns)
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
-          :altars (nreverse altars) :caches (nreverse caches)
+          :altars (nreverse altars) :obelisks (nreverse obelisks) :caches (nreverse caches)
           :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :liquids (nreverse liquids)
           :arrivals (nreverse arrivals) :npcs (nreverse npcs)
           :falls (loop for (n corner lo) in falls-corners
@@ -691,7 +694,9 @@ doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNE
         (dolist (altar (getf def :altars))
           (add-altar container (world (getf altar :position))
                      :yaw (- (getf altar :yaw) (* turns (float (/ pi 2) 0f0)))
-                     :bare (getf altar :bare)))
+                     :bare (getf altar :bare)
+                     ;; The block's obelisks, chained to it (forge-altar.lisp).
+                     :obelisks (mapcar #'world (getf def :obelisks))))
         ;; A cache room's pedestal (encounters.lisp): its faction is in the block's tags.
         (dolist (p (getf def :caches))
           (vector-push-extend (list (world p) map-block (getf def :tags)) *cache-spots*))

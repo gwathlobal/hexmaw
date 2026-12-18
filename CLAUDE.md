@@ -1696,7 +1696,17 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `data/textures/forge/atlas.png`, a panel a face at 64 texels a metre: the levels' world-space
   texturing can't lay a painted panel on a box placed anywhere. Its texels of alpha 128 are runes'
   grooves, which glow (`*forge-glow*`, pulsing), alpha 0 is cut away (the floor ring's background).
-  `bare` leaves out the dais and ring (the town's, on the temple's dais). **It notices the player**
+  `bare` leaves out the dais and ring (the town's, in the temple's vault). **Bound** (`bind-forge`): in the
+  town it is the enemy's device, kept by the Ashen Temple, and a blueprint's `obelisk` cells in its
+  block stand obelisks round it, part of its mesh (`forge-boxes`' OBELISKS, `*obelisk*`: its pillars'
+  rune panels, two high), each chained to its nearest pillar (`forge-chain`: links of texel cubes,
+  alternately flat and on edge, `*chain-link*`, ember runes on them, one mesh per length, `chain-mesh`,
+  bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*ward-colors*`,
+  `late-rank` 0.45: drawn in the hash's order, the level's faces behind it covered its light). As it
+  notices the player the chains draw taut (`*chain-taut*`), their runes glow, and each jerks now and
+  then (`*chain-pull*`, `strain-chains`): its links jolt by whole texels, sparks fly at its obelisk and
+  a light runs up it; the ward rises. In a sacked town its chains hang broken from the obelisks and
+  pillars, there is no ward, and it is `awake`, noticing for good. **It notices the player**
   within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own
   tick, `player-near-forge-p`, only in play, at the forge or forging: a menu over the game holds it,
   or it forgot the player on the pause menu and flared again on resuming): its braziers flare one
@@ -5589,7 +5599,7 @@ reports if no doorway reaches it. `altar FACING [bare]` is the spellforge's alta
 one per group, standing on the floor of its cells (or the `box` in them) with its maw toward FACING:
 it brings its own body, dais and solids, so the cells are plain floor round it (`A altar south` in
 the sanctum, 2.6 by 1.8 m with its pillars, 3.4 by 2.7 with its dais and 5.1 across its floor ring;
-the town's `altar south bare` on the temple's dais); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'), and
+the town's `altar south bare` in the temple's vault, and its `obelisk`s, an obelisk standing on the floor of their cells (or the box in them), chained to the block's altar); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'), and
 `captive` and `captor` a prison's or camp's captive and its guards (`*captive-spots*`). Characters with the same
 column merge into as few boxes as possible. No two faces may lie in one plane facing one
 way, or they flicker: so a wall gets no floor slab under it, and a wall or full-height box
@@ -6378,8 +6388,10 @@ it rewrites the blueprint from `plan 0` on, the legend staying hand-written), bu
 been edited by hand since (the buildings' walls and windows, the quarters' guards and job spots),
 so the tool no longer draws it: edit the blueprint. A passage in it
 must stay 1.5 m wide, as in caves: the barracks' beds once left 1 m gaps and stranded the guard
-between them. The temple's dais carries the Spellforge's altar (`a`, 0.7 m over the dais so E
-reaches it from the step in front, within `*altar-height*`), and E there opens the forge; using it
+between them. The temple's back half is the bound maw's vault: the Spellforge (`a`) in a pit 0.4 m
+deep behind a 0.8 m rail with a 2 m gap, four obelisks on plinths round it, chained to it under the
+Temple's ward (`I`, see `src/forge-altar.lisp`), a temple guard either side of the gap; the vault has
+no torches, lit by the forge alone. E at it opens the forge; using it
 is never a crime, the Ashen Temple's rule hooking `player-cast` only. The settlement's level has no
 altar room (`:altar-chance` NIL in `*settlement-level*`).
 

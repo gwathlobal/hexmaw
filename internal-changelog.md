@@ -7,6 +7,12 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- **The town's forge is bound.** It is the enemy's device, so the Ashen Temple keeps it in a vault at
+  the back of the temple: sunk behind a rail, four rune obelisks round it, a chain from each to its
+  pillars and a ward of ash-gold light over it, a temple guard either side of the way in. As it
+  notices you the chains draw taut, jerk and spark, light running up them. In a sacked town they
+  hang broken and the forge is awake. A blueprint's `obelisk` (blueprint.lisp, blocks.lisp). Saves
+  made in a settlement before this are refused as changed.
 - **The forge's sounds are louder**: 6 dB up, 10 for the six that are mostly sub-bass (wake, gather,
   release, rune, rise, maw), heard at full volume out to 8 m (`*clip-min-distances*`), and played
   at twice their volume (`*forge-volume*`).
