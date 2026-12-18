@@ -11,7 +11,9 @@ storeys 2
 tags arena
 material pillar 0.62 0.36 0.30
 material dais 0.58 0.47 0.30
+material medallion-corner 0.55 0.50 0.45
 legend
+  M floor medallion-corner          ; an old mosaic of the maw in the plaza's middle, on a corner of the world's 4 m grid
   o box 0 top pillar
   P wall pillar                     ; the pillar over storey 1, with no slab under it
   B spawn boss south
@@ -30,9 +32,9 @@ T..............BB..............T
 #.............gggg.............#
 #.....oooo....ddbb......oooo...#
 #.....oooo..............oooo...#
-T..............................T
-#..aaggcc..............aaggcc..#
-#......ddggcc......aaggbb......#
+T............MMMMMM............T
+#..aaggcc....MMMMMM....aaggcc..#
+#......ddggccMMMMMMaaggbb......#
 T..............................T
 #.....oooo....aacc......oooo...#
 #.....oooo....gggg......oooo...#

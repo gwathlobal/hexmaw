@@ -128,6 +128,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw floor-medallion) image #p"textures/floor-medallion.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw floor-medallion-corner) image #p"textures/floor-medallion-corner.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
@@ -206,6 +208,9 @@ toward the whiteout's in one."
     ;; An old worn mosaic of the maw, 2.9 m across, in the middle of a 4 m tile of the flagstones: a
     ;; floor on a 4 m cell's middle shows it whole (the hall's nave, half the halls: its looks).
     (:medallion wall-stone floor-medallion ceiling-stone)
+    ;; The same 2 m along both ways, its middle on the grid's corner: an even-sized block's middle
+    ;; (the Rift Lord's arena's plaza).
+    (:medallion-corner wall-stone floor-medallion-corner ceiling-stone)
     (:coffers timber coffers coffers)
     (:mosaic wall-stone mosaic ceiling-stone)))
 

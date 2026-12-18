@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The Rift Lord's arena (the plain `arena`) has the maw medallion in its plaza's middle, always: `floor-medallion-corner`, the hall's texture moved 2 m both ways, since an even-sized block's middle is a corner of the 4 m grid.
+
 - Half the halls have an old worn mosaic of the maw in the middle of their nave (`floor-medallion`, surface `medallion`): a 4 m flagstone texture with the medallion in its middle, on the nave's middle cells, which fall on a 4 m tile of the world's grid; the hall's looks give it apart from their marble.
 
 - The high quarter's terraces and the wall under its upper floors (vault, terrace, gallery steps) are the room's wall stone and flagstones (`floor`), not plain dressed stone, which read as cracked plaster over a whole wall and floor.
