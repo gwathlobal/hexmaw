@@ -190,7 +190,7 @@ pool stands this far out of the water, within a step.")
   '(("plinth" (0.3 0.08) height depth)
     ("cornice" (0.5 0.25) height depth)
     ("pilasters" (4.0 0.5 0.2 0.0) spacing width depth offset)
-    ("ribs" (0.25 8.0) height span)
+    ("ribs" (0.25 8.0 0.0) height span corbel)
     ("coping" (0.06 0.5) height depth))
   "What a blueprint's dress lines may add (DRESS-PLAN), each with its numbers' defaults and names.
 A plinth runs along the foot of every wall, HEIGHT tall and DEPTH out from it, and is drawn only
@@ -399,7 +399,8 @@ nearest wall, which a pilaster would become.")
                  (fail line NIL "A pit is more than 0 and less than ~a m deep, the floor slab." *border*))
                (list :pit depth)))
             ((string-equal op "torch")
-             (list :torch (if args (parse-number (first args) line) *torch-height*)))
+             (list :torch (if args (parse-number (first args) line) *torch-height*)
+                   (if (rest args) (parse-integer (second args)) 0)))
             ((string-equal op "spawn")
              ;; spawn MONSTER [FACING] [SKIP] [when:COND|COND]
              (let* ((when (find-if (lambda (w) (and (< 5 (length w)) (string-equal "when:" w :end2 5))) args))
@@ -1038,7 +1039,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
               (rested ())     ; (pilaster . the rib's underside) each
               (breaks ()))    ; (dir face a0 a1 y0) each: a rib's end in a wall
           (when ribs
-            (destructuring-bind (material height span) (rest ribs)
+            (destructuring-bind (material height span &optional (corbel 0.0)) (rest ribs)
               (loop for pilaster in pilasters
                     for (dir face p width depth y1) = pilaster
                     for other = (find-if (lambda (q) (and (eq (first q) (if (eq dir :north) :south :east))
@@ -1050,6 +1051,17 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                       do (let ((a0 (- p (/ width 2))) (a1 (+ p (/ width 2))) (under (- y1 height)))
                            (dress-box box dir face (- (second other) face) a0 a1
                                       (+ base under) (+ base y1) material T)
+                           ;; A corbel under each end, against its pilaster, cut off at 45°: the
+                           ;; rib springs from the pilaster rather than resting on its top.
+                           (when (plusp corbel)
+                             (let* ((ns (eq dir :north))
+                                    (near0 (+ face depth)) (far0 (- (second other) (fifth other)))
+                                    (y0 (+ base under (- corbel))) (y1 (+ base under)))
+                               (loop for (f0 f1 corner) in (list (list near0 (+ near0 corbel) :left)
+                                                                 (list (- far0 corbel) far0 :right))
+                                     do (if ns
+                                            (funcall box "deco_chamfer_" material NIL a0 y0 f0 a1 y1 f1 (list :chamfer :x corner))
+                                            (funcall box "deco_chamfer_" material NIL f0 y0 a0 f1 y1 a1 (list :chamfer :z corner))))))
                            (push (cons pilaster under) rested)
                            (push (cons other under) rested)
                            (push (list dir face a0 a1 under) breaks)
@@ -1641,7 +1653,9 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                 ((= r (1- nr)) (setf z (- (row-span blueprint r) *torch-inset*)))
                                 ((= c 0) (setf x (+ (nth-value 1 (col-span blueprint 0)) *torch-inset*)))
                                 ((= c (1- nc)) (setf x (- (col-span blueprint c) *torch-inset*))))
-                          (push (list (format NIL "torch_~d" (incf (gethash "torch" counts 0)))
+                          (push (list (format NIL "torch_~@[skip~d_~]~d"
+                                              (let ((skip (third torch))) (and skip (plusp skip) skip))
+                                              (incf (gethash "torch" counts 0)))
                                       (list x (+ base (second torch)) z) NIL)
                                 empties))))))))
             ;; Diagonals: each pair of / or \ (or a diagonal action) is a 1 m square cut

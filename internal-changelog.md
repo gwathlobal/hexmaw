@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A rib may spring from corbels cut at 45° (`dress ribs MATERIAL HEIGHT SPAN CORBEL`), as the canals' arches now do; a blueprint's `torch Y SKIP` is left out SKIP percent of the time on a generated level, rolled from where it stands, and all but one of each canal block's torches are, half the time.
+
 - A blueprint's `dress coping MATERIAL [HEIGHT DEPTH]` lays a strip of slabs, drawn only, along every edge of floor over an open channel, half a metre wide whichever way the edge runs: the canals' coping was floor cells, a metre wide along the rows.
 
 - Dressing runs on through a doorway wall to wall (a canal's, a corridor's) to the block's edge, along the side walls only, so two blocks' plinths and cornices meet; the canals' coping runs through their doorway rows too.

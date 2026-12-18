@@ -5614,7 +5614,7 @@ it; walking and the nav grid still ignore it. `dress pilasters
 MATERIAL [SPACING WIDTH DEPTH OFFSET]` (4, 0.5, 0.2, 0) stand floor to ceiling at OFFSET plus whole
 SPACINGs from the block's corner along each wall, solid, never within `*pilaster-torch-reach*`
 (1 m) of a torch (which would stand off the pilaster) nor on a wall shorter than the pilaster and
-a metre; `dress coping MATERIAL [HEIGHT DEPTH]` (0.06, 0.5) lays a strip of slabs, drawn only, along every edge of floor over an open cell (a canal's channel), DEPTH into the floor whichever way the edge runs, round the channel's corners and on through a doorway to the block's edge (the canals' grey `stair`); `dress ribs MATERIAL [HEIGHT SPAN]` (0.25, 8: under a 3 m ceiling that leaves the ogre its 2.7 m, which 0.3 didn't) join two pilasters facing each other across
+a metre; `dress coping MATERIAL [HEIGHT DEPTH]` (0.06, 0.5) lays a strip of slabs, drawn only, along every edge of floor over an open cell (a canal's channel), DEPTH into the floor whichever way the edge runs, round the channel's corners and on through a doorway to the block's edge (the canals' grey `stair`); `dress ribs MATERIAL [HEIGHT SPAN CORBEL]` (0.25, 8, 0: with a CORBEL, each end springs from a prism that deep and tall under the rib against its pilaster, cut off at 45°, drawn only: the canals' 0.5; under a 3 m ceiling that leaves the ogre its 2.7 m, which 0.3 didn't) join two pilasters facing each other across
 at most SPAN metres of plain floor (or a canal's open channel, which it arches over) under one ceiling with a beam HEIGHT deep, resting on both pilasters (which stop under it) and running on into the walls, the cornice broken round it: ended against the pilasters, a timber rib ran into the carved cornice with nothing under it. A doorway's plug carries what its wall would have shut (`dress-plan`'s PLUG-BOX): the plinth (drawn only), the cornice where the lintel doesn't reach it, and a pilaster where one would stand, with no rib; sealed, a doorway reads as the wall round it. Keep a cornice out of
 3 m rooms with torches: their flames, from 2.4 m, reach into one at 2.5. Pilasters take 0.2 m of a
 passage each side, so check the block (`tools/levelcheck --kit NAME`). The corridors are
@@ -5669,7 +5669,7 @@ along x, or one column, along z (a single cell the way it is longer), exactly it
 (`*glass-designs*`), its sill Y0 at least `*glass-min-sill*`; the action fills its cells with
 MATERIAL, wall by default, under Y0 and over the pane's top, and the pane stands in the middle of
 the wall's thickness; never on the border, where it would look out onto nothing. A thicker wall
-holds the pane in one row and opens the rest with `box 0 Y0, box Y1 top`), `torch Y`
+holds the pane in one row and opens the rest with `box 0 Y0, box Y1 top`), `torch Y [SKIP]` (left out SKIP percent of the time on a generated level, rolled from where it stands, as a prop's; the canals' `t`)
 and `spawn MONSTER FACING [SKIP] [when:COND|COND]`, where `when:` limits it to those settlement
 conditions (see "The settlement") and SKIP is a percent chance of no monster (every room
 has its guaranteed spawns and two `m spawn ... 30`, or `m` and `M` where it has two kinds of

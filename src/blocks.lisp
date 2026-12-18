@@ -227,8 +227,12 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                     :position (vcopy (tlocation transform))
                                     :yaw (rotation-yaw (trotation transform)))
                               spawns)))
+                     ;; torch_[skip<n>_]<n>
                      ((prefixp "torch_" name)
-                      (push (vcopy (tlocation transform)) torches))
+                      (let ((rest (subseq name (length "torch_"))))
+                        (push (list (vcopy (tlocation transform))
+                                    (or (and (prefixp "skip" rest) (parse-integer rest :start 4 :junk-allowed T)) 0))
+                              torches)))
                      ((prefixp "pickup_" name)
                       (push (list :tier (if (prefixp "pickup_reward" name) :reward :floor)
                                   :position (vcopy (tlocation transform)))
@@ -820,12 +824,13 @@ first cave of a system; the generator passes on the choice of the cave block it 
         ;; A cave's torches are mostly its scatter's glowing growths instead (props.lisp), but not by
         ;; a liquid, nor in an ice gate, half rock and half ice.
         (let ((glows (third (assoc (getf def :scatter) hexmaw.blueprint::*scatter-sets* :test #'equal))))
-          (dolist (p (getf def :torches))
-            (let ((w (world p)))
-              (if (and glows (null (getf def :liquids)) (not (member :ice-gate (getf def :tags)))
-                       (cave-glow-p w))
-                  (add-cave-glow w glows)
-                  (add-torch container (vx w) (vy w) (vz w))))))
+          (loop for (p skip) in (getf def :torches)
+                for w = (world p)
+                unless (prop-skipped-p w skip)
+                  do (if (and glows (null (getf def :liquids)) (not (member :ice-gate (getf def :tags)))
+                              (cave-glow-p w))
+                         (add-cave-glow w glows)
+                         (add-torch container (vx w) (vy w) (vz w)))))
         ;; Props (props.lisp).
         ;; No water drips from the roof of a block with lava.
         (loop with drips = (notany (lambda (l) (eq (getf l :kind) :lava)) (getf def :liquids))
