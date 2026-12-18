@@ -16,6 +16,8 @@ legend
   t box 0 2.5 stone                 ; the step
   d stairs north 0 2.5
   u stairs north 2.5 5
+  Q wall, cresset 1.4 3               ; an iron fire bowl on a corbel over the band, its fire rolled (props.lisp)
+  q wall, cresset 2.6 3               ; the same over an upper floor, above a head
 
 plan 0
 ################
@@ -39,15 +41,15 @@ T..............T
 plan 1
 #HHHHHHHHHHHHHH#
 #..............#
-T........      #
-#........      T
+q........      #
+#........      q
 #              #
 #              #
 #              #
 #              #
 #              #
 #              #
-T              T
+Q              Q
 #              #
 #              #
 #              #

@@ -346,10 +346,10 @@ empties it.")
                                                                      (spark-ramp-index ramp) rise)))
                       *ember-sources*))
 
-(defun add-torch-embers (x y z flame)
-  "A torch's flame, FLAME metres tall, stands on X Y Z: embers leave from its upper half."
+(defun add-torch-embers (x y z flame &optional (ramp :fire))
+  "A torch's flame, FLAME metres tall, stands on X Y Z: embers of RAMP leave from its upper half."
   (destructuring-bind (lo hi) *torch-embers*
-    (add-ember-source x (+ y (* 0.75 flame)) z 0.04 (* 0.2 flame) 0.04 lo hi :fire)))
+    (add-ember-source x (+ y (* 0.75 flame)) z 0.04 (* 0.2 flame) 0.04 lo hi ramp)))
 
 (defun add-lava-embers (x0 z0 x1 z1 top)
   "Embers off a lava surface at TOP from X0 Z0 to X1 Z1, as many as its area."

@@ -173,6 +173,9 @@ torch turned into one, placed before its scatter). One that blocks the way gets 
 A stalactite drips only with DRIPS: never in a block with lava, whose heat would dry it."
   (when (prop-skipped-p point skip)
     (return-from add-prop))
+  ;; A choice, `stones|bones` (a cresset's fires): one of them, rolled from where it stands (BANNER-CHOICE).
+  (when (find #\| name)
+    (setf name (let ((*room-hangings* NIL)) (banner-choice name point))))
   ;; Clear of the walls: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in
   ;; the wall.
   (unless (getf (prop-kind name) :hangs)
@@ -217,10 +220,12 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
         (add-lamp (v+ point (vec 0 (* 0.8 (getf (prop-kind name) :height)) 0))
                   (vec (* r *glow-strength*) (* g *glow-strength*) (* b *glow-strength*)) *glow-radius*))))
   ;; Candles light a little round them, low down: in a shrine or crypt they stand in for torches.
+  ;; A light that hangs shines from near its foot.
   (let ((light (getf (prop-kind name) :light)))
-    (when light
+    (when (and light (not (getf (prop-kind name) :fire)))
       (destructuring-bind (r g b radius) light
-        (let* ((at (v+ point (vec 0 (* 0.9 (getf (prop-kind name) :height)) 0)))
+        (let* ((h (getf (prop-kind name) :height))
+               (at (v+ point (vec 0 (if (getf (prop-kind name) :hangs) (* -0.88 h) (* 0.9 h)) 0)))
                (near (find-if (lambda (l)
                                 (and (= (flicker l) *candle-flicker*) (null (source l))
                                      (< (vdistance (location l) at) *candle-merge*)))
@@ -229,13 +234,20 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
               ;; Share the nearer candles' lamp: it moves to between them, as bright as before.
               (setf (location near) (v* (v+ (location near) at) 0.5))
               (add-lamp at (vec r g b) radius :flicker *candle-flicker*))))))
-  (when (string-equal name "brazier")
-    (let* ((top (* 0.8 (getf (prop-kind name) :height)))
-           (x (vx point)) (y (+ (vy point) top)) (z (vz point)))
-      (add-torch-embers x y z 0.5)
-      (vector-push-extend (location (add-lamp (vec x (+ y 0.3) z) *brazier-color* *brazier-radius*
-                                              :flicker *brazier-flicker*))
-                          *torch-points*))))
+  ;; One that burns (a brazier, a hanging fire basket): embers, a flickering lamp (in its :LIGHT if it
+  ;; has one) and a crackle, from its coals, FIRE of its height up from its foot.
+  (let ((fire (getf (prop-kind name) :fire)))
+    (when fire
+      (let* ((h (getf (prop-kind name) :height))
+             (x (vx point)) (z (vz point))
+             (y (if (getf (prop-kind name) :hangs) (- (vy point) (* h (- 1 fire))) (+ (vy point) (* h fire)))))
+        (add-torch-embers x y z 0.5 (or (getf (prop-kind name) :embers) :fire))
+        (vector-push-extend (location (add-lamp (vec x (+ y 0.3) z)
+                                                (let ((l (getf (prop-kind name) :light)))
+                                                  (if l (vec (first l) (second l) (third l)) *brazier-color*))
+                                                (or (fourth (getf (prop-kind name) :light)) *brazier-radius*)
+                                                :flicker *brazier-flicker*))
+                            *torch-points*)))))
 
 (defun floor-below (x y z)
   "The top of the highest solid under X Y Z, or NIL: the floor a point over it stands above."
@@ -383,7 +395,9 @@ Returns the vertex count."
     (loop for prop across *prop-spots*
           for p = (prop-point prop)
           for gone = (broken prop)
-          for glows = (+ (if (or (getf (prop-kind (prop-name prop)) :glow) (getf (prop-kind (prop-name prop)) :light)) 1f0 0f0)
+          for glows = (+ (if (or (getf (prop-kind (prop-name prop)) :glow) (getf (prop-kind (prop-name prop)) :light)
+                                 (getf (prop-kind (prop-name prop)) :fire))
+                             1f0 0f0)
                          (if (getf (prop-kind (prop-name prop)) :hangs) 2f0 0f0))
           do (multiple-value-bind (first frames) (prop-frames (prop-name prop))
                (loop for (u v) in corners
@@ -424,8 +438,9 @@ Returns the vertex count."
   (bind (// 'hexmaw 'props) :texture0))
 
 (defun add-prop-pool (scene)
-  "Enter the level's props, *PROP-SPOTS*, into SCENE as one pool (SETUP-SCENE), if it has any."
-  (setf *prop-pool* NIL)
+  "Enter the level's props, *PROP-SPOTS*, into SCENE as one pool (SETUP-SCENE), if it has any. The
+strip's index is read again, so a strip made again since (its cells' size changed) draws right."
+  (setf *prop-pool* NIL *prop-atlas* NIL)
   (when (< 0 (length *prop-spots*))
     (enter (setf *prop-pool* (make-instance 'prop-pool)) scene)))
 

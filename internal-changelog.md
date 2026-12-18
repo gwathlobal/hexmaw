@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The high quarter's upper halves lit by cressets in place of their upper torches: a blueprint's `cresset Y [DESIGN] [MATERIAL]` builds a corbel (drawn only, a 45° underside) on a border wall and stands an iron fire bowl on its edge, its fire rolled per cresset (orange, green or blue: lamp, embers and coals in that colour). A blueprint's prop may name a choice (`prop a|b|c`); props with `:fire` take a `:light` colour and `:embers` ramp; `tools/assemble_props.py --flame-on NAME[@FRAC][:STRIP][*SCALE]` gives a prop a flame strip and size of its own; the props' strip index is read again with each scene. Hanging chandeliers and lanterns were tried first and dropped: seen from under them they are flat cards.
+
 - A room never shows the same tapestry or relief twice: a banner's choice passes over what its block has hung already (`*room-hangings*`).
 
 - Two more colossal reliefs for the high walls' pool, a horned king on a throne of skulls and a winged wyrm coiled up a column (darkened as the colossus is); a banner's choice is rolled by a full hash of where it hangs, since POINT-ROLL and CELL-HASH gave two vaults' walls the same pair.

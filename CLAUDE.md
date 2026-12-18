@@ -926,7 +926,7 @@ real time instead.
   unlit as a glowing clump's do: the shrine, the crypt and the vestry are lit by candles (on the dais,
   two corner sarcophagi, a bench, never left out), one for each torch they had. Candles within
   `*candle-merge*` (2.5 m) share one lamp, moved between them: an altar's two ends lit the narrow
-  augury gallery twice over. A prop standing on a
+  augury gallery twice over. **The high quarter's upper halves** are lit by cressets, not torches: a blueprint's `cresset Y [DESIGN] [MATERIAL]` on a border wall cell (`Q wall, cresset 1.4 2`) builds a corbel of MATERIAL there, drawn only (a slab `*cresset-reach*` out over a prism cut off at 45° below, `deco_chamfer_`), its top Y up, and stands on its front edge an iron fire bowl of DESIGN (`cresset-<n>-<fire>` props, spiked, pierced or twisted bars) whose fire is rolled from where it stands (`*cresset-fires*`: orange twice as likely as green or blue), its lamp, embers (`:embers`, a spark ramp) and coals of that colour. Over the band (1.4 m up the upper storey) where the upper storey is open, 2.6 m up over an upper floor or a stair's top, so a head passes under it. A hanging light on a chain was tried and dropped: from under it, it is a card edge-on. A prop standing on a
   box is kept on its top (`keep-on-top`: in an edge cell it hung over the drop), edges with nothing as
   high beyond them only, so a floor's slab seams don't move one. **Breakable**: a kind with `:debris` (the
   urn, amphora, crate and barrel) breaks as a window does, from the same blows (`prop-of-solid` beside
@@ -5378,7 +5378,11 @@ roof, `art/props/cave-hanging-1.png` (`art/prompts/cave-hanging.txt`: stalactite
 trailing roots, drawn root up and stored upside down, `--flip`); and the ice caves' two, `art/props/ice-1.png`
 (`art/prompts/ice-props.txt`, the cave props and the ice-rock as references: shards, chunks, a frozen skull and
 ribs, glowing ice crystals big and small, frosted stones, a lost helmet and shield) and `art/props/ice-hanging-1.png`
-(`art/prompts/ice-hanging.txt`: an icicle, a cluster, a frozen drip, a fringe), both `--cold`:
+(`art/prompts/ice-hanging.txt`: an icicle, a cluster, a frozen drip, a fringe), both `--cold`; and the cressets' bowls, `art/props/cressets-1.png`
+(`art/prompts/cressets.txt`, the anchor and the props' sheet as references: spiked, pierced and twisted-bar bowls
+seen from a little below, coals and no flame), sliced once and recoloured for the green and blue fires (the coals only,
+`--min-saturation` leaving the iron's rust), each given the torch's flame in its colour, 1.6 times the brazier's
+(`--flame-on NAME:STRIP*SCALE`):
 
 ```bash
 P=art/prompts; tools/gen_image.py art/props/sheet.png --prompt "$(cat $P/props.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/imp/turnaround.png --size 1536x1024 -n 2
@@ -5387,7 +5391,10 @@ python3 tools/slice_frames.py art/props/cave-1.png /tmp/props --pixel 1 --filter
 python3 tools/slice_frames.py art/props/cave-hanging-1.png /tmp/props --pixel 1 --filter box --anchor bottom hang:4
 python3 tools/slice_frames.py art/props/ice-1.png /tmp/props --pixel 1 --filter box --cold --anchor bottom ice:8
 python3 tools/slice_frames.py art/props/ice-hanging-1.png /tmp/props --pixel 1 --filter box --cold --anchor bottom icehang:4
-tools/assemble_props.py /tmp/props/all,/tmp/props/cave,/tmp/props/hang,/tmp/props/ice,/tmp/props/icehang data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 stalagmite=1.6 stalagmites=0.9 boulder=0.8 stones=0.45 mushrooms=0.5 glowcaps=0.6 crystals=0.9 roots=0.8 stalactite=1.4 stalactites=0.9 drip=0.5 hanging-roots=0.8 ice-shards=0.3 ice-chunks=0.55 frozen-skull=0.45 frozen-ribs=0.5 ice-crystals=1.0 frost-crystals=0.5 frosted-stones=0.45 frozen-helm=0.5 icicle=1.2 icicles=0.8 ice-drip=0.45 icicle-fringe=0.6 --flip stalactite --flip stalactites --flip drip --flip hanging-roots --flip icicle --flip icicles --flip ice-drip --flip icicle-fringe --flame art/torch/strips/flame --flame-scale 2.3 --mute urn=0.6,0.75 --mute amphora=0.6,0.75
+python3 tools/slice_frames.py art/props/cressets-1.png /tmp/props --pixel 1 --filter box --anchor bottom cres:3
+for c in green:105 blue:205; do tools/recolor_hue.py /tmp/props/cres /tmp/props/cres-${c%:*} --from 15 --reach 45 --hue ${c#*:} --spread 0.5 --min-saturation 0.55; tools/recolor_hue.py art/torch/strips/flame /tmp/props/flame-${c%:*} --from 30 --reach 60 --hue ${c#*:} --spread 0.5; done
+F=; for c in fire green blue; do for d in 1 2 3; do F="$F --flame-on cresset-$d-$c$([ $c = fire ] || echo :/tmp/props/flame-$c)*1.6"; done; done
+tools/assemble_props.py /tmp/props/all,/tmp/props/cave,/tmp/props/hang,/tmp/props/ice,/tmp/props/icehang,/tmp/props/cres,/tmp/props/cres-green,/tmp/props/cres-blue data/sprites/props/props urn=0.75 amphora=1.15 crate=0.85 barrel=0.95 bones=0.35 skulls=0.6 candles=0.5 brazier=0.85 rubble=0.5 stump=1.15 sacks=0.65 tree=1.9 stalagmite=1.6 stalagmites=0.9 boulder=0.8 stones=0.45 mushrooms=0.5 glowcaps=0.6 crystals=0.9 roots=0.8 stalactite=1.4 stalactites=0.9 drip=0.5 hanging-roots=0.8 ice-shards=0.3 ice-chunks=0.55 frozen-skull=0.45 frozen-ribs=0.5 ice-crystals=1.0 frost-crystals=0.5 frosted-stones=0.45 frozen-helm=0.5 icicle=1.2 icicles=0.8 ice-drip=0.45 icicle-fringe=0.6 cresset-1-fire=1.0 cresset-2-fire=1.0 cresset-3-fire=1.0 cresset-1-green=1.0 cresset-2-green=1.0 cresset-3-green=1.0 cresset-1-blue=1.0 cresset-2-blue=1.0 cresset-3-blue=1.0 --flip stalactite --flip stalactites --flip drip --flip hanging-roots --flip icicle --flip icicles --flip ice-drip --flip icicle-fringe --flame art/torch/strips/flame --flame-scale 2.3 --flame-on brazier $F --mute urn=0.6,0.75 --mute amphora=0.6,0.75
 tools/restyle.py --house data/sprites/props/props.png
 ```
 
@@ -5728,7 +5735,7 @@ the cell or down in its `pit` (`& box 0 0.8 sarcophagus, pickup reward`, `& wate
 the bottom of a pool). The kit's use `$` and `&`. A floor spot holds a small pickup and must be walked to from a
 doorway; a reward spot holds a large one first and may take a jump (up to 1 m), a swim or a
 risk. `(check-kit)` reports one that can't be reached. No spots in flooded passages, streams or
-on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn, or for a kind that hangs (an icicle) hangs it from the ceiling. `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp).
+on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn, or for a kind that hangs (an icicle) hangs it from the ceiling; NAME may be a choice, `stones|bones`, rolled from where it stands, all its names hanging or all standing. `cresset Y [DESIGN] [MATERIAL]`, on a border wall cell, builds a corbel there and stands a fire bowl on it (src/props.lisp's high quarter). `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp).
 `exit` is where the player leaves the
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
 reports if no doorway reaches it. `altar` is a spellforge altar (`*level-altars*`, forge.lisp), one

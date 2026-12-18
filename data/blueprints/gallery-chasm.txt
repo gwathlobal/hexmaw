@@ -14,6 +14,8 @@ legend
   ~ lava
   $ pickup floor
   & pickup reward
+  Q wall, cresset 1.4 2               ; an iron fire bowl on a corbel over the band, its fire rolled (props.lisp)
+  q wall, cresset 2.6 2               ; the same over an upper floor, above a head
 
 plan 0
 #HHHHHHHHHHHHHH#
@@ -37,7 +39,7 @@ plan 1
 #              #
 #              #
 #              #
-T              T
+Q              Q
 #              #
 #              #
 #              #

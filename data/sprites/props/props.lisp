@@ -1,7 +1,7 @@
-;;; Written by tools/assemble_props.py from icehang; do not edit.
+;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 122 :gap 0
- :frames 43
+ :frames 115
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
           ("crate" 2 1 0.438)
@@ -37,4 +37,13 @@
           ("icicle" 39 1 0.305)
           ("icicles" 40 1 0.438)
           ("ice-drip" 41 1 0.398)
-          ("icicle-fringe" 42 1 0.461)))
+          ("icicle-fringe" 42 1 0.461)
+          ("cresset-1-fire" 43 8 0.508)
+          ("cresset-2-fire" 51 8 0.516)
+          ("cresset-3-fire" 59 8 0.492)
+          ("cresset-1-green" 67 8 0.508)
+          ("cresset-2-green" 75 8 0.516)
+          ("cresset-3-green" 83 8 0.492)
+          ("cresset-1-blue" 91 8 0.508)
+          ("cresset-2-blue" 99 8 0.516)
+          ("cresset-3-blue" 107 8 0.492)))

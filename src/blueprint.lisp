@@ -58,7 +58,7 @@ and a slide is its narrow kind: the ice caves' river.")
     ("bones" :height 0.35)
     ("skulls" :height 0.5)
     ("candles" :height 0.45 :light (1.5 1.0 0.48 7.0))   ; a lamp: its colour and reach (props.lisp)
-    ("brazier" :height 0.95 :solid 0.35 :material "stone")
+    ("brazier" :height 0.95 :solid 0.35 :material "stone" :fire 0.8)
     ("rubble" :height 0.45)
     ("stump" :height 1.1 :solid 0.35 :material "stone")
     ("sacks" :height 0.6)
@@ -92,14 +92,38 @@ and a slide is its narrow kind: the ice caves' river.")
     ("icicle" :height 1.2 :hangs T)
     ("icicles" :height 0.8 :hangs T)
     ("ice-drip" :height 0.45 :hangs T)
-    ("icicle-fringe" :height 0.6 :hangs T))
+    ("icicle-fringe" :height 0.6 :hangs T)
+    ;; Cressets, iron fire bowls on corbels high on the walls (art/props/cressets-*.png, the `cresset`
+    ;; action): each bowl with the torch's flame in three fires, a lamp and embers of its colour.
+    ("cresset-1-fire" :height 1.0 :fire 0.8 :light (1.7 1.0 0.45 9.0))
+    ("cresset-1-green" :height 1.0 :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
+    ("cresset-1-blue" :height 1.0 :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
+    ("cresset-2-fire" :height 1.0 :fire 0.8 :light (1.7 1.0 0.45 9.0))
+    ("cresset-2-green" :height 1.0 :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
+    ("cresset-2-blue" :height 1.0 :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
+    ("cresset-3-fire" :height 1.0 :fire 0.8 :light (1.7 1.0 0.45 9.0))
+    ("cresset-3-green" :height 1.0 :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
+    ("cresset-3-blue" :height 1.0 :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
 blow on it strikes): solid and never drawn (SOLID-HIDDEN-P). One with no SOLID is walked through.
 One with GLOW gives light: a lamp of that colour, and its brightest texels drawn unlit. One that HANGS
 hangs from the ceiling over its point, its picture stored upside down in the strip (its root on the
-cell's bottom: tools/assemble_props.py --flip), and one that DRIPS lets fall drops of water.")
+cell's bottom: tools/assemble_props.py --flip), and one that DRIPS lets fall drops of water. One with
+LIGHT (R G B RADIUS) has a flickering lamp (a hanging one's near its foot), and one with FIRE burns
+(embers, of its EMBERS spark ramp if it names one, a brazier's lamp, in its LIGHT if it has one, and a
+crackle) from that share of its height up from its foot.")
+
+(defun split-choice (string)
+  "STRING's names between bars: `a|b|c` is (\"a\" \"b\" \"c\"), a plain name a list of itself."
+  (loop with start = 0
+        for bar = (position #\| string :start start)
+        collect (subseq string start bar)
+        while bar do (setf start (1+ bar))))
+
+(defun prop-hangs-p (name)
+  (getf (rest (assoc name *prop-kinds* :test #'string-equal)) :hangs))
 
 (defparameter *decal-kinds* '("moss" "crack" "chain" "plaque" "seep" "handprint" "roots" "scorch" "veins" "lichen"
                                "hoarfrost" "frozen-seep" "ice-cracks" "skull-in-ice" "hand-in-ice")
@@ -172,6 +196,20 @@ opens a walk and the nav grid never changes.")
 (defparameter *torch-height* 2.4 "Where T puts a torch's flame, above the storey's floor.")
 (defparameter *torch-inset* 0.3
   "How far into the room a torch drawn on a border wall goes; ADD-TORCH stands it off the wall.")
+(defparameter *cresset-designs* '(1 2 3) "The cressets' bowls (*PROP-KINDS*' cresset-<n>-<fire>).")
+(defparameter *cresset-fires* '("fire" "fire" "green" "blue")
+  "What a cresset burns, rolled from where it stands: each as likely as its share of this list.")
+(defparameter *cresset-reach* 0.6 "How far a cresset's corbel stands out from its wall, its top slab.")
+(defparameter *cresset-half* 0.4 "Half the width of a cresset's top slab along its wall.")
+(defparameter *cresset-slab* 0.12 "How thick a cresset's top slab is.")
+(defparameter *cresset-corbel* 0.5 "How far out and how far down the prism under a cresset's slab reaches.")
+(defparameter *cresset-bowl-out* 0.55
+  "How far out from its wall a cresset's bowl stands: on its slab's front edge, so it shows from below.")
+
+(defun cresset-choice (design)
+  "The prop choice a cresset of DESIGN stands: its bowl with each of *CRESSET-FIRES*."
+  (format NIL "~{cresset-~d-~a~^|~}" (loop for f in *cresset-fires* collect design collect f)))
+
 (defparameter *lava-depth* 0.4 "Metres a lava pit's floor lies below the storey's floor: less than a step.")
 (defparameter *lava-surface* 0.1 "Metres the lava's surface lies below the storey's floor.")
 (defparameter *shallow-depth* 0.45
@@ -399,6 +437,13 @@ nearest wall, which a pilaster would become.")
                (unless (< 0 depth *border*)
                  (fail line NIL "A pit is more than 0 and less than ~a m deep, the floor slab." *border*))
                (list :pit depth)))
+            ((string-equal op "cresset")
+             ;; cresset Y [DESIGN] [MATERIAL]: an iron fire bowl of DESIGN (1, 2 or 3) on a stone
+             ;; corbel of MATERIAL, its top Y up, on the border wall this cell is (props.lisp).
+             (let ((design (if (second args) (parse-integer (second args)) 1)))
+               (unless (member design *cresset-designs*)
+                 (fail line NIL "A cresset's design is one of ~{~a~^, ~}." *cresset-designs*))
+               (list :cresset (parse-number (arg 0) line) design (or (third args) "stone"))))
             ((string-equal op "torch")
              (list :torch (if args (parse-number (first args) line) *torch-height*)
                    (if (rest args) (parse-integer (second args)) 0)))
@@ -446,9 +491,14 @@ nearest wall, which a pilaster would become.")
                    (if (third args) (parse-integer (third args)) 0)))
             ((string-equal op "prop")
              ;; prop NAME [SKIP]: a prop standing on the floor or the cell's highest box, left out
-             ;; SKIP percent of the time on a generated level (props.lisp).
-             (unless (assoc (arg 0) *prop-kinds* :test #'string-equal)
-               (fail line NIL "No prop ~s; there are ~{~a~^, ~}." (arg 0) (mapcar #'first *prop-kinds*)))
+             ;; SKIP percent of the time on a generated level (props.lisp). NAME may be a choice,
+             ;; `stones|bones`, rolled from where it stands; all of one choice hang or all stand.
+             (let ((names (split-choice (arg 0))))
+               (dolist (name names)
+                 (unless (assoc name *prop-kinds* :test #'string-equal)
+                   (fail line NIL "No prop ~s; there are ~{~a~^, ~}." name (mapcar #'first *prop-kinds*))))
+               (unless (every (lambda (n) (eq (not (prop-hangs-p (first names))) (not (prop-hangs-p n)))) names)
+                 (fail line NIL "A prop choice's names must all hang or all stand.")))
              (list :prop (string-downcase (arg 0)) (if (second args) (parse-integer (second args)) 0)))
             ((string-equal op "decal")
              ;; decal NAME Y [SKIP]: a decal on the wall nearest these cells, its bottom Y up, left
@@ -1570,7 +1620,8 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                            (captor (action :captor actions))
                            (falls (action :falls actions))
                            (glass (action :glass actions))
-                           (torch (action :torch actions)))
+                           (torch (action :torch actions))
+                           (cresset (action :cresset actions)))
                       (when (and (or stairs spawn pickup exit npc zone arrive altar cache captive captor banner prop decal falls glass) (not (gethash (list r c) done)))
                         (let ((cells (region rows r c)))
                           (dolist (cell cells) (setf (gethash cell done) T))
@@ -1709,7 +1760,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                 ;; In the middle of its cells, on the highest box there (props.lisp);
                                 ;; one that hangs (an icicle), from the ceiling.
                                 (destructuring-bind (name skip) (rest prop)
-                                  (let ((y (if (getf (rest (assoc name *prop-kinds* :test #'string-equal)) :hangs)
+                                  (let ((y (if (prop-hangs-p (first (split-choice name)))
                                                top
                                                (reduce #'max (remove :box actions :key #'first :test-not #'eq)
                                                        :key (lambda (a) (height (third a))) :initial-value base))))
@@ -1725,6 +1776,35 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                            (push (list (format NIL "~a_~d" what (incf (gethash what counts 0)))
                                                        (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
                                                  empties)))))))
+                      (when cresset
+                        ;; A corbel on the border wall, drawn only: a slab over a prism cut off at 45°
+                        ;; below, toward the wall; and on it a fire bowl, its flame rolled (props.lisp).
+                        (destructuring-bind (y design material) (rest cresset)
+                          (multiple-value-bind (x z) (cell-centre r c)
+                            (let* ((side (cond ((= r 0) :north) ((= r (1- nr)) :south) ((= c 0) :west) ((= c (1- nc)) :east)
+                                               (T (fail (+ (line plan) r) (1+ c) "A cresset stands on a border wall."))))
+                                   (ns (member side '(:north :south)))
+                                   (sign (if (member side '(:north :west)) 1 -1))
+                                   (face (ecase side
+                                           (:north (nth-value 1 (row-span blueprint 0)))
+                                           (:south (row-span blueprint r))
+                                           (:west (nth-value 1 (col-span blueprint 0)))
+                                           (:east (col-span blueprint c))))
+                                   (along (if ns x z))
+                                   (top (+ base y))
+                                   (under (- top *cresset-slab*)))
+                              (flet ((piece (prefix out half y0 y1 &optional cut)
+                                       (let ((o0 face) (o1 (+ face (* sign out))))
+                                         (if ns
+                                             (box prefix material NIL (- along half) y0 (min o0 o1) (+ along half) y1 (max o0 o1) cut)
+                                             (box prefix material NIL (min o0 o1) y0 (- along half) (max o0 o1) y1 (+ along half) cut)))))
+                                (piece "deco_" *cresset-reach* *cresset-half* under top)
+                                (piece "deco_chamfer_" *cresset-corbel* (* 0.8 *cresset-half*) (- under *cresset-corbel*) under
+                                       (list :chamfer (if ns :x :z) (if (= sign 1) :left :right))))
+                              (let ((out (+ face (* sign *cresset-bowl-out*))))
+                                (push (list (format NIL "prop_~a_~d" (cresset-choice design) (incf (gethash "prop" counts 0)))
+                                            (list (if ns along out) top (if ns out along)) NIL)
+                                      empties))))))
                       (when torch
                         (multiple-value-bind (x z) (cell-centre r c)
                           (cond ((= r 0) (setf z (+ (nth-value 1 (row-span blueprint 0)) *torch-inset*)))

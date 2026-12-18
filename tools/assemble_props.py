@@ -8,7 +8,8 @@
 Each NAME=HEIGHT takes the next frame of the sliced strip, crops it to what is drawn, and scales it
 (averaging) so it stands HEIGHT metres at 64 pixels a metre; a name of "-" skips a frame. With
 --flame, the prop named by --flame-on gets the torch's flame strip, scaled to the same density
-times --flame-scale, laid on its top, as many frames as the flame has (the torch's way,
+times --flame-scale, laid on its top (or, NAME@FRAC, with its foot FRAC of its height up from its
+bottom: a hanging fire basket's coals), as many frames as the flame has (the torch's way,
 tools/overlay_strip.py). The strip has one row of cells, all the props' size, no gaps, each prop
 centred and standing on its cell's bottom; the .lisp index names each prop's first frame, how
 many it has, and how far its picture reaches either side of its middle, in metres. Several sliced strips joined by commas are read one after another (the cave props'
@@ -76,7 +77,10 @@ def main():
     ap.add_argument("out", help="the props' strip to write, without extension")
     ap.add_argument("props", nargs="+", help="NAME=HEIGHT for each frame in turn, or -")
     ap.add_argument("--flame", help="the torch's flame strip, without extension")
-    ap.add_argument("--flame-on", default="brazier")
+    ap.add_argument("--flame-on", action="append", default=[], metavar="NAME[@FRAC][:STRIP][*SCALE]",
+                    help="a prop the flame burns on (brazier by default): on its top, or with FRAC with its foot "
+                         "that share of the picture's height up from its bottom; STRIP a flame strip of its own "
+                         "(a recoloured one) in place of --flame's; SCALE times --flame-scale for this prop")
     ap.add_argument("--flame-density", type=float, default=135.0, help="the flame strip's pixels a metre")
     ap.add_argument("--flame-scale", type=float, default=1.0)
     ap.add_argument("--flame-sink", type=float, default=0.3, help="how far into the prop's top the flame's foot goes, of its height")
@@ -96,8 +100,6 @@ def main():
         box = frame.getbbox()
         frame = frame.crop(box)
         img = solid(scaled(frame, float(height) * PPM / frame.height))
-        if name in args.flip:
-            img = img.transpose(Image.FLIP_TOP_BOTTOM)
         for m in args.mute:
             who, factors = m.split("=")
             if who == name:
@@ -106,19 +108,38 @@ def main():
         pictures.append((name, [img]))
 
     if args.flame:
-        flames = [solid(f) for f in read_strip(args.flame)]
         factor = PPM / args.flame_density * args.flame_scale
-        flames = [solid(scaled(f.crop(f.getbbox() or (0, 0, f.width, f.height)), factor)) for f in flames]
+
+        def flame_strip(stem, scale=1.0):
+            return [solid(scaled(f.crop(f.getbbox() or (0, 0, f.width, f.height)), factor * scale))
+                    for f in (solid(g) for g in read_strip(stem))]
+
+        strips = {}
+        burning, own = {}, {}
+        for on in (args.flame_on or ["brazier"]):
+            on, _, scale = on.partition("*")
+            on, _, stem = on.partition(":")
+            name, _, frac = on.partition("@")
+            burning[name] = float(frac) if frac else None
+            key = (stem or args.flame, float(scale or 1.0))
+            if key not in strips:
+                strips[key] = flame_strip(*key)
+            own[name] = strips[key]
         for i, (name, imgs) in enumerate(pictures):
-            if name != args.flame_on:
+            if name not in burning:
                 continue
+            flames = own[name]
             base = imgs[0]
             fh = max(f.height for f in flames)
             fw = max(f.width for f in flames)
-            # The base's top: its highest drawn row in its middle third.
-            third = base.width // 3
-            top = min(y for y in range(base.height) for x in range(third, 2 * third) if base.getpixel((x, y))[3])
-            sink = round(fh * args.flame_sink)
+            if burning[name] is None:
+                # The base's top: its highest drawn row in its middle third.
+                third = base.width // 3
+                top = min(y for y in range(base.height) for x in range(third, 2 * third) if base.getpixel((x, y))[3])
+                sink = round(fh * args.flame_sink)
+            else:
+                top = round(base.height * (1 - burning[name]))
+                sink = 0
             w = max(base.width, fw)
             h = base.height + max(0, fh - sink - top)
             out = []
@@ -129,6 +150,10 @@ def main():
                 img.alpha_composite(f, ((w - f.width) // 2, fy))
                 out.append(img)
             pictures[i] = (name, out)
+
+    # One that hangs is stored upside down, after its flame is laid on.
+    pictures = [(name, [img.transpose(Image.FLIP_TOP_BOTTOM) for img in imgs] if name in args.flip else imgs)
+                for name, imgs in pictures]
 
     cw = max(img.width for _, imgs in pictures for img in imgs)
     ch = max(img.height for _, imgs in pictures for img in imgs)
