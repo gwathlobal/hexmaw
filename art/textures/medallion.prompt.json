@@ -1,0 +1,31 @@
+{
+  "prompt": "Pixel-art FLOOR MOSAIC for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: an ancient round mosaic medallion set into a dungeon floor, seen from DIRECTLY ABOVE, perfectly flat, no perspective.\n\nTHE IMAGE\n- A single perfect circle, as large as the square image allows, centred, filling it from edge to edge. Outside the circle, the image is pure flat magenta (#FF00FF), nothing else.\n- Inside: made entirely of small square mosaic tiles, a great open fanged MAW: a ring of long curved teeth pointing inward round a black throat in the middle, framed by a border ring of simple repeating diamonds.\n- It is VERY OLD AND WORN, a relic the dungeon has swallowed, not decoration anyone maintains: many tiles missing in patches showing dark grey mortar, long cracks running right across it, grime and damp darkening it, the colours faded and muted (dull brick red, dirty ochre, grimy cream, black), nothing bright or rich, and the circle's edge broken and uneven where tiles are lost.\n- Even, flat lighting: no light source, no gradient, no glow, no shadow.\n- Crisp pixel art with hard edges: every mosaic tile a few pixels, a limited palette, no anti-aliasing, no blur, no dithering gradients.\n- No text, runes, letters or numbers.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading. Do not draw anything from it.\n2. The game's mosaic texture: match its tiles' size and colours, but much more faded and worn.\n3. The game's flagstone floor that the medallion is set into: its colour and grime.\n4. The game's title screen: the maw carved in the rock at the end of the hall is the motif to draw in tiles.\n",
+  "prompt_file": "art/prompts/floor-medallion.txt",
+  "refs": [
+    "art/style/anchor.png",
+    "data/textures/mosaic.png",
+    "art/textures/floor-flags-2.png",
+    "data/splash/title.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797625503,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art FLOOR MOSAIC for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: an ancient round mosaic medallion set into a dungeon floor, seen from DIRECTLY ABOVE, perfectly flat, no perspective.\n\nTHE IMAGE\n- A single perfect circle, as large as the square image allows, centred, filling it from edge to edge. Outside the circle, the image is pure flat magenta (#FF00FF), nothing else.\n- Inside: made entirely of small square mosaic tiles, a great open fanged MAW: a ring of long curved teeth pointing inward round a black throat in the middle, framed by a border ring of simple repeating diamonds.\n- It is VERY OLD AND WORN, a relic the dungeon has swallowed, not decoration anyone maintains: many tiles missing in patches showing dark grey mortar, long cracks running right across it, grime and damp darkening it, the colours faded and muted (dull brick red, dirty ochre, grimy cream, black), nothing bright or rich, and the circle's edge broken and uneven where tiles are lost.\n- Even, flat lighting: no light source, no gradient, no glow, no shadow.\n- Crisp pixel art with hard edges: every mosaic tile a few pixels, a limited palette, no anti-aliasing, no blur, no dithering gradients.\n- No text, runes, letters or numbers.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading. Do not draw anything from it.\n2. The game's mosaic texture: match its tiles' size and colours, but much more faded and worn.\n3. The game's flagstone floor that the medallion is set into: its colour and grime.\n4. The game's title screen: the maw carved in the rock at the end of the hall is the motif to draw in tiles.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a28ad2-d321-79a0-a218-d11975edc9c0",
+    "01a28ad3-9d5c-7dc3-b403-80af8c397309"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

@@ -126,6 +126,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw column-cap-gargoyle) image #p"textures/column-cap-gargoyle.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw floor-medallion) image #p"textures/floor-medallion.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
@@ -201,6 +203,9 @@ toward the whiteout's in one."
     (:column-base-bones column-base-bones dressed-stone dressed-stone)
     (:column-cap-demon column-cap-demon dressed-stone dressed-stone)
     (:column-cap-gargoyle column-cap-gargoyle dressed-stone dressed-stone)
+    ;; An old worn mosaic of the maw, 2.9 m across, in the middle of a 4 m tile of the flagstones: a
+    ;; floor on a 4 m cell's middle shows it whole (the hall's nave, half the halls: its looks).
+    (:medallion wall-stone floor-medallion ceiling-stone)
     (:coffers timber coffers coffers)
     (:mosaic wall-stone mosaic ceiling-stone)))
 

@@ -12,9 +12,12 @@ material beam 0.35 0.25 0.18
 material marble 0.20 0.33 0.33
 material frieze 0.60 0.58 0.55
 material mosaic 0.55 0.50 0.45
+material medallion 0.55 0.50 0.45
 material coffers 0.35 0.25 0.18
 remap ceiling coffers
 look marble pillar marble-white marble marble-black   ; half the halls: white marble pillars, black trim
+look marble-bare pillar marble-white marble marble-black medallion floor   ; and, apart, half: no medallion
+look bare medallion floor
 dress plinth marble 0.4 0.1
 dress cornice frieze
 legend
@@ -30,6 +33,8 @@ legend
   + box 0 0.8 stone, hang 3.2 beam          ; a raised corner
   h box 0 0.4 stone, hang 3.2 beam          ; its step
   i pit, spawn bloodroot|knight|acolyte|harpy|necromancer|ogre south
+  I pit, floor medallion, spawn bloodroot|knight|acolyte|harpy|necromancer|ogre south
+  M pit, floor medallion                   ; an old mosaic of the maw in the nave's middle, in half the halls (looks)
   m floor mosaic, spawn knight|acolyte|harpy|necromancer|ogre south 30
   $ hang 3.2 beam, pickup floor
   W hang 3.2 beam, banner maw 3.1 40     ; tapestries on the south aisles' end walls (banner.lisp)
@@ -45,9 +50,9 @@ T,,,,,,,,,aa................aa,,,,,,,,,T
 #,YY,,,,,,aa.|mm|||||||||||.aa,,,,,,YY,#
 #,,,,,,,,,aa.||__________||.aa,,,,,,,,,#
 #p,,,,,,,,oo.||__________||.oo,,,,,,,,p#
-w,,,,,,,,,aa.||__________||.aa,,,,,,,,,e
-w,,,,,,,,,aa.||____ii____||.aa,,,,,,,,,e
-w,,,,,,,,,aa.||__________||.aa,,,,,,,,,e
+w,,,,,,,,,aa.||_MMMMMMMM_||.aa,,,,,,,,,e
+w,,,,,,,,,aa.||_MMMIIMMM_||.aa,,,,,,,,,e
+w,,,,,,,,,aa.||_MMMMMMMM_||.aa,,,,,,,,,e
 #p,,,,,,,,oo.||__________||.oo,,,,,,,,p#
 #,,,,,,,,,aa.||__________||.aa,,,,,,,,,#
 #,YY,,,,,,aa.|||||||||||mm|.aa,,,,,,YY,#

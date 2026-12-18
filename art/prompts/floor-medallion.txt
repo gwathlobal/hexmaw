@@ -1,0 +1,15 @@
+Pixel-art FLOOR MOSAIC for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: an ancient round mosaic medallion set into a dungeon floor, seen from DIRECTLY ABOVE, perfectly flat, no perspective.
+
+THE IMAGE
+- A single perfect circle, as large as the square image allows, centred, filling it from edge to edge. Outside the circle, the image is pure flat magenta (#FF00FF), nothing else.
+- Inside: made entirely of small square mosaic tiles, a great open fanged MAW: a ring of long curved teeth pointing inward round a black throat in the middle, framed by a border ring of simple repeating diamonds.
+- It is VERY OLD AND WORN, a relic the dungeon has swallowed, not decoration anyone maintains: many tiles missing in patches showing dark grey mortar, long cracks running right across it, grime and damp darkening it, the colours faded and muted (dull brick red, dirty ochre, grimy cream, black), nothing bright or rich, and the circle's edge broken and uneven where tiles are lost.
+- Even, flat lighting: no light source, no gradient, no glow, no shadow.
+- Crisp pixel art with hard edges: every mosaic tile a few pixels, a limited palette, no anti-aliasing, no blur, no dithering gradients.
+- No text, runes, letters or numbers.
+
+REFERENCE IMAGES
+1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading. Do not draw anything from it.
+2. The game's mosaic texture: match its tiles' size and colours, but much more faded and worn.
+3. The game's flagstone floor that the medallion is set into: its colour and grime.
+4. The game's title screen: the maw carved in the rock at the end of the hall is the motif to draw in tiles.

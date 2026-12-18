@@ -4374,6 +4374,13 @@ a floor shows whole panels on any 0.5 m edge. Each stands on a 0.3 m step: a box
 onto gets the room's dressed plinth over its foot. Their tops are the stair's grey slabs (the Wardens'), red-brown
 block (the Temple's) and planks (the Company's), never `dressed-stone`, which beside carving reads as plaster.
 
+The hall's medallion (`floor-medallion`, surface `medallion`) is an old worn mosaic of the maw, 2.9 m across, in the middle of a 4 m tile of the flagstones: a floor on a 4 m cell's middle shows it whole whichever way the block is turned, as the hall's nave does (the nave's middle three rows, 4 m wide, `M pit, floor medallion`). It is in half the halls, apart from their marble (the hall's looks `marble`, `marble-bare` and `bare`, the last two remapping `medallion` to `floor`). Generated on magenta (`art/prompts/floor-medallion.txt`, the anchor, the mosaic, `floor-flags-2` and the title splash as references), keyed, scaled to 186 px, darkened a little and laid over the flagstones:
+
+```bash
+python3 -c "from PIL import Image; import numpy as np; a=np.array(Image.open('art/textures/medallion-2.png').convert('RGBA')).astype(int); r,g,b=a[...,0],a[...,1],a[...,2]; a[(r>150)&(b>120)&(g<r-60)&(g<b-40),3]=0; im=Image.fromarray(a.astype('uint8'),'RGBA'); im=im.crop(im.getbbox()).convert('RGBa').resize((186,186),Image.BOX).convert('RGBA'); c=np.array(im).astype(float); c[...,3]=np.where(c[...,3]>=160,255,0); c[(c[...,0]>120)&(c[...,2]>90)&(c[...,1]<c[...,0]-50)&(c[...,1]<c[...,2]-25),3]=0; c[...,:3]*=0.88; f=Image.open('data/textures/floor-flags.png').convert('RGBA'); f.alpha_composite(Image.fromarray(c.clip(0,255).astype('uint8'),'RGBA'),(35,35)); f.convert('RGB').save('/tmp/medallion.png')"
+tools/make_texture.py /tmp/medallion.png data/textures/floor-medallion --metres 4 --palette art/style/palette.txt
+```
+
 (`marble`, `coffers` and `mosaic` were generated with `texture-common.txt` and their own prompt, the
 style anchor as the reference, and `beam-2` or `floor-flags-2` as a second for the coffers; the mosaic's prompt is
 `texture-mosaic-band.txt`, with the earlier star mosaic (`mosaic-1.png`, `texture-mosaic.txt`) as the second.)
