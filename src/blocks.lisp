@@ -51,6 +51,10 @@
         (digit-char-p (char name 6))
         0)))
 
+(defvar *room-hangings* NIL
+  "While PLACE-BLOCK hangs a block's banners: the names hung in it so far, which a choice passes
+over (banner.lisp's BANNER-CHOICE), so a room never shows one tapestry or relief twice.")
+
 (defparameter *band-gap-reach* 2.0
   "How near across a hanging must hang to a band gap (PLACE-BLOCK) for the gap to stay open.")
 
@@ -843,7 +847,8 @@ first cave of a system; the generator passes on the choice of the cave block it 
               for (prop p skip) in (getf def :props)
               do (add-prop prop (world p) skip drips))
         ;; A faction's banner, after the solids, so it finds its wall (banner.lisp).
-        (let ((hung (loop for (who p skip) in (getf def :banners)
+        (let* ((*room-hangings* NIL)
+               (hung (loop for (who p skip) in (getf def :banners)
                           for banner = (add-banner container who (world p) skip)
                           when banner collect banner)))
           ;; The band a tall hanging stands in front of, where none was hung (blueprint.lisp's band

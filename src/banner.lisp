@@ -86,7 +86,8 @@ distance and the X and Z of its outward normal, or NIL. WALL-NEAR's for a wall a
 
 (defun banner-choice (who at)
   "WHO, or if it is a choice (`tall-maw|tall-giant|relief-colossus`) one of its names, each as
-likely, rolled from where it hangs: so walls differ, and a seed's level keeps its look."
+likely, rolled from where it hangs: so walls differ, and a seed's level keeps its look. A name
+already hung in the same block (*ROOM-HANGINGS*) is passed over for the next, while any is left."
   (let ((names (loop with start = 0
                      for bar = (position #\| who :start start)
                      collect (subseq who start bar)
@@ -100,7 +101,8 @@ likely, rolled from where it hangs: so walls differ, and a seed's level keeps it
       (let ((h (mix (logand #xffffffff (+ (mix (logand #xffffffff (round (* 4 (vx at)))))
                                           (* 31 (mix (logand #xffffffff (round (* 4 (vz at))))))
                                           (round (* 4 (vy at))))))))
-        (nth (mod h (length names)) names)))))
+        (let ((free (or (remove-if (lambda (n) (member n *room-hangings* :test #'string-equal)) names) names)))
+          (nth (mod h (length free)) free))))))
 
 (defun add-banner (container who at &optional (skip 0))
   "WHO's banner, or the tapestry WHO names, hung from AT, against the nearest wall within
@@ -131,7 +133,7 @@ a choice of names, `a|b|c` (BANNER-CHOICE)."
                                                    (+ (vz at) (* nz (- *banner-stand-off* distance)))))))
         ;; The quad faces +Z; turn it to face out from the wall.
         (!qfrom-angle (orientation banner) +vy+ (float (atan nx nz) 0f0))
-        (when tapestry (incf *tapestries-hung*))
+        (when tapestry (incf *tapestries-hung*) (push tapestry *room-hangings*))
         (enter banner container)
         banner))))
 

@@ -5427,7 +5427,8 @@ tools/restyle.py --house data/sprites/banner/tapestry-{maw,hunt,war,descent}.png
 The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, about 3.4 × 6.5 m, hung from
 8.2 m nearly to the floor, the band broken behind them (`tall-hanging-p`, `cut-runs`, blueprint.lisp, the cut kept as
 `deco_bandgap_` pieces that `place-block` puts back where nothing hangs); a banner may name a choice, `a|b|c`,
-rolled from where it hangs (`banner-choice`): the high walls take `tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm`, 25% none;
+rolled from where it hangs (`banner-choice`), passing over what its block has hung already (`*room-hangings*`), so a
+room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm`, 25% none;
 `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
 and `tapestry-tall-<name>.txt`, 1024 × 1536:
 
