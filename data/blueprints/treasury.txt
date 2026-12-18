@@ -42,8 +42,7 @@ legend
   r floor mosaic                                      ; an inlaid runner up the hall to the altar
   K floor mosaic, spawn imp|knight north
   N floor mosaic, spawn imp|knight north 30
-  C box 0 0.4 dais, prop candles                      ; candles at the dais's ends
-  B prop brazier                                      ; and a brazier either side of it
+  C box 0 0.4 dais, prop candles                      ; candles at the dais's ends: its light
   u prop urn 40                                       ; props (props.lisp)
   o prop amphora 50
   x prop crate 50
@@ -68,5 +67,5 @@ w..........MM..........e
 #nvn&j....rNNr....y&nVn#
 #tnn&J....rrrr....Y&nnt#
 ######..C%%aa%%C..######
-######B.%%%AA%%%.B######
+######..%%%AA%%%..######
 ###########T############

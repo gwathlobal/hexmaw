@@ -2,7 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
-- The treasury is dressed: a plinth and carved cornice in both rooms, an inlaid mosaic runner up the hall to the altar, candles at the dais's ends and a brazier either side, tapestries in the antechamber, an urn, an amphora and a crate, plaques and a crack.
+- The treasury is dressed: a plinth and carved cornice in both rooms, an inlaid mosaic runner up the hall to the altar, candles at the dais's ends, tapestries in the antechamber, an urn, an amphora and a crate, plaques and a crack.
 
 - The pool (cistern room) is dressed: four columns standing in the water to the roof, pilasters in line with them, a plinth, a carved cornice, coping round the water, and urns, an amphora, a crate, bones, skulls, seeps, moss, a crack and a chain.
 
