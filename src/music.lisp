@@ -140,11 +140,21 @@ on."
           ((enraged boss) (second (boss-theme arena)))
           (T (first (boss-theme arena))))))
 
+(defvar *music-tracks* (list NIL NIL NIL)
+  "MUSIC-TRACKS' list and the *MUSIC-MOODS*, *SCREEN-MUSIC* and *BOSS-THEMES* it was made from:
+the director asks for it every tick, and making it allocated.")
+
 (defun music-tracks ()
   "Every track, every mood's and the screens'."
-  (remove-duplicates (append (loop for (nil tracks) on *music-moods* by #'cddr append tracks)
-                             (loop for (nil track) on *screen-music* by #'cddr collect track)
-                             (reduce #'append *boss-themes*))))
+  (destructuring-bind (moods screens bosses &optional tracks) *music-tracks*
+    (if (and tracks (eq moods *music-moods*) (eq screens *screen-music*) (eq bosses *boss-themes*))
+        tracks
+        (fourth (setf *music-tracks*
+                      (list *music-moods* *screen-music* *boss-themes*
+                            (remove-duplicates
+                             (append (loop for (nil tracks) on *music-moods* by #'cddr append tracks)
+                                     (loop for (nil track) on *screen-music* by #'cddr collect track)
+                                     (reduce #'append *boss-themes*)))))))))
 
 (defun music-voice (track)
   (// 'hexmaw track))
@@ -169,6 +179,9 @@ plays on.")
                :documentation "Seconds of play the current track has had.")
    (wanted :initform NIL :accessor wanted
            :documentation "The track wanted last tick, to see a screen track come up.")
+   (paused :initform NIL :accessor paused
+           :documentation "Whether each track's voice is paused, as a plist by asset name, as this
+director last found or set it: asking the voice allocates. Filled in on the first tick.")
    (applied :initform (cons -1.0 -1.0) :accessor applied
             :documentation "The music and sound volumes last set on the mixers.")))
 
@@ -244,8 +257,13 @@ starts one twice; a voice Trial reallocates (an asset reload) is a new object, s
         (let ((resource (music-voice track)))
           (when (allocated-p resource)
             (let* ((voice (connected-voice resource))
+                   (was-paused (let ((known (getf (paused music-director) track :unknown)))
+                                 (if (eq known :unknown)
+                                     (setf (getf (paused music-director) track)
+                                           (not (not (harmony:paused-p voice))))
+                                     known)))
                    (old (or (getf (levels music-director) track)
-                            (if (harmony:paused-p voice)
+                            (if was-paused
                                 0.0
                                 (min 1.0 (/ (mixed:volume resource) (track-gain track))))))
                    (goal (if (eq track wanted) target 0.0))
@@ -260,8 +278,9 @@ starts one twice; a voice Trial reallocates (an asset reload) is a new object, s
               (let ((volume (float (* new (track-gain track)) 0f0)))
                 (when (/= volume (mixed:volume resource))
                   (setf (mixed:volume resource) volume)))
-              (unless (eq pause (not (not (harmony:paused-p voice))))
-                (setf (harmony:paused-p voice) pause))))))
+              (unless (eq pause was-paused)
+                (setf (harmony:paused-p voice) pause
+                      (getf (paused music-director) track) pause))))))
       (setf (wanted music-director) wanted))))
 
 (defun add-music (scene)

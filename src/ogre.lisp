@@ -71,7 +71,9 @@ player within 2 m of it, falling off to nothing *QUAKE-SHAKE-REACH* off.")
 (define-fx-animation ogre-dust "sprites/ogre/dust" :fps 14 :size (/ 66 64.0))
 
 (defclass leaper ()
-  ((leap-animation :initform NIL :reader leap-animation
+  ((leap-times :initform NIL :accessor leap-times
+               :documentation "ATTACK-FRAME-TIMES' list for a leap, kept: asked every tick of one.")
+   (leap-animation :initform NIL :reader leap-animation
                    :documentation "Crouch, airborne and landed frames, one sequence per view; NIL
 for the first three frames of the attack animation.")
    ;; Which attack ATTACK-STEP runs: its usual one, or a leap PLAN-LEAP laid out.
@@ -471,7 +473,13 @@ again as it takes off. 0, by default, for none: it lands where the target stood 
 
 (defmethod attack-frame-times ((leaper leaper))
   ;; A leap's only timed part is the crouch; the flight doesn't run on the attack's clock.
-  (if (eq (attack-kind leaper) :leap) (list (leap-windup leaper) 1000.0) (call-next-method)))
+  (if (eq (attack-kind leaper) :leap)
+      (let ((windup (leap-windup leaper))
+            (times (leap-times leaper)))
+        (if (and times (= windup (first times)))
+            times
+            (setf (leap-times leaper) (list windup 1000.0))))
+      (call-next-method)))
 (defmethod attack-animation ((leaper leaper))
   (if (eq (attack-kind leaper) :leap)
       (or (leap-animation leaper) (call-next-method))
@@ -515,7 +523,7 @@ again as it takes off. 0, by default, for none: it lands where the target stood 
          (steps (max 1 (ceiling (sqrt (+ (* dx dx) (* dz dz))) 0.5)))
          (lowest NIL))
     (loop for i from 0 to steps
-          for k = (/ i steps)
+          for k = (/ (float i 0f0) steps)
           for c = (ceiling-above (+ (vx from) (* k dx)) y (+ (vz from) (* k dz)))
           when (and c (or (null lowest) (< c lowest)))
             do (setf lowest c))

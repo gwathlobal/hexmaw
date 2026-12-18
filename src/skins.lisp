@@ -542,7 +542,7 @@ cells, HEIGHTS row by row, that are laid, on about the floor of the first laid o
   (when (< 0 (fill-pointer *skin-patches*))
     (let ((count (write-skin-vertices floor)))
       (when (< 0 count)
-        (update-buffer-data (skin-vbo floor) (skin-data floor) :count (* count *skin-vertex-floats* 4))
+        (stream-vertex-data (skin-vbo floor) (skin-data floor) (* count *skin-vertex-floats* 4))
         (setf (uniform program "view_matrix") (view-matrix))
         (setf (uniform program "projection_matrix") (projection-matrix))
         (set-fog-uniforms program)

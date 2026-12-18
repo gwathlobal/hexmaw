@@ -461,6 +461,43 @@ void main(){
 (defvar *late-entries* (make-array 32 :adjustable T :fill-pointer 0)
   "Scratch for LAYER-PASS's SORT-FRAME, kept so a frame allocates nothing.")
 
+(defmethod construct-frame ((pass layer-pass))
+  ;; Trial's (shader-pass.lisp) makes a closure a frame, and walks the scene through its bags'
+  ;; sequence iterators, two closures a bag. The same frame, made walking the bags' vectors.
+  (let* ((frame (frame pass))
+         (index 0)
+         (total (array-total-size frame))
+         (renderable-table (trial::renderable-table pass))
+         (camera (camera pass)))
+    (labels ((store (object program)
+               (when (<= total (incf index))
+                 (adjust-array frame (* 2 total))
+                 (loop for i from total below (* 2 total)
+                       do (setf (aref frame i) (cons NIL NIL)))
+                 (setf total (* 2 total)))
+               (let ((entry (aref frame (1- index))))
+                 (setf (car entry) object
+                       (cdr entry) program)))
+             (visit (node)
+               (when (or (null camera) (in-view-p node camera))
+                 (let ((program (gethash node renderable-table)))
+                   (when program (store node program))))
+               (typecase node
+                 (bag
+                  ;; Read afresh each step: Trial's iterator allows for the current one leaving.
+                  (loop with i of-type fixnum = 0
+                        while (< i (slot-value node 'trial::%count))
+                        do (let ((child (svref (trial::%objects node) i)))
+                             (visit child)
+                             (when (eq child (svref (trial::%objects node) i))
+                               (incf i)))))
+                 (container
+                  (org.shirakumo.trivial-extensible-sequences:dosequence (child node)
+                    (visit child))))))
+      (visit (scene pass)))
+    (setf (fill-pointer frame) index)
+    (sort-frame pass frame)))
+
 (defmethod sort-frame ((pass layer-pass) frame)
   (let ((late *late-entries*) (j 0) (early 0))
     (setf (fill-pointer late) 0)
@@ -512,6 +549,70 @@ frame rate.")
         (call-next-method))
       (incf (aref *frame-timing* 0) (- (get-internal-real-time) start))
       (incf (aref *frame-timing* 2)))))
+
+;; Trial's UPDATE for its MAIN, replaced for ours: it fills its pooled tick events through
+;; INITIALIZE-INSTANCE with keyword arguments, which conses their list three times a tick. These
+;; take the same pooled events and set their three slots. Compare with Trial's main.lisp when the
+;; dists are bumped (patches.lisp has the rest of what is redefined).
+(defun issue-tick-event (scene class tt dt fc)
+  (let ((event (trial::acquire-event (gethash class trial::+event-pools+))))
+    (setf (slot-value event 'trial::tt) tt
+          (slot-value event 'trial::dt) dt
+          (slot-value event 'trial::fc) fc)
+    (trial::queue-push event (trial::queue scene))))
+
+(defmethod update ((main main) tt dt fc)
+  (let ((scene (scene main)))
+    (issue-tick-event scene 'trial::pre-tick tt dt fc)
+    (issue-tick-event scene 'trial::tick tt dt fc)
+    (issue-tick-event scene 'trial::post-tick tt dt fc)
+    (process scene)))
+
+;; Trial's RENDER-LOOP (render-loop.lisp), copied for ours with two changes: the clock goes to UPDATE,
+;; and the frame's time into FRAME-TIME, as single floats, so neither is boxed (a double handed to a
+;; function or stored in a slot is), 16 bytes each, a tick and a frame. The clock is kept in doubles
+;; here; a tick's TT is read by nothing but Trial's powersave ping, which compares it 10 s apart
+;; (its DISPLAY's UPDATE :AFTER declared it a double: patches.lisp).
+;; Compare with Trial's render-loop.lisp when the dists are bumped.
+(defmethod render-loop ((main main))
+  (declare (optimize speed))
+  (let ((fc 0))
+    (declare (type fixnum fc))
+    (with-simple-restart (trial::exit-render-loop "Exit the render loop entirely.")
+      (trial::with-unwind-protection (v:info :trial.render-loop "Exiting render-loop for ~a." main)
+        (v:debug :trial.render-loop "Entering render-loop")
+        (trial::with-retry-restart (trial::reset-render-loop "Reset the render loop timing, not catching up with lost frames.")
+          (let ((tt 0.0d0)
+                (fdt (coerce (trial::delta-time main) 'single-float))
+                (dt (coerce (trial::delta-time main) 'double-float))
+                (target-frame-time (coerce (trial::target-frame-time main) 'double-float))
+                (current-time (trial::current-time))
+                ;; Big, so an UPDATE happens before the first RENDER.
+                (accumulator 1000.0d0)
+                (new-time 0.0d0)
+                (frame-time 0.0d0)
+                (extra-time 0.0d0))
+            (declare (type double-float tt dt current-time accumulator new-time frame-time))
+            (trial::with-error-logging (:trial.render-loop "Error in render thread")
+              (loop while (trial::thread main)
+                    do (loop (setf new-time (trial::current-time))
+                             (setf frame-time (- new-time current-time))
+                             (setf extra-time (- target-frame-time frame-time))
+                             (when (<= extra-time 0.0)
+                               (return))
+                             (sleep extra-time))
+                       (setf current-time new-time)
+                       (incf accumulator frame-time)
+                       (loop while (<= dt accumulator)
+                             do (when (<= 10d0 accumulator)
+                                  (setf accumulator dt))
+                                (update main (coerce tt 'single-float) fdt fc)
+                                (decf accumulator dt)
+                                (incf tt dt)
+                                (incf fc))
+                       (setf (trial::frame-time main) (coerce frame-time 'single-float))
+                       (with-simple-restart (abort "Abort the update and retry.")
+                         (render main main))))))))))
 
 (defmethod update :after ((main main) tt dt fc)
   ;; Hit-stop runs out only in play, so a menu opened mid-hit doesn't eat it.

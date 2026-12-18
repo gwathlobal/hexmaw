@@ -804,7 +804,7 @@ clear line from the eye to it. True with no player or window."
                  (pitch (vx (rotation player)))
                  (yaw (vy (rotation player)))
                  (cy (cos yaw)) (sy (sin yaw)) (cp (cos pitch)) (sp (sin pitch))
-                 (tan-y (float (tan (* (/ pi 360) (fov player))) 0f0))
+                 (tan-y (tan (* (float (/ pi 360) 0f0) (float (fov player) 0f0))))
                  (tan-x (* tan-y (/ (float (max 1 (width context)) 0f0) (max 1 (height context))))))
             (flet ((seen-at (py)
                      (and (sphere-in-view-p (- x (vx eye)) (- py (vy eye)) (- z (vz eye)) r cy sy cp sp tan-x tan-y)
@@ -1056,7 +1056,7 @@ reached near it or once gone past it. Going too slowly for *STUCK-TIME*, it give
          (distance (sqrt (+ (* dx dx) (* dz dz))))
          (speed (walking-speed creature)))
     (when (< 1f-4 distance)
-      (turn-to creature (atan dx (- dz)) dt)
+      (turn-to creature (atan2f dx (- dz)) dt)
       (footing-push m (/ dx distance) (/ dz distance) speed (footing creature) dt))
     ;; The legs scrabble at the walk's pace, whatever the ice makes of it.
     (incf (walk-distance creature) (* speed dt))
@@ -1111,7 +1111,7 @@ Blocked for *STUCK-TIME*, it gives up the path. On ice it skids instead (SKID-PA
              (mx (+ (* across side (- fz)) (* (- 1.0 across) fx)))
              (mz (+ (* across side fx) (* (- 1.0 across) fz)))
              (ml (sqrt (+ (* mx mx) (* mz mz)))))
-        (turn-to creature (atan mx (- mz)) dt)
+        (turn-to creature (atan2f mx (- mz)) dt)
         (move-creature creature (* step (/ mx ml)) (* step (/ mz ml)) (move-lift creature))))
     (let* ((moved (sqrt (+ (expt (- (vx loc) x0) 2) (expt (- (vz loc) z0) 2))))
            (blocked (and (< 1f-4 distance) (< moved (* 0.25 step))))
@@ -1317,20 +1317,20 @@ watch (which goes by PROVOKED), fight them.")
   "Turn CREATURE toward YAW, at once or, with a TURN-SPEED, by as much as DT seconds allow."
   (let ((rate (turn-speed creature)))
     (setf (facing creature)
-          (float (if rate
-                     ;; The short way round, kept within -pi..pi so it doesn't wind up.
-                     (let* ((now (facing creature))
-                            (diff (- (mod (+ (- yaw now) pi) (* 2 pi)) pi))
-                            (most (* rate dt)))
-                       (- (mod (+ now (max (- most) (min most diff)) pi) (* 2 pi)) pi))
-                     yaw)
-                 0f0))))
+          (if rate
+              ;; The short way round, kept within -pi..pi so it doesn't wind up; in single
+              ;; floats, since PI is a double.
+              (let* ((now (float (facing creature) 0f0))
+                     (diff (wrap-angle (- (float yaw 0f0) now)))
+                     (most (* (float rate 0f0) (float dt 0f0))))
+                (wrap-angle (+ now (max (- most) (min most diff)))))
+              (float yaw 0f0)))))
 
 (defun face-target (creature &optional (dt 0.0) (target (hunt-target creature)))
   "Turn CREATURE toward TARGET: at once, or for a slow turner, DT seconds' worth."
   (let ((loc (location creature))
         (feet (body-feet target)))
-    (turn-to creature (atan (- (vx feet) (vx loc)) (- (vz loc) (vz feet))) dt)))
+    (turn-to creature (atan2f (- (vx feet) (vx loc)) (- (vz loc) (vz feet))) dt)))
 
 (defgeneric sight-rise (creature)
   (:documentation "Metres above or below it that CREATURE notices the player: the rooms
@@ -1408,7 +1408,7 @@ and look every *LOOK-INTERVAL* for what it sees (LOOK-FOR-TARGET), which keeps i
 
 (defun angle-between (a b)
   "Radians between yaws A and B, the short way round."
-  (abs (- (mod (+ (- a b) pi) (* 2 pi)) pi)))
+  (abs (wrap-angle (- a b))))
 
 (defun open-spot-p (creature spot)
   "True if CREATURE fits on the floor at SPOT, within a step of its height, with no wall
@@ -1784,10 +1784,10 @@ with both taken it doesn't. True if it set off."
                          (T (return-from flank NIL)))))
            (feet (body-feet target))
            (loc (ground-point creature))
-           (from (atan (- (vx loc) (vx feet)) (- (vz feet) (vz loc))))
+           (from (atan2f (- (vx loc) (vx feet)) (- (vz feet) (vz loc))))
            (to (flank-yaw target side))
            ;; The short way round from where it stands to the flank.
-           (turn (- (mod (+ (- to from) pi) (* 2 pi)) pi))
+           (turn (wrap-angle (- to from)))
            (out (max radius (target-distance creature)))
            (r (body-radius creature))
            (h (sprite-height creature))
@@ -2016,7 +2016,8 @@ flinch, 0 to 1."
     (setf (texture creature) (animation-texture animation))
     (strip-uv (frame-uv creature) atlas (+ (* (view-index creature) cycle) (mod frame cycle))
               count (mirrored creature))
-    (setf (vx scale) (* h (/ (getf atlas :cell-width) (getf atlas :cell-height)) (+ 1 (* squash *stagger-squash* 0.7)))
+    (setf (vx scale) (* h (/ (float (getf atlas :cell-width) 0f0) (getf atlas :cell-height))
+                        (+ 1 (* squash *stagger-squash* 0.7)))
           (vy scale) (* h (- 1 (* squash *stagger-squash*))))))
 
 (defun show-front-frame (creature name frame squash)
@@ -2028,7 +2029,8 @@ the flinch, 0 to 1."
          (scale (scaling creature)))
     (setf (texture creature) (animation-texture animation))
     (strip-uv (frame-uv creature) atlas frame (getf atlas :frames))
-    (setf (vx scale) (* h (/ (getf atlas :cell-width) (getf atlas :cell-height)) (+ 1 (* squash *stagger-squash* 0.7)))
+    (setf (vx scale) (* h (/ (float (getf atlas :cell-width) 0f0) (getf atlas :cell-height))
+                        (+ 1 (* squash *stagger-squash* 0.7)))
           (vy scale) (* h (- 1 (* squash *stagger-squash*))))))
 
 (defun show-rising (creature)
@@ -2118,7 +2120,7 @@ frozen too.")
                     (h (* (size-scale creature) (animation-size animation))))
                (setf (texture creature) (animation-texture animation))
                (strip-uv (frame-uv creature) atlas (min (1- count) (floor (* d (animation-fps animation)))) count)
-               (setf (vx scale) (* h (/ (getf atlas :cell-width) (getf atlas :cell-height)))
+               (setf (vx scale) (* h (/ (float (getf atlas :cell-width) 0f0) (getf atlas :cell-height)))
                      (vy scale) h)
                (stir creature)))
             ;; A death pose of its own kind (a flyer reuses its knockdown).

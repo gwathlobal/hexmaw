@@ -223,10 +223,11 @@ floats written, the width and the height."
   (adjust-array array (* 5 6 (count #\Linefeed string :test-not #'char=)))
   (let ((i 0) (x 0.0) (y 0.0) (widest 0.0)
         (h (float *glyph-height* 0f0)))
-    (flet ((vertex (&rest values)
-             (dolist (v values)
-               (setf (aref array i) (float v 0f0))
-               (incf i))))
+    ;; A macro, not an &REST function, so a vertex makes no list.
+    (macrolet ((vertex (&rest values)
+                 `(progn ,@(loop for v in values
+                                 collect `(progn (setf (aref array i) (float ,v 0f0))
+                                                 (incf i))))))
       (loop for char across string
             do (if (char= char #\Linefeed)
                    (setf widest (max widest x) x 0.0 y (- y h))
@@ -325,6 +326,24 @@ machine shows whether the frame goes to drawing or to the fixed step catching up
 (defmethod hud-shown-p ((display fps-display))
   *show-fps*)
 
+(defvar *fps-text* (make-array 64 :element-type 'character :fill-pointer 0)
+  "The frame counter's line, written in place: FORMAT made a stream and its string each update.")
+
+(defun put-digits (string n)
+  "Append the non-negative integer N's digits to STRING."
+  (when (<= 10 n) (put-digits string (floor n 10)))
+  (vector-push-extend (digit-char (mod n 10)) string))
+
+(defun put-tenths (string x)
+  "Append the non-negative number X to STRING to one decimal, as ~,1F writes it."
+  (let ((k (round (* 10 x))))
+    (put-digits string (floor k 10))
+    (vector-push-extend #\. string)
+    (vector-push-extend (digit-char (mod k 10)) string)))
+
+(defun put-text (string text)
+  (loop for char across text do (vector-push-extend char string)))
+
 (defmethod render :before ((display fps-display) (program shader-program))
   ;; Render runs once a frame (the tick runs at a fixed rate), so count here.
   (let* ((now (get-internal-real-time))
@@ -336,12 +355,18 @@ machine shows whether the frame goes to drawing or to the fixed step catching up
         (let ((timing *frame-timing*)
               (frames (frames display))
               (ms (/ 1000.0 internal-time-units-per-second)))
-          (setf (text display)
-                (format NIL "~d FPS  tick ~,1f ms x~,1f  draw ~,1f ms"
-                        (round frames elapsed)
-                        (/ (* ms (aref timing 0)) frames)
-                        (/ (aref timing 2) frames)
-                        (/ (* ms (aref timing 1)) frames)))))
+          ;; "~d FPS  tick ~,1f ms x~,1f  draw ~,1f ms", written into *FPS-TEXT*.
+          (let ((line *fps-text*))
+            (setf (fill-pointer line) 0)
+            (put-digits line (round frames elapsed))
+            (put-text line " FPS  tick ")
+            (put-tenths line (/ (* ms (aref timing 0)) frames))
+            (put-text line " ms x")
+            (put-tenths line (/ (aref timing 2) frames))
+            (put-text line "  draw ")
+            (put-tenths line (/ (* ms (aref timing 1)) frames))
+            (put-text line " ms")
+            (setf (text display) line))))
       (fill *frame-timing* 0)
       (setf (frames display) 0
             (since display) now))))
@@ -377,9 +402,12 @@ number or less, rising to the whole at its second.")
           (vw out) (* (vw c) *pain-peak*))
     out))
 
+(defvar *flash-uniform* (vec4) "Scratch: the colour a flash is drawn in this frame.")
+
 (defmethod render :before ((flash pain-flash) (program shader-program))
   (let ((c (flash-color flash)))
-    (setf (uniform program "pain_color") (vec4 (vx c) (vy c) (vz c) (* (vw c) (strength flash))))))
+    (setf (uniform program "pain_color")
+          (vsetf *flash-uniform* (vx c) (vy c) (vz c) (* (vw c) (strength flash))))))
 
 (define-class-shader (pain-flash :fragment-shader)
   "uniform vec4 pain_color;
@@ -1193,20 +1221,20 @@ numbers; breath has none."
       (row (hud-row-y 2) (health-label hud) (health-bar hud) (health-text hud))
       (row (hud-row-y 3) (breath-label hud) (breath-bar hud) NIL)))
   (place (pickup-banner hud)
-         (round (- (/ (width *context*) 2) (/ (text-width (text (pickup-banner hud))) 2)))
+         (round (- (width *context*) (text-width (text (pickup-banner hud)))) 2)
          (round (* *pickup-note-height* (height *context*))))
   (place (message-banner hud)
-         (round (- (/ (width *context*) 2) (/ (text-width (text (message-banner hud))) 2)))
+         (round (- (width *context*) (text-width (text (message-banner hud)))) 2)
          (round (* 0.62 (height *context*))))
   (place (fps-display hud) *hud-margin* (- (height *context*) *hud-margin* *glyph-height*))
   (place (level-banner hud)
-         (round (- (/ (width *context*) 2) (/ (text-width (text (level-banner hud))) 2)))
+         (round (- (width *context*) (text-width (text (level-banner hud)))) 2)
          (round (* 0.75 (height *context*))))
   (place (boss-banner hud)
-         (round (- (/ (width *context*) 2) (/ (text-width (text (boss-banner hud))) 2)))
+         (round (- (width *context*) (text-width (text (boss-banner hud)))) 2)
          (round (* 0.66 (height *context*))))
   (place (prompt-line hud)
-         (round (- (/ (width *context*) 2) (/ (text-width (text (prompt-line hud))) 2)))
+         (round (- (width *context*) (text-width (text (prompt-line hud)))) 2)
          (round (* 0.4 (height *context*))))
   ;; The boss bar, centred across the top: the title, the bar, the powers under it.
   (let* ((w (width *context*))
@@ -1216,12 +1244,12 @@ numbers; breath has none."
          (bar-w (* k width))
          (bar-h (* k *boss-bar-height*))
          (bar-y (- title-y 4 bar-h))
-         (bar-x (round (- (/ w 2) (/ bar-w 2))))
+         (bar-x (round (- w bar-w) 2))
          ;; The stagger bar under it, their frames sharing a row; what is under the bar goes under it.
          (stagger-y (- bar-y (* k (1- *stagger-bar-height*))))
          (under-y stagger-y))
     (flet ((centre (text y)
-             (place text (round (- (/ w 2) (/ (text-width (text text)) 2))) y)))
+             (place text (round (- w (text-width (text text))) 2) y)))
       (centre (boss-name hud) title-y)
       (centre (boss-powers-line hud) (- under-y 4 *glyph-height*))
       ;; The row of powers in the line under the bar, centred as one, two spaces apart.
@@ -1231,7 +1259,7 @@ numbers; breath has none."
                              for w = (text-width (text text))
                              when (< 0 w) sum (+ w gap))
                        gap))
-             (x (round (- (/ w 2) (/ total 2))))
+             (x (round (- w total) 2))
              (y (- under-y 4 *glyph-height*)))
         (dolist (text row)
           (let ((tw (text-width (text text))))
@@ -1240,7 +1268,7 @@ numbers; breath has none."
               (incf x (+ tw gap))))))
       (centre (boss-cast hud) (- under-y 8 (* 2 *glyph-height*))))
     (let ((cast-w (* k *boss-cast-bar-width*)))
-      (place (boss-cast-bar hud) (round (- (/ w 2) (/ cast-w 2)))
+      (place (boss-cast-bar hud) (round (- w cast-w) 2)
              (- under-y 12 (* 2 *glyph-height*) (* k *boss-cast-bar-height*)) -0.1)
       (size-bar (boss-cast-bar hud) *boss-cast-bar-width* *boss-cast-bar-height*))
     (place (boss-bar hud) bar-x bar-y -0.1)
@@ -1254,10 +1282,17 @@ numbers; breath has none."
           (vy (scaling (boss-half hud))) (float bar-h 0f0)))
   ;; Behind every HUD element, in front of the world: anything nearer than -0.5 would
   ;; be within the near plane's 5 cm.
-  (dolist (cover (list* (pain-flash hud) (pain-veil hud) (restore-flash hud) (underwater-tint hud) (whirl-streaks hud) (veils hud)))
-    (place cover 0 0 -0.5)
-    (setf (vx (scaling cover)) (float (width *context*) 0f0)
-          (vy (scaling cover)) (float (height *context*) 0f0))))
+  (flet ((cover (cover)
+           (place cover 0 0 -0.5)
+           (setf (vx (scaling cover)) (float (width *context*) 0f0)
+                 (vy (scaling cover)) (float (height *context*) 0f0))))
+    ;; One at a time, not through a list of them: this runs every tick.
+    (cover (pain-flash hud))
+    (cover (pain-veil hud))
+    (cover (restore-flash hud))
+    (cover (underwater-tint hud))
+    (cover (whirl-streaks hud))
+    (mapc #'cover (veils hud))))
 
 (defun update-veils (hud dt)
   "How much of each veil shows: a ward's while it has points, fading under 10 of them; the
