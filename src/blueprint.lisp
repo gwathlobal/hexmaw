@@ -1573,10 +1573,13 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                   (list x (+ base y) z) NIL)
                                             empties)))))
                               (when prop
-                                ;; In the middle of its cells, on the highest box there (props.lisp).
+                                ;; In the middle of its cells, on the highest box there (props.lisp);
+                                ;; one that hangs (an icicle), from the ceiling.
                                 (destructuring-bind (name skip) (rest prop)
-                                  (let ((y (reduce #'max (remove :box actions :key #'first :test-not #'eq)
-                                                   :key (lambda (a) (height (third a))) :initial-value base)))
+                                  (let ((y (if (getf (rest (assoc name *prop-kinds* :test #'string-equal)) :hangs)
+                                               top
+                                               (reduce #'max (remove :box actions :key #'first :test-not #'eq)
+                                                       :key (lambda (a) (height (third a))) :initial-value base))))
                                     (push (list (format NIL "prop_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip name
                                                         (incf (gethash "prop" counts 0)))
                                                 (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)

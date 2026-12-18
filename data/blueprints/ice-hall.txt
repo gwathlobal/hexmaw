@@ -1,26 +1,47 @@
 ; A frozen nave: a sheet of ice fills the middle, ringed by a 1 m stone rim that joins
 ; every doorway, with four pillars standing in the ice. A blow sends a monster skating.
+; Dressed: a plinth and a carved cornice, old tapestries on the end walls, glowing ice
+; crystals in two corners, icicles hanging over the ice, frozen remains on it, frost and
+; cracks on the walls.
 cells 3 3
 tags room
 weight 1
 material pillar 0.62 0.36 0.30
+material stone 0.42 0.36 0.38
+material frieze 0.60 0.58 0.55
+dress plinth stone 0.4 0.1
+dress cornice frieze
 legend
   _ floor ice
   o box 0 top pillar
   i floor ice, spawn imp|knight south
   m floor ice, spawn imp|knight south 30
+  G prop ice-crystals                ; glowing ice in the corners (props.lisp)
+  Y banner maw 3.1 40                ; old tapestries (banner.lisp)
+  Z banner hunt 3.1 40
+  W banner war 3.1 40
+  j floor ice, prop icicles 40       ; hanging from the ceiling over the ice
+  J floor ice, prop icicle 40
+  k floor ice, prop frozen-skull 50  ; the frozen dead
+  h floor ice, prop frozen-helm 50
+  c floor ice, prop ice-chunks 40
+  f prop frosted-stones 40
+  H decal hoarfrost 0.2 40           ; decals (decals.lisp)
+  x decal ice-cracks 1.0 50
+  v decal frozen-seep 0.6 50
+  q decal skull-in-ice 1.1 40
 
 plan 0
 #########nnnnnn#########
-#......................#
+#G..YYYY.........ZZZZ..#
 T..__________________..T
-#..____oo______oo____..#
-#.._______________mm_..#
-w..__________________..e
+#H.____oo______oo____..#
+#.._______jj______mm_..#
+w..kk________________.xe
 w..________ii________..e
-w..__________________..e
-#.._mm_______________..#
-#..____oo______oo____..#
+w..______________hh__..e
+#v._mm______JJ_____cc..#
+#..____oo______oo____.H#
 T..__________________..T
-#......................#
+#f....q..........WWWW.G#
 #########ssssss#########
