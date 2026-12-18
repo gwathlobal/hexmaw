@@ -12,7 +12,7 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 - A bound forge's chains rattle as they jerk (`forge-chain`, four variants). It jerks one chain at a time, each jerk with its rattle, and the chain shakes, glows and throws sparks to the loudness of the take playing, so what is seen and heard keep together. A jerk is a yank: the chain snaps taut and bounces, swings sideways, and a whip runs up it from the forge with the light on it, a smaller one on each loud beat of its rattle: tools/make_sfx.py writes the envelopes of the clips in its `ENVELOPES` into the sound index (`:envelopes`, `sfx-envelopes`), so the picker keeps them current.
 
 - **The town's forge is bound.** It is the enemy's device, so the Ashen Temple keeps it in a vault at
-  the back of the temple: sunk behind a rail, four rune obelisks round it, a chain from each to its
+  the back of the temple: on a pedestal of two steps behind a rail, four rune obelisks round it, a chain from each to its
   pillars and a ward of ash-gold light over it, a temple guard either side of the way in. As it
   notices you the chains draw taut, jerk and spark, light running up them. In a sacked town they
   hang broken and the forge is awake. A blueprint's `obelisk` (blueprint.lisp, blocks.lisp). Saves

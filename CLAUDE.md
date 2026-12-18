@@ -6394,8 +6394,9 @@ it rewrites the blueprint from `plan 0` on, the legend staying hand-written), bu
 been edited by hand since (the buildings' walls and windows, the quarters' guards and job spots),
 so the tool no longer draws it: edit the blueprint. A passage in it
 must stay 1.5 m wide, as in caves: the barracks' beds once left 1 m gaps and stranded the guard
-between them. The temple's back half is the bound maw's vault: the Spellforge (`a`) in a pit 0.4 m
-deep behind a 0.8 m rail with a 2 m gap, four obelisks on plinths round it, chained to it under the
+between them. The temple's back half is the bound maw's vault: the Spellforge (`a`) on a dais pedestal
+of two steps (`[`, 0.25 m and 4 × 4 m; `]`, 0.5 m and 3 × 2 m, the rune bed in reach from the lower
+step) behind a 0.8 m rail with a 2 m gap, four obelisks on plinths round it, chained to it under the
 Temple's ward (`I`, see `src/forge-altar.lisp`), a temple guard either side of the gap; the vault has
 no torches, lit by the forge alone. E at it opens the forge; using it
 is never a crime, the Ashen Temple's rule hooking `player-cast` only. The settlement's level has no

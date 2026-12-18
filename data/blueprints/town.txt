@@ -1,6 +1,6 @@
 ; The settlement: once a run, a town in a 9 m vault that a level is grown from (settlement.lisp).
 ; A plaza ringed by quarters: the temple, a roofed building, its nave before a vault where the
-; Spellforge, the enemy's device, lies chained to four obelisks behind a rail, guarded, and the
+; Spellforge, the enemy's device, stands on a pedestal chained to four obelisks behind a rail, guarded, and the
 ; Ashen Temple's lancets onto the plaza and the recess; the descent's recess between it and
 ; the hall; the market's counter; the training yard; and the barracks, a roofed building with leaded
 ; windows onto the plaza and the market, two of them the watch's. Each quarter hangs its faction's
@@ -18,8 +18,9 @@ material platform 0.45 0.35 0.25
 material descent-arch 0.62 0.6 0.56
 legend
   q zone temple
-  ~ pit 0.4, zone temple            ; the bound maw's vault, sunk a step behind the nave
-  a pit 0.4, altar south bare, zone temple   ; the Spellforge, in the vault, its rune bed in reach from its floor
+  [ box 0 0.25 dais, zone temple    ; the forge's pedestal in the vault: its lower step, which reaches the rune bed
+  ] box 0 0.5 dais, zone temple     ; and its top
+  a box 0 0.5 dais, altar south bare, zone temple   ; the Spellforge on its pedestal, its rune bed in reach from the lower step
   I obelisk, zone temple            ; an obelisk on a plinth over the vault, a chain from it binding the forge (forge-altar.lisp)
   | box 0 0.8 stone, zone temple    ; the vault's rail
   o box 0 top pillar
@@ -71,10 +72,10 @@ legend
 
 plan 0
 #########################AAAAAA###########T#############T#######
-#qOO|II~~~~~~~~II|qqq####XXXXXX####............................#
-#qOO|~~~~~aa~~~~~|qqqyiyyXXXXXX####........QQ...............$$.#
-#qqq|~~~~~aa~~~~~|qqq####T....T####T.....tttttt....tttttt......#
-#qqq|II~~~~~~~~II|ppqyjyy......####............................#
+#qOO|II[[[[[[[[II|qqq####XXXXXX####............................#
+#qOO|qq[]]aa]][qq|qqqyiyyXXXXXX####........QQ...............$$.#
+#qqq|qq[]]aa]][qq|qqq####T....T####T.....tttttt....tttttt......#
+#qqq|II[[[[[[[[II|ppqyjyy......####............................#
 #qqq|||||qqqq|||||qqT####......####............................#
 TqqqqDDqqqqqqqqDDqqqq####.......MM................xx...........T
 #qqqqqqqqqvvqqqqqqqqq####......................................#
