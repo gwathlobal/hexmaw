@@ -1012,11 +1012,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                     for corner = (and (member rr (list 0 (1- nr))) (member cc (list 0 (1- nc))))
                     when (or (not edge) corner (open-p rr cc))
                     do (multiple-value-bind (a0 a1 face) (along dir r c)
-                         ;; A torch on this storey's wall or on the wall over it, which a
-                         ;; pilaster reaching up through an open storey would swallow.
-                         (when (loop for plan-j in (plans blueprint)
-                                     thereis (and (<= k (storey plan-j))
-                                                  (action :torch (char-actions blueprint (char (aref (rows plan-j) rr) cc)))))
+                         (when (action :torch (char-actions blueprint (char (aref rows rr) cc)))
                            (push (/ (+ a0 a1) 2) (gethash (list dir face) torches)))
                          (loop for (feature material . numbers) in (dress blueprint)
                                for name = (intern (string-upcase feature) :keyword)

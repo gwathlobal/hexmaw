@@ -7,12 +7,9 @@ tags corridor high
 weight 1
 material stone 0.55 0.52 0.48
 material frieze 0.60 0.58 0.55
-material pillar 0.62 0.36 0.30
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, splitting the tall walls
 dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
-dress pilasters pillar 4 1.0 0.3 2   ; giant pilasters, floor to roof, in the middle of each cell
-dress ribs pillar 0.6 8 0.6           ; and an arch across between them on 45-degree corbels
 legend
   H door high
   b box 0 top stone                 ; under the upper floor
