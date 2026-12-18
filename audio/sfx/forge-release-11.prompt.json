@@ -1,0 +1,5 @@
+{
+  "made_from": ["forge-release-2.wav", "thunder-ring-strike-19.wav"],
+  "how": "take 2 with the Thunder Ring's thunderclap (thunder-ring-strike take 19, in the main checkout's audio/sfx) layered under it at 0.9 of its level over the first 0.6 s, both starting together, cut to 3 s with the last second faded out; normalised to -1 dBFS",
+  "tool": "python (by hand)"
+}
