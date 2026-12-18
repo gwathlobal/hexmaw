@@ -189,7 +189,7 @@ forge-burn 1 gain=6
 forge-rise 6 gain=10
 forge-wake 1 gain=10
 forge-gather 2 gain=10
-forge-release 9 gain=10
+forge-release 2 gain=10
 forge-rune 12 gain=10
 forge-ring 6 end=1.25 gain=6
 forge-scatter 2 gain=6
