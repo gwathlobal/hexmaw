@@ -779,12 +779,13 @@ bounces back, and how fast that dies away; it overshoots slack on the way.")
   "Its runes' glow at rest, more as the forge has noticed the player, and more in a jerk.")
 (defparameter *chain-iron* (vec 0.36 0.34 0.36) "Its links' iron.")
 (defparameter *chain-pillar-hold* 0.85 "How far up its pillars, of their height, the chains take hold of the forge.")
-(defparameter *ward-colors*
-  (list (vec 1.0 0.72 0.3) (vec 0.95 0.55 0.2) (vec 1.0 0.86 0.5) (vec 0.45 0.22 0.08) (vec 1.0 0.8 0.42))
-  "The Ashen Temple's ward round the bound forge: an aurora in ash-gold.")
-(defparameter *ward-radius* 1.9 "Metres from the forge's middle to its ward.")
-(defparameter *ward-height* '(0.7 1.4) "Its ward's height, the forge at rest and straining.")
-(defparameter *ward-strength* '(0.3 0.75) "Its ward's strength, the forge at rest and straining.")
+(defparameter *forge-ward-colors*
+  (list (vec 0.45 0.3 1.0) (vec 0.65 0.4 1.0) (vec 0.3 0.45 1.0) (vec 0.25 0.12 0.65) (vec 0.75 0.7 1.0))
+  "The ward round the bound forge: an aurora in the blues and violets of Warded's (boss.lisp's
+*WARD-COLORS*), a little bluer.")
+(defparameter *forge-ward-radius* 1.9 "Metres from the forge's middle to its ward.")
+(defparameter *forge-ward-height* '(0.7 1.4) "Its ward's height, the forge at rest and straining.")
+(defparameter *forge-ward-strength* '(0.3 0.75) "Its ward's strength, the forge at rest and straining.")
 
 (define-shader-entity forge-ward (aurora) ()
   (:documentation "The ward round the bound forge: an aurora drawn after the level, whose faces behind
@@ -834,10 +835,58 @@ shade, rune). Returns them and the chain's length in texels."
                         (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7 0.0)))))))))
         (values (coerce out '(simple-array single-float (*))) total)))))
 
+(defparameter *chain-eye* '(12 2 4 14 3)
+  "An eye a chain is made fast to (CHAIN-EYE): its plate's side and thickness on the stone, its bolt's
+length out of the plate, and the side and wire of the ring hanging on the bolt, in texels.")
+
+(defun eye-vertices ()
+  "An eye in texels, as CHAIN-VERTICES lays a link: X out of the stone from its face, Y up, Z across;
+a plate on the face, a bolt out of it, and a ring hanging on the bolt square to it, which the chain
+hangs from. Returns them and 64, the length its chain's frame is drawn over (a texel at 64 a metre)."
+  (destructuring-bind (plate thick bolt ring wire) *chain-eye*
+    (let ((out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T))
+          (h (/ plate 2.0)))
+      (labels ((quad (corners normal shade)
+                 (dolist (k '(0 1 2 0 2 3))
+                   (dolist (v (append (nth k corners) normal (list 0.0 shade 0.0)))
+                     (vector-push-extend (float v 0f0) out))))
+               (box (x0 x1 y0 y1 z0 z1 &optional (skip ()))
+                 (unless (member :z1 skip) (quad (list (list x0 y0 z1) (list x1 y0 z1) (list x1 y1 z1) (list x0 y1 z1)) '(0 0 1) 0.85))
+                 (unless (member :z0 skip) (quad (list (list x1 y0 z0) (list x0 y0 z0) (list x0 y1 z0) (list x1 y1 z0)) '(0 0 -1) 0.85))
+                 (unless (member :x0 skip) (quad (list (list x0 y0 z0) (list x0 y0 z1) (list x0 y1 z1) (list x0 y1 z0)) '(-1 0 0) 0.8))
+                 (unless (member :x1 skip) (quad (list (list x1 y0 z1) (list x1 y0 z0) (list x1 y1 z0) (list x1 y1 z1)) '(1 0 0) 1.0))
+                 (unless (member :y1 skip) (quad (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0) 0.9))
+                 (unless (member :y0 skip) (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7))))
+        ;; The plate, its back on the stone; the bolt out of its upper half.
+        (box 0 thick (- h) h (- h) h '(:x0))
+        (box thick (+ thick bolt) 1 4 -1.5 1.5 '(:x0))
+        ;; The ring, square to the bolt, its hole's top resting on it, cells as a link's.
+        (let ((x0 (- (+ thick (/ bolt 2.0)) (/ wire 2.0))) (top (+ 4 wire)))
+          (flet ((in-ring (u v)
+                   (and (< -1 u ring) (< -1 v ring)
+                        (not (and (member u (list 0 (1- ring))) (member v (list 0 (1- ring)))))
+                        (not (and (<= wire u (- ring wire 1)) (<= wire v (- ring wire 1)))))))
+            (dotimes (u ring)
+              (dotimes (v ring)
+                (when (in-ring u v)
+                  (let ((z0 (- u (/ ring 2.0))) (y1 (- top v)))
+                    (box x0 (+ x0 wire) (1- y1) y1 z0 (1+ z0)
+                         (append (when (in-ring (1- u) v) '(:z0)) (when (in-ring (1+ u) v) '(:z1))
+                                 (when (in-ring u (1- v)) '(:y1)) (when (in-ring u (1+ v)) '(:y0)))))))))))
+      (values (coerce out '(simple-array single-float (*))) 64))))
+
+(defun eye-point (face out)
+  "Where a chain hangs from the eye on the stone at FACE, OUT the way out of it: the bottom of its ring."
+  (destructuring-bind (plate thick bolt ring wire) *chain-eye*
+    (declare (ignore plate))
+    (let ((tx (/ 1.0 *texels-per-metre*)))
+      (v+ face (v* out (* tx (+ thick (/ bolt 2.0)))) (vec 0 (* tx (- (+ 4 wire) ring (/ wire -2.0))) 0)))))
+
 (defun chain-mesh (links)
-  "The mesh of a chain of LINKS links, made once: its vertex array, its corners and its length in texels."
+  "The mesh of a chain of LINKS links, made once: its vertex array, its corners and its length in
+texels; LINKS :EYE is an eye's (EYE-VERTICES)."
   (or (getf *chain-meshes* links)
-      (multiple-value-bind (data total) (chain-vertices links)
+      (multiple-value-bind (data total) (if (eq links :eye) (eye-vertices) (chain-vertices links))
         (let* ((vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw))
                (stride (* 4 9))
                (vao (make-instance 'vertex-array :vertex-form :triangles
@@ -883,6 +932,21 @@ shade, rune). Returns them and the chain's length in texels."
 (defun make-forge-chain (from to &key (slack *chain-sag*))
   (make-instance 'forge-chain :from (vcopy from) :to (vcopy to) :links (chain-links-between from to) :slack slack))
 
+(define-shader-entity chain-eye (forge-chain) ()
+  (:documentation "An iron eye on an obelisk or a forge's pillar that a chain hangs from: drawn as a
+chain is (its links :EYE), straight out of the stone over a texel at 64 a metre, never strained."))
+
+(defun make-chain-eye (face out)
+  "An eye on the stone at FACE, OUT (a unit, level) the way out of it."
+  (make-instance 'chain-eye :from (vcopy face) :to (v+ face out) :links :eye :slack 0.0))
+
+(defun face-toward (centre half toward)
+  "The middle of the face of a square upright, CENTRE its middle at a height and HALF its half-side,
+that looks most toward TOWARD, and the way out of it: two values."
+  (let* ((dx (- (vx toward) (vx centre))) (dz (- (vz toward) (vz centre)))
+         (out (if (< (abs dz) (abs dx)) (vec (float-sign dx) 0 0) (vec 0 0 (float-sign dz)))))
+    (values (v+ centre (v* out half)) out)))
+
 (defmethod stage :after ((chain forge-chain) (area staging-area))
   (stage (first (chain-mesh (chain-links chain))) area))
 
@@ -892,20 +956,26 @@ shade, rune). Returns them and the chain's length in texels."
   "Chain FORGE to the obelisks with feet at OBELISKS, each to the pillar nearest it, POINT and DH
 its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and it awake."
   (destructuring-bind (ps ph px pz) *forge-pillars*
-    (let* ((anchors (destructuring-bind (os sections) *obelisk*
+    ;; The middles of the obelisks and the pillars at the height their chains are made fast.
+    (let* ((os (first *obelisk*))
+           (anchors (destructuring-bind (os sections) *obelisk*
+                      (declare (ignore os))
                       (loop for foot in obelisks
-                            collect (let* ((at (v+ foot (vec 0 (* *obelisk-hold* sections ph) 0)))
-                                           (in (v- (forge-base forge) at)))
-                                      (setf (vy in) 0.0)
-                                      ;; On its face toward the forge.
-                                      (v+ at (v* (vunit in) (/ os 2)))))))
+                            collect (v+ foot (vec 0 (* *obelisk-hold* sections ph) 0)))))
            (holds (loop for (sx sz) in '((-1 -1) (1 -1) (-1 1) (1 1))
-                        collect (funcall point (* sx (+ px (/ ps 2))) (+ dh (* ph *chain-pillar-hold*)) (* sz (+ pz (/ ps 2))))))
+                        collect (funcall point (* sx px) (+ dh (* ph *chain-pillar-hold*)) (* sz pz))))
            (sacked (equal (settlement-condition-name) "sacked"))
            (floor (vy (forge-base forge))))
-      (dolist (anchor anchors)
-        (let ((hold (reduce (lambda (a b) (if (< (vdistance anchor a) (vdistance anchor b)) a b)) holds)))
-          (setf holds (remove hold holds))
+      (dolist (centre anchors)
+        (let* ((pillar (reduce (lambda (a b) (if (< (vdistance centre a) (vdistance centre b)) a b)) holds))
+               ;; An eye on each face that looks most toward the other, the chain from ring to ring.
+               (anchor (multiple-value-bind (face out) (face-toward centre (/ os 2) pillar)
+                         (enter (make-chain-eye face out) container)
+                         (eye-point face out)))
+               (hold (multiple-value-bind (face out) (face-toward pillar (/ ps 2) centre)
+                       (enter (make-chain-eye face out) container)
+                       (eye-point face out))))
+          (setf holds (remove pillar holds))
           (flet ((add (chain) (push chain (forge-chains forge)) (enter chain container))
                  ;; A broken end, hanging from AT a little toward TOWARD, down to the floor.
                  (stub (at toward)
@@ -919,9 +989,9 @@ its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and i
                 (add (make-forge-chain anchor hold))))))
       (if sacked
           (setf (forge-awake forge) T)
-          (let ((ward (make-instance 'forge-ward :centre (vcopy (forge-base forge)) :radius *ward-radius*
-                                             :colors *ward-colors* :spin 0.15)))
-            (setf (aurora-height ward) (first *ward-height*) (aurora-strength ward) (first *ward-strength*)
+          (let ((ward (make-instance 'forge-ward :centre (vcopy (forge-base forge)) :radius *forge-ward-radius*
+                                             :colors *forge-ward-colors* :spin 0.15)))
+            (setf (aurora-height ward) (first *forge-ward-height*) (aurora-strength ward) (first *forge-ward-strength*)
                   (forge-ward forge) ward)
             (enter ward container))))))
 
@@ -1046,8 +1116,8 @@ the player. A broken one hangs still."
     (let ((ward (forge-ward forge)))
       (when ward
         (let ((pull (reduce #'max (forge-chains forge) :key #'chain-pull :initial-value 0.0)))
-          (destructuring-bind (h0 h1) *ward-height*
-            (destructuring-bind (s0 s1) *ward-strength*
+          (destructuring-bind (h0 h1) *forge-ward-height*
+            (destructuring-bind (s0 s1) *forge-ward-strength*
               (setf (aurora-height ward) (+ h0 (* (- h1 h0) (min 1.0 (+ notice (* 0.3 pull)))))
                     (aurora-strength ward) (if forging
                                                (max 0.0 (- (aurora-strength ward) (* 2.0 dt)))

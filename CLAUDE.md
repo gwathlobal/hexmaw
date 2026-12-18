@@ -1699,9 +1699,11 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `bare` leaves out the dais and ring (the town's, in the temple's vault). **Bound** (`bind-forge`): in the
   town it is the enemy's device, kept by the Ashen Temple, and a blueprint's `obelisk` cells in its
   block stand obelisks round it, part of its mesh (`forge-boxes`' OBELISKS, `*obelisk*`: its pillars'
-  rune panels, three high, so its chains slope down to the forge), each chained to its nearest pillar (`forge-chain`: links of texel cubes,
+  rune panels, three high, so its chains slope down to the forge), each chained to its nearest pillar from an iron eye on each, a plate, a bolt and a ring hanging on it
+  (`chain-eye`, `*chain-eye*`, `eye-vertices`, on the face looking most toward the other end,
+  `face-toward`) (`forge-chain`: links of texel cubes,
   alternately flat and on edge, `*chain-link*`, ember runes on them, one mesh per length, `chain-mesh`,
-  bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*ward-colors*`,
+  bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*forge-ward-colors*`, Warded's blues and violets,
   `late-rank` 0.45: drawn in the hash's order, the level's faces behind it covered its light). As it
   notices the player the chains draw taut (`*chain-taut*`), their runes glow, and it jerks one at a
   time (`*chain-pull*`, `strain-chains`, `jerk-chain`): it snaps taut and bounces back past slack
