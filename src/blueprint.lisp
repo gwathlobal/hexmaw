@@ -931,9 +931,9 @@ storey above, or the wall above it; NIL if it is open above, or something hangs 
           ((= k (1- (storeys blueprint))) top)
           ((slab-cell-p blueprint (1+ k) r c) (- top *border*))
           ((cell-covers-p blueprint (1+ k) r c 0.0 0.1) top)
-          ;; Open to the storey above (a high block's): the roof up there.
-          ((equal (char-actions blueprint (char (aref (rows (find (1+ k) (plans blueprint) :key #'storey)) r) c))
-                  '((:open)))
+          ;; Open to the storey above (a high block's, its high doorway too): the roof up there.
+          ((let ((above (char-actions blueprint (char (aref (rows (find (1+ k) (plans blueprint) :key #'storey)) r) c))))
+             (and above (every (lambda (a) (member (first a) '(:open :over-door))) above)))
            (let ((up (cell-ceiling blueprint (1+ k) r c)))
              (and up (+ up *storey-height*)))))))
 
