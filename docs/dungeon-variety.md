@@ -100,13 +100,13 @@ out where it is only part of the idea.
 | ✅ **Tinted material variants** (baked: white and black marble; the hall's `look`) (`material marble-red :surface stone :tint ...`) | `enter-piece` keeps the colour for textured pieces, and the blueprint passes a surface and a tint. The tint must stay on the palette, so bake it with `make_texture.py --tone` where it doesn't | ½ | none | none |
 | **Trim painted on the wall**: plinth and frieze bands in the wall texture | A wall texture 5 m tall, the storey's period, with a carved band at 0 to 0.4 m and one under the ceiling. Textures are laid by world height, so the bands line up on every storey (the `descent-arch` and `sarcophagus` trick). Needs one variant for 4 m rooms and one for 3 m corridors | ½ | none | none |
 | ✅ **Trim as geometry**: plinth, chair rail, cornice and string course as thin boxes (plinth and cornice, by the dressing pass) | A blueprint action below the plan grid (`band Y0 Y1 DEPTH MATERIAL` on every wall face of a cell), or the dressing pass in tier 2. As `deco` below 2.5 m and solid above | 1 | none (batched) | none as `deco` |
-| ✅ **Pilasters, buttresses and engaged columns** (pilasters 0.5 × 0.2 m, with no base or capital) | Possible now at 0.5 × 1 m (sample). 0.25 m pilasters with a base and capital need the sub-grid action | as above | none | narrows a passage; skip doorways |
+| ✅ **Pilasters, buttresses and engaged columns** (pilasters 0.5 × 0.2 m; free-standing pillars get a base and a capital, `dress columns`) | Possible now at 0.5 × 1 m (sample). 0.25 m pilasters with a base and capital need the sub-grid action | as above | none | narrows a passage; skip doorways |
 | ✅ **Stepped ceilings, beams and coffers** | Possible now (sample). A coffered ceiling underside texture makes flat ceilings read as coffers for free | — | none | none above 2.5 m |
 | ✅ **A `hang Y` action** | A box from Y to the top that never counts as a floor for spawns and pickups. It fixes the trap the sample met | ¼ | none | none |
-| ✅ **Floor inlays and medallions** (borders only, no medallion) | `floor MATERIAL` per cell for borders and paths. A medallion is a panel texture laid on the floor (world-space, 4 m), centred on a cell. Being symmetrical, it survives the block turning | ¼ plus art | none | none |
+| ✅ **Floor inlays and medallions** (borders, and a worn mosaic of the maw in half the halls and the Rift Lord's arena) | `floor MATERIAL` per cell for borders and paths. A medallion is a panel texture laid on the floor (world-space, 4 m), centred on a cell. Being symmetrical, it survives the block turning | ¼ plus art | none | none |
 | ✅ **Wall reliefs and decals** (and tapestries) | Panel surfaces like `descent-arch`: a skull relief, a carved door, a mural, one cell wide and a storey tall on `wall-stone`. And a static decal pool (quads lying on a face, one draw call) for moss, cracks, scorch marks, chains and plaques anywhere | ½ panels, 1 pool | none, one draw | none |
 | ✅ **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees (no chains) | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
-| ✅ **Light in the middle of rooms** (the hall's pillars and braziers) | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
+| ✅ **Light in the middle of rooms** (the hall's pillars and braziers; cressets in the high quarter's upper halves) | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
 | **Light level by area** (Doom's sectors) | An `ambient` header per block (bright halls, dark crypts), sent with the rooms in `lamp-block` as a per-room ambient. `*ambient-scale*` already exists as a global, and the shader already finds each surface's room | 1 | none | none |
 
 ### Tier 2: geometry
@@ -127,7 +127,7 @@ plan is read, that adds detail by rule to every block that asks for it (`dress .
 header), so 140 blueprints don't each need it drawn by hand:
 
 - ✅ a plinth along every wall face, a cornice under the ceiling, and a string course at storey
-  floors in two-storey rooms (not the string course);
+  floors in two-storey rooms (the string course in the high quarter, `dress band`);
 - ✅ pilasters every N m on walls longer than M, skipping doorways, torches, windows and anything
   the plan put against the wall;
 - ✅ beams across spans wider than X, or coffers on flat ceilings (ribs between facing pilasters;
@@ -307,6 +307,45 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![The war tapestry at the end of the hall's aisle](dungeon-variety/tapestry-hall.jpg)
 ![The hunt in the crypt](dungeon-variety/tapestry-crypt.jpg)
 ![The map of the descent over a sarcophagus](dungeon-variety/tapestry-crypt-descent.jpg)
+
+17. ✅ **The canals and the pool dressed.** A plinth, a cornice, pilasters every 4 m with stone
+    ribs springing from 45° corbels over the channel, grey coping slabs along every edge of the
+    banks (`dress coping`), torches that burn only some of the time (`torch Y SKIP`), and sacks,
+    barrels, bones, chains and seeps on the banks. The pool got pillars round its ledge and the same trim.
+
+18. ✅ **The treasury dressed.** A plinth and a carved cornice, a mosaic runner up to the altar, candles on
+    the dais (no braziers: too many lights), tapestries, urns and decals, and behind the altar a relief
+    some of the time (`wall relief`).
+
+19. ✅ **The frozen river made jagged and dressed.** Its shores cut at 45° as the lava rivers' are
+    (`tools/cave_plans.py`), a sealed doorway ending in teeth of ice-rock, and the ice caves' scatter on
+    its snowy banks; all of its blocks, the ford, bends, narrows, slides, spring and sink.
+
+20. ✅ **The high quarter dressed** (the vault, the high hall, the terrace and the galleries). A plinth,
+    a carved string course at the storey line (`dress band`) and a heavier cornice under the 9 m roof,
+    run along the 45° walls too. Tall tapestries (the maw, the giant, the tower) and colossal reliefs (a
+    colossus, a king on a throne of skulls, a wyrm), 6.5 m from nearly the floor to 8 m, a choice rolled
+    per wall that never repeats in a room (`banner a|b|c`), a quarter of the time none; the band breaks
+    behind one and is put back where none hangs. The upper halves are lit by **cressets** in place of
+    their upper torches: iron fire bowls on stone corbels (`cresset Y SKIP DESIGN`), in three bowl
+    designs and three fires (orange, green, blue, with coals, embers and light of their colour), a third
+    of the time none. Free-standing pillars got **a base and a capital** (`dress columns`): plain stone, or
+    by the block's look skulls or bones and a manacle below, demon heads or gargoyles above. The terraces
+    and the walls under the upper floors are the room's wall stone and flagstones. Hanging chandeliers
+    and lanterns were tried first and dropped: from under them a sprite is a flat card.
+
+![Cressets over the galleries' band: one fire of each colour](dungeon-variety/high-cressets.jpg)
+![A tall tapestry on the gallery corner's 45° wall](dungeon-variety/high-corner-tapestry.jpg)
+![The vault's pillars with carved bases and capitals](dungeon-variety/high-columns.jpg)
+![A skull base](dungeon-variety/high-column-base.jpg)
+
+21. ✅ **The maw medallion.** An old worn mosaic of the maw, 2.9 m across, in the middle of half the halls'
+    sunken naves and always in the Rift Lord's arena's plaza (`floor-medallion`, and `-corner` for an
+    even-sized block's middle): tiles missing, cracks, grime and faded colours, so it reads as something
+    the dungeon swallowed, not luxury. A mosaic border and ring in the corridors was turned down as too ornate.
+
+![The maw in the hall's nave](dungeon-variety/medallion-hall.jpg)
+![The maw in the Rift Lord's arena](dungeon-variety/medallion-arena.jpg)
 
 Steps 1 to 3 are about four days and change every level with no new risk to reachability.
 Step 4 is about two more. After that, either the per-room ambient and level themes (variety
