@@ -189,7 +189,7 @@ forge-burn 1 gain=6
 forge-rise 6 gain=10
 forge-wake 1 gain=10
 forge-gather 2 gain=10
-forge-release 11 gain=10
+forge-release 11 gain=16
 forge-rune 12 gain=10
 forge-ring 6 end=1.25 gain=6
 forge-scatter 2 gain=6
@@ -200,4 +200,4 @@ forge-tear 3 gain=6
 forge-maw 2 even gain=10
 forge-chain 3 15 18 19 gain=4 # rattles, variants; 1-8 were knocks, 9-14 all treble
 forge-notice 3 gain=-3
-forge-ward 7 even         # take 6's shimmer over take 3's drone: alone each was all treble or all sub-bass
+forge-ward 3 gain=7 even # the drone alone; 7 layers 6's shimmer over it, 4-6 are all treble
