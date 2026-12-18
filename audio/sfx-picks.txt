@@ -185,17 +185,17 @@ boss-sting 1
 torch-kindle 1
 boss-wake 1 gain=4
 boss-fall 2 gain=6
-forge-burn 1
-forge-rise 6
-forge-wake 1
-forge-gather 2
-forge-release 2
-forge-rune 15
-forge-ring 6 end=1.25
-forge-scatter 2
-forge-dust 2
-forge-strain 6 end=0.75
-forge-crumble 3
-forge-tear 3
-forge-maw 2 even
+forge-burn 1 gain=6
+forge-rise 6 gain=10
+forge-wake 1 gain=10
+forge-gather 2 gain=10
+forge-release 2 gain=10
+forge-rune 12 gain=10
+forge-ring 6 end=1.25 gain=6
+forge-scatter 2 gain=6
+forge-dust 2 gain=6
+forge-strain 6 end=0.75 gain=6
+forge-crumble 3 gain=9
+forge-tear 3 gain=6
+forge-maw 2 even gain=10
 forge-notice 3 gain=-3

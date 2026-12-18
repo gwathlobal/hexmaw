@@ -34,6 +34,11 @@ distance) to the minus this, so at 0.75 it loses 4.5 dB a doubling of distance (
 (defparameter *clip-min-distances* '(:tornado 12.0 :ogre-land 10.0 :ogre-leap 12.0 :step-heavy 8.0 :waterfall 8.0
                                      :firestorm-roar 10.0 :blizzard 8.0 :fire-ring 8.0 :backdraft 10.0 :ash-step 10.0
                                      :flask-shatter 10.0 :flask-explosion 12.0
+                                    ;; The forging is heard from where its view steps back to, and
+                                    ;; the forge's notice from anywhere near it.
+                                    :forge-wake 8.0 :forge-gather 8.0 :forge-dust 8.0 :forge-ring 8.0
+                                    :forge-burn 8.0 :forge-release 8.0 :forge-scatter 8.0 :forge-rune 8.0
+                                    :forge-strain 8.0 :forge-crumble 8.0 :forge-tear 8.0 :forge-maw 6.0
                                     ;; A boss's omens must carry across its arena over the combat music.
                                     :boss-gather-move 16.0 :boss-gather-guard 16.0 :boss-gather-strike 16.0
                                     :boss-break 16.0 :boss-enrage 16.0 :arena-turn 16.0
