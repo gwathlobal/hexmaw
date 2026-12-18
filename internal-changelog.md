@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The colossus relief darkened and greyed to sit in the wall: as a sprite it is lit whatever the light's angle, and stood out brighter than the wall round it.
+
 - A blueprint's banner may name a choice (`banner tall-maw|tall-giant|relief-colossus 8.2 25`), one rolled from where it hangs (`banner-choice`), so the high quarter's walls each get one of the three tall tapestries or the relief, a quarter of the time none; where none hangs the band it would have broken is put back (`deco_bandgap_` pieces, `*band-gap-reach*`, blocks.lisp).
 
 - The high quarter's walls: three tall tapestries (the descent into the Maw, a giant with a maul, the high halls being built; 3.4 × 6.5 m, from 8.2 m nearly to the floor) in the vault, the terrace, the tall hall and on the gallery corner's 45° wall (`add-banner` finds a 45° wall, `diagonal-wall-near`), a torch or two given up for them; a colossal carved relief (a hooded colossus over the Maw, 3.7 × 5.6 m) on the tall hall's west wall; the band breaks behind every tall hanging or relief (`tall-hanging-p`, `cut-runs`).

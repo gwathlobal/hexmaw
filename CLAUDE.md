@@ -5440,11 +5440,13 @@ tools/restyle.py --house data/sprites/banner/tapestry-tall-{maw,giant,tower}.png
 ```
 
 The tall hall's colossal relief (`relief-colossus`, 3.7 × 5.6 m, a banner sprite that never turns, the
-band broken behind it) is one picture from `relief-common.txt` and `relief-colossus.txt`:
+band broken behind it) is one picture from `relief-common.txt` and `relief-colossus.txt`, darkened and greyed
+after slicing: a sprite is lit whatever the light's angle, and at the wall's own tones it stood out brighter:
 
 ```bash
 P=art/prompts; tools/gen_image.py art/relief/colossus.png --prompt "$(cat $P/relief-common.txt $P/relief-colossus.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/wall-stone-2.png --size 1024x1536 -n 2
 python3 tools/slice_frames.py art/relief/colossus-2.png data/sprites/banner --pixel 3.8 --filter box --anchor bottom relief-colossus:1
+python3 -c "from PIL import Image; p='data/sprites/banner/relief-colossus.png'; im=Image.open(p).convert('RGBA'); a=im.getchannel('A'); h,s,v=im.convert('RGB').convert('HSV').split(); o=Image.merge('HSV',(h,s.point(lambda x: round(x*0.55)),v.point(lambda x: round(x*0.52)))).convert('RGB').convert('RGBA'); o.putalpha(a); o.save(p)"
 tools/restyle.py --house data/sprites/banner/relief-colossus.png
 ```
 
