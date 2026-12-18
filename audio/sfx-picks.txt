@@ -190,7 +190,7 @@ forge-rise 6
 forge-wake 1
 forge-gather 2
 forge-release 2
-forge-rune 5
+forge-rune 15
 forge-ring 6 end=1.25
 forge-scatter 2
 forge-dust 2

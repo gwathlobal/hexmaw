@@ -1,0 +1,5 @@
+{
+  "made_from": ["forge-rune-7.wav", "forge-rune-13.wav"],
+  "how": "take 7 (a magical shimmer swelling to 0.4 s) at 0.8, a copy of it an octave down (GStreamer's pitch element, 0.5) at 0.9 for body a headset plays, and take 13 (a low swelling hum) at 0.5 under them, normalised to -1 dBFS",
+  "tool": "gst-launch pitch + python (by hand)"
+}

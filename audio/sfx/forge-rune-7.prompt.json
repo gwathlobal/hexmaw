@@ -1,0 +1,23 @@
+{
+  "prompt": "A rune of power coming into being out of pure magic: a warm, resonant arcane hum swelling up with a shimmer of crystalline sparkles, blooming into a rich glowing magical chord that rings out like a deep singing bowl, mystical and otherworldly, full-bodied with warm low-mids under the shimmer. No footsteps, no knocks, no clunks, no impacts, no percussion. Retro 1990s first-person fantasy game spell sound effect, no music.",
+  "prompt_file": "audio/prompts/sfx-forge-rune.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.5,
+  "output_format": "pcm_44100",
+  "n": 4,
+  "created": 1797553592,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.48,
+    1.48,
+    1.48,
+    1.48
+  ]
+}
