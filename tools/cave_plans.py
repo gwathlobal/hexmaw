@@ -376,9 +376,10 @@ def magma_pool():
 def river():
     g = blank(2, 2)
     put(g, 0, 1, WIDE_NS); put(g, 8, 1, WIDE_NS); down(g, 0, 5, 'www')
-    outline(g, L=[1] * 8, R=[15, 15, 15, 13, 13, 15, 15, 15])
-    fill(g, range(1, 8), range(5, 11), '~')
-    put(g, 2, 2, '$$')
+    outline(g, L=[1, 3, 3, 1, 1, 1, 1, 1], R=[15, 15, 15, 15, 15, 13, 13, 15])
+    # The channel meanders between 45-degree shores, meeting the doorways square.
+    region(g, 1, L=[5, 7, 7, 5, 3, 3, 5, 5], R=[11, 13, 13, 11, 11, 9, 9, 11], fill='~', pairs=POOL)
+    put(g, 2, 3, '$$')
     return g
 
 
@@ -388,6 +389,10 @@ def river_ford():
     outline(g, L=[1] * 12, R=[7, 9, 11, 13, 15, 15, 15, 15, 15, 15, 15, 15])
     fill(g, (7, 8, 9), range(1, 15), '~')
     fill(g, (7, 8, 9), range(6, 10), '.')
+    # Jagged shores: west of the ford the lava bites up into the north bank and the south
+    # bank juts into it, east of it the other way round.
+    put(g, 6, 2, '(())'); put(g, 9, 1, '(())')
+    put(g, 7, 11, '))(('); put(g, 10, 10, '))((')
     put(g, 2, 2, '$$')
     return g
 
@@ -397,8 +402,9 @@ def river_bend():
     put(g, 12, 9, WIDE_NS); down(g, 23, 1, WIDE_EW); down(g, 0, 5, 'www')
     outline(g, L=[9] * 12, R=[23] * 12)
     fill(g, (5, 6, 7), range(1, 9), '.')
-    region(g, 3, L=[17, 15, 13, 13, 13, 13, 13, 13, 13, 13], R=[23, 23, 23, 23, 21, 19, 19, 19, 19, 19],
+    region(g, 3, L=[17, 15, 13, 13, 13, 11, 11, 13, 15, 13], R=[23, 23, 23, 23, 21, 19, 21, 21, 19, 19],
            fill='~', pairs=POOL)
+    put(g, 2, 18, '(())')  # a bite out of the north bank
     return g
 
 
@@ -417,7 +423,8 @@ def stream():
     # Lava wall to wall: no bank to walk, so wading it is the only way along.
     g = blank(1, 2)
     put(g, 0, 1, NARROW_NS); put(g, 8, 1, NARROW_NS); down(g, 0, 5, 'www')
-    outline(g, L=[1] * 8, R=[7] * 8, fill='~')
+    outline(g, L=[1, 1, 3, 3, 1, 1, 1, 1], R=[7, 7, 7, 7, 7, 5, 5, 7], fill='~')
+    lava_rock(g)
     return g
 
 
@@ -438,7 +445,7 @@ def river_narrows():
     # banks run out and its last cell is lava wall to wall.
     put(g, 12, 1, WIDE_NS); put(g, 0, 9, NARROW_NS)
     outline(g, L=[9, 9, 9, 9, 9, 7, 5, 3, 1, 1, 1, 1], R=[15] * 12)
-    region(g, 1, L=[9, 9, 9, 9, 9, 7, 5, 5, 5, 5, 5, 5], R=[15, 15, 15, 15, 15, 13, 11, 11, 11, 11, 11, 11],
+    region(g, 1, L=[9, 9, 9, 9, 9, 7, 5, 5, 5, 3, 3, 5], R=[15, 15, 15, 15, 15, 13, 11, 11, 11, 9, 9, 11],
            fill='~', pairs=POOL)
     lava_rock(g)
     put(g, 7, 3, '//')  # the west bank's tip, dry
@@ -450,9 +457,9 @@ def lava_spring():
     put(g, 12, 9, WIDE_NS); put(g, 0, 9, 'nnnnnn'); down(g, 0, 5, 'www')
     # The east bank runs straight up into the room, 2 m wide, so both banks join here.
     outline(g, L=[7, 5, 3, 1, 1, 1, 1, 1, 3, 5, 7, 9], R=[19, 21, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23])
-    region(g, 3, L=[13, 11, 11, 11, 11, 13, 13, 13, 13, 13], R=[17, 19, 19, 19, 19, 19, 19, 19, 19, 19],
+    region(g, 3, L=[13, 11, 11, 11, 11, 13, 11, 11, 13, 13], R=[17, 19, 21, 21, 19, 19, 19, 21, 19, 19],
            fill='~', pairs=POOL)
-    put(g, 6, 5, 'ii'); put(g, 2, 12, 'mm'); put(g, 9, 20, 'mm')
+    put(g, 6, 5, 'ii'); put(g, 2, 12, 'mm'); put(g, 9, 21, 'mm')
     lava_rock(g)
     return g
 
@@ -461,7 +468,7 @@ def lava_sink():
     g = blank(3, 3)
     put(g, 0, 9, WIDE_NS); down(g, 0, 5, 'www'); down(g, 23, 5, 'eee')
     outline(g, L=[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 5], R=[23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 21, 19])
-    region(g, 1, L=[13, 13, 13, 11, 9, 7, 7, 9, 11], R=[19, 19, 19, 21, 21, 21, 21, 21, 19], fill='~', pairs=POOL)
+    region(g, 1, L=[13, 11, 13, 11, 9, 7, 7, 9, 11], R=[19, 19, 21, 21, 21, 21, 21, 21, 19], fill='~', pairs=POOL)
     lava_rock(g)
     return g
 

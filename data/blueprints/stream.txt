@@ -14,15 +14,17 @@ lips                             ; ragged rock in its doorways, proud of the rev
 scatter lava 12                  ; stones, stalactites and veins along the rock (blueprint.lisp)
 legend
   ~ lava
+  > diagonal \, lava
+  < diagonal /, lava                 ; 45-degree rock standing in lava
   - door stream, lava                ; a narrow river's doorway: all lava
 
 plan 0
 #------#
 #~~~~~~#
-#~~~~~~#
-#~~~~~~#
-#~~~~~~#
-w~~~~~~#
-w~~~~~~#
-w~~~~~~#
+#>>~~~~#
+###~~~~#
+#<<~~~~#
+w~~~~<<#
+w~~~~###
+w~~~~>>#
 #------#

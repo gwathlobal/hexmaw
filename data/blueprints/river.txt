@@ -13,17 +13,19 @@ lips                             ; ragged rock in its doorways, proud of the rev
 scatter lava 12                  ; stones, stalactites and veins along the rock (blueprint.lisp)
 legend
   ~ lava
+  ) diagonal \ floor -0.4 0, lava
+  ( diagonal / floor -0.4 0, lava    ; a shore: floor on one half, lava on the other
   R door river                       ; a wide river's doorway: bank
   = door river, lava                 ; and lava
   $ pickup floor
 
 plan 0
 #RRRR======RRRR#
-#....~~~~~~....#
-#.$$.~~~~~~....#
-#....~~~~~~..//#
-#....~~~~~~..###
-w....~~~~~~..\\#
-w....~~~~~~....#
-w....~~~~~~....#
+#\\..))~~~~))..#
+###$$..~~~~~~..#
+#//..((~~~~((..#
+#..((~~~~~~....#
+w..~~~~~~((..//#
+w..))~~~~....###
+w....~~~~))..\\#
 #RRRR======RRRR#
