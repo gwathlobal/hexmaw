@@ -205,6 +205,9 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                             do (setf low (vmin low (first bounds)) high (vmax high (second bounds)))
                                (cond ((prefixp "plug_" name)
                                       (push (cons (subseq name (length "plug_")) piece) plugs))
+                                     ;; A wedge of a plug, wedge_<n>_plug_<rest> (a sealed river's teeth).
+                                     ((and (plusp (wedge-name-cut name)) (prefixp "plug_" (subseq name 8)))
+                                      (push (cons (subseq name (length "wedge_1_plug_")) piece) plugs))
                                      ;; A plug's trim, drawn only (a plinth).
                                      ((prefixp "deco_plug_" name)
                                       (push (cons (subseq name (length "deco_plug_")) piece) plugs))

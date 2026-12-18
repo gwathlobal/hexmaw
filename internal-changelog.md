@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`, given its date and version when a release is cut. The changelog
+- A sealed lava or frozen river doorway ends in teeth of rock across the river instead of the lava running flat into the wall: its plug brings a slab and 45-degree wedges (`wedge_<n>_plug_`, `river-plug-teeth`). The jagged river plans keep the row by each river doorway plain, so every one gets all three teeth.
 - The lava rivers' shores are jagged: the river, ford, bend, narrows, spring and sink wander in 45-degree teeth between their doorways (`tools/cave_plans.py`), and the stream's rock walls step in and out. Narrower banks strand a few more ogres (24 against 17 over run seeds 1 to 10).
 - The chapel's and treasury's altar stones are teal marble and the treasury's plinth stair stone, not the pale dressed stone that read as plaster.
 - The Deepwardens' pedestals stand on a stair-stone step and are topped with its grey slabs, and the Ashen Temple's are topped with red-brown block: the pale dressed stone read as plaster.

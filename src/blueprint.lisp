@@ -1277,6 +1277,53 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                 (fourth spot) T)))
       (nreverse spots))))
 
+;; The corners a sealed river's tooth cuts from its two wedges, the one at the low end
+;; along the wall (west, or north) and the one at the high end, by the side its doorway is
+;; on: each cuts the corner away from the wall at its own end, so the two meet in a point.
+(defparameter *plug-tooth-cuts* '(:north (3 4) :south (2 1) :west (1 4) :east (2 3)))
+
+(defun river-plug-teeth (blueprint rows side spec centre base top w d nr nc)
+  "The rock a river doorway's plug brings when the doorway is sealed, so its lava ends in
+teeth rather than flat against the wall: for each 1 m square across its middle just
+inside the wall, a slab 0.5 m deep against the wall and two 0.5 m wedges in front of it
+meeting in a point, from the pit's floor to the storey's top, each (X0 Y0 Z0 X1 Y1 Z1 CUT),
+CUT 0 for the slab. Only squares wholly over the river's plain middle (no shore diagonal,
+box or pit edge in them) get one. None for water, whose plug reaches down a storey."
+  (when (and (fourth spec) (not (eq :water (fifth spec))))
+    (let* ((ns (member side '(:north :south)))
+           (lh (/ (fourth spec) 2))
+           (cuts (getf *plug-tooth-cuts* side))
+           ;; The wall's inner face, and which way the block's inside lies from it.
+           (face (ecase side
+                   (:north (+ (/ d -2) *border*)) (:south (- (/ d 2) *border*))
+                   (:west (+ (/ w -2) *border*)) (:east (- (/ w 2) *border*))))
+           (in (if (member side '(:north :west)) 1 -1)))
+      (loop for i from 0 below (round (fourth spec))
+            for a0 = (+ (- centre lh) i)
+            for cells = (if ns
+                            (let ((r (if (eq side :north) 1 (- nr 2)))
+                                  (c (1+ (round (- (+ a0 (/ w 2)) *border*) 0.5))))
+                              (list (list r c) (list r (1+ c))))
+                            (let ((r (1+ (round (- (+ a0 (/ d 2)) *border*))))
+                                  (c (if (eq side :west) 1 (- nc 3))))
+                              (list (list r c) (list r (1+ c)))))
+            for actions = (char-actions blueprint (char (aref rows (first (first cells))) (second (first cells))))
+            when (every (lambda (rc)
+                          (let ((actions (char-actions blueprint (char (aref rows (first rc)) (second rc)))))
+                            (and (middle-cell-p (fifth spec) actions)
+                                 (not (action :diagonal actions)) (not (action :box actions)))))
+                        cells)
+              append (let ((y0 (- base (or (second (or (action :lava actions) (action :pit actions))) *lava-depth*))))
+                       (flet ((piece (b0 b1 d0 d1 cut)
+                                ;; B along the wall, D the depth in from its face.
+                                (let ((p0 (+ face (* in d0))) (p1 (+ face (* in d1))))
+                                  (if ns
+                                      (list b0 y0 (min p0 p1) b1 top (max p0 p1) cut)
+                                      (list (min p0 p1) y0 b0 (max p0 p1) top b1 cut)))))
+                         (list (piece a0 (+ a0 1) 0 0.5 0)
+                               (piece a0 (+ a0 0.5) 0.5 1 (first cuts))
+                               (piece (+ a0 0.5) (+ a0 1) 0.5 1 (second cuts)))))))))
+
 (defun blueprint-geometry (blueprint)
   "The boxes, empties and scene extras of BLUEPRINT's block."
   (let* ((*file* (path blueprint))
@@ -1695,6 +1742,7 @@ there are floor cells all round it for 2 m but by the one wall it stands against
                                  (box "deco_chamfer_" material NIL x0 y0 z0 x1 y1 z1 cut))))
                   (push (list :storey k :side side :kind kind :along centre :width (second spec)
                               :wall (border-wall blueprint rows (first start) (second start))
+                              :teeth (river-plug-teeth blueprint rows side spec centre base top w d nr nc)
                               :position (ecase side
                                           (:north (list centre base (/ d -2)))
                                           (:south (list centre base (/ d 2)))
@@ -1741,6 +1789,14 @@ there are floor cells all round it for 2 m but by the one wall it stands against
               ;; A second piece of the same plug (blocks.lisp drops the ".001").
               (when (getf door :lava-plug)
                 (push (list* (format NIL "plug_~a.001" suffix) (remapped blueprint (getf door :wall)) T (getf door :lava-plug)) boxes))
+              ;; A sealed river ends in teeth of rock across its lava, not flat against the plug.
+              (loop for (x0 y0 z0 x1 y1 z1 cut) in (getf door :teeth)
+                    for n from 101
+                    for material = (remapped blueprint (getf door :wall))
+                    do (push (if (= cut 0)
+                                 (list (format NIL "plug_~a.~3,'0d" suffix n) material T x0 y0 z0 x1 y1 z1)
+                                 (list (format NIL "wedge_~d_plug_~a.~3,'0d" cut suffix n) material T x0 y0 z0 x1 y1 z1 cut))
+                             boxes))
               ;; The wall's trim across the doorway (DRESS-PLAN), more pieces of the plug.
               (let ((n 1))
                 (loop for (k dir prefix material solid x0 y0 z0 x1 y1 z1) in plug-dress

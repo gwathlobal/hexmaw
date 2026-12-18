@@ -5504,7 +5504,12 @@ Blender export that keeps the conventions works the same. Conventions:
 - Meshes named `plug_<rest>` fill the doorway of `connector_<rest>`, flush with the wall
   (`deco_plug_<rest>`, a piece of it drawn only: a blueprint's dressing across the doorway).
   They're left out when the block is placed; `seal-connector` puts them in, and takes the
-  doorway's portal away, to shut a doorway nothing is attached to. A block without one
+  doorway's portal away, to shut a doorway nothing is attached to. A plug piece may be a wedge,
+  `wedge_<n>_plug_<rest>`: a lava or frozen river doorway's plug brings teeth of rock across its
+  middle just inside the wall (`river-plug-teeth`, blueprint.lisp: per square metre a 0.5 m slab
+  and two 0.5 m wedges meeting in a point), so a sealed river ends in jagged rock rather than
+  flat against the wall. Only plain middle squares get one, so keep the row next to a river
+  doorway plain lava (`tools/cave_plans.py`'s jagged shores start a row in). A block without one
   is walled off outside instead, into the next cell, with a warning.
 - Empties named `spawn_<monster>` (e.g. `spawn_imp`) place a monster facing the
   empty's −Z, `spawn_skip30_<monster>` with a 30% chance of none (`spawn-skipped-p`);

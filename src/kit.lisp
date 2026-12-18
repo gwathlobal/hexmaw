@@ -96,13 +96,15 @@ of the plug, if it is plugged."
 (defun doorway-probes (connector)
   "Where to stand 1 m inside CONNECTOR's doorway, just above its floor: its middle, or for
 a river's (lava down the middle) the middle of each bank. A stream's has no banks: its
-middle, in the lava."
-  (let ((p (connector-location connector))
-        (spec (assoc (connector-kind connector) hexmaw.blueprint:*connector-kinds* :test #'string-equal)))
+middle, in the lava, 2 m in, past the teeth of rock its plug brings when it is sealed
+(RIVER-PLUG-TEETH)."
+  (let* ((p (connector-location connector))
+         (spec (assoc (connector-kind connector) hexmaw.blueprint:*connector-kinds* :test #'string-equal))
+         (in (if (and (fourth spec) (flooded-kind-p (first spec))) 2 1)))
     (multiple-value-bind (dx dz)
         (ecase (connector-direction connector)
           (:north (values 0 -1)) (:south (values 0 1)) (:west (values -1 0)) (:east (values 1 0)))
-      (let ((x (- (vx p) dx)) (y (+ (vy p) 0.1)) (z (- (vz p) dz)))
+      (let ((x (- (vx p) (* in dx))) (y (+ (vy p) 0.1)) (z (- (vz p) (* in dz))))
         (if (and (fourth spec) (not (flooded-kind-p (first spec))))
             ;; Along the doorway, halfway across each bank.
             (let ((off (/ (+ (second spec) (fourth spec)) 4)))
