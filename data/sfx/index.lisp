@@ -76,7 +76,7 @@
 (:name "footstep-snow" :files ("footstep-snow.ogg") :seconds (0.337) :space NIL :loop NIL)
 (:name "footstep-stone" :files ("footstep-stone.ogg") :seconds (0.15) :space NIL :loop NIL)
 (:name "forge-burn" :files ("forge-burn.ogg") :seconds (1.36) :space T :loop NIL)
-(:name "forge-chain" :files ("forge-chain-1.ogg" "forge-chain-2.ogg") :seconds (1.0 1.0) :space T :loop NIL)
+(:name "forge-chain" :files ("forge-chain-1.ogg" "forge-chain-2.ogg" "forge-chain-3.ogg") :seconds (1.101 1.05 1.106) :space T :loop NIL)
 (:name "forge-crumble" :files ("forge-crumble.ogg") :seconds (0.812) :space T :loop NIL)
 (:name "forge-dust" :files ("forge-dust.ogg") :seconds (1.0) :space T :loop NIL)
 (:name "forge-gather" :files ("forge-gather.ogg") :seconds (1.6) :space T :loop NIL)

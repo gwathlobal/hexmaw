@@ -1,0 +1,27 @@
+{
+  "prompt": "A heavy iron chain rattling as it is shaken and pulled: a long clattering rattle of many loose metal links jangling and scraping against each other, a continuous jingling clatter that swells and then settles, no single loud impact, no thud. Something straining at its bonds. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "audio/prompts/sfx-forge-chain.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.2,
+  "output_format": "pcm_44100",
+  "n": 6,
+  "created": 1797596682,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    1.2
+  ]
+}
