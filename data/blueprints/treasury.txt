@@ -9,6 +9,7 @@ cells 3 4
 tags room
 weight 1
 material stone 0.6 0.58 0.55
+material marble 0.25 0.45 0.42
 material dais 0.58 0.47 0.30
 material pillar 0.62 0.36 0.30
 legend
@@ -26,9 +27,9 @@ legend
   V box 0 1.0 wall, deco 3.5 top wall, spawn imp west 70     ; an imp in the niche, sometimes: it pounces out once the glass breaks
   & box 0 1.0 wall, deco 3.5 top wall, pickup reward
   P box 0 top pillar                                  ; a pilaster between the pairs
-  S box 0 0.9 stone                                   ; the plinth
+  S box 0 0.9 stair                                   ; the plinth
   % box 0 0.4 dais
-  A box 0 0.4 dais, box 0 1.1 stone, pickup reward    ; the altar stone, 0.7 m over the dais
+  A box 0 0.4 dais, box 0 1.1 marble, pickup reward   ; the altar stone, 0.7 m over the dais
   $ pickup floor
   a box 0 0.4 dais, spawn acolyte|necromancer north
   k spawn imp|knight north

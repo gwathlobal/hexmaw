@@ -7,6 +7,7 @@ tags room
 weight 1
 material rock 0.36 0.32 0.3
 material stone 0.6 0.58 0.55
+material marble 0.25 0.45 0.42
 material ashlar 0.62 0.6 0.56
 material dais 0.58 0.47 0.30
 material beam 0.35 0.25 0.18
@@ -22,7 +23,7 @@ legend
   j glass lancet-ash 1.2 ashlar        ; the Ashen Temple's
   y glass lancet-warden 1.2 ashlar     ; the Deepwardens'
   % box 0 0.4 dais
-  A box 0 1.2 stone, pickup reward    ; the altar stone, 0.8 m over the dais
+  A box 0 1.2 marble, pickup reward   ; the altar stone, 0.8 m over the dais
   b box 0 0.5 beam                    ; a bench
   t torch 2.2
   a spawn acolyte|necromancer south

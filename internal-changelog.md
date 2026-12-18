@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`, given its date and version when a release is cut. The changelog
+- The chapel's and treasury's altar stones are teal marble and the treasury's plinth stair stone, not the pale dressed stone that read as plaster.
 - The Deepwardens' pedestals stand on a stair-stone step and are topped with its grey slabs, and the Ashen Temple's are topped with red-brown block: the pale dressed stone read as plaster.
 - The Free Company's cache pedestal is carved oak like the others' carved stone: its shield and coin were painted red and gold.
 players get is `CHANGELOG.md`, drafted from this one at each release and approved before it
