@@ -1699,7 +1699,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `bare` leaves out the dais and ring (the town's, in the temple's vault). **Bound** (`bind-forge`): in the
   town it is the enemy's device, kept by the Ashen Temple, and a blueprint's `obelisk` cells in its
   block stand obelisks round it, part of its mesh (`forge-boxes`' OBELISKS, `*obelisk*`: its pillars'
-  rune panels, two high), each chained to its nearest pillar (`forge-chain`: links of texel cubes,
+  rune panels, three high, so its chains slope down to the forge), each chained to its nearest pillar (`forge-chain`: links of texel cubes,
   alternately flat and on edge, `*chain-link*`, ember runes on them, one mesh per length, `chain-mesh`,
   bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*ward-colors*`,
   `late-rank` 0.45: drawn in the hash's order, the level's faces behind it covered its light). As it
@@ -6171,7 +6171,8 @@ name; the roles' numbers and step sounds are their templates', `define-monster`,
 `townsfolk` class's initforms): a turnaround, a walk, a flinch, a death to a corpse and, for the guard, a spear thrust, for the
 trainer a two-handed chop with its wooden sword, the
 guard's one set recoloured per faction (`guard-<faction>`). Guards step in armour, commoners and the trainer lightly;
-none of them has a voice. They keep to their posts (`wander-radius` 0; a commoner 3 m, a guard 1.5):
+none of them has a voice. They keep to their posts (`wander-radius` 0; a commoner 3 m, a guard 0.5, standing
+`*guard-pause*`, 4 to 9 s, between steps, `pause-range`):
 drawn off by a fight, a push or a raid, one walks home once it stops hunting, from up to 80 m (its
 `wander` method: `nav-path-to` its `home` once more than its radius and `*post-reach*` away; plain
 `plan-wander` looks only a few metres round and never got home), and there turns back to its

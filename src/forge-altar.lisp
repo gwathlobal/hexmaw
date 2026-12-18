@@ -83,7 +83,7 @@ it lights nothing.")
 ;;; The mesh: each face two triangles, each corner its world position, its normal and its texel
 ;;; in the atlas.
 
-(defparameter *obelisk* '(0.36 2)
+(defparameter *obelisk* '(0.36 3)
   "An obelisk binding the forge (BIND-FORGE): its side, and how many of its pillars' height it stands,
 one on another, its pillars' panels on its faces.")
 

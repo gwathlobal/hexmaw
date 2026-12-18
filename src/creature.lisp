@@ -433,8 +433,13 @@ times (NOTE-GRUDGE): the two are hostile until one dies or it gives up the hunt.
   (setf (slot-value creature 'body-texture) (texture creature))
   (setf (slot-value creature 'base-scaling) (vcopy (scaling creature))))
 
-(defun wander-pause ()
-  (destructuring-bind (lo hi) *wander-pause*
+(defgeneric pause-range (creature)
+  (:documentation "Least and most seconds CREATURE stands between two strolls: *WANDER-PAUSE*.")
+  (:method ((creature T)) *wander-pause*))
+
+(defun wander-pause (&optional creature)
+  "Seconds a wanderer (CREATURE, if given, by its PAUSE-RANGE) stands before moving on."
+  (destructuring-bind (lo hi) (pause-range creature)
     (+ lo (random (float (- hi lo) 0f0)))))
 
 (defun death-duration (creature)
@@ -990,7 +995,7 @@ peace with the player: it talks, and isn't hostile to them (HOSTILE-P).")
 (defun hunting-p (creature)
   (and (attacker-p creature) (< 0 (alert creature)) (hunt-target creature)))
 
-(defun stop-walking (creature &optional (pause (if (hunting-p creature) *chase-pause* (wander-pause))))
+(defun stop-walking (creature &optional (pause (if (hunting-p creature) *chase-pause* (wander-pause creature))))
   "Stand still, walking or attacking, for PAUSE seconds."
   (setf (brain creature) :idle
         (path creature) ()
@@ -1151,7 +1156,7 @@ Blocked for *STUCK-TIME*, it gives up the path. On ice it skids instead (SKID-PA
     (if path
         (setf (path creature) path
               (brain creature) :walking)
-        (setf (idle-timer creature) (wander-pause)))))
+        (setf (idle-timer creature) (wander-pause creature)))))
 
 ;;; Hunting: a creature that can attack notices the player in front of it within
 ;;; *SIGHT-RANGE* (or close behind it), and when hit. While alert it chases the player
