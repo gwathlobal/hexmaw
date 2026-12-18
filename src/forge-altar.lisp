@@ -817,6 +817,49 @@ it, drawn later, covered its light (it writes no depth)."))
 
 (defvar *chain-meshes* NIL "Each chain's mesh, by its number of links: (vertex-array count length).")
 
+(defun grid-quads (nu nv in-p x0 y0 z0 z1 quad &key (rune-p (constantly NIL)) (shades '(1.0 1.0 0.8 0.8 0.9 0.7)))
+  "The faces of the cells (U V), U below NU and V below NV, that IN-P says are solid, each a texel
+cube at X0 + U, Y0 + V, from Z0 to Z1, merged into runs: one face for each straight run of cells
+along U (its faces across Z, and those up and down) or along V (those along X), so a link is tens of
+faces, not hundreds. QUAD gets each face's corners, normal, shade (SHADES: +Z -Z -X +X +Y -Y) and rune
+(RUNE-P of a cell, which breaks a run across Z)."
+  (destructuring-bind (sz+ sz- sx- sx+ sy+ sy-) shades
+    (flet ((runs (count along test fn)
+             ;; FN of each run's first and last index along ALONG where TEST holds, breaking where
+             ;; its key changes.
+             (dotimes (across count)
+               (let ((start NIL) (key NIL))
+                 (dotimes (i (1+ along))
+                   (let ((k (and (< i along) (funcall test i across))))
+                     (when (and start (not (equal k key)))
+                       (funcall fn start (1- i) across key)
+                       (setf start NIL))
+                     (when (and k (null start))
+                       (setf start i key k))))))))
+      ;; Across Z, and up and down: runs along U in each row V.
+      (runs nv nu (lambda (u v) (and (funcall in-p u v) (list (if (funcall rune-p u v) 1.0 0.0))))
+            (lambda (a b v key)
+              (let ((xa (+ x0 a)) (xb (+ x0 b 1)) (ya (+ y0 v)) (yb (+ y0 v 1)) (rune (first key)))
+                (funcall quad (list (list xa ya z1) (list xb ya z1) (list xb yb z1) (list xa yb z1)) '(0 0 1) sz+ rune)
+                (funcall quad (list (list xb ya z0) (list xa ya z0) (list xa yb z0) (list xb yb z0)) '(0 0 -1) sz- rune))))
+      (runs nv nu (lambda (u v) (and (funcall in-p u v) (not (funcall in-p u (1+ v))) '(T)))
+            (lambda (a b v key) (declare (ignore key))
+              (let ((xa (+ x0 a)) (xb (+ x0 b 1)) (y (+ y0 v 1)))
+                (funcall quad (list (list xa y z1) (list xb y z1) (list xb y z0) (list xa y z0)) '(0 1 0) sy+ 0.0))))
+      (runs nv nu (lambda (u v) (and (funcall in-p u v) (not (funcall in-p u (1- v))) '(T)))
+            (lambda (a b v key) (declare (ignore key))
+              (let ((xa (+ x0 a)) (xb (+ x0 b 1)) (y (+ y0 v)))
+                (funcall quad (list (list xa y z0) (list xb y z0) (list xb y z1) (list xa y z1)) '(0 -1 0) sy- 0.0))))
+      ;; Along X: runs along V in each column U.
+      (runs nu nv (lambda (v u) (and (funcall in-p u v) (not (funcall in-p (1- u) v)) '(T)))
+            (lambda (a b u key) (declare (ignore key))
+              (let ((x (+ x0 u)) (ya (+ y0 a)) (yb (+ y0 b 1)))
+                (funcall quad (list (list x ya z0) (list x ya z1) (list x yb z1) (list x yb z0)) '(-1 0 0) sx- 0.0))))
+      (runs nu nv (lambda (v u) (and (funcall in-p u v) (not (funcall in-p (1+ u) v)) '(T)))
+            (lambda (a b u key) (declare (ignore key))
+              (let ((x (+ x0 u 1)) (ya (+ y0 a)) (yb (+ y0 b 1)))
+                (funcall quad (list (list x ya z1) (list x ya z0) (list x yb z0) (list x yb z1)) '(1 0 0) sx+ 0.0)))))))
+
 (defun chain-vertices (links)
   "LINKS interlocking links, alternately on edge and flat, the first on edge, along +X from 0, in texels: 9 floats a
 corner (position about its link's middle, normal, the link's middle's share of the chain's length,
@@ -824,41 +867,30 @@ shade, rune). Returns them and the chain's length in texels."
   (destructuring-bind (len wid wire) *chain-link*
     (let* ((pitch (- len (* 2 wire)))
            (total (+ len (* pitch (1- links))))
+           ;; A texel thinner than its wire is wide: its faces on whole texels, the holes' on half
+           ;; ones, so no jolt lays two in one plane (they flickered).
+           (z1 (/ (1- wire) 2.0))
            (out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T)))
       (flet ((in-ring (u v)
                (and (< -1 u len) (< -1 v wid)
                     ;; Its corners cut, for a rounder link; its hole.
                     (not (and (member u (list 0 (1- len))) (member v (list 0 (1- wid)))))
-                    (not (and (<= wire u (- len wire 1)) (<= wire v (- wid wire 1)))))))
+                    (not (and (<= wire u (- len wire 1)) (<= wire v (- wid wire 1))))))
+             ;; The runes: the middle of each long side, on its faces.
+             (rune-p (u v) (and (member v (list 0 (1- wid))) (<= 4 u (- len 5)))))
         (dotimes (i links)
           (let ((edge (evenp i)) (tc (/ (+ (/ len 2.0) (* i pitch)) total)))
-            (flet ((quad (corners normal shade rune)
-                     ;; On edge, its width is across (Z) and its thickness up (Y): turned a quarter
-                     ;; about its length. Swapping Y and Z mirrored it, which turned its faces inside
-                     ;; out, and with back faces culled half of every other link went missing.
-                     (flet ((turn (p) (if edge (list (first p) (- (third p)) (second p)) p)))
-                       (dolist (k '(0 1 2 0 2 3))
-                         (dolist (v (append (turn (nth k corners)) (turn normal) (list tc shade rune)))
-                           (vector-push-extend (float v 0f0) out))))))
-              (dotimes (u len)
-                (dotimes (v wid)
-                  (when (in-ring u v)
-                    (let* ((x0 (- u (/ len 2.0))) (x1 (+ x0 1)) (y0 (- v (/ wid 2.0))) (y1 (+ y0 1))
-                           ;; A texel thinner than its wire is wide: its faces on whole texels,
-                           ;; the holes' on half ones, so no jolt lays two in one plane (they flickered).
-                           (z1 (/ (1- wire) 2.0)) (z0 (- z1))
-                           ;; The runes: the middle of each long side, on its faces.
-                           (rune (if (and (member v (list 0 (1- wid))) (<= 4 u (- len 5))) 1.0 0.0)))
-                      (quad (list (list x0 y0 z1) (list x1 y0 z1) (list x1 y1 z1) (list x0 y1 z1)) '(0 0 1) 1.0 rune)
-                      (quad (list (list x1 y0 z0) (list x0 y0 z0) (list x0 y1 z0) (list x1 y1 z0)) '(0 0 -1) 1.0 rune)
-                      (unless (in-ring (1- u) v)
-                        (quad (list (list x0 y0 z0) (list x0 y0 z1) (list x0 y1 z1) (list x0 y1 z0)) '(-1 0 0) 0.8 0.0))
-                      (unless (in-ring (1+ u) v)
-                        (quad (list (list x1 y0 z1) (list x1 y0 z0) (list x1 y1 z0) (list x1 y1 z1)) '(1 0 0) 0.8 0.0))
-                      (unless (in-ring u (1+ v))
-                        (quad (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0) 0.9 0.0))
-                      (unless (in-ring u (1- v))
-                        (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7 0.0)))))))))
+            (grid-quads len wid #'in-ring (- (/ len 2.0)) (- (/ wid 2.0)) (- z1) z1
+                        (lambda (corners normal shade rune)
+                          ;; On edge, its width is across (Z) and its thickness up (Y): turned a
+                          ;; quarter about its length. Swapping Y and Z mirrored it, which turned its
+                          ;; faces inside out, and with back faces culled half of every other link
+                          ;; went missing.
+                          (flet ((turn (p) (if edge (list (first p) (- (third p)) (second p)) p)))
+                            (dolist (k '(0 1 2 0 2 3))
+                              (dolist (v (append (turn (nth k corners)) (turn normal) (list tc shade rune)))
+                                (vector-push-extend (float v 0f0) out)))))
+                        :rune-p #'rune-p)))
         (values (coerce out '(simple-array single-float (*))) total)))))
 
 (defparameter *chain-eye* '(8 1 13 12 2)
@@ -891,19 +923,16 @@ texel at 64 a metre)."
           (box 0 thick (+ 1 (- h)) (- h 1) (- h) h '(:x0)))
         ;; The eyelet: a closed loop of cells, U out of the stone, V up, a wire thick across.
         ;; Rounded outside and in: two texels off each outer corner, one into each of the hole's.
-        (flet ((in-loop (u v)
-                 (and (< -1 u len) (< -1 v high)
-                      (<= 2 (+ (min u (- len 1 u)) (min v (- high 1 v))))
-                      (let ((du (min (- u wire) (- len wire 1 u))) (dv (min (- v wire) (- high wire 1 v))))
-                        (or (< du 0) (< dv 0) (= 0 (+ du dv)))))))
-          (dotimes (u (if (eq part :eyelet) len 0))
-            (dotimes (v high)
-              (when (in-loop u v)
-                (let ((x0 (+ thick u)) (y0 (- v (/ high 2.0))))
-                  (box x0 (1+ x0) y0 (1+ y0) (/ wire -2.0) (/ wire 2.0)
-                       (append (when (in-loop (1- u) v) '(:x0)) (when (in-loop (1+ u) v) '(:x1))
-                               (when (in-loop u (1- v)) '(:y0)) (when (in-loop u (1+ v)) '(:y1))
-                               (when (and (= u 0) (< 0 v (1- high))) '(:x0))))))))))
+        (when (eq part :eyelet)
+          (grid-quads len high
+                      (lambda (u v)
+                        (and (< -1 u len) (< -1 v high)
+                             (<= 2 (+ (min u (- len 1 u)) (min v (- high 1 v))))
+                             (let ((du (min (- u wire) (- len wire 1 u))) (dv (min (- v wire) (- high wire 1 v))))
+                               (or (< du 0) (< dv 0) (= 0 (+ du dv))))))
+                      thick (/ high -2.0) (/ wire -2.0) (/ wire 2.0)
+                      (lambda (corners normal shade rune) (declare (ignore rune)) (quad corners normal shade))
+                      :shades '(0.85 0.85 0.8 1.0 0.9 0.7))))
       (values (coerce out '(simple-array single-float (*))) 64))))
 
 (defun eye-hole (face way)

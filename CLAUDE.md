@@ -1733,7 +1733,11 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   faster and trembling harder to the release (`*fight-pull*`, `*fight-shake*`), when it yanks them all at
   once with sparks off every obelisk and its ward flares (`*fight-whip*`, `*fight-ward*`); the
   ward hums (`forge-ward`, a loop at its middle, as loud as it stands strong, `*ward-volume*`); a forging at
-  another forge still holds them. In a sacked town its chains hang broken from the obelisks and
+  another forge still holds them. A link is drawn as runs of texels, not texel by texel (`grid-quads`): four chains and
+  their eight eyes are 21,216 vertices (106,464 a texel at a time). Measured at the vault's lower step
+  facing the forge, vsync off: on this machine's GPU within the noise (2.65 ms a frame with them, 2.62
+  without); `strain-chains` 2 µs a tick, nothing allocated; under llvmpipe ("Slow machines") 134.7 ms a
+  frame against 128.6 without (18 ms more before the runs). In a sacked town its chains hang broken from the obelisks and
   pillars, there is no ward, and it is `awake`, noticing for good. **It notices the player**
   within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own
   tick, `player-near-forge-p`, only in play, at the forge or forging: a menu over the game holds it,
