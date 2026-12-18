@@ -18,7 +18,7 @@ legend
   t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
   P box 0 top pillar
   A box 0 0.9 pedestal-warden, cache  ; the Wardens' carved pedestal
-  d box 0 0.3 stone              ; a step round the plinth
+  d box 0 0.3 stair              ; a step round the pedestal
   + floor mosaic                 ; a runner
   B banner yard 3.1              ; the Deepwardens' own banner (banner.lisp: the yard is their quarter)
   r prop barrel 40               ; supplies (props.lisp)

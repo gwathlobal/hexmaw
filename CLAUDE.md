@@ -4363,7 +4363,8 @@ The factions' cache pedestals are `pedestal-warden`, `pedestal-ash` and `pedesta
 faction's window and its material as references): four 0.5 m panels of the faction's emblem a 2 m strip
 0.9 m tall, cropped to the panel row (the cap and base overhang it, magenta beside them), so a 0.9 m box on
 a floor shows whole panels on any 0.5 m edge. Each stands on a 0.3 m step: a box a plain floor cell looks
-onto gets the room's dressed plinth over its foot.
+onto gets the room's dressed plinth over its foot. Their tops are the stair's grey slabs (the Wardens'), red-brown
+block (the Temple's) and planks (the Company's), never `dressed-stone`, which beside carving reads as plaster.
 
 (`marble`, `coffers` and `mosaic` were generated with `texture-common.txt` and their own prompt, the
 style anchor as the reference, and `beam-2` or `floor-flags-2` as a second for the coffers; the mosaic's prompt is

@@ -17,7 +17,7 @@ legend
   K glass lancet-warden 1.0
   o box 0 1.0 wall, deco 3.5 top wall
   t box 0 1.0 wall, deco 3.5 top wall, torch 2.8
-  d box 0 0.3 stone
+  d box 0 0.3 stair
   A box 0 0.9 pedestal-warden, cache  ; the Wardens' carved pedestal
   + floor mosaic                 ; a runner
   B banner yard 3.1              ; the Deepwardens' own banner (banner.lisp: the yard is their quarter)

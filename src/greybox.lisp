@@ -178,8 +178,8 @@ toward the whiteout's in one."
     (:cult-altar cult-altar marble-black dressed-stone)
     ;; The factions' cache pedestals: a 0.9 m strip of their emblem in four 0.5 m panels on a 1 m
     ;; texture, so it fits a box 0.9 m tall standing on a floor, its panels whole on any 0.5 m edge.
-    (:pedestal-warden pedestal-warden dressed-stone dressed-stone)
-    (:pedestal-ash pedestal-ash dressed-stone dressed-stone)
+    (:pedestal-warden pedestal-warden stair-tread stair-tread)
+    (:pedestal-ash pedestal-ash pillar-stone pillar-stone)
     (:pedestal-company pedestal-company planks planks)
     (:coffers timber coffers coffers)
     (:mosaic wall-stone mosaic ceiling-stone)))
