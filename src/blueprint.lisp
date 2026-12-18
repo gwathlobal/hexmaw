@@ -1000,6 +1000,10 @@ storey above, or the wall above it; NIL if it is open above, or something hangs 
            (let ((up (cell-ceiling blueprint (1+ k) r c)))
              (and up (+ up *storey-height*)))))))
 
+(defparameter *column-cap-steps* '((0.15 0.12) (0.06 0.12))
+  "The plain steps under a column's capital (DRESS-COLUMNS), down from it: how far each is out from
+the shaft and how tall.")
+
 (defun pillar-regions (blueprint k)
   "The free-standing pillars of storey K, as (R0 C0 R1 C1): rectangles of interior cells solid
 the storey's whole height, with no cell round them solid a metre up from its floor."
@@ -1041,9 +1045,17 @@ the base where the pillar starts, the capital under the roof where it ends, in t
                      (funcall box "" (format NIL "~a-base" material) T x0 base z0 x1 (+ base base-h) z1))
                    ;; Its head is here unless it goes on up, under the block's roof or a slab.
                    (unless (member region above :test #'equal)
-                     (let ((roof (if (= k (1- (storeys blueprint))) top (- top *border*))))
+                     (let* ((roof (if (= k (1- (storeys blueprint))) top (- top *border*)))
+                            (under (- roof drop cap-h)))
                        (funcall box "deco_" (format NIL "~a-cap" material) NIL
-                                x0 (- roof drop cap-h) z0 x1 (- roof drop) z1)))))))))
+                                x0 under z0 x1 (- roof drop) z1)
+                       ;; Under it, plain steps back to the shaft (*COLUMN-CAP-STEPS*), so from the
+                       ;; floor it has an outline, not one flat underside.
+                       (loop for (step-out height) in *column-cap-steps*
+                             for y1 = under then y0
+                             for y0 = (- y1 height)
+                             for d = (- out step-out)
+                             do (funcall box "deco_" material NIL (+ x0 d) y0 (+ z0 d) (- x1 d) y1 (- z1 d)))))))))))
 
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX

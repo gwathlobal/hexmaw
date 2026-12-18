@@ -194,6 +194,7 @@ toward the whiteout's in one."
     ;; turned a quarter metre so a panel's middle is on the half metre, as a pillar's edges are; the
     ;; base's on a 1 m texture from the floor, the capital's on 2.5 m, 0.15 m up it, under a roof 9 m
     ;; over a storey floor less the cornice.
+    (:column dressed-stone dressed-stone dressed-stone)
     (:column-base dressed-stone dressed-stone dressed-stone)
     (:column-cap dressed-stone dressed-stone dressed-stone)
     (:column-base-skull column-base-skull dressed-stone dressed-stone)

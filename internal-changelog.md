@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A column's capital stands over two plain steps back to the shaft (`*column-cap-steps*`): seen from the floor it was one flat underside, its carving barely showing.
+
 - Free-standing pillars get a base and a capital (`dress columns`, `dress-columns`, `pillar-regions`): a solid 0.75 m base on the floor and a 0.75 m capital under the cornice, each 0.25 m wider every way. The vault and the high hall have them, plain or, by the block's look, carved (two bases, horned skulls or crossed bones and a manacle, and two capitals, demon heads or gargoyles holding up the roof: four new textures of 0.5 m panels).
 
 - A cresset may be left out (`cresset Y SKIP ...`; 35% in the high blocks), its corbel with it: the corbel's pieces carry its index (`deco_[chamfer_]cresset<i>_`) and an empty at its bowl its skip, so one roll decides both.
