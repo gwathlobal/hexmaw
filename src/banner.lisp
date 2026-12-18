@@ -9,7 +9,8 @@
 ;;;
 ;;; Tapestries hang the same way: WHO the name of one of *TAPESTRIES*, old woven pictures rotting on
 ;;; the dungeon's walls (`banner maw 3.3`), each about 2.5 m wide and 1.5 m tall, and the high quarter's
-;;; tall ones (`banner tall-giant 8.2`), 1.5 m wide and 3 m tall. A banner hangs on a 45° wall too.
+;;; tall ones (`banner tall-giant 8.2`), 3.4 m wide and 6.5 m tall, and a relief carved in stone
+;;; (`banner relief-colossus 8.4`). A banner hangs on a 45° wall too.
 
 (defparameter *banner-factions* '(:ashen-temple :deepwardens :free-company))
 (defparameter *banner-stand-off* 0.05 "Metres off its wall a banner hangs.")
@@ -22,11 +23,12 @@
 (define-asset (hexmaw banner-free-company) image #p"sprites/banner/free-company.png"
   :min-filter :nearest :mag-filter :nearest)
 
-(defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower")
+(defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower" "relief-colossus")
   "The tapestries a blueprint's banner may name: the Maw's cult feeding it, a noble house's hunt,
 knights holding a gate against imps, and a map of the way down; and for the high quarter's tall walls,
-three long hangings about 1.5 m wide and 3 m tall: the descent into the Maw, a giant with a maul, and
-the high halls being built. Each is sprites/banner/tapestry-NAME.")
+three long hangings about 3.4 m wide and 6.5 m tall: the descent into the Maw, a giant with a maul, and
+the high halls being built; and a relief carved in stone, a hooded colossus over the Maw, 6 m tall.
+Each is sprites/banner/tapestry-NAME, a relief sprites/banner/NAME.")
 
 (define-asset (hexmaw tapestry-maw) image #p"sprites/banner/tapestry-maw.png"
   :min-filter :nearest :mag-filter :nearest)
@@ -41,6 +43,8 @@ the high halls being built. Each is sprites/banner/tapestry-NAME.")
 (define-asset (hexmaw tapestry-tall-giant) image #p"sprites/banner/tapestry-tall-giant.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw tapestry-tall-tower) image #p"sprites/banner/tapestry-tall-tower.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw relief-colossus) image #p"sprites/banner/relief-colossus.png"
   :min-filter :nearest :mag-filter :nearest)
 
 (defvar *tapestries-hung* 0 "Tapestries the level built hangs (CLEAR-LEVEL resets it), for its report.")
@@ -84,7 +88,9 @@ when left out by chance (SKIP percent of the time on a generated level, PROP-SKI
     (when (and distance (not (prop-skipped-p at skip)))
       (let* ((tapestry (find who *tapestries* :test #'string-equal))
              (faction (unless tapestry (banner-who-faction who)))
-             (sprite (if tapestry (format NIL "tapestry-~(~a~)" tapestry) (format NIL "~(~a~)" faction)))
+             (sprite (cond ((and tapestry (eql 0 (search "relief-" tapestry))) (string-downcase tapestry))
+                           (tapestry (format NIL "tapestry-~(~a~)" tapestry))
+                           (T (format NIL "~(~a~)" faction))))
              (atlas (read-atlas (format NIL "sprites/banner/~a.lisp" sprite)))
              ;; Sliced at the monsters' 64 px a metre, rod to points.
              (height (/ (getf atlas :cell-height) 64.0))

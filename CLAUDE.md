@@ -5424,14 +5424,26 @@ python3 tools/slice_frames.py art/tapestry/descent-1.png data/sprites/banner --p
 tools/restyle.py --house data/sprites/banner/tapestry-{maw,hunt,war,descent}.png
 ```
 
-The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, about 1.5 × 3 m, hung from
-8.2 m between the band and the cornice; `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on
-the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
+The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, about 3.4 × 6.5 m, hung from
+8.2 m nearly to the floor, the band broken behind them (`tall-hanging-p`, `cut-runs`, blueprint.lisp);
+`add-banner` also finds a 45° wall, `diagonal-wall-near`, as on the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
 and `tapestry-tall-<name>.txt`, 1024 × 1536:
 
 ```bash
-P=art/prompts; tools/gen_image.py art/tapestry/tall-maw.png --prompt "$(cat $P/tapestry-tall-common.txt $P/tapestry-tall-maw.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/deepwardens-1.png --size 1024x1536 -n 1
-for t in maw giant-2 tower; do python3 tools/slice_frames.py art/tapestry/tall-$t.png data/sprites/banner --pixel 7.8 --filter box --anchor bottom tapestry-tall-${t%-2}:1; tools/restyle.py --house data/sprites/banner/tapestry-tall-${t%-2}.png; done
+P=art/prompts; t=maw; tools/gen_image.py art/tapestry/tall-$t.png --prompt "$(cat $P/tapestry-tall-common.txt $P/tapestry-tall-$t.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/deepwardens-1.png --size 1024x1536 -n 1
+python3 tools/slice_frames.py art/tapestry/tall-maw.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-maw:1
+python3 tools/slice_frames.py art/tapestry/tall-giant-2.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-giant:1
+python3 tools/slice_frames.py art/tapestry/tall-tower.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-tower:1
+tools/restyle.py --house data/sprites/banner/tapestry-tall-{maw,giant,tower}.png
+```
+
+The tall hall's colossal relief (`relief-colossus`, 3.7 × 5.6 m, a banner sprite that never turns, the
+band broken behind it) is one picture from `relief-common.txt` and `relief-colossus.txt`:
+
+```bash
+P=art/prompts; tools/gen_image.py art/relief/colossus.png --prompt "$(cat $P/relief-common.txt $P/relief-colossus.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/wall-stone-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/relief/colossus-2.png data/sprites/banner --pixel 3.8 --filter box --anchor bottom relief-colossus:1
+tools/restyle.py --house data/sprites/banner/relief-colossus.png
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

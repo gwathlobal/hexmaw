@@ -23,8 +23,7 @@ legend
   $ pickup floor
   & pickup reward
   R box 0 2.5 stone, pickup reward
-  X banner tall-tower 8.2 30                    ; a tall tapestry in the upper tier (banner.lisp)
-  Z banner tall-giant 8.2 30                    ; a tall tapestry in the upper tier (banner.lisp)
+  X banner tall-tower 8.2 30   ; a tall tapestry from 8.2 m nearly to the floor, the band broken behind it (banner.lisp)
 
 plan 0
 ################################
@@ -38,10 +37,10 @@ plan 0
 #.dddddd.......................#
 #.dddddd..................$$...#
 #.dddddd..............mm.......T
-#.dddddd.......................#
-#.dddddd.......................#
-#Xdddddd.......................e
-#..............LL.............Ze
+#Xdddddd.......................#
+#Xdddddd.......................#
+#.dddddd.......................e
+#..............LL..............e
 T..............................e
 ####T####HHHHHHHHHHHHHH####T####
 
@@ -57,7 +56,7 @@ w..MM.....&&............      .#
 #                              #
 #                              #
 #                              #
-T                              T
+#                              T
 #                              #
 #                              #
 #                              #

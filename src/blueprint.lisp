@@ -948,7 +948,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
          (nr (length rows)) (nc (length (aref rows 0)))
          (runs (make-hash-table :test 'equal))      ; (feature dir face y0 y1) -> ((a0 . a1) ...)
          (plug-runs (make-hash-table :test 'equal)) ; the same, across doorways
-         (torches (make-hash-table :test 'equal)))  ; (dir face) -> torch cells' middles along it
+         (torches (make-hash-table :test 'equal))   ; (dir face) -> torch cells' middles along it
+         (band-cuts (make-hash-table :test 'equal))) ; (dir face) -> tall hangings' middles along it
     (labels ((covers (rr cc y0 y1)
                (and (< -1 rr nr) (< -1 cc nc) (cell-covers-up blueprint k rr cc y0 y1)))
              (along (dir r c)
@@ -1012,6 +1013,10 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                     for corner = (and (member rr (list 0 (1- nr))) (member cc (list 0 (1- nc))))
                     when (or (not edge) corner (open-p rr cc))
                     do (multiple-value-bind (a0 a1 face) (along dir r c)
+                         ;; A tall hanging or a relief on this face breaks the band behind it.
+                         (let ((banner (action :banner (char-actions blueprint (char (aref rows r) c)))))
+                           (when (and banner (tall-hanging-p (second banner)))
+                             (push (/ (+ a0 a1) 2) (gethash (list dir face) band-cuts))))
                          (when (action :torch (char-actions blueprint (char (aref rows rr) cc)))
                            (push (/ (+ a0 a1) 2) (gethash (list dir face) torches)))
                          (loop for (feature material . numbers) in (dress blueprint)
@@ -1066,7 +1071,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                      (push (list dir face p (second numbers) depth y1 material) pilasters))
                    (if (eq name :cornice)
                        (push (list dir face depth y0 y1 material merged) cornices)
-                       (loop for (a0 . a1) in merged
+                       (loop for (a0 . a1) in (if (eq name :band) (cut-runs merged (gethash (list dir face) band-cuts)) merged)
                              do (dress-box box dir face depth a0 a1 (+ base y0) (+ base y1) material NIL)))))))
          runs)
         ;; Ribs: a beam from each pilaster on a north or west face to the one facing it. It rests on
@@ -1148,6 +1153,24 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                           (dress-box plug dir face (third numbers) (- p (/ width 2)) (+ p (/ width 2))
                                      (+ base y0) (+ base y1) material T)))))))))
            plug-runs))))))
+
+(defparameter *hanging-half-width* 2.0
+  "Half the width of the band a tall hanging or relief breaks (DRESS-PLAN): it hangs in front of it.")
+
+(defun tall-hanging-p (who)
+  "True if a banner of WHO is one of the high quarter's tall tapestries or a relief, as tall as the
+band is high: the band breaks round it rather than running across it."
+  (or (eql 0 (search "tall-" who)) (eql 0 (search "relief-" who))))
+
+(defun cut-runs (runs centres)
+  "RUNS, (A0 . A1) each, with *HANGING-HALF-WIDTH* either side of each of CENTRES cut out."
+  (let ((runs (copy-list runs)))
+    (dolist (m centres runs)
+      (let ((c0 (- m *hanging-half-width*)) (c1 (+ m *hanging-half-width*)))
+        (setf runs (loop for (a0 . a1) in runs
+                         if (or (<= a1 c0) (>= a0 c1)) collect (cons a0 a1)
+                         else nconc (append (when (> c0 (+ a0 1e-3)) (list (cons a0 c0)))
+                                            (when (> a1 (+ c1 1e-3)) (list (cons c1 a1))))))))))
 
 (defun dress-box (box dir face depth a0 a1 y0 y1 material solid)
   "A box of trim DEPTH out into the room from the face at FACE (looked onto from DIR's side),
