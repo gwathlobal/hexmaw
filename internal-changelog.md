@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The canals are dressed: a stone arch over the water on a pilaster each side (ribs may now span an open channel), a plinth and cornice, a coping of grey slabs along each bank's edge, chains, seeps and moss on the walls, and sacks, bones, barrels and crates where the banks are wide enough.
+
 - The river bend's inner bank ends in a 45° rock corner, 2 m across, rather than a square one.
 
 - No water drips from the stalactites of a block with lava (the lava caves and rivers): they still hang there, dry.

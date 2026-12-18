@@ -1071,7 +1071,8 @@ A0 to A1 along it, Y0 to Y1 up, through BOX (BLUEPRINT-GEOMETRY's)."
 
 (defun rib-clear-p (blueprint k dir from to p width ceiling)
   "True if every cell under a rib WIDTH wide at P along DIR's faces, from FROM to TO across, is
-plain floor under a ceiling CEILING high: nothing for the rib to run into."
+plain floor or open (a canal's channel, which it arches over) under a ceiling CEILING high:
+nothing for the rib to run into."
   (multiple-value-bind (nr nc) (plan-size blueprint)
     (flet ((inside (lo hi a0 a1) (and (< lo (- a1 1e-3)) (< (+ a0 1e-3) hi))))
       (loop for r below nr
@@ -1081,7 +1082,9 @@ plain floor under a ceiling CEILING high: nothing for the rib to run into."
                                     (or (not (if (eq dir :north)
                                                  (and (inside x0 x1 (- p (/ width 2)) (+ p (/ width 2))) (inside z0 z1 from to))
                                                  (and (inside z0 z1 (- p (/ width 2)) (+ p (/ width 2))) (inside x0 x1 from to))))
-                                        (and (dress-floor-p blueprint k r c)
+                                        (and (or (dress-floor-p blueprint k r c)
+                                                 (equal (char-actions blueprint (char (aref (rows (find k (plans blueprint) :key #'storey)) r) c))
+                                                        '((:open))))
                                              (let ((ceil (cell-ceiling blueprint k r c))) (and ceil (near ceil ceiling))))))))))))
 
 ;; A cave's doorways (`lips`): where a cave meets a built block, the two blocks' reveals lay flush,
