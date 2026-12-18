@@ -1711,7 +1711,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   time (`*chain-pull*`, `strain-chains`, `jerk-chain`): it snaps taut and bounces back past slack
   (`*chain-bounce*`), swings sideways (`*chain-swing*`), and a whip runs up it from the forge's end
   with a light on it (`*chain-whip*`, `whip-chain`, `step-yank`: up to three humps at once, whole
-  texels, in its vertex shader), sparks fly at its obelisk and it rattles (`forge-chain`), its links jolting by whole texels and its runes glowing as loud as
+  texels, in its vertex shader), sparks fly at its obelisk and it rattles (`forge-chain`), trembling (bent as one, each link turned along the bend, so they stay hooked:
+  `bend_at` in its vertex shader, `*chain-tremble*`; still between jerks) and its runes glowing as loud as
   the take playing is heard (its envelope, `rattle-envelope`, `step-rattle`), sparks and a smaller whip
   flying again on its loudest beats; the ward rises. A clip in make_sfx.py's `ENVELOPES` has each file's loudness
   every 20th of a second in the sound index (`:envelopes`, `sfx-envelopes`), so a new pick in the

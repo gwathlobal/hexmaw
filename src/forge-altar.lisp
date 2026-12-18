@@ -761,14 +761,18 @@ the next's length less two wires along.")
   "Seconds between two jerks while the forge strains against its chains, least and most: one chain at
 a time, each with its rattle (`forge-chain'), which lasts about 1.1 s.")
 (defparameter *chain-pull-decay* 3.0 "How fast a jerk dies away, a second.")
-(defparameter *chain-shake* '(0.012 0.05)
-  "Metres a straining chain's links jolt: as the forge has noticed the player, and in a jerk.")
+(defparameter *chain-shake* '(0.0 0.03)
+  "Metres a straining chain trembles: as the forge has noticed the player, and in a jerk's rattle.
+Held still between jerks: up close a constant tremble popped its links by texels without a break.")
+(defparameter *chain-tremble* 4.0
+  "Times a second a straining chain's tremble runs along it: one wave the chain's length, so its
+links move together and stay hooked (each jolting on its own, they came apart and flickered).")
 (defparameter *chain-run-time* 0.45
   "Seconds the light of a jerk takes to run up a chain to its obelisk, riding the whip of its yank.")
-(defparameter *chain-whip* '(0.3 0.14)
+(defparameter *chain-whip* '(0.18 0.09)
   "Metres the hump a jerk sends up a chain from the forge's end stands up off it: the yank's, and a
 loud beat of its rattle's at its loudest. Runs at the speed of *CHAIN-RUN-TIME*.")
-(defparameter *chain-whip-width* 0.14 "How long a whip's hump is, as a share of the chain's length.")
+(defparameter *chain-whip-width* 0.22 "How long a whip's hump is, as a share of the chain's length.")
 (defparameter *chain-whip-fade* 1.5 "How fast a whip dies away, a second, as it runs.")
 (defparameter *chain-bounce* '(0.9 2.2 4.0)
   "A yanked chain's bounce: how much of its sag it loses at the yank, how many times a second it
@@ -1179,6 +1183,7 @@ the player. A broken one hangs still."
           (uniform program "texel") (float (/ (vdistance (chain-from chain) (chain-to chain)) total) 0f0)
           (uniform program "shake") (float (chain-shake chain) 0f0)
           (uniform program "swing") (float (chain-swing chain) 0f0)
+          (uniform program "tremble") (float *chain-tremble* 0f0)
           (uniform program "wave_age") (chain-wave-ages chain)
           (uniform program "wave_amp") (chain-wave-amps chain)
           (uniform program "wave_speed") (float (/ 1.0 *chain-run-time*) 0f0)
@@ -1205,6 +1210,7 @@ uniform float sag;
 uniform float texel;
 uniform float shake;
 uniform float clock;
+uniform float tremble;
 uniform float swing;
 uniform vec3 wave_age;
 uniform vec3 wave_amp;
@@ -1219,23 +1225,19 @@ out float v_rune;
 out float v_t;
 out vec3 v_light_position;
 
-void main(){
-  vec3 d = to_point - from_point;
-  float t = in_t;
-  // Hanging along a sag, each link turned along the way the chain runs there.
-  vec3 p = from_point + d * t - vec3(0.0, sag * 4.0 * t * (1.0 - t), 0.0);
-  vec3 along = normalize(d - vec3(0.0, sag * 4.0 * (1.0 - 2.0 * t), 0.0));
-  vec3 side = normalize(cross(along, vec3(0.0, 1.0, 0.0)));
-  vec3 up = cross(side, along);
-  // Straining, each link jolts on its own, whole texels at a time.
-  float k = floor(clock * 14.0);
-  float h1 = fract(sin(t * 413.1 + k * 12.7) * 43758.5453) - 0.5;
-  float h2 = fract(sin(t * 271.7 + k * 31.9) * 24634.6345) - 0.5;
-  vec3 jolt = (up * floor(h1 * 2.0 * shake / texel + 0.5) + side * floor(h2 * 2.0 * shake / texel + 0.5)) * texel;
-  // Yanked, it swings, and whips run up it from the forge's end, held at both ends; whole texels.
+// Where the chain hangs at T along it, on its sag.
+vec3 hang_at(float t){
+  return from_point + (to_point - from_point) * t - vec3(0.0, sag * 4.0 * t * (1.0 - t), 0.0);
+}
+
+// How far, in metres, it is bent off its sag at T, up and to the side: the forge's straining, a
+// tremble running along it, its swing and the whips running up it; held at both ends. Smooth along
+// it, so neighbouring links move together and stay hooked through each other.
+vec2 bend_at(float t){
   float held = smoothstep(0.0, 0.12, t) * smoothstep(0.0, 0.12, 1.0 - t);
-  float lift = 0.0;
-  float sway = swing * 4.0 * t * (1.0 - t);
+  float lift = shake * held * sin(6.2832 * (clock * tremble + t));
+  float sway = shake * held * sin(6.2832 * (clock * tremble * 1.37 + t * 1.3) + 1.7)
+             + swing * 4.0 * t * (1.0 - t);
   for (int i = 0; i < 3; i++){
     float a = wave_age[i];
     float x = (t - (1.0 - a * wave_speed)) / wave_width;
@@ -1243,11 +1245,30 @@ void main(){
     lift += g;
     sway += 0.35 * g * (1.0 - 2.0 * mod(float(i), 2.0));
   }
-  jolt += (up * floor(lift / texel + 0.5) + side * floor(sway / texel + 0.5)) * texel;
+  return vec2(lift, sway);
+}
+
+void main(){
+  vec3 d = to_point - from_point;
+  float t = in_t;
+  vec3 p = hang_at(t);
+  // The sag's frame, which the bend is measured in.
+  vec3 along0 = normalize(d - vec3(0.0, sag * 4.0 * (1.0 - 2.0 * t), 0.0));
+  vec3 side0 = normalize(cross(along0, vec3(0.0, 1.0, 0.0)));
+  vec3 up0 = cross(side0, along0);
+  // Each link turned along the bent chain where it is, not slid off it, so they stay hooked.
+  float e = 0.01;
+  vec2 b0 = bend_at(t - e);
+  vec2 b1 = bend_at(t + e);
+  vec3 along = normalize(hang_at(t + e) + up0 * b1.x + side0 * b1.y - hang_at(t - e) - up0 * b0.x - side0 * b0.y);
+  vec3 side = normalize(cross(along, vec3(0.0, 1.0, 0.0)));
+  vec3 up = cross(side, along);
+  // Bent by whole texels.
+  vec2 b = bend_at(t);
+  vec3 bend = (up0 * floor(b.x / texel + 0.5) + side0 * floor(b.y / texel + 0.5)) * texel;
   vec3 shape = (along * position.x + up * position.y + side * position.z) * texel;
-  vec3 world = p + jolt + shape;
-  // Lit where it would be unjolted: a texel's jolt beside a brazier or the forge's lamp stepped its
-  // light, which at 14 jolts a second shimmered like faces fighting.
+  vec3 world = p + bend + shape;
+  // Lit where it hangs unbent: a texel's move beside a brazier or the forge's lamp stepped its light.
   v_light_position = p + shape;
   vec4 view_position = view_matrix * vec4(world, 1.0);
   gl_Position = projection_matrix * view_position;
