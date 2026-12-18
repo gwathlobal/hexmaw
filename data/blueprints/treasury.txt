@@ -14,6 +14,7 @@ material dais 0.58 0.47 0.30
 material pillar 0.62 0.36 0.30
 material frieze 0.60 0.58 0.55
 material mosaic 0.62 0.40 0.30
+material relief 0.60 0.58 0.55
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress cornice frieze
 legend
@@ -50,6 +51,7 @@ legend
   Z banner maw 3.1 40
   p wall, decal plaque 1.3 40                         ; decals (decals.lisp)
   l wall, decal crack 0.8 50
+  L wall relief                                       ; a relief behind the altar, now and then (blocks.lisp's PIECE-MATERIAL)
 
 plan 0
 #####T###l########T#####
@@ -68,4 +70,4 @@ w..........MM..........e
 #tnn&J....rrrr....Y&nnt#
 ######..C%%aa%%C..######
 ######..%%%AA%%%..######
-########################
+########LLLLLLLL########

@@ -886,6 +886,21 @@ cell with a slab and nothing standing in it or sunk into it."
          (notany (lambda (kind) (action kind actions))
                  '(:box :deco :pit :lava :shallow :water :stairs :diagonal :glass :falls :door)))))
 
+(defun low-box-top (blueprint k r c)
+  "If cell R C of storey K is an interior floor cell with only boxes standing on it (a dais, an
+altar, a sarcophagus), how high above the floor the highest reaches; else NIL. Trim above that
+height still runs along the walls behind it: the cornice over a dais."
+  (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
+         (actions (char-actions blueprint (char (aref rows r) c)))
+         (top (- (storey-top blueprint k) (storey-base k))))
+    (when (and (< 0 r (1- (length rows))) (< 0 c (1- (length (aref rows 0)))) (slab-cell-p blueprint k r c)
+               (action :box actions)
+               (notany (lambda (kind) (action kind actions))
+                       '(:deco :pit :lava :shallow :water :stairs :diagonal :glass :falls :door :hang)))
+      (loop for a in actions
+            when (eq (first a) :box)
+              maximize (let ((h (third a))) (if (eq h :top) top h))))))
+
 (defun edge-door-p (blueprint k r c)
   "True if cell R C of storey K is a doorway's floor on the block's border, not in a corner."
   (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
@@ -967,9 +982,10 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                          collect p))))))
       (dotimes (r nr)
         (dotimes (c nc)
-          (when (or (dress-floor-p blueprint k r c) (edge-door-p blueprint k r c))
+          (when (or (dress-floor-p blueprint k r c) (edge-door-p blueprint k r c) (low-box-top blueprint k r c))
             (let ((ceiling (cell-ceiling blueprint k r c))
-                  (edge (edge-door-p blueprint k r c)))
+                  (edge (edge-door-p blueprint k r c))
+                  (standing (and (not (dress-floor-p blueprint k r c)) (low-box-top blueprint k r c))))
               (loop for (dir dr dc) in '((:north -1 0) (:south 1 0) (:west 0 -1) (:east 0 1))
                     for rr = (+ r dr) for cc = (+ c dc)
                     ;; Along the face: the cells before and after this one, on each side.
@@ -992,6 +1008,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                         (:ribs (values NIL NIL))
                                         (:coping (values 0.0 (first numbers))))
                                     (cond ((null y0))
+                                          ;; Over a dais or an altar, only what clears it: the cornice.
+                                          ((and standing (or (< y0 (+ standing 0.05)) (member name '(:pilasters :coping)))))
                                           ((eq name :coping)
                                            (when (open-p rr cc)
                                              (let ((depth (second numbers)) (lo a0) (hi a1))
