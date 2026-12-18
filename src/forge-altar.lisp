@@ -840,10 +840,11 @@ shade, rune). Returns them and the chain's length in texels."
 the stone, and the length out of it, height and wire of the eyelet standing out of the rosette, a
 closed loop upright and square to the face, which the chain's first link, on edge, threads.")
 
-(defun eye-vertices ()
-  "An eye in texels, as CHAIN-VERTICES lays a link: X out of the stone from its face, Y up, Z across;
-a rosette on the face and an eyelet loop standing out of it in the X-Y plane, its cells as a link's.
-Returns them and 64, the length its chain's frame is drawn over (a texel at 64 a metre)."
+(defun eye-vertices (part)
+  "PART of an eye in texels, as CHAIN-VERTICES lays a link, X out of the stone from its face, Y up, Z
+across: :ROSETTE, flat on the face, or :EYELET, a loop standing out of it in the X-Y plane, its cells as
+a link's, turned the way its chain goes. Returns them and 64, the length its frame is drawn over (a
+texel at 64 a metre)."
   (destructuring-bind (rosette thick len high wire) *chain-eye*
     (let ((out (make-array 0 :element-type 'single-float :adjustable T :fill-pointer T))
           (h (/ rosette 2.0)))
@@ -859,8 +860,9 @@ Returns them and 64, the length its chain's frame is drawn over (a texel at 64 a
                  (unless (member :y1 skip) (quad (list (list x0 y1 z1) (list x1 y1 z1) (list x1 y1 z0) (list x0 y1 z0)) '(0 1 0) 0.9))
                  (unless (member :y0 skip) (quad (list (list x0 y0 z0) (list x1 y0 z0) (list x1 y0 z1) (list x0 y0 z1)) '(0 -1 0) 0.7))))
         ;; The rosette, its back on the stone, its corners cut.
-        (box 0 thick (- h) h (+ 1 (- h)) (- h 1) '(:x0))
-        (box 0 thick (+ 1 (- h)) (- h 1) (- h) h '(:x0))
+        (when (eq part :rosette)
+          (box 0 thick (- h) h (+ 1 (- h)) (- h 1) '(:x0))
+          (box 0 thick (+ 1 (- h)) (- h 1) (- h) h '(:x0)))
         ;; The eyelet: a closed loop of cells, U out of the stone, V up, a wire thick across.
         ;; Rounded outside and in: two texels off each outer corner, one into each of the hole's.
         (flet ((in-loop (u v)
@@ -868,7 +870,7 @@ Returns them and 64, the length its chain's frame is drawn over (a texel at 64 a
                       (<= 2 (+ (min u (- len 1 u)) (min v (- high 1 v))))
                       (let ((du (min (- u wire) (- len wire 1 u))) (dv (min (- v wire) (- high wire 1 v))))
                         (or (< du 0) (< dv 0) (= 0 (+ du dv)))))))
-          (dotimes (u len)
+          (dotimes (u (if (eq part :eyelet) len 0))
             (dotimes (v high)
               (when (in-loop u v)
                 (let ((x0 (+ thick u)) (y0 (- v (/ high 2.0))))
@@ -878,18 +880,23 @@ Returns them and 64, the length its chain's frame is drawn over (a texel at 64 a
                                (when (and (= u 0) (< 0 v (1- high))) '(:x0))))))))))
       (values (coerce out '(simple-array single-float (*))) 64))))
 
-(defun eye-point (face out)
-  "Where a chain's end is made fast to the eye on the stone at FACE, OUT the way out of it: the end
-of its first link, on edge, in the eyelet's hole, so the two interlock."
+(defun eye-hole (face way)
+  "The middle of the hole of the eyelet out of the stone at FACE, turned WAY (a unit, level)."
   (destructuring-bind (rosette thick len high wire) *chain-eye*
-    (declare (ignore rosette len high))
-    (v+ face (v* out (/ (+ thick wire 1) *texels-per-metre*)))))
+    (declare (ignore rosette high wire))
+    (v+ face (v* way (/ (+ thick (/ len 2.0)) *texels-per-metre*)))))
+
+(defun eye-end (hole other)
+  "Where a chain from the eyelet whose hole's middle is HOLE toward OTHER ends: its end link's wire
+(CHAIN-VERTICES: a link's first WIRE texels) through the middle of the hole, so the two interlock."
+  (let ((wire (third *chain-link*)))
+    (v- hole (v* (vunit (v- other hole)) (/ wire 2.0 *texels-per-metre*)))))
 
 (defun chain-mesh (links)
   "The mesh of a chain of LINKS links, made once: its vertex array, its corners and its length in
-texels; LINKS :EYE is an eye's (EYE-VERTICES)."
+texels; LINKS :ROSETTE or :EYELET is that part of an eye's (EYE-VERTICES)."
   (or (getf *chain-meshes* links)
-      (multiple-value-bind (data total) (if (eq links :eye) (eye-vertices) (chain-vertices links))
+      (multiple-value-bind (data total) (if (keywordp links) (eye-vertices links) (chain-vertices links))
         (let* ((vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw))
                (stride (* 4 9))
                (vao (make-instance 'vertex-array :vertex-form :triangles
@@ -941,9 +948,19 @@ texels; LINKS :EYE is an eye's (EYE-VERTICES)."
   (:documentation "An iron eye on an obelisk or a forge's pillar that a chain hangs from: drawn as a
 chain is (its links :EYE), straight out of the stone over a texel at 64 a metre, never strained."))
 
-(defun make-chain-eye (face out)
-  "An eye on the stone at FACE, OUT (a unit, level) the way out of it."
-  (make-instance 'chain-eye :from (vcopy face) :to (v+ face out) :links :eye :slack 0.0))
+(defun make-chain-eye (container face out way)
+  "Enter an eye on the stone at FACE, OUT the way out of the face: its rosette flat on it, its eyelet
+standing out WAY (a unit, level), the way its chain goes, so the chain's end link threads it square.
+Returns the middle of the eyelet's hole."
+  (enter (make-instance 'chain-eye :from (vcopy face) :to (v+ face out) :links :rosette :slack 0.0) container)
+  (enter (make-instance 'chain-eye :from (vcopy face) :to (v+ face way) :links :eyelet :slack 0.0) container)
+  (eye-hole face way))
+
+(defun level-way (from to)
+  "The level unit from FROM toward TO."
+  (let ((d (v- to from)))
+    (setf (vy d) 0.0)
+    (vunit d)))
 
 (defun face-toward (centre half toward)
   "The middle of the face of a square upright, CENTRE its middle at a height and HALF its half-side,
@@ -988,24 +1005,26 @@ its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and i
            (floor (vy (forge-base forge))))
       (dolist (centre anchors)
         (let* ((pillar (reduce (lambda (a b) (if (< (vdistance centre a) (vdistance centre b)) a b)) holds))
-               ;; An eye on each face that looks most toward the other, the chain from ring to ring.
-               (anchor (multiple-value-bind (face out) (face-toward centre (/ os 2) pillar)
-                         (enter (make-chain-eye face out) container)
-                         (eye-point face out)))
-               (hold (multiple-value-bind (face out) (face-toward pillar (/ ps 2) centre)
-                       (enter (make-chain-eye face out) container)
-                       (eye-point face out))))
+               ;; An eye on each face that looks most toward the other, its eyelet turned toward the
+               ;; other's; the chain's end links through the middles of their holes.
+               (faces (multiple-value-list (face-toward centre (/ os 2) pillar)))
+               (pfaces (multiple-value-list (face-toward pillar (/ ps 2) centre)))
+               (a-hole (make-chain-eye container (first faces) (second faces) (level-way (first faces) (first pfaces))))
+               (p-hole (make-chain-eye container (first pfaces) (second pfaces) (level-way (first pfaces) (first faces))))
+               (anchor (eye-end a-hole p-hole))
+               (hold (eye-end p-hole a-hole)))
           (setf holds (remove pillar holds))
           (flet ((add (chain) (push chain (forge-chains forge)) (enter chain container))
-                 ;; A broken end, hanging from AT a little toward TOWARD, down to the floor.
+                 ;; A broken end, hanging from the eyelet whose hole is AT a little toward TOWARD,
+                 ;; down to the floor.
                  (stub (at toward)
                    (let* ((out (v- toward at)))
                      (setf (vy out) 0.0)
                      (let ((end (v+ at (v* (vunit out) 0.35))))
                        (setf (vy end) (+ floor 0.03))
-                       (make-forge-chain at end :slack 0.06)))))
+                       (make-forge-chain (eye-end at end) end :slack 0.06)))))
             (if sacked
-                (progn (add (stub anchor hold)) (add (stub hold anchor)))
+                (progn (add (stub a-hole p-hole)) (add (stub p-hole a-hole)))
                 (add (make-forge-chain anchor hold))))))
       (if sacked
           (setf (forge-awake forge) T)
