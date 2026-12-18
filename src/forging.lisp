@@ -517,7 +517,7 @@ UNDO (:UNWEAVE, :DISENCHANT), being destroyed, the rune or weapon from hotbar SL
           (setf *forging* ceremony
                 *game-state* :forging)
           (enter ceremony (scene +main+))
-          (play-sound :forge-wake altar)
+          (play-sound :forge-wake altar *forge-volume*)
           ceremony)))))
 
 (defun ease (k) (let ((k (max 0.0 (min 1.0 k)))) (* k k (- 3.0 (* 2.0 k)))))
@@ -724,8 +724,8 @@ out (FORGING-SWEEP), and the spell's touch burst out of it."
           (restored *player*) :forge
           (restore-flash *player*) *restore-flash-time*)
     (kick-camera (* 0.7 (grand-scale ceremony 0.5)))
-    (play-sound :forge-release top)
-    (play-sound :forge-scatter (v+ top (vec 0 *forging-hang* 0)))
+    (play-sound :forge-release top *forge-volume*)
+    (play-sound :forge-scatter (v+ top (vec 0 *forging-hang* 0)) *forge-volume*)
     (spray-sparks top NIL (round (* 40 (grand-scale ceremony 0.4))) :ramp ramp :speed '(2.0 5.0))
     (when forge
       (dolist (brazier (forge-braziers forge))
@@ -784,7 +784,7 @@ a trail of sparks behind it."
         (enter rune (scene +main+))
         (setf (ceremony-rune ceremony) rune)
         (spray-sparks hang NIL 20 :ramp ramp :speed '(0.8 2.0))
-        (play-sound :forge-rune hang)))
+        (play-sound :forge-rune hang *forge-volume*)))
     (let ((rune (ceremony-rune ceremony)))
       (when rune
         (let* ((since (- time (second *forging-condense*)))
@@ -806,7 +806,7 @@ a trail of sparks behind it."
           (leave rune (container rune))
           (setf *slot-flash* (ceremony-slot ceremony)
                 *slot-flash-left* *slot-flash-time*)
-          (play-sound :forge-rise))))))
+          (play-sound :forge-rise NIL *forge-volume*))))))
 
 (defparameter *enchant-lay-time* 0.7 "Seconds the weapon takes from the hands to over the rune bed, from the gather's start.")
 (defparameter *enchant-rim* '(0.25 1.6 2.4)
@@ -882,7 +882,7 @@ into it, blazing at the release; then carried to its key, turning still and shri
               (leave weapon (container weapon))
               (setf *slot-flash* (ceremony-slot ceremony)
                     *slot-flash-left* *slot-flash-time*)
-              (play-sound :forge-rise))))))))
+              (play-sound :forge-rise NIL *forge-volume*))))))))
 
 (defun forging-view (ceremony time)
   "The player's view at TIME: tilting to the forge and taking it in, pushing in on it through the
@@ -938,13 +938,13 @@ gather and the burn, thrown back out at the release, and turning back at the end
     ;; The hands' cast, slowed, through the gather; done, they go back to rest.
     (when (and (null (cast-time player)) (< (first *forging-gather*) time (+ (first *forging-gather*) 0.05)))
       (setf (last-cast player) spell (cast-time player) 0.0)
-      (play-sound :forge-gather (ceremony-altar ceremony))
+      (play-sound :forge-gather (ceremony-altar ceremony) *forge-volume*)
       ;; The dust it costs, trickling into the maw.
       (let ((forge (ceremony-forge ceremony)))
-        (when (and forge (forge-mouth forge)) (play-sound :forge-dust (forge-mouth forge)))))
+        (when (and forge (forge-mouth forge)) (play-sound :forge-dust (forge-mouth forge) *forge-volume*))))
     ;; The runes' whirl, timed to end at the release, rising as the ring spins up.
     (when (passed-p time dt (max 0.05 (- *forging-release* (* *forging-ring-sound* (ceremony-pace ceremony)))))
-      (play-sound :forge-ring (v+ (ceremony-altar ceremony) (vec 0 *forging-hang* 0))))
+      (play-sound :forge-ring (v+ (ceremony-altar ceremony) (vec 0 *forging-hang* 0)) *forge-volume*))
     (when (cast-time player)
       (incf (cast-time player) (* dt *forging-cast-rate*))
       (unless (cast-position) (setf (cast-time player) NIL)))
@@ -967,7 +967,7 @@ gather and the burn, thrown back out at the release, and turning back at the end
         (setf (ceremony-sigil ceremony) sigil
               (ceremony-lamp ceremony) (add-lamp (v+ (ceremony-altar ceremony) (vec 0 0.35 0))
                                                  (vec 0 0 0) *forging-lamp-radius* :altar T))
-        (play-sound :forge-burn (ceremony-altar ceremony))))
+        (play-sound :forge-burn (ceremony-altar ceremony) *forge-volume*)))
     (let ((sigil (ceremony-sigil ceremony)))
       (when sigil
         (setf (sigil-progress sigil) (float (min 1.0 burn) 0f0)
@@ -1061,9 +1061,9 @@ gather and the burn, thrown back out at the release, and turning back at the end
           (restored *player*) :forge
           (restore-flash *player*) (* 0.6 *restore-flash-time*))
     (kick-camera (* 0.5 (grand-scale ceremony 0.5)))
-    (play-sound :forge-release at)
-    (play-sound :forge-scatter at)
-    (play-sound (if (eq (ceremony-undo ceremony) :disenchant) :forge-tear :forge-crumble) at)
+    (play-sound :forge-release at *forge-volume*)
+    (play-sound :forge-scatter at *forge-volume*)
+    (play-sound (if (eq (ceremony-undo ceremony) :disenchant) :forge-tear :forge-crumble) at *forge-volume*)
     (loop repeat 8
           do (spray-sparks (v+ at (vec 0 (* length (- (random 1.0) 0.5)) 0)) NIL
                            (round (* 6 (grand-scale ceremony 0.5))) :ramp ramp :speed '(1.5 4.0)))
@@ -1110,7 +1110,7 @@ gather and the burn, thrown back out at the release, and turning back at the end
     ;; Its sigil, burnt in under it, fading once it has cracked.
     ;; Its strain builds to the crack (the clip is cut at its height, *UNWEAVE-STRAIN-SOUND*).
     (when (passed-p time dt (- crack *unweave-strain-sound*))
-      (play-sound :forge-strain hang))
+      (play-sound :forge-strain hang *forge-volume*))
     (when (and (<= (second *unweave-arrive*) time) (null (ceremony-sigil ceremony)))
       (let ((sigil (make-forge-sigil spell top (look-yaw ceremony))))
         (setf (sigil-progress sigil) 1.0)
@@ -1164,7 +1164,7 @@ gather and the burn, thrown back out at the release, and turning back at the end
           (leave thing (container thing))
           (setf *slot-flash* (ceremony-slot ceremony)
                 *slot-flash-left* *slot-flash-time*)
-          (play-sound :forge-rise))))
+          (play-sound :forge-rise NIL *forge-volume*))))
     ;; The dust given back, streaming from it into the hands.
     (destructuring-bind (from to rate) *unweave-dust*
       (when (< from after to)

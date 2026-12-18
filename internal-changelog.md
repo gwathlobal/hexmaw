@@ -8,7 +8,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 ## Unreleased
 
 - **The forge's sounds are louder**: 6 dB up, 10 for the six that are mostly sub-bass (wake, gather,
-  release, rune, rise, maw), and heard at full volume out to 8 m (`*clip-min-distances*`).
+  release, rune, rise, maw), heard at full volume out to 8 m (`*clip-min-distances*`), and played
+  at twice their volume (`*forge-volume*`).
 - **The spellforge, more alive.** Near it the forge notices you: its braziers flare one after
   another, its grooves burn brighter, more runes burn over it and red motes drift in its dark maw. A
   forging pours the arcane dust it costs from your hands into the maw, stirring them, and

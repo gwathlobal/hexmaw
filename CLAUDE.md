@@ -1951,7 +1951,7 @@ tools/make_voxels.py data/sprites/voxels $(for l in fire frost shock drain heal 
   `forge-rune`, `forge-rise`; undoing, `forge-strain` (`*unweave-strain-sound*` before the crack, cut
   at its height too), then `forge-release`, `forge-scatter` and `forge-crumble` or `forge-tear`. The
   maw breathes `forge-maw`, a loop at its mouth as loud as the forge has noticed the player
-  (`*maw-volume*`, `maw-sound`). A key or a click ends it at once. The
+  (`*maw-volume*`, `maw-sound`). All of them play at `*forge-volume*` (2, twice a clip's level), with their clips 6 to 10 dB over the others' level, out to 8 m at full volume. A key or a click ends it at once. The
   rune is made before it starts, so nothing of it is saved (`level-effects` leaves its sprites out) and
   a quit mid-way loses nothing. `preload-forging` stages it in `setup-scene`. `*forging-rate*` below 1
   plays it slowly, to look at a beat. To see it: `(game (setf *forge-anywhere* t) (open-forge))` with a

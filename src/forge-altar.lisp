@@ -51,6 +51,10 @@ is dark (*WORLD-LIGHT*), so it shows as the light: its lamp over the rune bed li
 (defparameter *kindle-gap* 0.12 "Seconds between its braziers flaring as it notices the player.")
 (defparameter *kindle-flash* 0.8 "How much brighter its lamp flashes as its braziers flare, fading over a second.")
 (defparameter *maw-motes* 16 "Red motes drifting in its maw's dark once it has noticed the player.")
+(defparameter *forge-volume* 2.0
+  "How loud every sound of the forge and its forgings plays, over the clip's own level: they are
+heard over nothing else, and levelled like every clip they were barely heard.")
+
 (defparameter *maw-volume* 0.8 "How loud its maw breathes once it has fully noticed the player.")
 (defparameter *maw-mote-life* '(1.6 3.4) "Seconds a mote lasts, least and most, fading in and out.")
 (defparameter *maw-mote-speed* 0.08 "Metres a second a mote drifts at most; a forging feeding the maw stirs them to three times it.")
@@ -321,7 +325,7 @@ where each is in the world and how far it shows."
                 when (<= kindle at now)
                   do (spray-sparks (location brazier) NIL 10 :ramp :fire :speed '(1.2 3.0) :spread 0.5)
                      (spray-sparks (location brazier) NIL 4 :kind :ember :ramp :fire :speed '(0.5 1.2)))
-          (when (and *forge-notice-sound* (<= kindle 0.0 now)) (play-sound *forge-notice-sound* (forge-top forge) *forge-notice-volume*))
+          (when (and *forge-notice-sound* (<= kindle 0.0 now)) (play-sound *forge-notice-sound* (forge-top forge) (* *forge-volume* *forge-notice-volume*)))
           (setf (forge-kindle forge) (if (< now 1.5) now NIL)))))
     ;; The lamp over its rune bed, brighter for its notice (the forging sets it while one runs).
     (unless *forging*
@@ -335,7 +339,7 @@ where each is in the world and how far it shows."
     (when (forge-mouth forge)
       (setf (forge-maw-sound forge)
             (hold-loop (forge-maw-sound forge) (and (< 0.02 (forge-notice forge)) :forge-maw)
-                       (forge-mouth forge) (* *maw-volume* (forge-notice forge)))))))
+                       (forge-mouth forge) (* *forge-volume* *maw-volume* (forge-notice forge)))))))
 
 (define-class-shader (forge-altar :vertex-shader)
   "layout (location = 0) in vec3 position;
