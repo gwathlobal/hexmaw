@@ -1,43 +1,60 @@
-; A cistern: a ledge 2 m wide all round, 0.3 m over deep water filling the storey below.
-; The doorways are on the ledge and plug, so it is any 1- to 4-door room. Falling in is
-; a swim back to the ledge and a climb out.
+; A cistern: a ledge 2 m wide all round, 0.3 m over deep water filling the storey below,
+; four columns standing in the water to the roof. The doorways are on the ledge and plug, so
+; it is any 1- to 4-door room. Falling in is a swim back to the ledge and a climb out.
 cells 3 3
 storeys 2
 tags room
 weight 1
+material stone 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material frieze 0.60 0.58 0.55
+dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
+dress cornice frieze
+dress pilasters pillar 4 0.5 0.2 0    ; in line with the columns
+dress coping stair                    ; grey slabs round the water's edge
 legend
   ~ water
+  P wall pillar                      ; a column, from the cistern's floor to the roof
   i spawn any south
   m spawn arc-votary|acolyte south 30
   $ pickup floor
   & water, pickup reward
+  u prop urn 40                      ; props (props.lisp)
+  a prop amphora 50
+  b prop bones 60
+  k prop skulls 60
+  x prop crate 50
+  d wall, decal seep 1.6 50          ; decals on the walls (decals.lisp)
+  o wall, decal moss 0.1 50
+  c wall, decal crack 0.8 50
+  h wall, decal chain 1.0 50
 
 plan 0
 ########################
 ########################
 ########################
 #####~~~~~~~~~~~~~~#####
-#####~~~~~~~~~~~~~~#####
+#####~~PP~~~~~~PP~~#####
 #####~~~~~~~~~~~~~~#####
 #####~~~~~~&&~~~~~~#####
 #####~~~~~~~~~~~~~~#####
-#####~~~~~~~~~~~~~~#####
+#####~~PP~~~~~~PP~~#####
 #####~~~~~~~~~~~~~~#####
 ########################
 ########################
 ########################
 
 plan 1
-#########nnnnnn#########
-#..$$..................#
+####h####nnnnnn#########
+#u.$$.................a#
 #..........ii..........#
 T....              ....T
-#....              ....#
+d....  PP      PP  ....c
 w....              ....e
 w....              .mm.e
 w....              ....e
-#....              ....#
+o....  PP      PP  ....d
 T....              ....T
-#..........mm..........#
-#..................$$..#
-#########ssssss#########
+#.k........mm..........#
+#b.................$$.x#
+#########ssssss#####c###
