@@ -11,8 +11,8 @@ dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey lin
 dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
 legend
   H door high
-  Q wall, cresset 1.4 1               ; an iron fire bowl on a corbel over the band, its fire rolled (props.lisp)
-  q wall, cresset 1.9 1 stone flat     ; the same over an upper floor: the slab alone, above a head and its fire under the roof
+  Q wall, cresset 1.4 35 1               ; an iron fire bowl on a corbel over the band, its fire rolled, a third of the time none (props.lisp)
+  q wall, cresset 1.9 35 1 stone flat     ; the same over an upper floor: the slab alone, above a head and its fire under the roof
 
 plan 0
 #HHHHHHHHHHHHHH#

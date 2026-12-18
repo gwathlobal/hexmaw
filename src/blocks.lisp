@@ -53,6 +53,13 @@ a band gap on a 45° wall) has cut away (1 to 4), or 0."
         (digit-char-p (char name 6))
         0)))
 
+(defun cresset-piece-index (name)
+  "The cresset a piece named deco_cresset<i>_... or deco_chamfer_cresset<i>_... belongs to, or NIL."
+  (let ((at (search "cresset" name)))
+    (when (and at (prefixp "deco_" name))
+      (multiple-value-bind (i end) (parse-integer name :start (+ at 7) :junk-allowed T)
+        (and i (< end (length name)) (char= #\_ (char name end)) i)))))
+
 (defvar *room-hangings* NIL
   "While PLACE-BLOCK hangs a block's banners: the names hung in it so far, which a choice passes
 over (banner.lisp's BANNER-CHOICE), so a room never shows one tapestry or relief twice.")
@@ -190,7 +197,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
   (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
-        (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ()) (band-gaps ())
+        (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ()) (band-gaps ()) (cresset-pieces ()) (cressets ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
     (org.shirakumo.fraf.gltf:with-gltf (gltf path)
@@ -223,6 +230,9 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                      ;; Band a tall hanging stands in front of, put back where it is left out.
                                      ((prefixp "deco_bandgap_" name)
                                       (push piece band-gaps))
+                                     ;; A cresset's corbel, deco_[chamfer_]cresset<i>_...: left out with its bowl.
+                                     ((cresset-piece-index name)
+                                      (push (cons (cresset-piece-index name) piece) cresset-pieces))
                                      ;; A liquid's mesh is only its volume; LIQUID-SURFACE draws it.
                                      ((liquid-name-kind name)
                                       (push (list :kind (liquid-name-kind name) :bounds bounds) liquids))
@@ -245,6 +255,13 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                         (push (list (vcopy (tlocation transform))
                                     (or (and (prefixp "skip" rest) (parse-integer rest :start 4 :junk-allowed T)) 0))
                               torches)))
+                     ;; cresset_[skip<n>_]<i>: where cresset I's bowl stands and its skip.
+                     ((prefixp "cresset_" name)
+                      (let* ((rest (subseq name (length "cresset_")))
+                             (skip (and (prefixp "skip" rest) (parse-integer rest :start 4 :junk-allowed T)))
+                             (rest (if skip (subseq rest (1+ (position #\_ rest))) rest)))
+                        (push (list (parse-integer rest :junk-allowed T) (vcopy (tlocation transform)) (or skip 0))
+                              cressets)))
                      ((prefixp "pickup_" name)
                       (push (list :tier (if (prefixp "pickup_reward" name) :reward :floor)
                                   :position (vcopy (tlocation transform)))
@@ -324,7 +341,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
           :altars (nreverse altars) :caches (nreverse caches)
           :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :props (nreverse props) :decals (nreverse decals) :liquids (nreverse liquids)
-          :arrivals (nreverse arrivals) :npcs (nreverse npcs) :band-gaps (nreverse band-gaps)
+          :arrivals (nreverse arrivals) :npcs (nreverse npcs) :band-gaps (nreverse band-gaps) :cressets (nreverse cressets) :cresset-pieces (nreverse cresset-pieces)
           :falls (loop for (n corner lo) in falls-corners
                        when (string= corner "lo")
                          collect (list lo (third (find-if (lambda (c) (and (string= (first c) n) (string= (second c) "hi")))
@@ -843,6 +860,11 @@ first cave of a system; the generator passes on the choice of the cave block it 
                               (cave-glow-p w))
                          (add-cave-glow w glows)
                          (add-torch container (vx w) (vy w) (vz w)))))
+        ;; Each cresset's corbel, unless its bowl is left out by the same roll (props.lisp).
+        (loop for (i p skip) in (getf def :cressets)
+              unless (prop-skipped-p (world p) skip)
+                do (loop for (j . piece) in (getf def :cresset-pieces)
+                         when (eql i j) do (enter-piece piece container #'world rotation)))
         ;; Props (props.lisp).
         ;; No water drips from the roof of a block with lava.
         (loop with drips = (notany (lambda (l) (eq (getf l :kind) :lava)) (getf def :liquids))

@@ -23,8 +23,8 @@ legend
   M spawn knight|acolyte|necromancer south 30
   Z banner tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, rolled per wall, a quarter of the time none (banner.lisp)
   V banner tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, rolled per wall, a quarter of the time none (banner.lisp)
-  Q wall, cresset 1.4 2               ; an iron fire bowl on a corbel over the band, its fire rolled (props.lisp)
-  q wall, cresset 1.9 2 stone flat     ; the same over an upper floor: the slab alone, above a head and its fire under the roof
+  Q wall, cresset 1.4 35 2               ; an iron fire bowl on a corbel over the band, its fire rolled, a third of the time none (props.lisp)
+  q wall, cresset 1.9 35 2 stone flat     ; the same over an upper floor: the slab alone, above a head and its fire under the roof
 
 plan 0
 ####T####HHHHHHHHHHHHHH####T####
