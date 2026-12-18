@@ -1703,7 +1703,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (`chain-eye`, `*chain-eye*`, `eye-vertices`, on the face looking most toward the other end,
   `face-toward`) (`forge-chain`: links of texel cubes,
   alternately flat and on edge, `*chain-link*`, ember runes on them, one mesh per length, `chain-mesh`,
-  bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*forge-ward-colors*`, Warded's blues and violets,
+  bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*forge-ward-colors*`, Warded's blues and violets, standing
+  on the floor under its ring, `ring-floor`: the pedestal's lower step,
   `late-rank` 0.45: drawn in the hash's order, the level's faces behind it covered its light). As it
   notices the player the chains draw taut (`*chain-taut*`), their runes glow, and it jerks one at a
   time (`*chain-pull*`, `strain-chains`, `jerk-chain`): it snaps taut and bounces back past slack

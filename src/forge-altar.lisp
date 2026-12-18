@@ -952,6 +952,21 @@ that looks most toward TOWARD, and the way out of it: two values."
 
 (defparameter *obelisk-hold* 0.88 "How far up an obelisk, of its height, its chain is made fast.")
 
+(defun ring-floor (centre radius)
+  "The lowest floor under a ring RADIUS round CENTRE, within a metre under CENTRE's height (its top,
+probed in 8 directions): a ward round a forge on a pedestal stands on the step its ring is over,
+not in the air off the top."
+  (let ((low (vy centre)))
+    (loop for a from 0 below 8
+          for x = (float (+ (vx centre) (* radius (cos (* a (/ pi 4))))) 0f0)
+          for z = (float (+ (vz centre) (* radius (sin (* a (/ pi 4))))) 0f0)
+          do (loop for y from (- (vy centre) 0.01) downto (- (vy centre) 1.0) by 0.05
+                   for solid = (solid-at x (float y 0f0) z)
+                   when solid
+                     do (setf low (min low (aref solid 4)))
+                        (return)))
+    low))
+
 (defun bind-forge (container forge obelisks point dh)
   "Chain FORGE to the obelisks with feet at OBELISKS, each to the pillar nearest it, POINT and DH
 its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and it awake."
@@ -989,7 +1004,10 @@ its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and i
                 (add (make-forge-chain anchor hold))))))
       (if sacked
           (setf (forge-awake forge) T)
-          (let ((ward (make-instance 'forge-ward :centre (vcopy (forge-base forge)) :radius *forge-ward-radius*
+          (let ((ward (make-instance 'forge-ward :centre (let ((c (vcopy (forge-base forge))))
+                                                           (setf (vy c) (ring-floor c *forge-ward-radius*))
+                                                           c)
+                                                 :radius *forge-ward-radius*
                                              :colors *forge-ward-colors* :spin 0.15)))
             (setf (aurora-height ward) (first *forge-ward-height*) (aurora-strength ward) (first *forge-ward-strength*)
                   (forge-ward forge) ward)
