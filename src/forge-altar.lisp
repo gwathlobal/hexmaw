@@ -215,8 +215,8 @@ a face. With RING, the ring of runes on the floor round it too."
    (clock :initform 0.0 :accessor forge-clock
           :documentation "Seconds it has run, wrapped at 20 pi, for its glow's pulse and its motes' flicker:
 its own, since *LIGHT-CLOCK* runs on under a menu.")
-   (rattle-gap :initform 0.0 :accessor forge-rattle-gap
-               :documentation "Seconds until a chain's jerk may rattle again (*CHAIN-RATTLE-GAP*)."))
+   (jerk-timer :initform 0.5 :accessor forge-jerk-timer
+               :documentation "Seconds until it jerks one of its chains again (*CHAIN-PULL*)."))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
 (defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring obelisks)
@@ -757,7 +757,9 @@ middle in *LEVEL-ALTARS* and returns it."
 the next's length less two wires along.")
 (defparameter *chain-sag* 0.22 "Metres a chain hangs below its straight line, slack.")
 (defparameter *chain-taut* 0.85 "How much of its sag a chain loses as the forge has noticed the player.")
-(defparameter *chain-pull* '(0.7 1.8) "Seconds between a chain's jerks while the forge strains against it.")
+(defparameter *chain-pull* '(1.0 2.2)
+  "Seconds between two jerks while the forge strains against its chains, least and most: one chain at
+a time, each with its rattle (`forge-chain'), which lasts about 1.1 s.")
 (defparameter *chain-pull-decay* 3.0 "How fast a jerk dies away, a second.")
 (defparameter *chain-shake* '(0.012 0.05)
   "Metres a straining chain's links jolt: as the forge has noticed the player, and in a jerk.")
@@ -844,7 +846,9 @@ shade, rune). Returns them and the chain's length in texels."
    (shake :initform 0.0 :accessor chain-shake)
    (glow :initform (first *chain-glow*) :accessor chain-glow)
    (pull :initform 0.0 :accessor chain-pull :documentation "0 to 1: how hard the forge has just jerked it.")
-   (pull-timer :initform (+ 0.3 (random 1.5)) :accessor chain-pull-timer)
+   (rattle :initform NIL :accessor chain-rattle :documentation "Seconds into its rattle, while it rattles.")
+   (envelope :initform NIL :accessor chain-envelope
+             :documentation "The rattle it plays: one of *CHAIN-RATTLE-ENVELOPES*.")
    (run :initform NIL :accessor chain-run :documentation "Seconds since a jerk's light set off up it, while it runs.")
    (clock :initform (random 100.0) :accessor chain-clock))
   (:documentation "A chain binding the spellforge, its links texel cubes bent along a sag by its vertex shader."))
@@ -904,42 +908,76 @@ its frame (ADD-ALTAR), under its ward; in a sacked town, its chains broken and i
                   (forge-ward forge) ward)
             (enter ward container))))))
 
-(defparameter *chain-rattle-gap* 0.9
-  "Seconds at least between two rattles of a bound forge's chains (`forge-chain'): its four chains
-jerk about three times a second between them, which rattled without a break.")
 (defparameter *chain-rattle-volume* 0.7
   "A chain's rattle, as a share of `*forge-volume*'.")
+(defparameter *chain-rattle-rate* 20.0 "Steps a second of *CHAIN-RATTLE-ENVELOPES*.")
+(defparameter *chain-rattle-envelopes*
+  '(#(0.31 0.34 1.00 0.55 0.68 0.61 0.49 0.28 0.72 0.39 0.91 0.69 0.26 0.13 0.16 0.15 0.16 0.08 0.28 0.04 0.04 0.02 0.01)
+    #(0.26 0.25 0.47 0.43 0.57 0.50 0.35 0.48 0.40 0.35 0.31 1.00 0.91 0.14 0.25 0.07 0.36 0.07 0.04 0.02 0.01 0.00)
+    #(0.02 0.10 0.34 0.35 1.00 0.49 0.64 0.67 0.87 0.13 0.15 0.15 0.31 0.37 0.08 0.06 0.29 0.12 0.15 0.04 0.01 0.01 0.00))
+  "How loud each variant of `forge-chain' is, a step each 20th of a second from its start, its loudest
+1, in the order the game plays them (audio/sfx-picks.txt: takes 19, 15, 18, trimmed as make_sfx.py
+trims them): a jerked chain shakes and glows to the one it plays, and throws sparks on its loudest
+beats, so it rattles as it is heard. Measure them again when the picks change.")
+(defparameter *chain-rattle-peak* 0.7 "How loud, of its loudest, a rattle's beat must be to throw sparks.")
+
+(defun rattle-envelope ()
+  "The envelope of the variant of `forge-chain' the next PLAY-SOUND plays (SFX-TURN)."
+  (let ((sfx (find-sound :forge-chain)))
+    (nth (if sfx (mod (sfx-turn sfx) (length (sfx-files sfx))) 0) *chain-rattle-envelopes*)))
+
+(defun jerk-chain (chain)
+  "The forge jerks CHAIN: it snaps taut, a light runs up it, sparks fly at its obelisk, and it rattles."
+  (let ((at (chain-from chain)))
+    (setf (chain-pull chain) 1.0 (chain-run chain) 0.0
+          (chain-rattle chain) 0.0 (chain-envelope chain) (or (rattle-envelope) (first *chain-rattle-envelopes*)))
+    (spray-sparks at (v- (chain-to chain) at) 7 :ramp :fire :speed '(1.0 2.6) :spread 0.7)
+    (play-sound :forge-chain at (* *forge-volume* *chain-rattle-volume*))))
+
+(defun step-rattle (chain dt)
+  "CHAIN's rattle DT seconds on: how loud it is now, 0 to 1 (0 once it is over), sparks flying at its
+obelisk on each loud beat passed."
+  (let ((env (chain-envelope chain)) (then (chain-rattle chain)))
+    (if (not (and env then))
+        0.0
+        (let* ((now (+ then dt)) (n (length env))
+               (x (* now *chain-rattle-rate*)) (i (floor x)))
+          (loop for k from (1+ (floor (* then *chain-rattle-rate*))) to (min i (- n 2))
+                when (and (<= *chain-rattle-peak* (aref env k)) (<= (aref env (1- k)) (aref env k))
+                          (<= (aref env (1+ k)) (aref env k)))
+                  do (let ((at (chain-from chain)))
+                       (spray-sparks at (v- (chain-to chain) at) 4 :ramp :fire :speed '(0.8 2.0) :spread 0.8)))
+          (cond ((< i (1- n))
+                 (setf (chain-rattle chain) now)
+                 (let ((f (- x i)))
+                   (+ (* (- 1.0 f) (aref env i)) (* f (aref env (1+ i))))))
+                (T (setf (chain-rattle chain) NIL) 0.0))))))
 
 (defun strain-chains (forge dt)
   "Its chains and ward as it strains against them: slack at rest, taut and jerking as it has noticed
 the player. A broken one hangs still."
   (let ((notice (forge-notice forge)) (live (not (forge-awake forge))) (forging *forging*))
-    (setf (forge-rattle-gap forge) (max 0.0 (- (forge-rattle-gap forge) dt)))
+    ;; It jerks one chain at a time while it strains, not while a forging holds it.
+    (when (and live (< 0.5 notice) (not forging) (forge-chains forge)
+               (<= (decf (forge-jerk-timer forge) dt) 0.0))
+      (destructuring-bind (lo hi) *chain-pull*
+        (setf (forge-jerk-timer forge) (+ lo (random (- hi lo)))))
+      (let ((chains (forge-chains forge)))
+        (jerk-chain (nth (random (length chains)) chains))))
     (dolist (chain (forge-chains forge))
       (incf (chain-clock chain) dt)
       (when live
         (destructuring-bind (rest noticed jerk) *chain-glow*
           (destructuring-bind (shake-noticed shake-jerk) *chain-shake*
-            ;; Jerks while it strains, not while a forging holds it.
-            (when (and (< 0.5 notice) (not forging))
-              (when (<= (decf (chain-pull-timer chain) dt) 0.0)
-                (destructuring-bind (lo hi) *chain-pull*
-                  (setf (chain-pull-timer chain) (+ lo (random (- hi lo)))))
-                (setf (chain-pull chain) 1.0 (chain-run chain) 0.0)
-                (let ((at (chain-from chain)))
-                  (spray-sparks at (v- (chain-to chain) at) 7 :ramp :fire :speed '(1.0 2.6) :spread 0.7)
-                  ;; Four chains jerk about three times a second between them: one rattle at a time.
-                  (when (<= (forge-rattle-gap forge) 0.0)
-                    (setf (forge-rattle-gap forge) *chain-rattle-gap*)
-                    (play-sound :forge-chain at (* *forge-volume* *chain-rattle-volume*))))))
             (setf (chain-pull chain) (max 0.0 (- (chain-pull chain) (* *chain-pull-decay* dt))))
             (when (chain-run chain)
               (let ((run (+ (chain-run chain) dt)))
                 (setf (chain-run chain) (if (< run *chain-run-time*) run NIL))))
-            (let ((pull (chain-pull chain)))
+            ;; It snaps taut as it is jerked, and shakes and glows as loud as its rattle is heard.
+            (let ((pull (chain-pull chain)) (rattle (step-rattle chain dt)))
               (setf (chain-sag chain) (* (chain-slack chain) (- 1.0 (* *chain-taut* notice)) (- 1.0 (* 0.8 pull)))
-                    (chain-shake chain) (if forging 0.0 (+ (* shake-noticed notice) (* shake-jerk pull)))
-                    (chain-glow chain) (+ rest (* noticed notice) (* jerk pull))))))))
+                    (chain-shake chain) (if forging 0.0 (+ (* shake-noticed notice) (* shake-jerk rattle)))
+                    (chain-glow chain) (+ rest (* noticed notice) (* jerk (max pull rattle)))))))))
     ;; Its ward rises as it strains, and gives way to a forging's own light.
     (let ((ward (forge-ward forge)))
       (when ward

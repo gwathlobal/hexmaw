@@ -91,7 +91,7 @@ First-person, so stereo is fine (`:speech`).
 | forge-crumble | 3 | P | 1.0 | 3 | `unforging-crack` forging.lisp, an unweaved rune cracking and crumbling |
 | forge-tear | 3 | P | 1.0 | 3 | `unforging-crack` forging.lisp, a weapon's enchantment torn out of it |
 | forge-maw | 3 | P L | 4 | 2 | forge tick forge-altar.lisp, the forge's maw breathing while it has noticed the player |
-| forge-chain | 3 | P | 1.2 | 5 | `strain-chains` forge-altar.lisp, a bound forge's chain jerked taut (at most one each `*chain-rattle-gap*`) |
+| forge-chain | 3 | P | 1.2 | 5 | `strain-chains` forge-altar.lisp, a bound forge's chain jerked taut, one at a time; the chain shakes to the take's envelope (`*chain-rattle-envelopes*`) |
 
 ## Player: body and movement
 

@@ -1703,9 +1703,12 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   alternately flat and on edge, `*chain-link*`, ember runes on them, one mesh per length, `chain-mesh`,
   bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*ward-colors*`,
   `late-rank` 0.45: drawn in the hash's order, the level's faces behind it covered its light). As it
-  notices the player the chains draw taut (`*chain-taut*`), their runes glow, and each jerks now and
-  then (`*chain-pull*`, `strain-chains`): its links jolt by whole texels, sparks fly at its obelisk and
-  a light runs up it; the ward rises. In a sacked town its chains hang broken from the obelisks and
+  notices the player the chains draw taut (`*chain-taut*`), their runes glow, and it jerks one at a
+  time (`*chain-pull*`, `strain-chains`, `jerk-chain`): a light runs up it, sparks fly at its obelisk
+  and it rattles (`forge-chain`), its links jolting by whole texels and its runes glowing as loud as
+  the take playing is heard (`*chain-rattle-envelopes*`, each variant's loudness every 20th of a second,
+  `step-rattle`), sparks flying again on its loudest beats; the ward rises. A new pick of the rattle's
+  takes needs its envelopes measured again. In a sacked town its chains hang broken from the obelisks and
   pillars, there is no ward, and it is `awake`, noticing for good. **It notices the player**
   within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own
   tick, `player-near-forge-p`, only in play, at the forge or forging: a menu over the game holds it,
