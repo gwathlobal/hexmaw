@@ -5601,7 +5601,7 @@ marble marble-black`, white marble pillars and black trim in about half the hall
 **Dressing**: `dress` lines add trim by rule (`dress-plan`, `*dress-features*`), finer than the
 plan's 0.5 × 1 m grid and with no need to draw it, along every face of a wall, pillar or lintel
 that a plain floor cell looks onto (`dress-floor-p`: an interior cell with nothing standing, sunk
-or flowing in it; a `hang` is allowed). `dress plinth MATERIAL [HEIGHT DEPTH]` (0.3, 0.08) runs
+or flowing in it; a `hang` is allowed), and a doorway's floor on the border for the side wall it runs up against at the block's corner (`edge-door-p`), so trim meets the next block's through a doorway wall to wall. `dress plinth MATERIAL [HEIGHT DEPTH]` (0.3, 0.08) runs
 along the foot of the walls, drawn only (`deco`), so the nav grid never sees it; `dress cornice
 MATERIAL [HEIGHT DEPTH]` (0.5, 0.25) under the ceiling, over a doorway whose lintel reaches it,
 solid but above every head (it needs a ceiling: the block's, the slab of the storey above or a wall

@@ -882,6 +882,15 @@ cell with a slab and nothing standing in it or sunk into it."
          (notany (lambda (kind) (action kind actions))
                  '(:box :deco :pit :lava :shallow :water :stairs :diagonal :glass :falls :door)))))
 
+(defun edge-door-p (blueprint k r c)
+  "True if cell R C of storey K is a doorway's floor on the block's border, not in a corner."
+  (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
+         (nr (length rows)) (nc (length (aref rows 0))))
+    (and (or (= r 0) (= c 0) (= r (1- nr)) (= c (1- nc)))
+         (not (and (member r (list 0 (1- nr))) (member c (list 0 (1- nc)))))
+         (action :door (char-actions blueprint (char (aref rows r) c)))
+         (slab-cell-p blueprint k r c))))
+
 (defun cell-ceiling (blueprint k r c)
   "How high above storey K's floor cell R C's ceiling is: the block's ceiling, the slab of the
 storey above, or the wall above it; NIL if it is open above, or something hangs in it."
@@ -947,12 +956,17 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                          collect p))))))
       (dotimes (r nr)
         (dotimes (c nc)
-          (when (dress-floor-p blueprint k r c)
-            (let ((ceiling (cell-ceiling blueprint k r c)))
+          (when (or (dress-floor-p blueprint k r c) (edge-door-p blueprint k r c))
+            (let ((ceiling (cell-ceiling blueprint k r c))
+                  (edge (edge-door-p blueprint k r c)))
               (loop for (dir dr dc) in '((:north -1 0) (:south 1 0) (:west 0 -1) (:east 0 1))
                     for rr = (+ r dr) for cc = (+ c dc)
                     ;; Along the face: the cells before and after this one, on each side.
                     for (sr sc) = (if (zerop dr) '(1 0) '(0 1))
+                    ;; A doorway's cell dresses only the side wall it runs up against at the
+                    ;; block's corner, never its jambs: so a doorway wall to wall (a canal's)
+                    ;; carries the trim on to the block's edge, to meet the next block's.
+                    when (or (not edge) (and (member rr (list 0 (1- nr))) (member cc (list 0 (1- nc)))))
                     do (multiple-value-bind (a0 a1 face) (along dir r c)
                          (when (action :torch (char-actions blueprint (char (aref rows rr) cc)))
                            (push (/ (+ a0 a1) 2) (gethash (list dir face) torches)))

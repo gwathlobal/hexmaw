@@ -12,6 +12,7 @@ dress cornice stone 0.3 0.15
 dress pilasters pillar 4 0.5 0.2 0    ; one in the middle of each wall
 dress ribs pillar 0.4                 ; and a stone arch over the water between them
 legend
+  K door canal, floor stair          ; and on through the doorway
   k floor stair                      ; the coping: grey slabs along the bank's edge
   a prop barrel 50                   ; props (props.lisp)
   x prop crate 60
@@ -38,7 +39,7 @@ plan 0
 ################
 
 plan 1
-#BBBBCCCCCCBBBB#
+#BBBKCCCCCCKBBB#
 w...k      k...e
 w.mmk      kmm.e
 w...k      k...e
