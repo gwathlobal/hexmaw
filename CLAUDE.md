@@ -5427,7 +5427,7 @@ tools/restyle.py --house data/sprites/banner/tapestry-{maw,hunt,war,descent}.png
 The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, about 3.4 × 6.5 m, hung from
 8.2 m nearly to the floor, the band broken behind them (`tall-hanging-p`, `cut-runs`, blueprint.lisp, the cut kept as
 `deco_bandgap_` pieces that `place-block` puts back where nothing hangs); a banner may name a choice, `a|b|c`,
-rolled from where it hangs (`banner-choice`): the high walls take `tall-maw|tall-giant|tall-tower|relief-colossus`, 25% none;
+rolled from where it hangs (`banner-choice`): the high walls take `tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm`, 25% none;
 `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
 and `tapestry-tall-<name>.txt`, 1024 × 1536:
 
@@ -5448,6 +5448,14 @@ P=art/prompts; tools/gen_image.py art/relief/colossus.png --prompt "$(cat $P/rel
 python3 tools/slice_frames.py art/relief/colossus-2.png data/sprites/banner --pixel 3.8 --filter box --anchor bottom relief-colossus:1
 python3 -c "from PIL import Image; p='data/sprites/banner/relief-colossus.png'; im=Image.open(p).convert('RGBA'); a=im.getchannel('A'); h,s,v=im.convert('RGB').convert('HSV').split(); o=Image.merge('HSV',(h,s.point(lambda x: round(x*0.55)),v.point(lambda x: round(x*0.52)))).convert('RGB').convert('RGBA'); o.putalpha(a); o.save(p)"
 tools/restyle.py --house data/sprites/banner/relief-colossus.png
+```
+
+Its two companions are made the same way, from `relief-king.txt` and `relief-wyrm.txt`, each darkened and greyed as the
+colossus is (the same `python3 -c` with its own path) before restyling; the king sliced smaller, so it is under 4 m wide:
+
+```bash
+python3 tools/slice_frames.py art/relief/king-2.png data/sprites/banner --pixel 4.24 --filter box --anchor bottom relief-king:1
+python3 tools/slice_frames.py art/relief/wyrm-1.png data/sprites/banner --pixel 3.82 --filter box --anchor bottom relief-wyrm:1
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- Two more colossal reliefs for the high walls' pool, a horned king on a throne of skulls and a winged wyrm coiled up a column (darkened as the colossus is); a banner's choice is rolled by a full hash of where it hangs, since POINT-ROLL and CELL-HASH gave two vaults' walls the same pair.
+
 - The colossus relief darkened and greyed to sit in the wall: as a sprite it is lit whatever the light's angle, and stood out brighter than the wall round it.
 
 - A blueprint's banner may name a choice (`banner tall-maw|tall-giant|relief-colossus 8.2 25`), one rolled from where it hangs (`banner-choice`), so the high quarter's walls each get one of the three tall tapestries or the relief, a quarter of the time none; where none hangs the band it would have broken is put back (`deco_bandgap_` pieces, `*band-gap-reach*`, blocks.lisp).

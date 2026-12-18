@@ -23,11 +23,13 @@
 (define-asset (hexmaw banner-free-company) image #p"sprites/banner/free-company.png"
   :min-filter :nearest :mag-filter :nearest)
 
-(defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower" "relief-colossus")
+(defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower"
+                             "relief-colossus" "relief-king" "relief-wyrm")
   "The tapestries a blueprint's banner may name: the Maw's cult feeding it, a noble house's hunt,
 knights holding a gate against imps, and a map of the way down; and for the high quarter's tall walls,
 three long hangings about 3.4 m wide and 6.5 m tall: the descent into the Maw, a giant with a maul, and
-the high halls being built; and a relief carved in stone, a hooded colossus over the Maw, 6 m tall.
+the high halls being built; and reliefs carved in stone, about 4 × 5.5 m: a hooded colossus over the
+Maw, a horned king on a throne of skulls, a winged wyrm coiled up a column.
 Each is sprites/banner/tapestry-NAME, a relief sprites/banner/NAME.")
 
 (define-asset (hexmaw tapestry-maw) image #p"sprites/banner/tapestry-maw.png"
@@ -45,6 +47,10 @@ Each is sprites/banner/tapestry-NAME, a relief sprites/banner/NAME.")
 (define-asset (hexmaw tapestry-tall-tower) image #p"sprites/banner/tapestry-tall-tower.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw relief-colossus) image #p"sprites/banner/relief-colossus.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw relief-king) image #p"sprites/banner/relief-king.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw relief-wyrm) image #p"sprites/banner/relief-wyrm.png"
   :min-filter :nearest :mag-filter :nearest)
 
 (defvar *tapestries-hung* 0 "Tapestries the level built hangs (CLEAR-LEVEL resets it), for its report.")
@@ -85,7 +91,16 @@ likely, rolled from where it hangs: so walls differ, and a seed's level keeps it
                      for bar = (position #\| who :start start)
                      collect (subseq who start bar)
                      while bar do (setf start (1+ bar)))))
-    (nth (mod (point-roll at 13) (length names)) names)))
+    ;; Not POINT-ROLL nor CELL-HASH: with both, two vaults' walls rolled the same pair. A full mix
+    ;; of where it hangs (lowbias32's), so neighbouring walls are unrelated.
+    (flet ((mix (h)
+             (setf h (logand #xffffffff (* (logxor h (ash h -16)) #x7feb352d))
+                   h (logand #xffffffff (* (logxor h (ash h -15)) #x846ca68b)))
+             (logxor h (ash h -16))))
+      (let ((h (mix (logand #xffffffff (+ (mix (logand #xffffffff (round (* 4 (vx at)))))
+                                          (* 31 (mix (logand #xffffffff (round (* 4 (vz at))))))
+                                          (round (* 4 (vy at))))))))
+        (nth (mod h (length names)) names)))))
 
 (defun add-banner (container who at &optional (skip 0))
   "WHO's banner, or the tapestry WHO names, hung from AT, against the nearest wall within
