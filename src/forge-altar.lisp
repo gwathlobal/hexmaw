@@ -216,7 +216,10 @@ a face. With RING, the ring of runes on the floor round it too."
           :documentation "Seconds it has run, wrapped at 20 pi, for its glow's pulse and its motes' flicker:
 its own, since *LIGHT-CLOCK* runs on under a menu.")
    (jerk-timer :initform 0.5 :accessor forge-jerk-timer
-               :documentation "Seconds until it jerks one of its chains again (*CHAIN-PULL*)."))
+               :documentation "Seconds until it jerks one of its chains again (*CHAIN-PULL*).")
+   (burst :initform NIL :accessor forge-burst
+          :documentation "True once a forging here has released, and its chains were all yanked at once.")
+   (flare :initform 0.0 :accessor forge-ward-flare :documentation "0 to 1: its ward's flare at a release, dying away."))
   (:documentation "The spellforge's altar, its boxes drawn as one mesh (FORGE-VERTICES)."))
 
 (defmethod initialize-instance :after ((forge forge-altar) &key base yaw bare ring obelisks)
@@ -1106,16 +1109,17 @@ server, or the clip not made): a jerked chain shakes and glows to the envelope o
              (destructuring-bind (loss rate damp) *chain-bounce*
                (- 1.0 (* loss (exp (- (* damp a))) (cos (* 2.0 (float pi 0f0) rate a))))))))))
 
-(defun jerk-chain (chain)
+(defun jerk-chain (chain &key quiet)
   "The forge jerks CHAIN: it snaps taut and bounces, swings, a whip runs up it with a light on it,
-sparks fly at its obelisk, and it rattles."
+sparks fly at its obelisk, and it rattles (QUIET: it shakes to its rattle unheard)."
   (let ((at (chain-from chain)))
     (whip-chain chain (first *chain-whip*))
     (setf (chain-yank chain) 0.0 (chain-swing-side chain) (if (< (random 1.0) 0.5) 1.0 -1.0))
     (setf (chain-pull chain) 1.0 (chain-run chain) 0.0
           (chain-rattle chain) 0.0 (chain-envelope chain) (rattle-envelope))
     (spray-sparks at (v- (chain-to chain) at) 7 :ramp :fire :speed '(1.0 2.6) :spread 0.7)
-    (play-sound :forge-chain at (* *forge-volume* *chain-rattle-volume*))))
+    (unless quiet
+      (play-sound :forge-chain at (* *forge-volume* *chain-rattle-volume*)))))
 
 (defun step-rattle (chain dt)
   "CHAIN's rattle DT seconds on: how loud it is now, 0 to 1 (0 once it is over), sparks flying at its
@@ -1137,17 +1141,54 @@ obelisk on each loud beat passed."
                    (+ (* (- 1.0 f) (aref env i)) (* f (aref env (1+ i))))))
                 (T (setf (chain-rattle chain) NIL) 0.0))))))
 
+(defparameter *fight-pull* '(0.9 0.25)
+  "Seconds between jerks as a forging at a bound forge begins, and at its release's approach: it
+fights its chains harder and harder while its power is used.")
+(defparameter *fight-shake* 0.025 "Metres its chains tremble as it heaves at them, by the release.")
+(defparameter *fight-whip* 0.26 "Metres the whip each chain takes at the release stands up.")
+(defparameter *fight-ward* '(2.4 1.3)
+  "Its ward's height and strength at the release's flare; it rises toward them as the forge heaves.")
+
+(defun forging-here-p (forge)
+  "True while a forging, or an undoing, runs at FORGE."
+  (let ((ceremony *forging*))
+    (and ceremony (eq (ceremony-forge ceremony) forge) *glyph-ring-time*)))
+
 (defun strain-chains (forge dt)
   "Its chains and ward as it strains against them: slack at rest, taut and jerking as it has noticed
-the player. A broken one hangs still."
-  (let ((notice (forge-notice forge)) (live (not (forge-awake forge))) (forging *forging*))
-    ;; It jerks one chain at a time while it strains, not while a forging holds it.
-    (when (and live (< 0.5 notice) (not forging) (forge-chains forge)
-               (<= (decf (forge-jerk-timer forge) dt) 0.0))
-      (destructuring-bind (lo hi) *chain-pull*
-        (setf (forge-jerk-timer forge) (+ lo (random (- hi lo)))))
-      (let ((chains (forge-chains forge)))
-        (jerk-chain (nth (random (length chains)) chains))))
+the player, and fighting them through a forging here, harder and harder to the release, when it
+yanks them all at once. A broken one hangs still."
+  (let* ((live (not (forge-awake forge)))
+         (here (and live (forging-here-p forge)))
+         (forging (and *forging* (not here)))
+         (time (and here *glyph-ring-time*))
+         (burst *glyph-ring-burst*)
+         (heave (if (and here (not (forge-burst forge)))
+                    (max 0.0 (min 1.0 (/ (- time 0.3) (max 0.1 (- burst 0.3)))))
+                    0.0))
+         (notice (if here 1.0 (forge-notice forge))))
+    (setf (forge-ward-flare forge) (max 0.0 (- (forge-ward-flare forge) dt)))
+    (unless here (setf (forge-burst forge) NIL))
+    (cond ((and here (not (forge-burst forge)) (<= burst time))
+           ;; The release: it yanks every chain at once.
+           (setf (forge-burst forge) T (forge-ward-flare forge) 1.0)
+           (loop for chain in (forge-chains forge)
+                 for first = T then NIL
+                 do (jerk-chain chain :quiet (not first))
+                    (whip-chain chain *fight-whip*)
+                    (let ((at (chain-from chain)))
+                      (spray-sparks at NIL 16 :ramp :fire :speed '(1.5 3.5) :spread 0.9))))
+          ;; It jerks one chain at a time while it strains, faster as it fights through a forging.
+          ((and live (< 0.5 notice) (not forging) (not (forge-burst forge)) (forge-chains forge)
+                (<= (decf (forge-jerk-timer forge) dt) 0.0))
+           (setf (forge-jerk-timer forge)
+                 (if here
+                     (destructuring-bind (slow fast) *fight-pull*
+                       (* (+ slow (* (- fast slow) heave)) (+ 0.7 (random 0.6))))
+                     (destructuring-bind (lo hi) *chain-pull*
+                       (+ lo (random (- hi lo))))))
+           (let ((chains (forge-chains forge)))
+             (jerk-chain (nth (random (length chains)) chains)))))
     (dolist (chain (forge-chains forge))
       (incf (chain-clock chain) dt)
       (when live
@@ -1160,18 +1201,24 @@ the player. A broken one hangs still."
             ;; It snaps taut as it is jerked, and shakes and glows as loud as its rattle is heard.
             (let ((pull (chain-pull chain)) (rattle (step-rattle chain dt)) (bounce (step-yank chain dt)))
               (setf (chain-sag chain) (* (chain-slack chain) (- 1.0 (* *chain-taut* notice)) bounce)
-                    (chain-shake chain) (if forging 0.0 (+ (* shake-noticed notice) (* shake-jerk rattle)))
-                    (chain-glow chain) (+ rest (* noticed notice) (* jerk (max pull rattle)))))))))
-    ;; Its ward rises as it strains, and gives way to a forging's own light.
+                    (chain-shake chain) (if forging
+                                            0.0
+                                            (+ (* shake-noticed notice) (* shake-jerk rattle) (* *fight-shake* heave)))
+                    (chain-glow chain) (+ rest (* noticed notice) (* jerk (max pull rattle (* 0.6 heave))))))))))
+    ;; Its ward rises as it strains, higher as it fights a forging here and flaring at the release;
+    ;; it gives way to a forging's own light at another forge.
     (let ((ward (forge-ward forge)))
       (when ward
-        (let ((pull (reduce #'max (forge-chains forge) :key #'chain-pull :initial-value 0.0)))
+        (let ((pull (reduce #'max (forge-chains forge) :key #'chain-pull :initial-value 0.0))
+              (up (max (* 0.45 heave) (forge-ward-flare forge))))
           (destructuring-bind (h0 h1) *forge-ward-height*
             (destructuring-bind (s0 s1) *forge-ward-strength*
-              (setf (aurora-height ward) (+ h0 (* (- h1 h0) (min 1.0 (+ notice (* 0.3 pull)))))
-                    (aurora-strength ward) (if forging
-                                               (max 0.0 (- (aurora-strength ward) (* 2.0 dt)))
-                                               (min s1 (+ s0 (* (- s1 s0) notice) (* 0.15 pull))))))))))))
+              (destructuring-bind (fh fs) *fight-ward*
+                (setf (aurora-height ward) (+ h0 (* (- h1 h0) (min 1.0 (+ notice (* 0.3 pull)))) (* (- fh h1) up))
+                      (aurora-strength ward) (if forging
+                                                 (max 0.0 (- (aurora-strength ward) (* 2.0 dt)))
+                                                 (+ (min s1 (+ s0 (* (- s1 s0) notice) (* 0.15 pull)))
+                                                    (* (- fs s1) up))))))))))))
 
 (defmethod render ((chain forge-chain) (program shader-program))
   (destructuring-bind (vao count total) (chain-mesh (chain-links chain))

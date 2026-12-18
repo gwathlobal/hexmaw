@@ -1716,7 +1716,10 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the take playing is heard (its envelope, `rattle-envelope`, `step-rattle`), sparks and a smaller whip
   flying again on its loudest beats; the ward rises. A clip in make_sfx.py's `ENVELOPES` has each file's loudness
   every 20th of a second in the sound index (`:envelopes`, `sfx-envelopes`), so a new pick in the
-  picker keeps the chains in time. In a sacked town its chains hang broken from the obelisks and
+  picker keeps the chains in time. Through a forging at it (`forging-here-p`) it fights them, jerking faster and
+  faster and trembling harder to the release (`*fight-pull*`, `*fight-shake*`), when it yanks them all at
+  once with sparks off every obelisk and its ward flares (`*fight-whip*`, `*fight-ward*`); a forging at
+  another forge still holds them. In a sacked town its chains hang broken from the obelisks and
   pillars, there is no ward, and it is `awake`, noticing for good. **It notices the player**
   within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own
   tick, `player-near-forge-p`, only in play, at the forge or forging: a menu over the game holds it,
