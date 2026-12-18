@@ -72,11 +72,14 @@ it lights nothing.")
   :min-filter :nearest :mag-filter :nearest)
 
 (defvar *forge-regions* NIL "The atlas's regions, read once from atlas.lisp: name, then (X Y W H) in texels from its bottom left.")
+(defvar *forge-cavity-uv* NIL "Its cavity's box in the atlas, a vec4 made once (FORGE-REGION :CAVITY).")
 
 (defun forge-region (name)
   (unless *forge-regions*
     (with-open-file (in (data-path "textures/forge/atlas.lisp"))
-      (setf *forge-regions* (let ((*read-eval* NIL)) (read in)))))
+      (setf *forge-regions* (let ((*read-eval* NIL)) (read in))
+            ;; Its cavity's box, made once from them, is made again.
+            *forge-cavity-uv* NIL)))
   (or (getf (getf *forge-regions* :regions) name) (error "No forge atlas region ~s." name)))
 
 (defun forge-atlas-size ()
@@ -244,18 +247,38 @@ its own, since *LIGHT-CLOCK* runs on under a menu.")
 (defmethod bind-textures :after ((forge forge-altar))
   (bind (// 'hexmaw 'forge-atlas) :texture0))
 
+(defvar *forge-glow-scratch* (vec3) "Scratch for its glow's colour, set each frame: nothing made.")
+(defvar *forge-fill-scratch* (vec3) "Scratch for its braziers' fill.")
+(defvar *glyph-cell-scratch* (vec2) "Scratch for a rune's cell size.")
+
+(defun forge-cavity-uv ()
+  (or *forge-cavity-uv*
+      (setf *forge-cavity-uv*
+            (destructuring-bind (x y w h) (forge-region :cavity)
+              (destructuring-bind (sw sh) (forge-atlas-size)
+                (vec4 (float (/ x sw) 0f0) (float (/ y sh) 0f0)
+                      (float (/ (+ x w) sw) 0f0) (float (/ (+ y h) sh) 0f0)))))))
+
 (defmethod render ((forge forge-altar) (program shader-program))
+  ;; Nothing made a frame: its colours go through scratch vectors, its cavity's box is made once.
+  (let ((glow *forge-glow-scratch*) (fill *forge-fill-scratch*)
+        (k (float *forge-flare* 0f0)) (from *forge-glow-color*) (to *forge-flare-color*)
+        (f (float (* *forge-fill* (- 1.0 *world-light*)) 0f0)))
+    (setf (vx glow) (+ (vx from) (* k (- (vx to) (vx from))))
+          (vy glow) (+ (vy from) (* k (- (vy to) (vy from))))
+          (vz glow) (+ (vz from) (* k (- (vz to) (vz from)))))
+    (nv* (v<- fill *forge-light-color*) f))
   (setf (uniform program "view_matrix") (view-matrix)
         (uniform program "projection_matrix") (projection-matrix))
   (set-fog-uniforms program)
   (setf (uniform program "light_snap") (float *wall-light-snap* 0f0)
         (uniform program "light_bands") (float *wall-light-bands* 0f0)
-        (uniform program "glow_color") (vlerp *forge-glow-color* *forge-flare-color* *forge-flare*)
+        (uniform program "glow_color") *forge-glow-scratch*
         (uniform program "glow") (float (* (forge-glow forge) (+ 1.0 (* *flare-glow* *forge-flare*)
                                                                  (* *notice-glow* (forge-notice forge)))
                                            (+ *forge-glow* (* *forge-glow-pulse* (sin (* 1.7 (forge-clock forge))))))
                                         0f0)
-        (uniform program "fill") (v* *forge-light-color* (* *forge-fill* (- 1.0 *world-light*)))
+        (uniform program "fill") *forge-fill-scratch*
         (uniform program "wake_centre") (forge-base forge)
         (uniform program "wake_turn") (float (forge-wake forge) 0f0)
         (uniform program "eye") (location (camera (scene +main+)))
@@ -264,9 +287,7 @@ its own, since *LIGHT-CLOCK* runs on under a menu.")
         (uniform program "mote_edge") (third *maw-mote-colors*)
         (uniform program "clock") (float (forge-clock forge) 0f0)
         (uniform program "mote_count") (min 16 *maw-motes*)
-        (uniform program "cavity_uv") (destructuring-bind (x y w h) (forge-region :cavity)
-                                        (destructuring-bind (sw sh) (forge-atlas-size)
-                                          (vec4 (/ x sw) (/ y sh) (/ (+ x w) sw) (/ (+ y h) sh)))))
+        (uniform program "cavity_uv") (forge-cavity-uv))
   (let ((points (forge-mote-points forge)))
     (dotimes (i (min 16 *maw-motes*))
       (setf (uniform program (svref *maw-mote-names* i)) (svref points i))))
@@ -390,9 +411,10 @@ where each is in the world and how far it shows."
   (unless *forging*
     (let ((lamp (forge-lamp forge)))
       (when lamp
-        (v<- (color lamp) (v* *forge-light-color*
-                              (+ 1.0 (* *notice-light* (forge-notice forge))
-                                 (if (forge-kindle forge) (* *kindle-flash* (max 0.0 (- 1.0 (forge-kindle forge)))) 0.0)))))))
+        (nv* (v<- (color lamp) *forge-light-color*)
+             (float (+ 1.0 (* *notice-light* (forge-notice forge))
+                       (if (forge-kindle forge) (* *kindle-flash* (max 0.0 (- 1.0 (forge-kindle forge)))) 0.0))
+                    0f0)))))
   (step-maw-motes forge dt))
 
 (define-class-shader (forge-altar :vertex-shader)
@@ -649,7 +671,10 @@ then flung out from it, dissolving, a trail of sparks behind it, from the releas
       ;; The texels under how far it is gone are left out.
       (setf (uniform program "dissolve") (glyph-gone glyph)
             (uniform program "seed") (float (glyph-seed glyph) 0f0)
-            (uniform program "cell") (vec2 (getf atlas :cell-width) (getf atlas :cell-height))
+            (uniform program "cell") (let ((cell *glyph-cell-scratch*))
+                                       (setf (vx cell) (float (getf atlas :cell-width) 0f0)
+                                             (vy cell) (float (getf atlas :cell-height) 0f0))
+                                       cell)
             (uniform program "tint") (glyph-tint glyph)
             ;; Its colour turns to the light of the rune being forged as the forge flares.
             (uniform program "tint_share") (float (* 0.85 *forge-flare*) 0f0)
