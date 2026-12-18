@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The frozen ford has jagged 45° shores, the ice biting into both banks either side of its causeway as the lava ford's does, and the ice caves' scatter on its snow: ice, frozen remains, glowing crystals, icicles and frost.
+
 - The cornice runs on over a dais, an altar or a sarcophagus standing against a wall (`low-box-top`), where it broke off; the treasury's wall behind its altar is a `relief` wall, a skull or mural now and then.
 
 - The treasury is dressed: a plinth and carved cornice in both rooms, an inlaid mosaic runner up the hall to the altar, candles at the dais's ends, tapestries in the antechamber, an urn, an amphora and a crate, plaques and a crack.

@@ -805,6 +805,10 @@ def frozen_ford():
     outline(g, L=[1] * 12, R=[7, 9, 11, 13, 15, 15, 15, 15, 15, 15, 15, 15])
     fill(g, (7, 8, 9), range(1, 15), '_')
     fill(g, (7, 8, 9), range(6, 10), '.')  # a causeway of snow across
+    # Jagged shores, as the lava river's: either side of the causeway the ice bites into both
+    # banks. The squares by each doorway stay plain ice, so a sealed one ends in its plug's teeth.
+    put(g, 6, 2, '[[]]'); put(g, 10, 2, ']][[')
+    put(g, 6, 10, '[[]]'); put(g, 10, 10, ']][[')
     put(g, 2, 2, '$$'); g[3][0] = 'T'; g[12][4] = 'T'
     return g
 
