@@ -1193,26 +1193,6 @@ fights its chains harder and harder while its power is used.")
 (defparameter *fight-ward* '(2.4 1.3)
   "Its ward's height and strength at the release's flare; it rises toward them as the forge heaves.")
 
-(defparameter *guard-startle-reach* 7.0 "Metres across from a bound forge within which its guards react to its struggle.")
-(defparameter *guard-flinch-chance* 0.3 "The chance a guard near it flinches at each of its jerks.")
-(defparameter *guard-startle-shove* 4.5
-  "Metres a second a guard near it is knocked back from it after a forging's release, as the world runs again.")
-
-(defun startle-guards (forge chance &optional shove)
-  "The guards within *GUARD-STARTLE-REACH* of FORGE, not fighting, flinch, each with CHANCE; with
-SHOVE they reel back from it too."
-  (let ((base (forge-base forge)))
-    (loop for creature across *creatures*
-          when (and (typep creature 'guard) (not (dead creature)) (not (hunting-p creature))
-                    (< (sqrt (+ (expt (- (vx (location creature)) (vx base)) 2)
-                                (expt (- (vz (location creature)) (vz base)) 2)))
-                       *guard-startle-reach*)
-                    (< (random 1.0) chance))
-            do (setf (stagger creature) *stagger-time*)
-               (stop-walking creature (+ 0.5 (random 0.5)))
-               (when shove
-                 (push-creature creature (v- (location creature) base) *guard-startle-shove*)))))
-
 (defun forging-here-p (forge)
   "True while a forging, or an undoing, runs at FORGE."
   (let ((ceremony *forging*))
@@ -1232,10 +1212,7 @@ yanks them all at once. A broken one hangs still."
                     0.0))
          (notice (if here 1.0 (forge-notice forge))))
     (setf (forge-ward-flare forge) (max 0.0 (- (forge-ward-flare forge) dt)))
-    (unless here
-      ;; The forging over, the world runs again: the guards near it reel back from the release.
-      (when (forge-burst forge) (startle-guards forge 1.0 T))
-      (setf (forge-burst forge) NIL))
+    (unless here (setf (forge-burst forge) NIL))
     (cond ((and here (not (forge-burst forge)) (<= burst time))
            ;; The release: it yanks every chain at once.
            (setf (forge-burst forge) T (forge-ward-flare forge) 1.0)
@@ -1255,8 +1232,7 @@ yanks them all at once. A broken one hangs still."
                      (destructuring-bind (lo hi) *chain-pull*
                        (+ lo (random (- hi lo))))))
            (let ((chains (forge-chains forge)))
-             (jerk-chain (nth (random (length chains)) chains)))
-           (unless here (startle-guards forge *guard-flinch-chance*))))
+             (jerk-chain (nth (random (length chains)) chains)))))
     (dolist (chain (forge-chains forge))
       (incf (chain-clock chain) dt)
       (when live

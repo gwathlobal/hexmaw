@@ -7,8 +7,6 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
-- The bound forge's guards react to its struggle: a jerk of its chains may make one flinch, and after a forging, as the world runs again, they flinch and reel back from it (`startle-guards`).
-
 - A held loop picks up a clip the picker swapped in (`hold-loop` starts a voice of the new clip when the one it holds is a freed clip's): the forge's ward and maw, and every other held loop, fell silent for good after a swap.
 
 - The forge's chains and eyes are drawn as runs of texels (`grid-quads`), 21,216 vertices for the town's four chains and eight eyes against 106,464: under llvmpipe they cost about 6 ms a frame at the vault, against about 18.
