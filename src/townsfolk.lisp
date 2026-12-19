@@ -148,9 +148,14 @@ own guard's, :RETAINER, the quarter's.")
           attack-pause 0.4
           chase-speed 3.2
           walk-speed 1.2
-          wander-radius 1.5
+          wander-radius 0.5
           guard-break 0.6)
   :sounds (:step :step-armour))
+
+(defparameter *guard-pause* '(4.0 9.0)
+  "Least and most seconds a guard stands at its post between two steps about it: at the 1 to 3 of
+other wanderers they paced, and a vault's guard stood in the way in now and then.")
+(defmethod pause-range ((guard guard)) *guard-pause*)
 
 (defmethod townsfolk-p ((townsfolk townsfolk)) T)
 (defmethod calm-p ((townsfolk townsfolk)) (not (provoked townsfolk)))
@@ -206,23 +211,33 @@ its own quarter, and leaves the rest of the town to the watch.")
 
 (defparameter *post-reach* 1.0 "Metres past its WANDER-RADIUS from its post beyond which a townsperson walks home.")
 
+(defgeneric post-facing (townsfolk)
+  (:documentation "The yaw TOWNSFOLK turns to, idle at its post: the way it was placed (a guard near
+the Spellforge watches it, forge-altar.lisp).")
+  (:method ((townsfolk townsfolk)) (post-yaw townsfolk)))
+
 ;; A townsperson drawn off by a fight, a push or a raid walks back to its post, and there turns to
 ;; face the way it was placed. PLAN-WANDER only looks a few metres round, so it never got home.
 (defmethod wander ((townsfolk townsfolk))
   (let ((away (vdistance (location townsfolk) (home townsfolk))))
     (cond ((or (sent townsfolk) (not *settlement*) (<= away (+ (wander-radius townsfolk) *post-reach*)))
-           (when (< away *post-reach*)
-             (setf (facing townsfolk) (post-yaw townsfolk)))
-           (if (< 0 (wander-radius townsfolk))
-               (call-next-method)
-               (setf (idle-timer townsfolk) (wander-pause))))
+           (let* ((yaw (post-facing townsfolk))
+                  (off (abs (- (mod (+ (- yaw (facing townsfolk)) pi) (* 2 pi)) pi))))
+             (cond ((< 0.1 off)
+                    ;; Back from a stroll, it turns to face the way it keeps watch, and stands: then
+                    ;; strolls again. Anywhere about its post, since its post may be against a wall.
+                    (setf (facing townsfolk) yaw
+                          (idle-timer townsfolk) (wander-pause townsfolk)))
+                   ((< 0 (wander-radius townsfolk))
+                    (call-next-method))
+                   (T (setf (idle-timer townsfolk) (wander-pause townsfolk))))))
           (T
            (let ((path (nav-path-to (ground-point townsfolk) (home townsfolk) (body-radius townsfolk)
                                     (sprite-height townsfolk) (step-height townsfolk) :max-walk 80.0)))
              (if path
                  (setf (path townsfolk) path
                        (brain townsfolk) :walking)
-                 (setf (idle-timer townsfolk) (wander-pause))))))))
+                 (setf (idle-timer townsfolk) (wander-pause townsfolk))))))))
 
 (defparameter *roles*
   '(("shopkeeper" shopkeeper "shopkeeper") ("priest" priest "priest") ("trainer" trainer "trainer")

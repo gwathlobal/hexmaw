@@ -9,7 +9,13 @@ Frames, in order: the sword, a flame (a rune whose first effect is fire damage),
 tornado (the tornado's rune), then a rune's icon for each other first effect (*SPELL-ICONS*,
 sword.lisp): frost damage a snowflake, shock a lightning bolt, drain a drop of blood, heal a cross,
 ward a shield, slow an hourglass, knockback a shockwave pushing right; then the maul, and absorb
-a whirlpool winding in to a bright point (Absorb Projectiles, magic.lisp). Each is SIZE art pixels
+a whirlpool winding in to a bright point (Absorb Projectiles, magic.lisp); then the spellforge's
+icon for each delivery (projectile, seeker, beam, nova, touch, self), its damage tile, a star of
+impact, and its Remove, a cross; then the parts of a rune's picture (RUNE-PICTURE-FRAMES,
+sword.lisp), each a frame empty but for the part, which the game lays one over another: a stone
+disc ringed by each delivery's frame in each first effect's colours (delivery by delivery, each
+in LOOK_KEYS' order), each effect's glyph for the disc's middle, and a gem on the rim for a
+further effect, one per kind or element bottom right and again bottom left. Each is SIZE art pixels
 square, drawn in the palettes of the sword and bolt sprites, then outlined in near-black so it
 reads on any background. The top-left corner of each icon is left empty: the game draws the slot's key
 number there.
@@ -334,6 +340,359 @@ def whirlpool():
     return px
 
 
+
+# The spellforge's deliveries, element-neutral in pale gold.
+NEUTRAL = ((255, 246, 220), (240, 212, 150), (206, 166, 84), (152, 112, 46), (96, 66, 28))
+
+
+def delivery_projectile():
+    """An orb flying right, three streaks behind it."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for y, length, c in ((7, 6, dark), (10, 9, mid), (13, 6, dark)):
+        for x in range(3, 3 + length):
+            px[(x, y)] = c + (255,)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = math.hypot(x + 0.5 - 14.5, y + 0.5 - 10)
+            if d < 4.6:
+                px[(x, y)] = (pale if d < 1.6 else light if d < 3.0 else mid) + (255,)
+    return px
+
+
+def delivery_seeker():
+    """An orb at the end of a dotted path curving up to a target's corners."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for i in range(0, 15, 2):
+        t = i / 14
+        x, y = 2 + 9 * t, 17 - 12 * math.sin(t * math.pi / 2)
+        px[(int(x), int(y))] = dark + (255,)
+        px[(int(x) + 1, int(y))] = mid + (255,)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = math.hypot(x + 0.5 - 13.5, y + 0.5 - 6.5)
+            if d < 3.3:
+                px[(x, y)] = (pale if d < 1.4 else light) + (255,)
+    for x, y in ((15, 12), (16, 12), (15, 13), (18, 12), (17, 12), (18, 13),
+                 (15, 17), (16, 17), (15, 16), (18, 17), (17, 17), (18, 16)):
+        px[(x, y)] = mid + (255,)
+    return px
+
+
+def delivery_beam():
+    """A ray from the left, splashing where it strikes."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for x in range(2, 16):
+        for y, c in ((8, mid), (9, pale), (10, light), (11, mid)):
+            px[(x, y)] = c + (255,)
+    for (x, y), c in {(16, 9): pale, (16, 10): pale, (17, 9): light, (17, 10): light,
+                      (16, 7): light, (17, 6): mid, (16, 12): light, (17, 13): mid,
+                      (18, 8): mid, (18, 11): mid, (18, 9): light, (18, 10): light}.items():
+        px[(x, y)] = c + (255,)
+    for x, y in ((1, 9), (1, 10), (2, 7), (2, 12)):
+        px[(x, y)] = dark + (255,)
+    return px
+
+
+def delivery_nova():
+    """A ring bursting out of a point, spikes round it."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = math.hypot(x + 0.5 - 10, y + 0.5 - 10)
+            if 5.0 < d < 6.6:
+                px[(x, y)] = (light if (x + y) % 3 else pale) + (255,)
+            elif d < 1.5:
+                px[(x, y)] = pale + (255,)
+    for k in range(8):
+        a = k * math.pi / 4
+        for r in (7.6, 8.6):
+            px[(int(10 + r * math.cos(a)), int(10 + r * math.sin(a)))] = mid + (255,)
+    return px
+
+
+def delivery_touch():
+    """A four-pointed star of contact, strike lines coming in from the left."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for r in range(7):
+        c = pale if r < 2 else light if r < 4 else mid
+        for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)):
+            px[(12 + dx, 10 + dy)] = c + (255,)
+    for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        px[(12 + dx, 10 + dy)] = light + (255,)
+    for y, x0 in ((6, 2), (10, 1), (14, 2)):
+        for x in range(x0, x0 + 4):
+            px[(x, y)] = dark + (255,)
+    return px
+
+
+def delivery_self():
+    """A figure inside a halo: cast on yourself."""
+    pale, light, mid, dark, deep = NEUTRAL
+    px = {}
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = math.hypot(x + 0.5 - 10, (y + 0.5 - 10.5) * 0.9)
+            if 7.6 < d < 9.0 and y < 18:
+                px[(x, y)] = (mid if (x + y) % 2 else light) + (255,)
+    for y in range(4, 8):
+        for x in range(8, 12):
+            if not (x in (8, 11) and y in (4, 7)):
+                px[(x, y)] = pale + (255,)
+    for y in range(9, 17):
+        half = 2 + (y - 9) * 0.45
+        for x in range(int(10 - half), int(10 + half + 0.5)):
+            px[(x, y)] = (light if x < 10 else mid) + (255,)
+    return px
+
+
+DELIVERIES = [("projectile", delivery_projectile), ("seeker", delivery_seeker), ("beam", delivery_beam),
+              ("nova", delivery_nova), ("touch", delivery_touch), ("self", delivery_self)]
+
+def damage_burst():
+    """Damage of no element yet: a star of impact, steel-white heart, rust rim."""
+    px = {}
+    shades = ((255, 244, 230), (236, 200, 170), (200, 120, 90), (150, 70, 50), (96, 40, 30))
+    pale, light, mid, dark, deep = shades
+    cx, cy = 10.5, 10.5
+    for y in range(SIZE):
+        for x in range(SIZE):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            a = math.atan2(dy, dx)
+            r = math.hypot(dx, dy)
+            reach = 3.2 + 5.6 * max(0.0, math.cos(4 * a)) ** 3
+            if r < reach:
+                px[(x, y)] = (pale if r < 2.2 else light if r < 3.6 else mid if r < 6.0 else dark) + (255,)
+    return px
+
+
+def remove_mark():
+    """Remove an effect: a cross of two bars, dark red."""
+    px = {}
+    for i in range(4, 17):
+        for x, y in ((i, i), (i, 20 - 1 - i)):
+            px[(x, y)] = (220, 90, 70, 255)
+            px[(x + 1, y)] = (160, 50, 40, 255)
+    return px
+
+
+# A rune's picture (RUNE-PICTURE-FRAMES, sword.lisp): a stone disc ringed by its delivery's frame in
+# its first effect's colours, that effect's glyph in the middle, and a gem on the rim for each
+# further effect. Each part is a frame of its own, empty but for the part, which the game lays one
+# over another.
+
+LOOK_KEYS = ["fire", "frost", "shock", "drain", "heal", "ward", "slow", "knockback", "absorb"]
+GOLD = ((255, 250, 220), (250, 226, 140), (222, 182, 70), (166, 124, 34), (104, 72, 20))
+
+
+def look_shades(key):
+    return {"fire": FIRE, "frost": LOOKS["frost"], "shock": LOOKS["shock"], "drain": LOOKS["drain"],
+            "heal": LOOKS["heal"], "ward": GOLD, "slow": NEUTRAL, "knockback": LOOKS["arcane"],
+            "absorb": LOOKS["absorb"]}[key]
+
+
+STONE = (40, 34, 38)
+STONE_LIGHT = (66, 58, 60)
+CX = CY = 10.0
+
+
+def disc(delivery, key):
+    """The disc and its delivery's frame, in KEY's colours."""
+    pale, light, mid, dark, deep = look_shades(key)
+    px = {}
+    def put(x, y, c):
+        if 0 <= x < SIZE and 0 <= y < SIZE:
+            px[(x, y)] = c + (255,)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            r = math.hypot(x + 0.5 - CX, y + 0.5 - CY)
+            if r < 9.2:
+                # Lit from the upper left: the rim's top left a shade lighter.
+                rim = r > 8.2
+                lit = (x + y) < 16
+                put(x, y, (STONE_LIGHT if rim and lit else STONE))
+    def ring(radius, color, width=1.0, start=0.0, end=360.0):
+        for y in range(SIZE):
+            for x in range(SIZE):
+                r = math.hypot(x + 0.5 - CX, y + 0.5 - CY)
+                a = math.degrees(math.atan2(y + 0.5 - CY, x + 0.5 - CX)) % 360
+                if abs(r - radius) < width / 2 + 0.2 and start <= a <= end:
+                    put(x, y, color)
+    if delivery == "projectile":
+        ring(7.0, light)
+        for y in (7, 10, 13):
+            for x in range(0, 3):
+                put(x, y, mid if y != 10 else light)
+    elif delivery == "seeker":
+        ring(7.0, dark)
+        ring(7.0, light, start=180, end=330)
+        for x, y in ((16, 4), (17, 4), (17, 5), (17, 6), (16, 5)):
+            put(x, y, pale)
+    elif delivery == "beam":
+        ring(7.0, dark)
+        for x in range(0, SIZE):
+            if not (3 <= x <= 16):
+                put(x, 9, light)
+                put(x, 10, pale)
+    elif delivery == "nova":
+        ring(7.0, light)
+        for k in range(8):
+            a = k * math.pi / 4
+            put(int(CX + 8.6 * math.cos(a)), int(CY + 8.6 * math.sin(a)), mid)
+    elif delivery == "touch":
+        for t in range(-8, 9):
+            for x, y in ((10 + t, 10 - (8 - abs(t))), (10 + t, 10 + (8 - abs(t)) - 1)):
+                put(x, y, light if (t + 8) % 2 == 0 else mid)
+    elif delivery == "self":
+        ring(7.5, light)
+        ring(6.2, dark)
+    return px
+
+
+# Each effect's glyph, 11 art pixels square, for the middle of a rune's disc: p pale, l light,
+# m mid, d dark, x deep of its colours.
+GLYPHS = {
+    "fire": ["....d......",
+             "....md.....",
+             "...dmm.....",
+             "...mlmd....",
+             "..dmllm.d..",
+             "..mllplmm..",
+             ".dmlpplmmd.",
+             ".mlppppllm.",
+             ".mlppppplm.",
+             ".dmlpppldd.",
+             "..ddmmmd..."],
+    "frost": [".....l.....",
+              "..l..l..l..",
+              "...l.l.l...",
+              "....lpl....",
+              ".l..ppp..l.",
+              "llllppplll.",
+              ".l..ppp..l.",
+              "....lpl....",
+              "...l.l.l...",
+              "..l..l..l..",
+              ".....l....."],
+    "shock": ["......mll..",
+              ".....mpl...",
+              "....mpl....",
+              "...mpl.....",
+              "..mppppm...",
+              ".....mpl...",
+              "....mpl....",
+              "...mpl.....",
+              "..mpl......",
+              "..ml.......",
+              "..........."],
+    "drain": [".....m.....",
+              "....mlm....",
+              "....mlm....",
+              "...mlplm...",
+              "...mlplm...",
+              "..mlppllm..",
+              "..mlpllmd..",
+              "..mllllmd..",
+              "..dmllmdd..",
+              "...ddddd...",
+              "..........."],
+    "heal": ["...........",
+             "....mmm....",
+             "....mlm....",
+             "....mlm....",
+             ".mmmmlmmmm.",
+             ".mllllpllm.",
+             ".mmmmlmmmm.",
+             "....mlm....",
+             "....mlm....",
+             "....mmm....",
+             "..........."],
+    "ward": ["...........",
+             ".dmmmmmmmd.",
+             ".mlllplllm.",
+             ".mlllplllm.",
+             ".mlppppplm.",
+             ".mlllplllm.",
+             ".dmllpllmd.",
+             "..dmlplmd..",
+             "...dmlmd...",
+             "....dmd....",
+             ".....d....."],
+    "slow": [".xxxxxxxxx.",
+             "..mpppppm..",
+             "..mlpppm...",
+             "...mlpm....",
+             "....mm.....",
+             "....mm.....",
+             "...mlpm....",
+             "..mlpppm...",
+             "..mpppppm..",
+             ".xxxxxxxxx.",
+             "..........."],
+    "knockback": ["...........",
+                  ".mm...mm...",
+                  "..ml...ml..",
+                  "...ml...ml.",
+                  "....lp...lp",
+                  "....lp...lp",
+                  "...ml...ml.",
+                  "..ml...ml..",
+                  ".mm...mm...",
+                  "...........",
+                  "..........."],
+    "absorb": ["...ddddd...",
+               "..d.....d..",
+               ".d..mmm..d.",
+               ".d.m...m.d.",
+               ".d.m.p.l.d.",
+               ".d.m.ll..d.",
+               ".d..m....d.",
+               "..d..mmmd..",
+               "...d.......",
+               "....ddd....",
+               "..........."],
+}
+
+
+def glyph(key):
+    pale, light, mid, dark, deep = look_shades(key)
+    colors = {"p": pale, "l": light, "m": mid, "d": dark, "x": deep}
+    px = {}
+    rows = GLYPHS[key]
+    assert len(rows) == 11 and all(len(r) == 11 for r in rows), key
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in colors:
+                px[(5 + x, 5 + y)] = colors[ch] + (255,)
+    return px
+
+
+# A gem's colour for each kind or element a rune's further effect can be.
+PIPS = [("fire", (252, 160, 40)), ("frost", (84, 170, 246)), ("shock", (240, 222, 60)),
+        ("drain", (232, 60, 104)), ("heal", (100, 220, 80)), ("ward", (222, 182, 70)),
+        ("slow", (206, 166, 84)), ("knockback", (196, 90, 240)), ("absorb", (90, 140, 245))]
+
+
+def pip(place, color):
+    """A gem on the disc's rim for the PLACEth further effect: bottom right, then bottom left. Its
+    colour, lit at its top left, in a near-black outline."""
+    px = {}
+    x0 = 14 if place == 0 else 2
+    y0 = 14
+    lit = tuple(min(255, int(c + (255 - c) * 0.5)) for c in color)
+    for y in range(y0, y0 + 5):
+        for x in range(x0, x0 + 5):
+            corner = (x in (x0, x0 + 4)) and (y in (y0, y0 + 4))
+            if corner:
+                continue
+            edge = x in (x0, x0 + 4) or y in (y0, y0 + 4)
+            px[(x, y)] = OUTLINE if edge else (lit if (x, y) == (x0 + 1, y0 + 1) else color) + (255,)
+    return px
+
 def outlined(px):
     out = dict(px)
     for (x, y) in px:
@@ -348,9 +707,15 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     icons = [sword(), flame(), spear(), tornado(), snowflake(), lightning(), blood_drop(), cross(),
              shield(), hourglass(), shockwave(), maul(), whirlpool()]
+    icons = [outlined(icon) for icon in icons]
+    icons += [outlined(fn()) for _, fn in DELIVERIES]
+    icons += [outlined(damage_burst()), outlined(remove_mark())]
+    icons += [outlined(disc(name, key)) for name, _ in DELIVERIES for key in LOOK_KEYS]
+    icons += [glyph(key) for key in LOOK_KEYS]
+    icons += [pip(place, color) for place in (0, 1) for _, color in PIPS]
     strip = Image.new("RGBA", (len(icons) * SIZE + (len(icons) - 1) * GAP, SIZE), (0, 0, 0, 0))
     for i, icon in enumerate(icons):
-        for (x, y), c in outlined(icon).items():
+        for (x, y), c in icon.items():
             if 0 <= x < SIZE and 0 <= y < SIZE:
                 strip.putpixel((i * (SIZE + GAP) + x, y), c)
     strip.save(out.with_suffix(".png"))

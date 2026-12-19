@@ -1,0 +1,30 @@
+{
+  "prompt": "A SPRITE SHEET on a flat magenta (#ff00ff) background: eight separate menacing runes of the Hexmaw spellforge, in a row of eight evenly spaced cells, each rune alone with magenta all round it. Each is an angular, jagged glyph of a cruel forgotten script, like the runes carved into the forge in reference 1 (its pillars, its maw's brow and the ring in its floor): sharp strokes, hooks, barbs and fang shapes, a few with a diamond or an eye, no letters of any real alphabet. Each is drawn as if burnt into the air: its strokes glowing ember red with a hotter orange-yellow core, two or three pixels wide, with a dark red edge, no stone behind it. Reference 2 is the house style: crisp pixel art, hard edges, no anti-aliasing, no soft glow or blur, no semi-transparent pixels. Each rune about the same size, filling most of its cell. Generate it at 1536x512 or the nearest wide size.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/forge/concept-rest-1.png",
+    "art/style/anchor.png",
+    "art/forge/floor-ring.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797531391,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "A SPRITE SHEET on a flat magenta (#ff00ff) background: eight separate menacing runes of the Hexmaw spellforge, in a row of eight evenly spaced cells, each rune alone with magenta all round it. Each is an angular, jagged glyph of a cruel forgotten script, like the runes carved into the forge in reference 1 (its pillars, its maw's brow and the ring in its floor): sharp strokes, hooks, barbs and fang shapes, a few with a diamond or an eye, no letters of any real alphabet. Each is drawn as if burnt into the air: its strokes glowing ember red with a hotter orange-yellow core, two or three pixels wide, with a dark red edge, no stone behind it. Reference 2 is the house style: crisp pixel art, hard edges, no anti-aliasing, no soft glow or blur, no semi-transparent pixels. Each rune about the same size, filling most of its cell. Generate it at 1536x512 or the nearest wide size.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a28536-ab57-70f2-8074-ba5195df0a39",
+    "01a28537-a341-7253-917b-e38f6a121de6"
+  ],
+  "sizes": [
+    [
+      2172,
+      724
+    ],
+    [
+      2172,
+      724
+    ]
+  ]
+}

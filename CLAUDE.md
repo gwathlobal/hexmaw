@@ -422,7 +422,8 @@ pre-pass saves 0.6 to 1.0 ms of a 1.7 to 3.9 ms GPU frame; `*depth-prepass-enabl
 render scale's share of the window (`render-size`, settings.lisp); `menu-ui`, Alloy's, which
 draws only while a panel is up (`main`'s update sets its `active-p`); and `hud-pass`, at the
 window's size and what reaches the screen. It draws the world pass's picture as its background
-(`world-backdrop`, nearest filtering, `late-rank` -1, so first), every `hud-element` (they draw
+(`world-backdrop`, nearest filtering, `late-rank` -1, so first; blocked out behind the spellforge,
+`world-veiled-p`), every `hud-element` (they draw
 there only, `object-renderable-p`; the hands and weapons with them, so they stay sharp), and
 the menu pass's picture over all (`menu-overlay`, rank 100). Both are `layer-quad`s, which
 must be `renderable` or the pass never sets their samplers. A pass that reads full-window
@@ -1180,7 +1181,8 @@ real time instead.
   `*delivery-cost-scales*` (touch 0.75, seeker 1.3, beam 1.4, nova 1.5); summed, rounded up. Dust
   (`spell-dust`), enchantments (`enchant-cost`, half the power a blow) and found runes are priced by it.
   **Tiers** (`spell-tier`): a spell's tier follows from what it is, the first whose rules it meets
-  (`tier-fault`), and `tier-reason` says why it isn't the one below. **Free**: a projectile, touch or
+  (`tier-fault`), and `tier-reason` says why it isn't the one below, and as its second value the part
+  to blame, which the spellforge outlines (`:delivery`, `:power`, `(:kind n)` and the like). **Free**: a projectile, touch or
   seeker; one damage effect, plus knockback of at most `*free-max-knockback*` (4); nothing lasting, no
   area; power at most `*free-max-power*` (14, the Fire Bolt's). An Absorb is always stamina (below). **Stamina**: any
   delivery but self (`*stamina-deliveries*`); at most `*stamina-max-effects*` (2) of damage, knockback
@@ -1691,7 +1693,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   torches are out (`douse-arena`, from `add-arena-gate` and `unseal-arena`: `set-torch-lit`, lights.lisp,
   shows the torch with no flame, `torch-unlit`, its lamp off, no embers or crackle), its cast and glow
   dimmed (`sleep-shade`, `*sleep-shade*`; `*sleep-glow*`). **The wake** (`begin-wake`, from `seal-arena`,
-  `*wake-time*` 3.4 s; the arena's `wake`): the theme's sting (`boss-sting`), the torches kindling one
+  `*wake-time*` 3.4 s; the arena's `wake`): the torches kindling one
   after another from the door, each flaring as it catches (`*kindle-span*`, `kindle-light`,
   `torch-kindle`), the boss rising out of its sleep from `*rise-at*` with its roar strip as at its turn
   (`rise-progress`, which turn.lisp's `roar-progress` asks), its cast and glow coming up (`sleep-lift`) and
@@ -1839,10 +1841,121 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   the spell-secondary branch. A spell's own landing hook is `spell-impact` (spells.lisp), on its name.
   To look at one: `(game (lay-frost-patch (vec -8.5 0.5 2.0) (scene +main+) :radius 3.5 :time 60.0))`
   on the debug level, by the hall's west wall.
-- `src/forge.lisp`: the spellforge, used at an altar (`add-altar`, pickups.lisp; `near-altar-p`, within
+- `src/forge-altar.lisp` (after sword.lisp, whose glyph frames it once used): the spellforge's altar, a forge-altar shaped like a maw
+  (`add-altar`, from a blueprint's `altar FACING [bare]` or the debug level's at `(-7.2 0 -7.2)`):
+  a body on a dais (`*forge-dais*`, a plain `add-box`), its front a carved maw whose mouth is cut out of its panel (the atlas's alpha 0, its box the atlas's `:mouth`), so its fangs stand in front of a dark cavity `*forge-mouth-depth*` deep,
+  its top the rune bed whose middle `*level-altars*` holds, a pillar at each corner with a horned
+  brazier on it (`forge-brazier`, a `torch` subclass in no torch's list, so no arena douses it; its
+  strip `tools/overlay_strip.py` of the brazier and the torch's flame sliced at 64 a metre), its script's
+  runes burning in and out of the air over the rune bed (`forge-glyph`, `*forge-rune-count*` a forge,
+  each on its own cycle, `rebirth-glyph`: appearing at a random spot, burning in and dissolving a texel
+  at a time by a hash, `*forge-rune-fade*`, drifting up `*forge-rune-rise*`, flickering; a strip cut
+  from generated sheets, `art/forge/runes-1.png` and `runes-2.png`, `art/prompts/forge-runes.txt`;
+  bronze rings, solid, hid what hung over the rune bed, and the elements' icons weren't menacing) and
+  a ring of runes in the floor round it (left out where a wall is within `*forge-ring*`,
+  `forge-ring-fits-p`). Built of boxes in its own frame (`forge-boxes`; solids and automap twins,
+  `forge-solid`) but drawn as one mesh (`forge-vertices`, `forge-altar`) with its own atlas,
+  `data/textures/forge/atlas.png`, a panel a face at 64 texels a metre: the levels' world-space
+  texturing can't lay a painted panel on a box placed anywhere. Its texels of alpha 128 are runes'
+  grooves, which glow (`*forge-glow*`, pulsing), alpha 0 is cut away (the floor ring's background).
+  `bare` leaves out the dais and ring (the town's, in the temple's vault). **A free forge** (not bare,
+  not bound: the dungeon's) is the cult's (`dress-forge`, `*cult-props*`): candles flickering on its dais's
+  corners, a bowl of blood before its maw, skulls and bones, `cult-prop`
+  billboards lit as the monsters are, and blood in its floor ring (`lay-forge-blood`, from `setup-scene`,
+  not on a load; `*cult-blood*`). One generated sheet, `art/forge/cult-props-1.png`
+  (`art/prompts/forge-cult-props.txt`; its slumped cultist is left out):
+
+  ```bash
+  D=data/sprites/cult; python3 tools/slice_frames.py art/forge/cult-props-1.png $D --pixel 10.5 --filter box --anchor bottom candles:4 skulls:1 bowl:1 xcorpse:1 bones:1 && rm $D/xcorpse.*
+  for s in candles skulls bowl bones; do tools/restyle.py --house $D/$s.png; done
+  ```
+
+  **Bound** (`bind-forge`): in the
+  town it is the enemy's device, kept by the Ashen Temple, and a blueprint's `obelisk` cells in its
+  block stand obelisks round it, part of its mesh (`forge-boxes`' OBELISKS, `*obelisk*`: its pillars'
+  rune panels, three high, so its chains slope down to the forge), each chained to its nearest pillar from an iron eye on each, a rosette flat on the stone and an eyelet loop standing
+  out of it turned the way its chain goes, the chain's end link threading the middle of its hole on edge
+  (odd link counts, so both end links are; `eye-hole`, `eye-end`) (`chain-eye`, `*chain-eye*`, `eye-vertices`, on the face looking most toward the other end,
+  `face-toward`) (`forge-chain`: links of texel cubes,
+  alternately flat and on edge, `*chain-link*`, ember runes on them, one mesh per length, `chain-mesh`,
+  bent along a sag in its vertex shader), under a ward (`forge-ward`, an aurora in `*forge-ward-colors*`, Warded's blues and violets, standing
+  on the floor under its ring, `ring-floor`: the pedestal's lower step,
+  `late-rank` 0.45: drawn in the hash's order, the level's faces behind it covered its light). As it
+  notices the player the chains draw taut (`*chain-taut*`), their runes glow, and it jerks one at a
+  time (`*chain-pull*`, `strain-chains`, `jerk-chain`): it snaps taut and bounces back past slack
+  (`*chain-bounce*`), swings sideways (`*chain-swing*`), and a whip runs up it from the forge's end
+  with a light on it (`*chain-whip*`, `whip-chain`, `step-yank`: up to three humps at once, whole
+  texels, in its vertex shader), sparks fly at its obelisk and it rattles (`forge-chain`), trembling (bent as one, each link turned along the bend, so they stay hooked:
+  `bend_at` in its vertex shader, `*chain-tremble*`; still between jerks) and its runes glowing as loud as
+  the take playing is heard (its envelope, `rattle-envelope`, `step-rattle`), sparks and a smaller whip
+  flying again on its loudest beats; the ward rises. A clip in make_sfx.py's `ENVELOPES` has each file's loudness
+  every 20th of a second in the sound index (`:envelopes`, `sfx-envelopes`), so a new pick in the
+  picker keeps the chains in time. Through a forging at it (`forging-here-p`) it fights them, jerking faster and
+  faster and trembling harder to the release (`*fight-pull*`, `*fight-shake*`), when it yanks them all at
+  once with sparks off every obelisk and its ward flares (`*fight-whip*`, `*fight-ward*`); the
+  ward hums (`forge-ward`, a loop at its middle, as loud as it stands strong, `*ward-volume*`); a forging at
+  another forge still holds them. A link is drawn as runs of texels, not texel by texel (`grid-quads`): four chains and
+  their eight eyes are 21,216 vertices (106,464 a texel at a time). Measured at the vault's lower step
+  facing the forge, vsync off: on this machine's GPU within the noise (2.65 ms a frame with them, 2.62
+  without); `strain-chains` 2 µs a tick, nothing allocated; under llvmpipe ("Slow machines") 134.7 ms a
+  frame against 128.6 without (18 ms more before the runs). In a sacked town its chains hang broken from the obelisks and
+  pillars, there is no ward, and it is `awake`, noticing for good. **It notices the player**
+  within `*forge-notice-reach*` (its `notice`, easing up and down by `*forge-notice-rate*`, in its own
+  tick, `player-near-forge-p`, only in play, at the forge or forging: a menu over the game holds it,
+  or it forgot the player on the pause menu and flared again on resuming): its braziers flare one
+  after another once (`kindle`, `*kindle-gap*`, its lamp flashing `*kindle-flash*`; the rumble of its waking, `forge-wake`, at `*forge-notice-volume*`: `*forge-notice-sound*`; its own clip, `forge-notice`, sounded like torches catching and is kept unused), its grooves burn `*notice-glow*` brighter and its lamp
+  `*notice-light*`, `*forge-rune-extra*` more runes burn in the air (each extra rune `hidden` a cycle
+  unless a roll against the notice passes), and red motes drift in its maw, whose cavity is drawn pitch black (it takes no light, only fog far off)
+  (`*maw-motes*`, `step-maw-motes`: a slow random walk in the cavity's frame, `forge-cavity`, each fading
+  in and out over `*maw-mote-life*`): drawn by its shader where the line of sight through the mouth to
+  the cavity's faces (the atlas's `:cavity` region, `cavity_uv`) passes one (`maw_motes`, `eye`),
+  drawn as the runes are: a cross of whole texels of the 64-a-metre grid square to the line of sight,
+  in the runes' ember colours (`*maw-mote-colors*`), flickering, burning in and out a texel at a time;
+  flat and unlit, lighting nothing (round red dots didn't match the runes) (an ember glow and a lamp in the maw were
+  turned down: it should stay dark). A forging feeding the maw (`feed`) stirs them faster. While a rune is forged
+  `*forge-flare*` (forging.lisp) brightens the grooves toward the spell's light, and its runes, turning
+  to that light by their brightness, leave their cycle at once and fly in to a ring
+  `*glyph-ring-radius*` round what hangs over the rune bed (`glyph-ring-step`, over
+  `*glyph-ring-gather*`, each to its `slot`), which turns faster and faster (`*glyph-ring-spin*`) until
+  the release flings them out `*glyph-burst-reach*`, dissolving over `*glyph-burst-time*`, each
+  shedding sparks of the spell's ramp behind it (`*glyph-burst-sparks*`); when the
+  forging ends they burn in again at rest (the forging sets `*glyph-ring-time*` and the rest, NIL out
+  of it). The panels are generated (`art/prompts/forge-panel-*.txt`, `forge-brazier.txt`,
+  `forge-floor-ring.txt`, the concept `art/forge/concept-rest-1.png` and the anchor as references;
+  the concepts `art/forge/concept-rest-1.png`, `art/forge/concept-burn-1.png`,
+  `art/forge/concept-release-1.png` and `art/forge/concept-enchant-1.png` from `forge-altar-*.txt`,
+  with a screenshot of the old altar, `art/forge/ref-altar-now.png`) and packed by `tools/make_forge_atlas.py`, whose sizes must
+  match the forge's parameters:
+
+  ```bash
+  tools/make_forge_atlas.py data/textures/forge/atlas --front art/forge/panel-front-1.png --top art/forge/panel-top.png --side art/forge/panel-side.png --back art/forge/panel-back.png --pillar art/forge/panel-pillar.png --bar 245 488 1480 580 --ring art/forge/floor-ring.png
+  S=/tmp/brazier; python3 tools/slice_frames.py art/forge/brazier-1.png $S --pixel 17.7 --filter box --anchor bottom bowl:1
+  python3 tools/slice_frames.py art/torch/flame-2.png $S --pixel 13.5 --filter box --colors 16 --anchor bottom flame:8
+  tools/overlay_strip.py $S/bowl $S/flame data/sprites/forge/brazier --sink 0.5 && tools/restyle.py --house data/sprites/forge/brazier.png
+  ```
+
+  A changed atlas needs `(setf *forge-regions* NIL)` before the reload.
+- `src/forge.lisp`: the spellforge, used at an altar (`add-altar`, forge-altar.lisp; `near-altar-p`, within
   `*altar-reach*` across and `*altar-height*` of its top; the HUD's prompt line says "[E] Spellforge"
   there, the altar being one of E's targets, `interact-target`, townsfolk.lisp). E opens it (`open-forge`, `*game-state*`
   `:forge`, frozen; Esc or Leave closes it; `*forge-anywhere*` opens it anywhere in a debug version).
+  **Nothing competes with it**: while it is up the HUD, the weapons and the hands don't draw
+  (`forge-screen-p`, in `hud-element`'s `render :around`, hud.lisp; only the `layer-quad`s do), the
+  altar's lamp is out (`lamp-altar`, `lamp-brightness`; through the forging too,
+  `src/forging.lisp`), the panel has no veil (`menu-backdrop`'s `dim`, 0 for it), and the world behind is
+  blocked out (`world-backdrop`, main.lisp, while `world-veiled-p`: squares `*backdrop-block-rows*` of
+  the window's height, each the average of four samples, greyed by `*backdrop-grey*` and multiplied by
+  `*backdrop-shade*`, easing in and out over `*backdrop-veil-time*` in its `render :before`, since the
+  HUD pass's quads get no tick). The cost line carries the pool the bars would have shown: "51 MP/cast
+  (999 available)" (`pool-cost-text`; a stamina spell the most stamina).
+  **Nothing on it moves**: the work's column is always as tall as a draft with every effect a spell may
+  have (`work-height`), its rows tallied as they are entered (`*forge-column-height*`, `tally-row`) and
+  the rest an empty row above the buttons (`work-spacer`), so adding or removing an effect, changing
+  tab or looking at a rune leaves the header and buttons where they are. The column has no minimum row
+  height, which stretched those small rows. `*forge-section-gap*` sets the deliveries apart from the
+  first effect's card, `*forge-card-gap*` each card from the next, `*forge-card-pad*` a card's edge from its rows (empty rows, `card-pad`: a layout's cell margins pad every row alike). A rune it only shows lists its
+  delivery (`delivery-text`, inventory.lisp), overcharge and effects, not why it is of its tier (the
+  gauge shows it; the tooltip still says).
   Making costs arcane dust (an item, `:dust`): a spell `*dust-per-mana*` (1) a point of its power
   (`spell-dust`, `spell-power`), an enchantment `*enchant-dust-scale*` (3) a point of its mana per blow
   (`enchant-dust`); destroying one gives back `*dust-refund*` (0.5) of that (`refund-dust`). Two tabs
@@ -1861,49 +1974,192 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   player knows (`known-effects`: `*starting-effects*`, damage, heal, knockback, fire and absorb, plus what
   glyphs taught; `:area` unlocks area), and of those only the ones that land where the draft does
   (`draft-kinds`): a spell cast on yourself takes heal, ward and absorb, a projectile, a seeker, a beam, a
-  nova, a touch or a weapon damage, knockback, slow and drain (`*forge-deliveries*`). There is no tier
-  to choose: the readout gives the one the draft comes to (`spell-tier`, spells.lisp), its cost
-  (`spell-cost-text`, inventory.lisp: "Free, every 0.5 s", "39 SP a cast", "36 SP a second", "17 MP a
-  cast") and why it isn't free (`tier-line`: "Stamina: power 39 is over 14"), as a dial moves. Changing the delivery turns the effects that no longer fit into the first kind that does
-  (`fit-effects`). A run starts knowing only fire, so with one element (or one kind for the delivery)
-  known, the Element or Effect button doesn't change it but says so in the note, naming the glyphs
-  that teach the rest (`forge-cycle-element`, `forge-cycle-kind`). `draft-problem` says why a draft can't be made (self delivery with something to
-  strike, a delivery with nothing to, an Absorb beside another effect, a mana cast over the pool, a weapon's more than
+  nova, a touch or a weapon damage, knockback, slow and drain (`*forge-deliveries*`).
+  **The screen is pictures first** (`docs/forge-visual.md`). It shows the spell's tier; there is
+  none to choose (`spell-tier`, spells.lisp). Its header is the rune's picture (`rune-picture`,
+  the same as the HUD's: see `src/inventory.lisp`), its name (`draft-name`, "Frost Burst") and its
+  cost: a gem in the tier's colour, what a cast takes (`spell-cost-text`, inventory.lisp: "Free,
+  every 0.5 s", "39 SP/cast", "17 MP/cast") and the dust in a chip (`forge-cost`, `*dust-chip*`). Under it is a **tier
+  gauge** (`forge-gauge`), Free, Stamina and Mana by `*gauge-zones*`, with a needle where the power
+  falls within its tier's limits (`power-gauge-position`). A weapon's gauge shows the mana a blow
+  against `*max-enchant-cost*` instead. **The part to blame** for the tier, the one that keeps the
+  spell from the tier below (`tier-reason`'s second value: `:delivery`, `:power`, `(:kind n)`,
+  `(:amount n)`, `(:time n)` or `(:area n)`, from `tier-fault`), is outlined in that tier's colour
+  (`*forge-blame*`, the `blamable` mixin): the delivery's tile, an effect's kind tile, a dial or the
+  gauge. Deliveries, effect kinds and elements are **tiles** (`forge-tile`, icons from
+  `data/sprites/icons/single/`): one row of the deliveries with a line saying what the chosen one
+  is (`delivery-line`, kept current by `refresh-readout`: a nova's is its reach, `draft-nova-reach`, its
+  `*nova-radius*` and the most area of its effects, "Nova: around you, 6.5 m"); each effect a row of kind tiles (`offered-kinds`: every kind that lands
+  where the draft does, those not known veiled, `locked-p`), its element tiles for damage and its
+  Remove, the effect's rows on a darker card (`forge-card`, a layout with a back and an edge); then its **dials**, each filled from the left as far as its value across its whole width
+  as the menu's sliders are (a click or drag anywhere on one sets it), drawn over that as what they
+  measure (`forge-dial`, a `forge-slider`, `define-dial-realization`): the
+  amount as pips (`forge-pips-dial`, 10 of them, `*dial-pips*`), the time as a clock filling
+  (`forge-clock-dial`; for an instant kind a `forge-still-dial` in its place, its box and an empty
+  clock with "at once", so the times line up down the cards), the area as a disc within the
+  ring of its most (`forge-ring-dial`; on a nova "+1.5 m", how much further it reaches, not a burst). A click on a tile sets the delivery, kind or element
+  (`forge-set-delivery`, `forge-set-kind`, `forge-set-element`); one not known yet only leaves a
+  note saying glyphs teach it. The REPL's `forge-cycle-*` still cycle. Changing the delivery turns
+  the effects that no longer fit into the first kind that does (`fit-effects`). **Words are hints**:
+  every tile, dial, the gauge and Add an effect has a hint (`hinted`: `kind-hint`, `element-hint` with
+  who resists it, `resist-phrase`, `dial-hint`, `delivery-hint`, `gauge-hint`, `locked-hint`, all
+  built from the parameters) shown in a hint row (`forge-hint`) of `*forge-hint-lines*` (3) lines at
+  `*forge-hint-size*` while the pointer is on the control, or it has the keyboard's focus (the hover
+  shows it itself: a control the pointer came back to kept the focus, so its hint showed only when
+  pressed); the pointer leaving
+  the control whose hint shows (`hint-owner`) gives the row back to the **draft's description**
+  (`draft-description`, kept current by `refresh-readout`): a line per effect (`effect-line`), whom
+  it strikes said by its delivery (`effect-target`: "Deals 10-14 frost damage to targets within 6.5
+  m." on a nova, its own reach and the effect's area; "Knocks the touched target back at 6-8 m/s."; a
+  beam's hurts "every 0.5 s"), said in fewer words where a line wouldn't fit ("21-30 shock damage/s
+  for 8 s to all within 3 m."); the hint row takes a line break. The amount dial shows the same range
+  ("25-35%"), a time of none reads "at once" as an instant kind's does, and an area of none "1
+  target". A label cut to fit ends in an ellipsis (`fit-to-width`). Ranges take a plain hyphen: Alloy breaks
+  a line after an en dash. **Alloy keeps a wrapped label's first size and place when its text
+  changes**, so the hint row gets a new label each time (`show-hint`, `hint-row`, `hint-widget`); a
+  label whose text changes in place drew a longer text over the row above. An effect's controls
+  also make it the one in hand (`effect-control`, `*forge-about-index*`). `draft-problem` says why a
+  draft can't be made (self delivery with something to strike, a delivery with nothing to, an
+  Absorb beside another effect, a mana cast over the pool, a weapon's more than
   `*max-enchant-effects*` or `*max-enchant-cost*` a blow, too little dust, a full bag), and while it
   objects the screen shows it: the note says so in `*forge-warning-color*` (a `forge-status-note`),
-  and the Make button (a `forge-make-button`) is greyed, with no orange on hover; a click on it
-  only plays `:refused`.
-  `refresh-readout` keeps all of it current as a slider moves, with no remake. A draft's name
-  is made from its effects (`draft-name`, "Frost Burst"). The screen is `forge-panel`, a `menu-panel`
-  that lays itself out (`build-panel`, menu.lisp): the tabs and sinks down the left, labels cut to
-  the button's width (`fit-label`, `forge-label-width`), each a `forge-choice` (a `menu-button` that draws the chosen
-  one with a gold border, a warm fill and a gold label, `*forge-selected-color*` and the rest, apart
-  from the hover's orange), the work on the right, its sliders `forge-slider`s (a
-  `menu-slider` with its own range and value text), under the effects one explanation (`effect-about`,
-  built from the parameters: the kind's rule, the element's quirk, who resists it from
-  the templates, what time and area change; a `forge-about`, smaller and dimmer) of the
-  effect in hand, `*forge-about-index*`: the one whose controls last had the focus (each is an
-  `effect-control`, and a hover gives the focus) or that was last added or changed, its Effect button
-  drawn chosen (`forge-effect-button`). Three effects with an explanation under each didn't fit a
-  1280×720 screen. **Its text is measured in the menu font, never counted in characters**
-  (`menu-text-width`, `wrap-to-width`, `text-height`, menu.lisp: Jersey 15 is about 13 px a
-  character at 20 and not fixed-width). Its `forge-note`s wrap (Alloy's `:wrap`) in rows as tall as
-  `note-lines` measures; **a row too short for its text draws none of it**, and a slider changes
-  text without a remake, so each row is as tall as the longest a dial can bring: the explanation's
-  box as its effects' with every dial at its top (`about-lines`), the readout as the draft's name
-  with the longest costs its tier can come to (`readout-lines`, `draft-longest-costs`,
-  `*forge-longest-costs*`), the note as what it says now or the dust's longest problem
-  (`status-lines`). The Unweave or Disenchant button is as wide as its label, which the second
-  click lengthens. The tallest draft (two heals and an Absorb cast on yourself) fills 715 of a
-  720-row screen, with `*forge-gap*` 5 between rows. `tools/forge_text.sh` checks every text it can
-  show: every delivery with up to three effects and every weapon with up to two, dials at their
-  ends, each effect explained, made, shown, armed and destroyed, and the notes commands leave
-  (`tools/forge_text.lisp`, about 27,000 states a minute, `menu-text-problems` and
-  `menu-layout-problems` on each); run it at 1280 × 720 and at 1920 × 1080. A structural command
-  bumps `*forge-revision*` and the menu controller remakes the panel (`panel-stale-p`); a slider only
-  changes the draft and the readout, note and explanation (`alloy:value-data`s the panel keeps). From the REPL: `(game (setf
+  and the Make button (a `forge-make-button`, "Forge it") is greyed, with no orange on hover; a
+  click on it only plays `:refused`. A rune or an enchanted weapon it only shows has the header and
+  gauge and its effects as lines (`shown-spell-lines`). `refresh-readout` keeps the name, cost,
+  gauge, blame and note current as a dial moves, with no remake. The screen is `forge-panel`, a
+  `menu-panel` that lays itself out (`build-panel`, menu.lisp): the tabs and sinks down the left,
+  each rune and weapon a `forge-picture-choice` with its picture and its label cut to fit
+  (`forge-rune-label-width`; a rune's is its name and its key, "Fire Bolt [2]", or the slot whose off
+  hand holds it, "[2']", `rune-label`), a choice drawn with a gold border, a warm fill and a gold label
+  (`forge-choice`, `*forge-selected-color*` and the rest), apart from the hover's orange; a chosen
+  tile's border in the label's brighter gold, since its icon covers most of its fill; the work
+  on the right. Alloy draws a whole image, not a cell of a strip, so a picture is its layers' images
+  stacked (`define-picture-realization`, `forge-image`, `forge-icon-path`). **Its text is measured in
+  the menu font, never counted in characters** (`menu-text-width`, `wrap-to-width`, `text-height`,
+  menu.lisp: Jersey 15 is about 13 px a character at 20 and not fixed-width). Its `forge-note`s wrap
+  (Alloy's `:wrap`) in rows as tall as `note-lines` measures; **a row too short for its text draws
+  none of it**, and a dial changes text without a remake, so the note under the work keeps to one
+  line at the hint's size: its texts are short, a spell's name in one is cut to fit
+  (`note-with-title`) and anything still too wide ends in an ellipsis (`forge-note-text`), which
+  leaves the cards their room (`status-lines`); every hint must fit the hint row
+  (`forge-hint-problems`). The Unweave or Disenchant button is as wide as its label, which the
+  second click lengthens. `tools/forge_text.sh` checks every text it can show: every delivery with
+  up to three effects and every weapon with up to two, dials at their ends, each effect in hand,
+  every hint, made, shown, armed and destroyed, and the notes commands leave (`tools/forge_text.lisp`,
+  about 27,000 states a minute, `menu-text-problems`, `menu-layout-problems` and
+  `forge-hint-problems` on each); run it at 1280 × 720 and at 1920 × 1080. A structural command
+  bumps `*forge-revision*` and the menu controller remakes the panel (`panel-stale-p`); a dial only
+  changes the draft and what `refresh-readout` updates. From the REPL: `(game (setf
   *forge-anywhere* t) (open-forge))`, then `(forge-tab :enchant)`, `(forge-select :sword)`,
-  `(forge-make)`, `(forge-destroy)` twice.
+  `(forge-make)`, `(forge-destroy)` twice. The Make button runs `forge-make-and-show`
+  (forging.lisp), which makes it and then shows it forged, and Unweave or Disenchant
+  `forge-destroy-and-show`, which shows it destroyed; `forge-make` and `forge-destroy` alone (the
+  sweep's, the REPL's) only make and destroy.
+- `src/forging.lisp` (after flask.lisp): **the forging moment**, what the forge shows as it makes a
+  rune or enchants a weapon (`start-forging`, from `forge-make-and-show`). The panel gives way
+  (`*game-state*` `:forging`, frozen; `*forging*`, a `forge-ceremony` entity whose tick runs it), and
+  the view steps back from the forge `*forging-pull*` and up `*forging-lift*`, short of any wall
+  (`forging-pull-offset`, laid on the player's `location`, the camera, after `place-camera`; the player's
+  tick leaves the camera alone while forging), and tilts to the rune bed (`forging-altar`: the nearest
+  of `*level-altars*` within `*forging-reach*`, else a point in front, for `*forge-anywhere*`; its
+  `forge-altar` is `nearest-forge`, of `*forges*`). Then five beats over `*forging-time*` (5 s), each a
+  function the tick runs:
+  - **the wake** (`forging-wake`, `*forging-wake*`): the forge's braziers flare one after another
+    (`torch-kindle`), its floor ring's runes light round it (`forge-wake`, the forge shader's
+    `wake_turn`), embers drawn in from the ring to the rune bed (`draw-mote`, necromancer.lisp);
+  - **the gather** (`forging-gather`, `*forging-gather*`): the hands cast (their `last-cast` and a
+    `cast-time` run at `*forging-cast-rate*`), motes of the spell's ramp are drawn in to the rune bed from
+    the air all round it (`gather-point`, `*gather-reach*`, never in a wall: from the hands too, two
+    streams from the player were too many), the arcane dust it costs pours from the hands down into the maw
+    (`*forging-dust-rate*`, the `:ward` ramp's violet), its motes stirring as it is fed (`forge-feed`),
+    the view narrows to `*forging-push-fov*` and shakes harder (`kick-camera`: the shake shows while
+    forging, `camera-shake-view`);
+  - **the burn** (`*forging-burn-start*`): the sigil burns into the rune bed as before (`forge-sigil`,
+    ring first by angle, then the glyph from its middle out, under a lamp flaring to
+    `*forging-lamp-peak*`, sparks off the burning front in its look's ramp, `*forging-ramps*`), while a
+    curtain of the spell's light rises round the dais and a narrow pillar of it over the rune bed (two
+    `aurora`s, `forging-curtain`, in `touch-colors`), its touch on the forge (`forging-burn-touch`:
+    blood drawn in for a drain, green motes for a heal, a void's pull for an Absorb) and, for shock,
+    lightning between the braziers and down into the rune bed (`forging-lightning`, `bolt-line`, which
+    fades while forging too);
+  - **the release** (`forging-release`, `*forging-release*`): a white flash (`restore-flash`, `:forge`,
+    `*forge-flash-color*`), a camera kick, `forge-release`, sparks off the braziers (fire's a burst), its
+    touch (frost glitter and chips, a ward's gold ring, a force's grit), and a band of light sweeping
+    out over the floor and walls as a nova's does, a fire spell's scorch or a frost one's rime after it
+    (`forging-sweep`, the lit shaders' `*nova-sweep-...*`, `*forging-sweep-reach*`);
+  - **the rune** (`forging-rune`, `*forging-condense*`): motes gather over the rune bed, the rune's
+    stone appears there `*forging-rune-scale*` its pickup's size with the `forge-rune` sound, texel cubes as an
+    enchanted weapon is (below; its look's, `rune-voxel`, two texels deep: a flat sprite turned showed
+    as a coin squashed edge-on), hangs `*forging-hang*` over it, upright, turning about its upright
+    (`forging-spin`), glowing in its light (`*forging-rune-glow*`), and from `*forging-fly-start*`
+    streaks to its key on the hotbar, turning still, sparks trailing, shrinking to a slot's size
+    (`slot-world-point`: a HUD point to the world, through the camera's fov), where the slot flashes
+    gold (`*slot-flash*`, inventory.lisp) to `forge-rise`.
+
+  **Enchanting** (the ceremony's `sink` a weapon, `weapon-sink-p`) has the same beats with the weapon
+  in the rune's place (`forging-weapon`). The weapon is a `voxel-weapon`: its pickup's picture (the
+  shield, which has none, its icon) extruded into texel cubes one texel deep, at the house's density
+  (`*voxel-weapons*`, which has the runes' stones too: its texels a metre, whether it hangs upside down,
+  and its depth in texels, or `(:runs CAP :rows ...)`, each texel as deep as the picture is narrow
+  through it, at most CAP (`voxel-depths`): the spear's haft round and its head a blade two deep, the
+  maul's haft three deep and its head a block of nine, its bands standing out; each texel's sides drawn
+  only past its neighbours' depth; one texel deep, the hafts were sticks of card), a mesh made once per
+  weapon (`voxel-mesh`, `*voxel-meshes*`, staged by `preload-forging`) and drawn turned and placed by
+  uniforms, lit as the level is, its rim cubes (an empty side) glowing in the spell's colour, the whole
+  of it brightened toward it (`*enchant-shade*`) and lit by it and the braziers (`*voxel-fill*`): a flat
+  sprite turned in 3D smeared into slivers, and scaled it broke the house's density. Its texels come
+  from `tools/make_voxels.py` (`data/sprites/voxels/`; run it again after redrawing a pickup:
+
+  ```bash
+  tools/make_voxels.py data/sprites/voxels sword=data/sprites/pickups/loot-sword spear=data/sprites/pickups/loot-spear maul=data/sprites/pickups/loot-maul shield=data/sprites/icons/weapons:8
+tools/make_voxels.py data/sprites/voxels $(for l in fire frost shock drain heal arcane storm; do echo rune-$l=data/sprites/pickups/loot-rune-$l; done)
+  ```
+
+  ). In the gather it comes down out of the hands to hang upright `*forging-hang*` over the rune bed,
+  never longer than its own size and shrunk to `*enchant-span*` (the spear), turning about its upright
+  from the first, `*enchant-spin*` and from the release `*enchant-spin-release*` more; through the burn
+  the sigil's light rises into it from round the rune bed, up to `*enchant-rim*`, with no pillar (the
+  weapon is the light there); then it is carried to its key still the weapon, turning, shrinking to a
+  slot's size. It once lay on an iron lip in the maw, then on the rune bed and rose from there
+  upright: each change of place or pose read as another object.
+  The forge flares all through (`*forge-flare*`, `forging-flare`, at its height at the release), its
+  grooves turning to the spell's light, and is the room's light: through the wake the rest goes dark,
+  down to `*forging-dark*` of it, until the rune flies (`*world-light*`, lights.lisp: a share of the
+  ambient light and of every lamp but an altar's, `lamp-altar`, which the forge's and the forging's
+  lamps are), the forge's lamp `*forging-forge-light*` brighter at the release and its faces lit by its
+  braziers meanwhile (`*forge-fill*`, the forge shader's `fill`). What a spell's forging looks like where it differs is its
+  `forging-touch` (`:fire`, `:frost`, `:shock`, `:drain`, `:heal`, `:ward`, `:absorb`, else `:force`).
+  Then the sigil fades a texel at a time, the view turns back and the forge comes up again
+  (`end-forging`, which takes away the curtains and the sweep). **It follows what is forged**
+  (`forging-grandeur`, the ceremony's `grand`, 0 to 1: a free spell 0.15, stamina 0.5, mana 0.75 to 1
+  by power; a weapon by its blow's mana against `*max-enchant-cost*`): a weak one plays faster
+  (`*forging-pace*`, 1.3 to 0.9 times), and the shake, the curtain and pillar, the release's kick and
+  sparks, the sweep's reach, the ring's speed, its burst and its runes (the extra ones join a strong
+  forging's ring, `*glyph-ring-scale*`) scale with it (`grand-scale`). **Unweaving or disenchanting**
+  (the Unweave or Disenchant button's second click, `forge-destroy-and-show`, which calls
+  `forge-destroy` and then `start-forging` with `:undo`; `unforging-tick`, `*unweave-time*` 3.2 s): the
+  rune's stone or the weapon flies from its key to hang over the rune bed (`*unweave-arrive*`), its
+  sigil burnt in under it, the forge's runes ringing it, shaking harder (`*unweave-shake*`) and spitting
+  sparks as the forge flares, and at `*unweave-crack*` cracks (`unforging-crack`: a flash, a kick,
+  `forge-release`): a rune crumbles away a column of texels at a time (`voxel-dissolve`, the voxel
+  shader's `dissolve`, those about to go burning in its light), a weapon's enchantment is torn out of
+  it and the plain weapon flies back to its key (`*unweave-return*`); the dust given back streams from
+  it into the hands (`*unweave-dust*`). The room goes `*unweave-dark*` as dark as for a forging.
+  **Its sounds** (`audio/sfx.md`): `forge-wake` (the braziers' own crackles, `torch-kindle`, buried it,
+  and its first takes were all rumble under 320 Hz, which a headset hardly plays: check a clip's
+  spectrum, not only its level),
+  `forge-gather` with `forge-dust` at the maw,
+  `forge-ring` (the runes' whirl, cut at the height of its rise and started `*forging-ring-sound*` of
+  play before the release, `ceremony-pace`), `forge-burn`, `forge-release` with `forge-scatter`,
+  `forge-rune`, `forge-rise`; undoing, `forge-strain` (`*unweave-strain-sound*` before the crack, cut
+  at its height too), then `forge-release`, `forge-scatter` and `forge-crumble` or `forge-tear`. The
+  maw breathes `forge-maw`, a loop at its mouth as loud as the forge has noticed the player
+  (`*maw-volume*`, `maw-sound`). All of them play at `*forge-volume*` (2, twice a clip's level), with their clips 6 to 10 dB over the others' level, out to 8 m at full volume. A key or a click ends it at once. The
+  rune is made before it starts, so nothing of it is saved (`level-effects` leaves its sprites out) and
+  a quit mid-way loses nothing. `preload-forging` stages it in `setup-scene`. `*forging-rate*` below 1
+  plays it slowly, to look at a beat. To see it: `(game (setf *forge-anywhere* t) (open-forge))` with a
+  draft that can be made, then `(game (forge-make-and-show))`; the debug level's altar stands at `(-7.2 0
+  -7.2)`, its rune bed at `(-7.2 1.15 -7.2)`.
 - `src/elite.lisp`: elites, a deeper level's stronger monsters. A spawn on a generated level is
   one with the level's `*elite-chance*` (`:elite-chance` in `*run-levels*`): `elite-roll`, from
   `place-block`, draws from `*elite-random*`, a state of its own seeded from the level's, twice for
@@ -1988,10 +2244,8 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (8 to 20; bigger where few spots are left, so a level gets its whole budget while it has a spot:
   about 60 to 120, three to six spells). Over run seeds 1 to 30 every level got its whole gold and
   dust; one that can't logs "No spot for ...". Sprites:
-  `tools/draw_glyphs.py data/sprites/pickups` (a rune tablet per glyph, and `altar-sigil`).
-  **Altars**: `add-altar` notes a point in `*level-altars*` (blocks.lisp; a blueprint's `altar`) and
-  hangs an `altar-sigil` over it with a lamp; `reset-run` keeps it. The test level has one on a dais
-  in the hall's north-west corner.
+  `tools/draw_glyphs.py data/sprites/pickups` (a rune tablet per glyph, and `altar-sigil`, no longer
+  used). **Altars** are `src/forge-altar.lisp`'s; `reset-run` keeps them.
 - `src/loot.lisp`: found weapons and runes. A run starts with the sword, the fire bolt (with Absorb
   Projectiles in its off hand) and heal; the rest is loot. Each level's `:loot` (`*run-levels*`, run.lisp; `loot-property`, which takes the
   settlement's own `(:weapons 0 :runes 1)` before the level it borrows the rest from) gives its
@@ -2109,8 +2363,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `*debug-starting-items*` in the bag: 5 wildfire flasks and 5 Scrolls of Tornado, Q on the flask. The hotbar draws in
   rows of `*hotbar-columns*` (5) over the bars (`hot-position`; in one row of nine the hands covered the
   last), each slot with its key, the one asked for framed in gold, the others' icons dimmed in play, an
-  enchanted weapon's border in its spell's colour. A rune's icon is its spell's look's (`stack-icon`:
-  weapons and runes from the weapon icons, sword.lisp, `swap-animation` when the strip changes). A save
+  enchanted weapon's border in its spell's colour. A rune's icon is its **picture**, the same in the
+  bag, the hotbar, its off-hand cell, the tooltip and the forge: a stone disc ringed by its
+  delivery's frame in its first effect's colours (streaks for a projectile, an arc and arrowhead for a
+  seeker, a ray across for a beam, spikes for a nova, a diamond for touch, a double ring for self),
+  that effect's glyph in the middle, and a gem on the rim for each further effect, bottom right then
+  bottom left (`rune-picture-frames`, sword.lisp). The disc is the icon (`stack-icon`: weapons and
+  runes from the weapon icons, `swap-animation` when the strip changes), and `weapon-icon`'s shader
+  lays the glyph and gems over it (`set-icon-marks`, from `show-stack-icon`: frames of the same
+  strip, empty but for the part, so no entity more). A tornado's rune is its icon alone. A save
   and the stairs keep the hotbar as bag cells (`hotbar-cells`, an accessor in `saved-slots` after
   `inventory`), and `migrate-bindings` brings an older save's held stacks into the bag, and
   `migrate-known-effects` teaches an older save what a run now starts knowing (Absorb). `give-item
@@ -2126,12 +2387,13 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (`panel-box`). The hint (`*inventory-hint*`) is wrapped to the panel's width (`hint-lines`, up to three
   `panel-hints`; `panel-box` grows to hold them) and goes blank while the pointer is on a stack, and a
   tooltip beside it (`update-tooltip`, up and right of the pointer, kept on screen; not while dragging)
-  gives it in detail, one line each in `stack-details`, wrapped to `*tooltip-width*` (`wrap-text`,
+  gives it in detail, under the item's picture a screen pixel an art pixel bigger than its cell's
+  (`tooltip-icon`, `tooltip-icon-size`), its name beside it, one line each in `stack-details`, wrapped to `*tooltip-width*` (`wrap-text`,
   hud.lisp) up to `*tooltip-lines*`: a rune's delivery, cost and every effect (`spell-lines`,
   `effect-lines`: magnitude, time, area, an element's chill or stagger); a weapon's damage, reach,
   swing time and its enchantment (`enchantment-lines`; the sword's shield too); a potion's restore,
-  this stack and the bag's total; dust's and gold's use (`:about`). A rune's says what it costs and,
-  unless it is free, why (`tier-line`), and whether it overcharges. Its parts are `tooltip-part`s with
+  this stack and the bag's total; dust's and gold's use (`:about`). A rune's says what it costs ("39
+  SP/cast"; not why it is of its tier, which the forge's gauge shows) and whether it overcharges. Its parts are `tooltip-part`s with
   the highest `late-rank`s, at depths in front of the hotbar's and quickslot's labels (which sit at
   -0.08 for it). A new item is an `*item-kinds*` entry and a frame in `tools/draw_item_icons.py`
   (potions, dust, gold, the reliquary, the scroll and flask, the jobs' items), then
@@ -2252,7 +2514,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   dialogue use; nothing counts characters. To make the atlas again from the TTF:
   `tools/hd '(org.shirakumo.alloy.renderers.opengl.msdf::cache-font (data-path "fonts/Jersey15.ttf") :cache-file (data-path "fonts/Jersey15.json"))'`.
   `*game-state*`
-  (`:title`, `:playing`, `:paused`, `:map`, `:inventory`, `:talk`, `:dead`, `:victory`, defined in creature.lisp) decides which is up;
+  (`:title`, `:playing`, `:paused`, `:map`, `:inventory`, `:talk`, `:forge`, `:forging`, `:dead`, `:victory`, defined in creature.lisp) decides which is up;
   anything but `:playing` makes `frozen-p` true, which stops everything that moves.
   Transitions: `start-game` and `start-debug-level` (both `start-level`: set `*level*`
   to `:generated` or `:test`, put the loading screen up (`:loading`) for
@@ -2441,7 +2703,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   (distance / min)^-`*sound-rolloff*` (0.75: 4.5 dB a doubling; at 1 and 2 m, as it was, sounds
   were barely heard across a room), no quieter past `*sound-max-distance*` (50 m). A big sound keeps
   full volume further out (`*clip-min-distances*`: the tornado and the ogre's leap roar 12 m, its
-  landing, the firestorm's roar and the wildfire flask's smash 10, its explosion 12, the ogre's footsteps and the blizzard 8, a boss's omen cues, its break, its enrage roar and its room's turn 16, so they carry across its arena over the combat music, and the Thunder Ring's thunderclap 20). `tune-voice` sets them on a voice as it connects;
+  landing, the firestorm's roar and the wildfire flask's smash 10, its explosion 12, the ogre's footsteps, the blizzard and the forging's clips 8 (the forge's maw 6), a boss's omen cues, its break, its enrage roar and its room's turn 16, so they carry across its arena over the combat music, and the Thunder Ring's thunderclap 20). `tune-voice` sets them on a voice as it connects;
   `(game (retune-sounds))` re-tunes those connected already after a change.
   **That distance is the way to the sound through the doorways** (`src/hearing.lisp`): a voice
   keeps its `source` and is placed where it is heard from (`hear-voice`: `location`, `gain`,
@@ -2566,8 +2828,16 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   damage by element, a flame, a snowflake, a lightning bolt; drain a drop of blood, heal a cross, ward a
   shield, slow an hourglass, knockback a shockwave; a vortex the tornado), drawn by
   `tools/draw_weapon_icons.py data/sprites/icons/weapons`, then `tools/restyle.py --house
-  data/sprites/icons/weapons.png` (the palette; Absorb's whirlpool is frame 12); a new weapon or effect kind needs a frame
-  there.
+  data/sprites/icons/weapons.png` (the palette; Absorb's whirlpool is frame 12), then
+  `tools/split_icons.py data/sprites/icons/single`, which writes each as a picture of its own for the
+  menus (Alloy draws whole images: the spellforge; the menu pass caches each by path for the
+  session, so a re-drawn one shows after a restart). After the thirteen icons come the forge's
+  delivery icons (`*delivery-icons*`), its damage and Remove tiles, then the rune pictures' parts, 20
+  art pixels like every icon: a disc for each delivery of `*rune-deliveries*` in each look of
+  `*pip-keys*` (from `*first-disc-frame*`), a glyph for each look (`*first-glyph-frame*`, drawn for
+  11 pixels in `GLYPHS`: the 20-pixel icons shrunk smear), and a gem for each look bottom right and
+  again bottom left (`*first-pip-frame*`). A new weapon or effect kind needs a frame there (an effect
+  kind a disc per delivery, a glyph and two gems too, and its names in `split_icons.py`).
   The left hand holds a shield, a sprite of its own (a `guard-sprite`, one per guard, its
   `sprite-kind` the weapon it sinks with) against
   the bottom-left corner, at the sword's art pixel size (`sword-scale`), so it doesn't slide
@@ -4544,18 +4814,16 @@ tools/compose_explore_4.py audio/music/explore-4 data/music/explore-4.ogg --prev
 tools/compose_explore_5.py audio/music/explore-5 data/music/explore-5.ogg --preview /tmp/join.wav
 tools/compose_combat_6.py audio/music/combat-6 data/music/combat-6.ogg --preview /tmp/join.wav
 tools/compose_combat_7.py audio/music/combat-7 data/music/combat-7.ogg --preview /tmp/join.wav
-tools/compose_boss.py sting audio/sfx/boss-sting-1.wav && tools/make_sfx.py boss-sting
 ```
 
-The boss's first theme, `compose_boss.py`, of which only the sting ships now (its halves gave way to the
+The boss's first theme, `compose_boss.py`, of which nothing ships now (its halves gave way to the
 generated themes above; `tools/compose_boss.py 1 audio/music/boss-1 /tmp/boss-1.ogg` still renders one), is F minor, a key no other track uses, at 125 BPM, 76.8 s a half:
 the first half (`1`) a funeral weight, the theme low on horns over a church organ's pedal, a string
 ostinato and a tolling bell, trombones under a choir, a counter-melody in D flat and G flat, the theme
 again with strings, and brass stabs and timpani back into the start; the second (`2`), from the boss's
 turn, the same theme and chords scored fuller and driven twice as hard (violins in sixteenths, the
-organ's chords, trumpets over the horns, a bass drum on every beat, a snare on the backbeat). The
-sting (`sting`) is a one-shot, the whole orchestra on F minor with G flat grinding in over a swelling
-timpani roll, played as a first-person clip as the gate drops.
+organ's chords, trumpets over the horns, a bass drum on every beat, a snare on the backbeat). Its
+sting, struck as the gate dropped, was taken out of the game.
 
 `compose_combat.py` is combat-5, a battle piece after combat-3: E minor at 160 BPM, 64 bars, a
 96 s loop, cellos grinding over contrabasses, drums, taiko and timpani on every beat, brass stabs,
@@ -5755,9 +6023,11 @@ risk. `(check-kit)` reports one that can't be reached. No spots in flooded passa
 on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn, or for a kind that hangs (an icicle) hangs it from the ceiling; NAME may be a choice, `stones|bones`, rolled from where it stands, all its names hanging or all standing. `cresset Y [SKIP] [DESIGN] [MATERIAL] [flat]`, on a border wall cell, builds a corbel there (`flat`, its slab alone) and stands a fire bowl on it (src/props.lisp's high quarter). `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp).
 `exit` is where the player leaves the
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
-reports if no doorway reaches it. `altar` is a spellforge altar (`*level-altars*`, forge.lisp), one
-per group, on top of the `box` in its cells (`A box 0 0.9 dais, altar`; the town's blueprint uses it
-too); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'), and
+reports if no doorway reaches it. `altar FACING [bare]` is the spellforge's altar (forge-altar.lisp),
+one per group, standing on the floor of its cells (or the `box` in them) with its maw toward FACING:
+it brings its own body, dais and solids, so the cells are plain floor round it (`A altar south` in
+the sanctum, 2.6 by 1.8 m with its pillars, 3.4 by 2.7 with its dais and 5.1 across its floor ring;
+the town's `altar south bare` in the temple's vault, and its `obelisk`s, an obelisk standing on the floor of their cells (or the box in them), chained to the block's altar); `cache` is a faction cache's pedestal the same way (`*cache-spots*`, the cache rooms'), and
 `captive` and `captor` a prison's or camp's captive and its guards (`*captive-spots*`). Characters with the same
 column merge into as few boxes as possible. No two faces may lie in one plane facing one
 way, or they flicker: so a wall gets no floor slab under it, and a wall or full-height box
@@ -6326,7 +6596,9 @@ name; the roles' numbers and step sounds are their templates', `define-monster`,
 `townsfolk` class's initforms): a turnaround, a walk, a flinch, a death to a corpse and, for the guard, a spear thrust, for the
 trainer a two-handed chop with its wooden sword, the
 guard's one set recoloured per faction (`guard-<faction>`). Guards step in armour, commoners and the trainer lightly;
-none of them has a voice. They keep to their posts (`wander-radius` 0; a commoner 3 m, a guard 1.5):
+none of them has a voice. They keep to their posts (`wander-radius` 0; a commoner 3 m, a guard 0.5, standing
+`*guard-pause*`, 4 to 9 s, between steps, `pause-range`; idle there it turns to `post-facing`, its
+placed way or, for a guard within `*forge-watch-reach*` of a bound forge, the forge, before it strolls again):
 drawn off by a fight, a push or a raid, one walks home once it stops hunting, from up to 80 m (its
 `wander` method: `nav-path-to` its `home` once more than its radius and `*post-reach*` away; plain
 `plan-wander` looks only a few metres round and never got home), and there turns back to its
@@ -6549,8 +6821,11 @@ it rewrites the blueprint from `plan 0` on, the legend staying hand-written), bu
 been edited by hand since (the buildings' walls and windows, the quarters' guards and job spots),
 so the tool no longer draws it: edit the blueprint. A passage in it
 must stay 1.5 m wide, as in caves: the barracks' beds once left 1 m gaps and stranded the guard
-between them. The temple's dais carries the Spellforge's altar (`a`, 0.7 m over the dais so E
-reaches it from the step in front, within `*altar-height*`), and E there opens the forge; using it
+between them. The temple's back half is the bound maw's vault: the Spellforge (`a`) on a dais pedestal
+of two steps (`[`, 0.25 m and 4 × 4 m; `]`, 0.5 m and 3 × 2 m, the rune bed in reach from the lower
+step) behind a 0.8 m rail with a 2 m gap, four obelisks on plinths round it, chained to it under the
+Temple's ward (`I`, see `src/forge-altar.lisp`), a temple guard either side of the gap; the vault has
+no torches, lit by the forge alone. E at it opens the forge; using it
 is never a crime, the Ashen Temple's rule hooking `player-cast` only. The settlement's level has no
 altar room (`:altar-chance` NIL in `*settlement-level*`).
 

@@ -1,0 +1,5 @@
+{
+  "made_from": ["forge-release-8.wav", "forge-release-1.wav"],
+  "how": "take 8 (a magical hammer's clang on an anvil, ringing 0.8 s), a copy of it an octave down (GStreamer's pitch element, 0.5) at 0.7 for a heavier ring, and take 1's deep boom, its peak moved to the clang's start, at 1.1, each by its RMS, normalised to -1 dBFS",
+  "tool": "gst-launch pitch + python (by hand)"
+}

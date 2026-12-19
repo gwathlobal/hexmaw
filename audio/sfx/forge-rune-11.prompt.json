@@ -1,0 +1,23 @@
+{
+  "prompt": "Magic condensing into a glowing rune: a soft swelling whoosh of energy rising into a deep, warm, sustained magical chord, like a large singing bowl and a low ethereal choir hum ringing together, with a gentle shimmer of sparkles on top, slowly fading out. Mystical, otherworldly, smooth onset, no footsteps, no knocks, no impacts, no percussion. Retro 1990s fantasy game spell sound effect, no music.",
+  "prompt_file": "audio/prompts/sfx-forge-rune.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.8,
+  "output_format": "pcm_44100",
+  "n": 4,
+  "created": 1797553617,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.76,
+    1.76,
+    1.76,
+    1.76
+  ]
+}

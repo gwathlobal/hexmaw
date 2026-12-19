@@ -183,6 +183,127 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
   before. Ribs are 0.25 m deep: at 0.3 they left the 2.7 m ogre no headroom in the corridors. Ideas
   and the first slice are in `docs/dungeon-variety.md`.
 
+- The boss's sting is gone: the composed orchestral hit (`boss-sting`) that struck as an arena's gate dropped behind the player, out of place there. The wake's torches, its rising roar (`boss-wake`) and the theme are as they were. The clip, its listing, its MIDI and `compose_boss.py`'s `sting` part are removed.
+
+- The forge allocates nothing a frame: its runes made their cell's size, and its body its glow colour, fill and cavity's box (a ratio of integers), each frame wherever the player stood on the level; they go through scratch vectors now (`*forge-glow-scratch*`, `forge-cavity-uv`), and its lamp's colour is scaled in place.
+
+- A held loop picks up a clip the picker swapped in (`hold-loop` starts a voice of the new clip when the one it holds is a freed clip's): the forge's ward and maw, and every other held loop, fell silent for good after a swap.
+
+- The forge's chains and eyes are drawn as runs of texels (`grid-quads`), 21,216 vertices for the town's four chains and eight eyes against 106,464: under llvmpipe they cost about 6 ms a frame at the vault, against about 18.
+
+- A free forge in the dungeon is the cult's: candles flickering on its dais's corners, a bowl of blood before its maw, skulls and bones (`dress-forge`, `cult-prop`), and blood spilt in its floor ring (`lay-forge-blood`). The town's bound forge has none.
+
+- The bound forge's ward hums (`forge-ward`, a loop: a crystalline shimmer over a drone, layered from two takes since each alone was all treble or all sub-bass), louder as it rises and loudest at a release's flare.
+
+- The bound forge fights its chains through a forging at it: they jerk faster and faster and tremble harder to the release, when it yanks them all at once, sparks flying off every obelisk, and its ward rises and flares (`forging-here-p`, `*fight-pull*`, `*fight-ward*`).
+
+- A forge chain's links are a texel thinner than their wire is wide, so their faces lie on whole texels and the holes' on half ones: links jolted by whole texels while it strains laid faces of two in one plane, which flickered up close; and they are lit where they would be unjolted, since a texel's jolt beside a brazier or the forge's lamp stepped their light. Their links no longer jolt each on its own (they came apart and flickered up close): the chain bends as one, a tremble running along it only through a jerk's rattle, each link turned along the bent chain, the whips lower and longer, and it holds still between jerks (`bend_at`, `*chain-tremble*`). Its links on edge were the flat ones with Y and Z swapped, a mirror, which turned their faces inside out: with back faces culled, every other link showed only its far half, a U, not an O; they are turned a quarter instead.
+
+- The town forge's chains hang from iron eyes (a rosette and an eyelet loop out of the stone, the first link threading it on edge, `chain-eye`) on the obelisks and its pillars, on the faces looking most toward each other, and its ward is Warded's blues and violets, standing on the floor under its ring (`ring-floor`: the pedestal's lower step), where it floated at the top's height. Its ward's numbers were named as boss.lisp's (`*ward-colors*`, `*ward-height*`, `*ward-strength*`) and loaded after them, so a Warded boss or elite was gold and its arc's height a list: now `*forge-ward-...*`.
+
+- The town's obelisks stand three pillar-heights tall, so their chains slope down to the forge. Guards keep to their posts: 0.5 m round them, not 1.5, standing 4 to 9 s between steps (`*guard-pause*`, `pause-range`, a generic `wander-pause` now asks). Idle at its post a townsperson turns to its watch (`post-facing`) and stands a pause before it strolls again, anywhere about its post (it turned only within 1 m of it and set off at once, so it faced the way it walked): the vault's guards watch the forge (`*forge-watch-reach*`).
+
+- The forge holds still under the pause menu, the inventory, the map and a talk (`forge-running-p`): its runes, chains, motes and glow ran on there. It still runs at the spellforge and through a forging, and keeps a clock of its own (`forge-clock`) for its glow, since `*light-clock*` runs on under a menu.
+
+- A bound forge's chains rattle as they jerk (`forge-chain`, four variants). It jerks one chain at a time, each jerk with its rattle, and the chain shakes, glows and throws sparks to the loudness of the take playing, so what is seen and heard keep together. A jerk is a yank: the chain snaps taut and bounces, swings sideways, and a whip runs up it from the forge with the light on it, a smaller one on each loud beat of its rattle: tools/make_sfx.py writes the envelopes of the clips in its `ENVELOPES` into the sound index (`:envelopes`, `sfx-envelopes`), so the picker keeps them current.
+
+- **The town's forge is bound.** It is the enemy's device, so the Ashen Temple keeps it in a vault at
+  the back of the temple: on a pedestal of two steps behind a rail, four rune obelisks round it, a chain from each to its
+  pillars and a ward of ash-gold light over it, a temple guard either side of the way in. As it
+  notices you the chains draw taut, jerk and spark, light running up them. In a sacked town they
+  hang broken and the forge is awake. A blueprint's `obelisk` (blueprint.lisp, blocks.lisp). Saves
+  made in a settlement before this are refused as changed.
+- **The forge's sounds are louder**: 6 dB up, 10 for the six that are mostly sub-bass (wake, gather,
+  release, rune, rise, maw), heard at full volume out to 8 m (`*clip-min-distances*`), and played
+  at twice their volume (`*forge-volume*`).
+- **The spellforge, more alive.** Near it the forge notices you: its braziers flare one after
+  another, its grooves burn brighter, more runes burn over it and red motes drift in its dark maw. A
+  forging pours the arcane dust it costs from your hands into the maw, stirring them, and
+  follows what is forged: a free bolt's is quick and small, a strong mana spell's slower, with more
+  runes ringing it, flung further, a taller pillar and a wider sweep. Unweaving a rune or
+  disenchanting a weapon has a moment of its own: it flies from its key over the rune bed, strains
+  and cracks, a rune crumbling away texel by texel and a weapon's enchantment torn out of it before
+  it flies back, and the dust given back streams into your hands. New sounds: the runes' rising whirl and their
+  scatter, the dust trickling into the maw, the undoing's strain, a rune's crumble and an
+  enchantment's tearing, and the maw's breathing while the forge has noticed you.
+- The forging plays in beats (`src/forging.lisp`), five seconds: the view steps back to take in the
+  forge, which wakes (its braziers flaring one after another, its floor ring lighting round, embers
+  drawn in); the hands pour the spell's light into it as the view pushes in and shakes; the sigil
+  burns in under a curtain and a pillar of the spell's light; the forge lets go with a flash, a kick,
+  a boom and a band of light sweeping the room (a fire spell's scorch or a frost one's rime after it);
+  and the rune gathers over the forge, hangs turning, and streaks to its key. Each element has its touch
+  (lightning between the braziers for shock, blood drawn in for a drain, and so on). New sounds:
+  `forge-wake`, `forge-gather`, `forge-release`, `forge-rune`. Through it the room goes dark, the
+  forge its light (`*world-light*`, lights.lisp), its faces lit by its braziers. Enchanting floats the
+  weapon over the rune bed instead, a 3D one: its pickup picture extruded into texel cubes
+  (`voxel-weapon`, `tools/make_voxels.py`), so it stays crisp turned; a haft is as deep as it is wide
+  and the maul's head a block. It hangs upright over the rune bed from
+  the hands on, turning, fills with the sigil's light, its rim and body glowing in the spell's colour,
+  and is carried to its key. The forge has no lip.
+- The spellforge's altar is a forge shaped like a maw (`src/forge-altar.lisp`): a carved maw, its mouth a
+  dark cavity behind its fangs with an iron lip lying in it, a rune bed on top where the rune's sigil burns, a horned brazier on each corner pillar,
+  runes of its script burning in and out of the air over it and a ring of runes in the floor, all
+  glowing ember red; while a rune is forged its runes flare, and those in the air fly in to
+  a ring round it, turning faster and faster till the release flings them out, dissolving, a trail of sparks behind each. The forged rune's
+  stone is texel cubes too, a disc two deep, turning as the weapon does. In the sanctum (`shrine-altar`), the town's
+  temple and the debug level, replacing the slab and its floating sigil. A blueprint's `altar` takes
+  the way its maw faces, and `bare` for one with no dais. E reaches an altar's top from 1.45 m below
+  (was 1.3), for the town's from the temple's step.
+- Costs are written with a slash everywhere, the inventory's tooltip too ("39 SP/cast", "3 MP/blow"),
+  and a rune's tooltip no longer says why it is mana or stamina.
+- The forge's cost line reads "54 MP/cast (999 available)". An instant kind's time is a fixed box
+  in the time dial's place, "at once" where the other cards' times are.
+- The forge's description is a line per effect, saying whom it strikes ("Slows targets within 6.5 m
+  by 25-35% for 4 s.", "Knocks the touched target back at 6-8 m/s."). The amount dial shows the range
+  forged, slows too ("25-35%", not "35%"); a time of none reads "at once" like an instant kind's (not
+  "now"), an area of none "1 target" (not "one"); cut labels end in an ellipsis. A card's rows stand 7 units clear of its edges, 2 apart, the cards 7 apart: the room is the note's, which keeps to one line now at the hint's size (its texts shortened, a long spell name cut with an ellipsis).
+  The forge's own `nova-reach` (the draft's) is `draft-nova-reach`: it had replaced the nova's
+  accessor of that name, so a fresh build stopped loading spells.lisp.
+- The forge: more room between effect cards; a control's hint shows whenever the pointer is on it
+  (coming back to one showed nothing until it was pressed); the draft's description starts with its
+  delivery ("A nova around you that deals ..."); a rune it shows lists its delivery and no longer why
+  it is mana or stamina.
+- Nothing on the forge's panel moves when an effect is added or removed, the tab changed or a rune
+  looked at: the room missing effects would take is kept above the buttons. More room between the
+  deliveries and the first effect.
+- Nothing competes with the forge's panel: the HUD, the weapons and the hands are hidden while it is
+  up, the altar's floating sigil too and its purple lamp put out, and the world behind is blocked out
+  in big greyed, darkened squares (`world-backdrop`) in place of the menu's veil. The cost line gives
+  the pool the bars showed: "51 of 999 MP per cast". The forge text sweep runs with a full pool.
+- The forge sets each effect on a darker card, and while nothing is hovered its hint row describes
+  the draft ("Deals 10-14 frost damage and slows targets by 25-35% for 4 seconds."), kept current as
+  the dials move; a hover shows that control's hint, as before. The hint row is three lines and gets
+  a new label each time its text changes: Alloy keeps a label's first size and place, which drew a
+  longer hint over the row above.
+
+- Costs read "51 MP per cast", "36 SP per second", "5 MP per blow" (were "a cast" and the like), a
+  nova "around you", a full bag "No free inventory slot for the rune.", and the forge's Add button
+  counts "+ Add an effect (2/3)". The forge shows the dust a draft costs in a chip, its icon and
+  number centred in the cost row.
+
+- The forging moment (`src/forging.lisp`, `docs/forge-visual.md` tier 3): making a rune or
+  enchanting a weapon at the spellforge now shows it forged, about three seconds that a key or a
+  click ends. The panel gives way, the view tilts down to the altar and narrows, the hands cast the
+  new spell, its round picture burns onto the altar stone ring first, glyph last, under a flare of
+  its light with sparks off the burning front, and the rune rises out of it and flies to its key on
+  the hotbar, which flashes gold. Two new sounds, `forge-burn` and `forge-rise` (ElevenLabs, picked
+  by measurement: re-pick them in the SFX picker). A new game state, `:forging`.
+
+- The spellforge shows pictures instead of most of its words (`docs/forge-visual.md`, tier 1).
+  Each rune has one picture, the same in the bag, the hotbar, its off-hand cell, the tooltip and
+  the forge: a stone disc ringed by its delivery's frame in its first effect's colours, that effect's
+  glyph in the middle and a gem on the rim for each further effect, all 20 art pixels. These are new
+  frames of `data/sprites/icons/weapons` (`tools/draw_weapon_icons.py`): the disc is the icon, and
+  `weapon-icon`'s shader lays the glyph and gems over it (`rune-picture-frames`, sword.lisp). The tooltip shows the item's picture at its head. In the forge, deliveries, effect
+  kinds and elements are tiles, with those not known yet veiled. The dials are drawn as pips
+  (amount), a clock (time) and a disc in a ring (area), over a fill across the whole dial, since a
+  click or drag anywhere on it sets it. The cost is a gem in the tier's colour
+  beside a tier gauge with a needle at the spell's power. The part that keeps a spell from the tier
+  below is outlined in that tier's colour (`tier-fault`'s new second value). The always-on
+  explanation box is gone: each control has a hint of at most two lines, shown while it has the
+  focus. Alloy draws whole images, so every icon is also a picture of its own in
+  `data/sprites/icons/single/` (`tools/split_icons.py`). `tools/forge_text.sh` also checks every
+  hint fits: 27,261 states with no fault at 1280 × 720 and at 1920 × 1080.
 - Fights allocate less each tick: the pain flash set its colour through a new `vec4` each frame it
   showed (`*flash-uniform*`); `pane-distance` made the box's nearest point each call, and a growing
   nova asks it of every pane every tick (it returns the distance alone now, the same number);

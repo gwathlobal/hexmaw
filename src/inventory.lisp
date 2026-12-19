@@ -565,6 +565,11 @@ to its kind. Whatever won't fit is lost. Harmless on a current one."
 
 (define-shader-entity tooltip-back (tooltip-part inventory-back) ())
 (define-shader-entity tooltip-text (tooltip-part inventory-text) ())
+(define-shader-entity tooltip-icon (tooltip-part inventory-icon) ())
+
+;; ITEM-ICON's SHOWN is the tooltip's too: both must say yes.
+(defmethod hud-shown-p ((icon tooltip-icon))
+  (and (eq *game-state* :inventory) (shown icon)))
 
 ;; After WEAPON-SLOT's :BEFORE, so the cells stand out on it.
 (defmethod render ((back inventory-back) (program shader-program))
@@ -579,6 +584,7 @@ to its kind. Whatever won't fit is lost. Harmless on a current one."
 (defmethod late-rank ((part inventory-drag-icon)) 6)
 (defmethod late-rank ((part tooltip-back)) 7)
 (defmethod late-rank ((part tooltip-text)) 8)
+(defmethod late-rank ((part tooltip-icon)) 8)
 
 (defclass item-cell ()
   ((slot :initarg :slot :reader cell-slot)
@@ -632,14 +638,14 @@ slot's key."))
               (:shock (list (format NIL "  Staggers: +~d% to the pain roll" *shock-pain-bonus*)))))))
 
 (defun spell-cost-text (spell)
-  "What a cast of SPELL takes, for the forge's readout and a tooltip: free, 28 SP a cast, 30 MP a second."
+  "What a cast of SPELL takes, for the forge's cost and a tooltip: free, 28 SP/cast, 30 MP/second."
   (multiple-value-bind (resource amount) (spell-price spell)
     (let ((beam (eq (spell-delivery spell) :beam)))
       (case resource
-        (:stamina (cond (beam (format NIL "~d SP a second" (beam-stamina-rate spell)))
-                        ((absorb-spell-p spell) (format NIL "~d SP a second" amount))
-                        (T (format NIL "~d SP a cast" amount))))
-        (:mana (if beam (format NIL "~d MP a second" (beam-mana-rate spell)) (format NIL "~d MP a cast" amount)))
+        (:stamina (cond (beam (format NIL "~d SP/second" (beam-stamina-rate spell)))
+                        ((absorb-spell-p spell) (format NIL "~d SP/second" amount))
+                        (T (format NIL "~d SP/cast" amount))))
+        (:mana (if beam (format NIL "~d MP/second" (beam-mana-rate spell)) (format NIL "~d MP/cast" amount)))
         (T (format NIL "Free, every ~,1f s" *free-cast-cooldown*))))))
 
 (defun tier-line (spell)
@@ -648,28 +654,35 @@ slot's key."))
     (when reason
       (format NIL "~:(~a~): ~a" (spell-tier spell) reason))))
 
+(defun delivery-text (spell)
+  "How SPELL is delivered, a phrase: \"Seeker, homing on what you aim at\"."
+  (case (spell-delivery spell)
+    (:projectile "Projectile")
+    (:seeker "Seeker, homing on what you aim at")
+    (:beam (format NIL "Beam held, to ~d m" (round *beam-range*)))
+    (:nova (format NIL "Nova, ~,1f m around you" (+ (spell-nova-radius spell) (spell-burst-radius spell))))
+    (:touch "Touch")
+    (:self (if (absorb-spell-p spell) "Held on yourself" "Cast on yourself"))
+    (:vortex (format NIL "Tornado for ~d s" (round (effect-duration (first (spell-effects spell))))))
+    (T (string-capitalize (spell-delivery spell)))))
+
+(defun overcharge-lines (spell)
+  (when (and (forged-kinds-p spell) (overchargeable-p spell))
+    (list (format NIL "Hold to overcharge: up to x~,1f for twice the cost; full, it breaks a guard"
+                  (+ 1 *overcharge-strength*)))))
+
 (defun spell-lines (spell)
-  "SPELL's delivery and what it takes, why it isn't free, then each effect, for a tooltip."
-  (append (list (format NIL "~a, ~a"
-                        (case (spell-delivery spell)
-                          (:projectile "Projectile")
-                          (:seeker "Seeker, homing on what you aim at")
-                          (:beam "Beam held, to 12 m")
-                          (:nova (format NIL "Nova, ~,1f m round you" (+ (spell-nova-radius spell) (spell-burst-radius spell))))
-                          (:touch "Touch")
-                          (:self (if (absorb-spell-p spell) "Held on yourself" "Cast on yourself"))
-                          (:vortex (format NIL "Tornado for ~d s" (round (effect-duration (first (spell-effects spell))))))
-                          (T (string-capitalize (spell-delivery spell))))
-                        (spell-cost-text spell)))
-          (let ((line (tier-line spell))) (when line (list line)))
-          (when (and (forged-kinds-p spell) (overchargeable-p spell))
-            (list (format NIL "Hold to overcharge: up to x~,1f for twice the cost; full, it breaks a guard"
-                          (+ 1 *overcharge-strength*))))
+  "SPELL's delivery and what it takes, then each effect, for a tooltip. Why it is of its tier isn't
+said: the forge's gauge shows it."
+  (append (list (format NIL "~a, ~a" (delivery-text spell)
+                        (let ((cost (spell-cost-text spell))) ; "Free" goes lower case after a comma
+                          (if (eq :free (spell-tier spell)) (string-downcase cost :end 1) cost))))
+          (overcharge-lines spell)
           (mapcan #'effect-lines (spell-effects spell))))
 
 (defun enchantment-lines (label spell)
   (if spell
-      (cons (format NIL "~a: ~a, ~d MP a blow" label (spell-title spell) (enchant-cost spell))
+      (cons (format NIL "~a: ~a, ~d MP/blow" label (spell-title spell) (enchant-cost spell))
             (mapcar (lambda (line) (concatenate 'string "  " line))
                     (mapcan #'effect-lines (spell-effects spell))))
       (list (format NIL "~a: plain (enchant it at an altar)" label))))
@@ -723,7 +736,7 @@ slot's key."))
 the weapon icons (sword.lisp), a rune's by its spell's look."
   (let ((kind (first stack)))
     (cond ((eq kind :rune)
-           (values (find-fx-animation 'weapon-icons) (spell-icon (stack-spell stack))))
+           (values (find-fx-animation 'weapon-icons) (values (rune-picture-frames (stack-spell stack)))))
           ((item-property kind :weapon)
            (values (find-fx-animation 'weapon-icons) (weapon-icon-frame (find-weapon (item-property kind :weapon)))))
           (T
@@ -732,7 +745,9 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
 (defun show-stack-icon (icon stack)
   (multiple-value-bind (strip frame) (stack-icon stack)
     (swap-animation icon strip)
-    (setf (frame icon) frame)))
+    (setf (frame icon) frame)
+    ;; A rune's icon is its picture's disc; its glyph and gems are drawn over it.
+    (set-icon-marks icon (and (eq (first stack) :rune) (stack-spell stack)))))
 
 (defclass inventory-view (entity listener)
   ((name :initform :inventory-view)
@@ -772,6 +787,8 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
           :reader bag-cells)
    (drag-icon :initform (make-instance 'inventory-drag-icon) :reader drag-icon)
    (tooltip-back :initform (make-instance 'tooltip-back) :reader tooltip-back)
+   (tooltip-icon :initform (make-instance 'tooltip-icon) :reader tooltip-icon
+                 :documentation "The picture at the tooltip's head: a rune's, with its marks.")
    (tooltip-lines :initform (loop repeat *tooltip-lines* collect (make-hud-text "" 'tooltip-text))
                   :reader tooltip-lines)
    (shown-tooltip :initform NIL :accessor shown-tooltip
@@ -788,7 +805,7 @@ the weapon icons (sword.lisp), a rune's by its spell's look."
                           (mapcan #'cell-parts (hot-cells view))
                           (mapcan #'cell-parts (off-cells view))
                           (list (quick-key view) (panel-back view) (panel-title-text view)
-                                (drag-icon view) (tooltip-back view))
+                                (drag-icon view) (tooltip-back view) (tooltip-icon view))
                           (panel-hints view)
                           (tooltip-lines view)
                           (mapcan #'cell-parts (bag-cells view))))
@@ -995,6 +1012,15 @@ title, its cells and its hint's lines."
 
 ;;; Keeping it all in line with the player, a tick at a time.
 
+(defvar *slot-flash* NIL
+  "The hotbar slot flashing gold as a rune forged reaches it (forging.lisp), or NIL.")
+(defvar *slot-flash-left* 0.0 "Seconds left of its flash.")
+(defparameter *slot-flash-rate* 8.0 "Times a second the flash blinks on.")
+
+(defun slot-flashing-p (index)
+  (and (eql index *slot-flash*) (< 0.0 *slot-flash-left*)
+       (evenp (floor (* *slot-flash-left* *slot-flash-rate*)))))
+
 (defparameter *tier-colors* '(:stamina (0.35 0.85 0.3) :mana (0.3 0.5 1.0))
   "The border a rune's cell takes by its spell's tier (SPELL-TIER, spells.lisp); a free one's is plain.")
 
@@ -1083,13 +1109,19 @@ is re-uploaded only when the stack under the pointer changes."
               for text = (pop details)
               do (setf (text line) (or text "")
                        (shown line) (and text T)))))
-    (setf (shown back) (and stack T))
+    (setf (shown back) (and stack T)
+          (shown (tooltip-icon view)) (and stack T))
     (when stack
       (let* ((pad *tooltip-padding*)
              (step (+ *glyph-height* *tooltip-line-gap*))
              (count (count-if #'shown lines))
-             (w (+ pad pad (loop for line in lines when (shown line) maximize (text-width (text line)))))
-             (h (+ pad pad (- (* step count) *tooltip-line-gap*)))
+             ;; Its picture at its head, bigger than in its cell, the name beside it.
+             (icon (tooltip-icon view))
+             (icon-size (tooltip-icon-size))
+             (head (- icon-size step))
+             (w (+ pad pad (max (+ icon-size pad (text-width (text (first lines))))
+                                (loop for line in (rest lines) when (shown line) maximize (text-width (text line))))))
+             (h (+ pad pad head (- (* step count) *tooltip-line-gap*)))
              (px (floor (vx (pointer view))))
              (py (floor (vy (pointer view))))
              (sw (width *context*))
@@ -1103,10 +1135,21 @@ is re-uploaded only when the stack under the pointer changes."
         (setf (vx (scaling back)) (float w 0f0)
               (vy (scaling back)) (float h 0f0))
         (place back x (- top h) -0.02)
-        (loop for line in lines
-              for i from 0
+        (show-stack-icon icon stack)
+        (setf (active icon) T
+              (vx (scaling icon)) (float icon-size 0f0)
+              (vy (scaling icon)) (float icon-size 0f0))
+        (place icon (+ x pad) (- top pad icon-size) -0.01)
+        ;; The name level with the picture's middle, the rest under it.
+        (place (first lines) (+ x pad icon-size pad) (- top pad (floor (+ icon-size *glyph-height*) 2)) -0.01)
+        (loop for line in (rest lines)
+              for i from 1
               when (shown line)
-                do (place line (+ x pad) (- top pad *glyph-height* (* i step)) -0.01))))))
+                do (place line (+ x pad) (- top pad head *glyph-height* (* i step)) -0.01))))))
+
+(defun tooltip-icon-size ()
+  "Pixels across the picture at a tooltip's head: an art pixel a screen pixel bigger than a cell's."
+  (* (1+ (hud-pixel-scale)) (getf (animation-atlas (find-fx-animation 'item-icons)) :cell-width)))
 
 (defun name-keys (view)
   "Name the quickslot's and the hotbar's keys as bound, and have the bag cells name theirs again."
@@ -1117,7 +1160,8 @@ is re-uploaded only when the stack under the pointer changes."
   (dolist (cell (bag-cells view))
     (setf (shown-key cell) :stale)))
 
-(define-handler (inventory-view tick) ()
+(define-handler (inventory-view tick) (dt)
+  (setf *slot-flash-left* (max 0.0 (- *slot-flash-left* dt)))
   (when *player*
     (unless (eql (key-revision inventory-view) *bindings-revision*)
       (name-keys inventory-view))
@@ -1137,8 +1181,9 @@ is re-uploaded only when the stack under the pointer changes."
             for index from 0
             for wanted = (eql index (wanted-slot *player*))
             do (multiple-value-bind (hx hy) (hot-position index)
-                 (place-item-cell cell hx hy -0.2 -0.1 -0.08 (or wanted (eq hovered (cell-slot cell)))
-                                  (or open wanted))))
+                 (place-item-cell cell hx hy -0.2 -0.1 -0.08
+                                  (or wanted (eq hovered (cell-slot cell)) (slot-flashing-p index))
+                                  (or open wanted (eql index *slot-flash*)))))
       ;; Each off hand over its slot's corner, in front of it.
       (loop for cell in (off-cells view)
             for index from 0

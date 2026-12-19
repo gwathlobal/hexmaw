@@ -1,0 +1,23 @@
+{
+  "prompt": "A heavy iron chain yanked suddenly taut against its anchor: a sharp jerk, the thick links clanking and rattling together, a deep metallic snap as it pulls tight, then a short shiver of rattling links settling. Something huge straining at its bonds. Retro 1990s first-person fantasy game sound effect, dry, punchy, no music.",
+  "prompt_file": "audio/prompts/sfx-forge-chain.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.0,
+  "output_format": "pcm_44100",
+  "n": 4,
+  "created": 1797595929,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ]
+}

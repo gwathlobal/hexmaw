@@ -4,8 +4,20 @@
     {
       "name": "sfx-picker",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["tools/sfx_picker.py"],
+      "runtimeArgs": [
+        "tools/sfx_picker.py"
+      ],
       "port": 8765
+    },
+    {
+      "name": "sfx-picker-8766",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "tools/sfx_picker.py",
+        "--port",
+        "8766"
+      ],
+      "port": 8766
     }
   ]
 }

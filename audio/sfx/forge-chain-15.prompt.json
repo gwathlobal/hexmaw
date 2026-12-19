@@ -1,0 +1,25 @@
+{
+  "prompt": "A thick, heavy iron chain with big links rattling as it is shaken and dragged taut: a rolling clatter of heavy links knocking and grinding against each other, low and metallic, rattling on for a moment and settling. No single loud impact, no thud. Something huge straining at its bonds. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "/tmp/claude-1000/s/004408544087/scratchpad/chain2.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.2,
+  "output_format": "pcm_44100",
+  "n": 5,
+  "created": 1797596706,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    1.2
+  ]
+}

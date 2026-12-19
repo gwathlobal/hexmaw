@@ -1,0 +1,13 @@
+;; Made by tools/make_forge_atlas.py: each region (X Y W H) in texels from the bottom left.
+(:size (512 512)
+ :mouth (-0.718 0.195 0.716 0.697)
+ :regions (:back (185 125 115 61)
+            :cap (396 163 23 23)
+            :cavity (300 151 96 35)
+            :front (0 125 115 61)
+            :iron (419 169 64 17)
+            :lip (0 119 64 6)
+            :pillar (326 435 23 77)
+            :ring (0 186 326 326)
+            :side (115 125 70 61)
+            :top (349 442 115 70)))

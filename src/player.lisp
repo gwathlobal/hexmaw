@@ -919,9 +919,10 @@ Eased out (squared), it was down to a quarter by 0.2 s: one nod and some wiggles
                       (* k (+ (vz from) (* u (- (vz to) (vz from))))))))))))
 
 (defun camera-shake-view (player)
-  "PLAYER's shake offset for the view, or NIL when there is none to show: only in play."
+  "PLAYER's shake offset for the view, or NIL when there is none to show: only in play, and the
+forging (forging.lisp), which runs the shake itself."
   (and (< 0.0 (shake-strength player))
-       (eq *game-state* :playing)
+       (member *game-state* '(:playing :forging))
        (shake-offset player)))
 
 ;;; Swimming, Quake-style: in water to the waist the player swims where they look (W and S
@@ -1087,8 +1088,10 @@ and not the last step of the stair.")
   (when (frozen-p)
     (when (eq *game-state* :dead)
       (fall-dead player dt))
-    ;; Still place the camera, so a game that starts frozen (the main menu) shows the level.
-    (place-camera player)
+    ;; Still place the camera, so a game that starts frozen (the main menu) shows the level; the
+    ;; forging places it itself, stepped back (forging.lisp).
+    (unless (eq *game-state* :forging)
+      (place-camera player))
     (return))
   (incf (run-time player) dt)
   (setf (blessed player) (max 0.0 (- (blessed player) dt)))

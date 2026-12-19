@@ -1,0 +1,29 @@
+{
+  "prompt": "A SPRITE on a flat magenta (#ff00ff) background, nothing else in the image: the iron BRAZIER that stands on each corner pillar of the Hexmaw spellforge (reference 1, the concept): a shallow round dark-iron bowl about 0.55 m across on a short square iron foot, riveted, with a pair of curved horns of yellowed bone rising from either side of its rim, and a bed of glowing coals in the bowl (no flames: they are added separately). Seen from the front, slightly above, as in reference 1. Reference 2 is the house style: crisp pixel art at its pixel size, the sprite about 64 pixels per metre in the final game (draw it large, it is scaled down), hard edges, no anti-aliasing, outline a dark tone of the iron.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/forge/concept-rest-1.png",
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797524313,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "A SPRITE on a flat magenta (#ff00ff) background, nothing else in the image: the iron BRAZIER that stands on each corner pillar of the Hexmaw spellforge (reference 1, the concept): a shallow round dark-iron bowl about 0.55 m across on a short square iron foot, riveted, with a pair of curved horns of yellowed bone rising from either side of its rim, and a bed of glowing coals in the bowl (no flames: they are added separately). Seen from the front, slightly above, as in reference 1. Reference 2 is the house style: crisp pixel art at its pixel size, the sprite about 64 pixels per metre in the final game (draw it large, it is scaled down), hard edges, no anti-aliasing, outline a dark tone of the iron.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a284ca-b89d-7831-9f07-ef1526b1d66f",
+    "01a284cb-a9b9-7160-ba4b-bdae1033a949"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

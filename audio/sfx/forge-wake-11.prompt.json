@@ -1,0 +1,5 @@
+{
+  "made_from": "forge-wake-1.wav",
+  "how": "take 1 with copies of itself an octave (0.8) and a twelfth (0.45) up layered under it (GStreamer's pitch element), so its rumble carries into the range a headset plays",
+  "tool": "gst-launch pitch + python (by hand)"
+}

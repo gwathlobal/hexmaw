@@ -323,8 +323,8 @@ altars' sigils, which the level is built with, or status auras, which come back 
   (let ((effects ()))
     (when (and +main+ (scene +main+))
       (for:for ((entity over (scene +main+)))
-        (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup altar-sigil status-aura
-                                                                       carried-loot storm-flame ring-flame falling-cinder storm-debris
+        (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup status-aura
+                                                                       carried-loot storm-flame ring-flame falling-cinder storm-debris forge-sigil forge-glyph
                                                                        snare-sprite burrow-root blink-sign fallen-shield upheaval-dust
                                                                        ground-flame)))
                    (container entity))
@@ -613,7 +613,7 @@ level is built or a save restored, nor once the run is over."
   "True if there is a run in play to record: what a save, and a reload (KEPT-RUN), keep."
   (and (eq *level* :generated) *last-level-seed* *player* (< 0 (health *player*))
        (not *pending-load*)
-       (member *game-state* '(:playing :paused :map :inventory :talk :forge))))
+       (member *game-state* '(:playing :paused :map :inventory :talk :forge :forging))))
 
 (defun save-run ()
   "Write the run in play to its save (*RUN-SAVE*). True if it was written."

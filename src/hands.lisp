@@ -184,7 +184,8 @@ out when standing or airborne."
                                   #.(float (* 2 pi) 0f0)))))
 
 (defmethod render :around ((hands hands) (program shader-program))
-  (when (and *player* (eq (weapon *player*) :hands))
+  ;; While a rune is forged (forging.lisp) they cast it, whatever is in hand.
+  (when (and *player* (or (eq (weapon *player*) :hands) (eq *game-state* :forging)))
     (call-next-method)))
 
 (defun layout-hands (hands)

@@ -13,6 +13,9 @@ the hall about as bright as with Trial's renderer at 0.5.")
 (defvar *ambient-scale* 1.0
   "What share of *AMBIENT-COLOR* is sent: less while a boss's arena is guttered (turn.lisp).
 Set back to 1 as a level is cleared.")
+(defvar *world-light* 1.0
+  "What share of the ambient light and of every lamp but an altar's is sent: less while a rune is
+forged (forging.lisp), so the forge is the room's light.")
 (defparameter *light-falloff* 2.0 "Metres from a light at which it is down to half.")
 ;; Retro looks, per kind of surface: the world grid, in metres, light is worked out on
 ;; (blocky pools), and brightness steps per unit of light (rings). 0 turns either off.
@@ -44,6 +47,8 @@ the sprite, which turns to face the camera, doesn't sink into the wall seen from
    (flicker :initarg :flicker :initform 0.0 :accessor flicker
             :documentation "How far the brightness wavers, as a fraction; 0 for steady.")
    (flicker-phase :initform (random 100.0) :reader flicker-phase)
+   (altar :initarg :altar :initform NIL :reader lamp-altar
+          :documentation "An altar's lamp, out while the spellforge is used (LAMP-BRIGHTNESS).")
    (source :initarg :source :initform NIL :reader source
            :documentation "Entity the lamp follows; it goes out when the entity leaves the scene.")
    (camera-distance :initform 0.0 :accessor camera-distance
@@ -61,10 +66,10 @@ the sprite, which turns to face the camera, doesn't sink into the wall seen from
 (defvar *lamps* (make-array 0 :adjustable T :fill-pointer T)
   "Every light in the level. BUILD-LEVEL empties it.")
 
-(defun add-lamp (location color radius &key (flicker 0.0) source)
+(defun add-lamp (location color radius &key (flicker 0.0) source altar)
   (let ((lamp (make-instance 'lamp :location (vcopy location) :color (vcopy color)
                                    :radius (float radius 0f0) :flicker (float flicker 0f0)
-                                   :source source)))
+                                   :source source :altar altar)))
     (vector-push-extend lamp *lamps*)
     lamp))
 
@@ -180,10 +185,17 @@ within *TORCH-WALL-REACH*, if there is one."
   "How bright LAMP is now, from its flicker: steady while the world is frozen."
   (let ((p (flicker-phase lamp))
         (time *light-clock*))
-    (if (frozen-p)
-        1.0
-        (+ 1.0 (* (flicker lamp) (+ (* 0.6 (sin (+ (* time 9.0) p)))
-                                    (* 0.4 (sin (+ (* time 23.0) (* 2 p))))))))))
+    (cond ((and (lamp-altar lamp) (eq *game-state* :forge))
+           ;; Out behind the forge's panel: its glow lit the wall behind it.
+           0.0)
+          ((lamp-altar lamp)
+           ;; The forge's own, and the forging's: the room's light while a rune is forged.
+           (if (frozen-p) 1.0 (+ 1.0 (* (flicker lamp) (sin (+ (* time 9.0) p))))))
+          ((frozen-p)
+           (float *world-light* 0f0))
+          (T
+           (+ 1.0 (* (flicker lamp) (+ (* 0.6 (sin (+ (* time 9.0) p)))
+                                       (* 0.4 (sin (+ (* time 23.0) (* 2 p)))))))))))
 
 ;;; Each frame: follow sources, drop lamps whose source has gone or that the fog hides,
 ;;; sort the rest by distance and send the nearest. Nothing here allocates once
@@ -421,7 +433,7 @@ the rooms and portals they light. A lamp whose room no longer fits is left out."
                 (lights (slot-value block 'lights))
                 (color *light-color*))
             (let ((offset (slot-offset block 'ambient-light))
-                  (k (float *ambient-scale* 0f0)))
+                  (k (float (* *ambient-scale* *world-light*) 0f0)))
               (setf (cffi:mem-ref memory :float offset) (* k (vx *ambient-color*))
                     (cffi:mem-ref memory :float (+ offset 4)) (* k (vy *ambient-color*))
                     (cffi:mem-ref memory :float (+ offset 8)) (* k (vz *ambient-color*))))

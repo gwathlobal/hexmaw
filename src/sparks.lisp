@@ -793,7 +793,8 @@ chance a finished segment is left out, a bolt breaking up. It lasts LIFE seconds
       (walk (float x0 0f0) (float y0 0f0) (float z0 0f0) (float x1 0f0) (float y1 0f0) (float z1 0f0) depth (float width 0f0)))))
 
 (define-handler (bolt-lines tick) (dt)
-  (unless (frozen-p)
+  ;; The forging (forging.lisp) draws lightning with the world frozen.
+  (unless (and (frozen-p) (not (eq *game-state* :forging)))
     ;; Segments run out and the live ones close up.
     (let ((s (bolt-segments bolt-lines)) (n (bolt-count bolt-lines)) (k 0) (stride *bolt-segment-floats*))
       (dotimes (i n)

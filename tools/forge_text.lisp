@@ -27,7 +27,9 @@ that no draft is refused for it, and the forge open. Run it in (GAME ...)."
         (remove-duplicates (append (known-effects *player*) (mapcar #'first *effect-kinds*) *forge-elements* (list :area))))
   (loop while (< (player-dust *player*) 5000)
         while (< 0 (give-item *player* :dust 999)))
+  ;; A full three-digit pool, the longest the cost line's "you have" gets.
   (setf (max-mana *player*) 999
+        (mana *player*) 999.0
         *forge-anywhere* T)
   (unless (eq *game-state* :forge) (open-forge))
   T)
@@ -49,7 +51,11 @@ that no draft is refused for it, and the forge open. Run it in (GAME ...)."
 
 (defun check-forge (label &optional (layout T))
   (incf *forge-text-states*)
-  (let ((faults (append (menu-text-problems) (when layout (menu-layout-problems)))))
+  (let ((faults (append (menu-text-problems) (when layout (menu-layout-problems))
+                        ;; Every hint the panel's controls can show must fit the hint row.
+                        (let ((panel (trial-alloy:find-panel 'menu-panel)))
+                          (when (typep panel 'forge-panel)
+                            (mapcar (lambda (text) (list :hint-too-long text)) (forge-hint-problems panel)))))))
     (when faults
       (push (list label faults) *forge-text-results*))
     faults))

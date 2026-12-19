@@ -181,7 +181,6 @@ necro-sigil 2
 grave-sink 7
 necro-summon-burst 4
 heartbeat 6 start=0.04
-boss-sting 1
 torch-kindle 1
 boss-wake 1 gain=4
 boss-fall 2 gain=6
@@ -190,3 +189,19 @@ crate-smash 2
 shard-bounce 1 2
 plank-bounce 1
 cave-drip 1 2 3 gain=-8
+forge-burn 1 gain=6
+forge-rise 6 gain=10
+forge-wake 1 gain=10
+forge-gather 2 gain=10
+forge-release 11 gain=16
+forge-rune 12 gain=10
+forge-ring 6 end=1.25 gain=6
+forge-scatter 2 gain=6
+forge-dust 2 gain=6
+forge-strain 6 end=0.75 gain=6
+forge-crumble 3
+forge-tear 3 gain=6
+forge-maw 2 even gain=10
+forge-chain 3 15 18 19 gain=4 # rattles, variants; 1-8 were knocks, 9-14 all treble
+forge-notice 3 gain=-3
+forge-ward 3 gain=7 even # the drone alone; 7 layers 6's shimmer over it, 4-6 are all treble

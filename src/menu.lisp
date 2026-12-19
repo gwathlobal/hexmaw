@@ -61,7 +61,7 @@ word wider than that alone on its line). A couple of units are kept spare, again
               (T (push line lines) (setf line word)))))
     (nreverse (cons (or line "") lines))))
 
-(defun fit-to-width (text width size &optional (tail ".."))
+(defun fit-to-width (text width size &optional (tail "…"))
   "TEXT, or as much of it as fits in WIDTH UI units at SIZE with TAIL after it."
   (if (<= (menu-text-width text size) (- width 2))
       text
@@ -94,13 +94,16 @@ cut loose from the old scene's passes."
 
 ;;; Panels.
 
-(defclass menu-backdrop (alloy:grid-layout) ()
+(defclass menu-backdrop (alloy:grid-layout)
+  ((dim :initarg :dim :initform *menu-dim* :reader backdrop-dim
+        :documentation "Its veil's opacity: the spellforge's is none, since the world behind it is
+blocked out (WORLD-BACKDROP)."))
   (:documentation "Fills the screen with a dark veil and holds the menu in its centre cell."))
 
 (presentations:define-realization (presentations:default-look-and-feel menu-backdrop)
   ((:veil simple:rectangle)
    (alloy:margins)
-   :pattern (chroma:color 0 0 0 *menu-dim*)))
+   :pattern (chroma:color 0 0 0 (backdrop-dim alloy:renderable))))
 
 ;; The main menu and the loading screen cover the game with a splash picture
 ;; (data/splash/, from tools/make_splash.py) instead of the veil.
@@ -1048,7 +1051,7 @@ the same but freezes for half a second (a forced full GC, reloaded resources)."
     (let ((leftovers ()))
       (for:for ((entity over (scene +main+)))
         ;; Projectiles and impacts; effect sprites drawn on the HUD stay.
-        (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup altar-sigil))))
+        (when (and (typep entity 'fx-sprite) (not (typep entity '(or hud-element torch pickup forge-glyph))))
           (push entity leftovers)))
       (mapc #'despawn leftovers))))
 

@@ -494,8 +494,17 @@ nearest wall, which a pilaster would become.")
                    (fail line NIL "A window's sill is ~a m up at least, not ~a: a broken one mustn't open a walk." *glass-min-sill* y0))
                  (list :glass (first design) y0 (or (third args) "wall")))))
             ((string-equal op "exit") (list :exit))
-            ((string-equal op "altar") (list :altar))
+            ((string-equal op "altar")
+             ;; altar [FACING] [bare]: the spellforge's (forge-altar.lisp), standing on the floor of
+             ;; these cells (or the box in them) with its maw toward FACING; bare, with no dais or
+             ;; floor ring of its own.
+             (let ((bare (find "bare" args :test #'string-equal))
+                   (facing (find "bare" args :test-not #'string-equal)))
+               (list :altar (if facing (parse-direction facing line) :south) (and bare T))))
             ((string-equal op "cache") (list :cache))
+            ;; obelisk: one standing on the floor of these cells (or the box in them), a chain from
+            ;; it binding the spellforge in its block (forge-altar.lisp).
+            ((string-equal op "obelisk") (list :obelisk))
             ((string-equal op "banner")
              ;; banner WHO Y [SKIP]: a faction's banner hung from Y on the wall nearest these cells,
              ;; WHO a town quarter's name or "watch", or a tapestry's name (banner.lisp), left out
@@ -1697,6 +1706,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                            (arrive (action :arrive actions))
                            (altar (action :altar actions))
                            (cache (action :cache actions))
+                           (obelisk (action :obelisk actions))
                            (captive (action :captive actions))
                            (banner (action :banner actions))
                            (prop (action :prop actions))
@@ -1706,7 +1716,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                            (glass (action :glass actions))
                            (torch (action :torch actions))
                            (cresset (action :cresset actions)))
-                      (when (and (or stairs spawn pickup exit npc zone arrive altar cache captive captor banner prop decal falls glass) (not (gethash (list r c) done)))
+                      (when (and (or stairs spawn pickup exit npc zone arrive altar cache obelisk captive captor banner prop decal falls glass) (not (gethash (list r c) done)))
                         (let ((cells (region rows r c)))
                           (dolist (cell cells) (setf (gethash cell done) T))
                           (multiple-value-bind (r0 c0 r1 c1) (region-bounds cells)
@@ -1807,17 +1817,27 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                   NIL)
                                             empties)))))
                               (when altar
-                                ;; On top of the box it stands on, if any: the spellforge's (forge.lisp).
+                                ;; Its foot, on top of the box it stands on, if any, facing its maw's way:
+                                ;; the spellforge's (forge-altar.lisp); down in its pit, if any.
                                 (let ((y (reduce #'max (remove :box actions :key #'first :test-not #'eq)
-                                                 :key (lambda (a) (height (third a))) :initial-value base)))
-                                  (push (list (format NIL "altar_~d" (incf (gethash "altar" counts 0)))
-                                              (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
+                                                 :key (lambda (a) (height (third a)))
+                                                 :initial-value (let ((pit (action :pit actions)))
+                                                                  (if pit (- base (second pit)) base)))))
+                                  (push (list (format NIL "altar_~:[~;bare_~]~d" (third altar) (incf (gethash "altar" counts 0)))
+                                              (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2))
+                                              (facing-rotation (second altar)))
                                         empties)))
                               (when cache
                                 ;; On top of its pedestal, as an altar: a faction's cache (encounters.lisp).
                                 (let ((y (reduce #'max (remove :box actions :key #'first :test-not #'eq)
                                                  :key (lambda (a) (height (third a))) :initial-value base)))
                                   (push (list (format NIL "cache_~d" (incf (gethash "cache" counts 0)))
+                                              (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
+                                        empties)))
+                              (when obelisk
+                                (let ((y (reduce #'max (remove :box actions :key #'first :test-not #'eq)
+                                                 :key (lambda (a) (height (third a))) :initial-value base)))
+                                  (push (list (format NIL "obelisk_~d" (incf (gethash "obelisk" counts 0)))
                                               (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
                                         empties)))
                               (when (or banner decal)

@@ -1,0 +1,10 @@
+CONCEPT MOCKUP of an in-game screenshot from Hexmaw, a first-person retro dungeon crawler in the vein of Daggerfall and Hexen (1990s 3D engine, pixel-art textures on simple geometry). Reference 1 is a real screenshot of the game: keep its camera height, field of view, stone walls, flagstone floor, wall torch, lighting and the HUD in the lower left exactly in that style. The plain brick altar in the middle of reference 1 is replaced by the SPELLFORGE described below. Reference 2 is the house style sheet: match its pixel size and palette. Reference 3 is the game's title art, a great stone maw with fangs: the forge borrows its motif.
+
+THE SPELLFORGE, a forge-altar shaped like a maw, about 2 m wide, 1.5 m deep and 1.1 m tall, standing on a low stepped stone dais 3 m across:
+- It is BUILT ONLY FROM RECTANGULAR STONE BLOCKS (axis-aligned boxes, a few corners cut at 45 degrees), like the rest of a 1990s level. Nothing is rounded or sculpted in 3D: every face is flat, and all detail (carved fangs, runes, cracks, the maw's lips) is a pixel-art texture painted on those flat faces, like carved relief.
+- Its front face is a carved maw: an upper and a lower row of stone fangs carved in relief around a dark slot, the "anvil lip", a black iron ledge jutting out at the front, flat on top, where a weapon is laid.
+- Its top holds the "rune bed": a square recess in the top face with a round carved rune circle in it, its grooves dark when idle.
+- At its four corners stand squat square stone pillars 1.4 m tall, each topped with a shallow iron brazier bowl and a pair of short carved horns.
+- Over it, at head height, hangs an "arcane orrery": three thin concentric rings of dull bronze, tilted at different angles, each ring a thin line one or two pixels wide.
+- Around the dais, a ring of runes is cut into the floor flagstones, as a painted texture flush with the floor.
+- Colours: the warm grey-brown stone of the walls, darker and blacker around the maw, dark iron, faint ember-red in the runes' grooves. No purple.

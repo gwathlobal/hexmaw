@@ -103,7 +103,7 @@ grudge. Returns them."
 
 (defun clear-level ()
   "Forget the level last built, ahead of the next."
-  (setf *ambient-scale* 1.0
+  (setf *ambient-scale* 1.0 *world-light* 1.0
         *whiteout* 0.0
         *drawn-boss* NIL
         *augury* NIL)
@@ -128,7 +128,7 @@ grudge. Returns them."
                         *prop-spots* *decal-spots* *drip-sources* *torches* *ember-sources* *vortices*
                         *winds* *rooms* *portals* *liquids* *falls-points* *map-blocks* *pickup-spots*
                         *pickups* *pack-leaders* *level-exits* *level-zones* *level-altars*
-                        *cache-spots* *captive-spots* *grooves* *panes*))
+                        *forges* *cache-spots* *captive-spots* *grooves* *panes*))
     (shrink-vector vector))
   (setf (vx *spawn-point*) 0.0 (vy *spawn-point*) 0.0 (vz *spawn-point*) 5.0))
 
@@ -330,9 +330,8 @@ Killed, it stays dead and the gate goes up again; a reset brings another."
           do (add-pickup container kind x 0 8.5))
     ;; Enough arcane dust beside them for a few spells at the altar.
     (add-pickup container :dust 5 0 8.5 :count 60)
-    ;; A spellforge altar in the north-west corner (forge.lisp): a stone 0.9 m high.
-    (add-box container -9.5 0 -9.5  -7.5 0.9 -8.5 :surface :dais)
-    (add-altar container (vec -8.5 0.9 -9.0))
+    ;; The spellforge's altar in the north-west corner (forge-altar.lisp), its maw to the south.
+    (add-altar container (vec -7.2 0.0 -7.2) :yaw (float pi 0f0))
     ;; One of each glyph further west along the wall, past the lava pit's south edge.
     (loop for kind in (glyph-kinds)
           for x from -9 by 1

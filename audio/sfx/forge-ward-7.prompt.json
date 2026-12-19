@@ -1,0 +1,8 @@
+{
+  "made_from": [
+    "forge-ward-6.wav",
+    "forge-ward-3.wav"
+  ],
+  "how": "take 6 (the crystalline shimmer, all 2-8 kHz) and take 3 (the drone, all under 320 Hz) at equal RMS, summed; both seamless 4 s loops, so the sum loops",
+  "clip": "forge-ward"
+}

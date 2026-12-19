@@ -1,0 +1,25 @@
+{
+  "prompt": "A TEXTURE PANEL for one flat face of the Hexmaw spellforge, the maw-shaped forge-altar in reference 1 (the concept): draw it FLAT-ON, orthographic, as if scanned, no perspective, no shadow cast outside it, filling the whole image edge to edge with no border, background or margin. It will be laid on one flat face of a box in a 1990s 3D engine at 64 pixels per metre, so all depth is carved relief shaded in the texture, lit from the upper left. Reference 2 is the house style sheet: match its pixel art, palette and stone. Stone: the warm grey-brown dressed stone of reference 1, darker and blacker toward the maw; carved grooves faintly glowing ember red where the text says runes.\nTHIS PANEL: the BACK face, 1.8 m wide by 0.95 m tall (aspect 1.9 to 1): dressed stone blocks in the same stone as the front, with a carved frieze of small fangs along its top edge and a thin carved rune band across its middle, the band's grooves glowing ember red. Generate it at 1536x816 or the nearest wide size.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/forge/concept-rest-1.png",
+    "art/style/anchor.png",
+    "art/forge/panel-front-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 1,
+  "created": 1797524788,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "A TEXTURE PANEL for one flat face of the Hexmaw spellforge, the maw-shaped forge-altar in reference 1 (the concept): draw it FLAT-ON, orthographic, as if scanned, no perspective, no shadow cast outside it, filling the whole image edge to edge with no border, background or margin. It will be laid on one flat face of a box in a 1990s 3D engine at 64 pixels per metre, so all depth is carved relief shaded in the texture, lit from the upper left. Reference 2 is the house style sheet: match its pixel art, palette and stone. Stone: the warm grey-brown dressed stone of reference 1, darker and blacker toward the maw; carved grooves faintly glowing ember red where the text says runes.\nTHIS PANEL: the BACK face, 1.8 m wide by 0.95 m tall (aspect 1.9 to 1): dressed stone blocks in the same stone as the front, with a carved frieze of small fangs along its top edge and a thin carved rune band across its middle, the band's grooves glowing ember red. Generate it at 1536x816 or the nearest wide size.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a284d2-d0c5-7402-8742-352fb74f7f1c"
+  ],
+  "sizes": [
+    [
+      1727,
+      911
+    ]
+  ]
+}

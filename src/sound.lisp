@@ -34,6 +34,11 @@ distance) to the minus this, so at 0.75 it loses 4.5 dB a doubling of distance (
 (defparameter *clip-min-distances* '(:tornado 12.0 :ogre-land 10.0 :ogre-leap 12.0 :step-heavy 8.0 :waterfall 8.0
                                      :firestorm-roar 10.0 :blizzard 8.0 :fire-ring 8.0 :backdraft 10.0 :ash-step 10.0
                                      :flask-shatter 10.0 :flask-explosion 12.0
+                                    ;; The forging is heard from where its view steps back to, and
+                                    ;; the forge's notice from anywhere near it.
+                                    :forge-wake 8.0 :forge-gather 8.0 :forge-dust 8.0 :forge-ring 8.0
+                                    :forge-burn 8.0 :forge-release 8.0 :forge-scatter 8.0 :forge-rune 8.0
+                                    :forge-strain 8.0 :forge-crumble 8.0 :forge-tear 8.0 :forge-maw 6.0 :forge-chain 8.0 :forge-ward 6.0
                                     ;; A boss's omens must carry across its arena over the combat music.
                                     :boss-gather-move 16.0 :boss-gather-guard 16.0 :boss-gather-strike 16.0
                                     :boss-break 16.0 :boss-enrage 16.0 :arena-turn 16.0
@@ -46,6 +51,9 @@ Read as a voice is connected (RETUNE-SOUNDS for those connected already).")
   ((name :initarg :name :reader sfx-name)
    (files :initarg :files :reader sfx-files)
    (seconds :initarg :seconds :reader sfx-seconds)
+   (envelopes :initarg :envelopes :initform NIL :reader sfx-envelopes
+              :documentation "For a clip in make_sfx.py's ENVELOPES, each file's loudness every
+*SFX-ENVELOPE-RATE*th of a second, its loudest 1: vectors of single-floats, file by file.")
    (space :initarg :space :reader sfx-space-p
           :documentation "T to play on the space mixer, at a point.")
    (loop-p :initarg :loop :reader sfx-loop-p)
@@ -115,6 +123,12 @@ For finding which sound misbehaves (MUTE).")
 (defun find-sound (name)
   (gethash name *sounds*))
 
+(defparameter *sfx-envelope-rate* 20.0 "Steps a second of a clip's envelopes (make_sfx.py's ENVELOPE_RATE).")
+
+(defun sound-envelopes (envelopes)
+  (mapcar (lambda (e) (coerce (mapcar (lambda (v) (float v 0f0)) e) '(simple-array single-float (*))))
+          envelopes))
+
 (defun read-sound-index ()
   (with-open-file (in (data-path "sfx/index.lisp"))
     (with-standard-io-syntax
@@ -155,11 +169,12 @@ enter the director."
                 (mixed:doppler-factor mixer) 0f0)))
       (setf (gethash :%mixer-set *sounds*) T))
     (dolist (entry (read-sound-index))
-      (destructuring-bind (&key name files seconds space loop) entry
+      (destructuring-bind (&key name files seconds space loop envelopes) entry
         (let ((key (sound-key name)))
           (unless (find-sound key)
             (let ((sfx (make-instance 'sfx :name key :files files :seconds seconds
-                                           :space space :loop loop)))
+                                           :space space :loop loop
+                                           :envelopes (sound-envelopes envelopes))))
               (loop for file in files
                     for s in seconds
                     do (dotimes (i (if loop *loop-voices* *sfx-voices*))
@@ -196,9 +211,10 @@ Returns the new clip, or NIL if the index no longer has it."
       (setf *loop-voice-list* (set-difference *loop-voice-list* (coerce (sfx-voices old) 'list)))
       (free-voices (coerce (sfx-voices old) 'list)))
     (when entry
-      (destructuring-bind (&key name files seconds space loop) entry
+      (destructuring-bind (&key name files seconds space loop envelopes) entry
         (declare (ignore name))
-        (let ((sfx (make-instance 'sfx :name key :files files :seconds seconds :space space :loop loop)))
+        (let ((sfx (make-instance 'sfx :name key :files files :seconds seconds :space space :loop loop
+                                       :envelopes (sound-envelopes envelopes))))
           (loop for file in files
                 for s in seconds
                 do (dotimes (i (if loop *loop-voices* *sfx-voices*))
@@ -442,7 +458,11 @@ music, :EFFECTS for every clip) until UNMUTE. Returns what is muted."
   "The loop a holder keeps in a slot while it wants one, called every tick: with NAME, VOICE
 (started if NIL) sounding at AT; with NAME NIL, VOICE given back. Returns what the slot holds
 next. Allocates nothing."
-  (cond (name (if voice (move-loop voice at volume) (start-loop name at volume)))
+  (cond ((and voice (sfx-freed (voice-sfx voice)))
+         ;; Its clip was made afresh (RELOAD-SOUND, the picker's swap): its voices are gone, so
+         ;; start one of the new clip's. Held, the old voice stayed silent for good.
+         (hold-loop NIL name at volume))
+        (name (if voice (move-loop voice at volume) (start-loop name at volume)))
         (T (stop-loop voice))))
 
 ;;; Ambience: loops on the nearest few of many sources (torches, lava, water), which

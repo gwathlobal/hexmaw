@@ -1,0 +1,24 @@
+{
+  "prompt": "A TEXTURE PANEL for one flat face of the Hexmaw spellforge, the maw-shaped forge-altar in reference 1 (the concept): draw it FLAT-ON, orthographic, as if scanned, no perspective, no shadow cast outside it, filling the whole image edge to edge with no border, background or margin. It will be laid on one flat face of a box in a 1990s 3D engine at 64 pixels per metre, so all depth is carved relief shaded in the texture, lit from the upper left. Reference 2 is the house style sheet: match its pixel art, palette and stone. Stone: the warm grey-brown dressed stone of reference 1, darker and blacker toward the maw; carved grooves faintly glowing ember red where the text says runes.\nTHIS PANEL: the TOP face seen from straight above, 1.6 m by 1.0 m (aspect 1.6 to 1): the \"rune bed\": a dark square recess with a raised stone rim, and inside it a round carved rune circle (a ring of small glyphs around a diamond sigil), its grooves dark with a faint ember red glow. Generate it at 1536x960 or the nearest wide size.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/forge/concept-rest-1.png",
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 1,
+  "created": 1797524117,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "A TEXTURE PANEL for one flat face of the Hexmaw spellforge, the maw-shaped forge-altar in reference 1 (the concept): draw it FLAT-ON, orthographic, as if scanned, no perspective, no shadow cast outside it, filling the whole image edge to edge with no border, background or margin. It will be laid on one flat face of a box in a 1990s 3D engine at 64 pixels per metre, so all depth is carved relief shaded in the texture, lit from the upper left. Reference 2 is the house style sheet: match its pixel art, palette and stone. Stone: the warm grey-brown dressed stone of reference 1, darker and blacker toward the maw; carved grooves faintly glowing ember red where the text says runes.\nTHIS PANEL: the TOP face seen from straight above, 1.6 m by 1.0 m (aspect 1.6 to 1): the \"rune bed\": a dark square recess with a raised stone rim, and inside it a round carved rune circle (a ring of small glyphs around a diamond sigil), its grooves dark with a faint ember red glow. Generate it at 1536x960 or the nearest wide size.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a284c8-a565-77a3-aa0c-e344d159a6e7"
+  ],
+  "sizes": [
+    [
+      1586,
+      992
+    ]
+  ]
+}

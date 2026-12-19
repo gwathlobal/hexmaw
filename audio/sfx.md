@@ -18,7 +18,7 @@ combat loop, tier 2 the world and the body, tier 3 polish.
 Hooks are `file:line` in `src/` as of this list. "(edge)" means a level the code keeps
 and no event: the sound needs the last tick's value to see the change.
 
-174 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 26 clips, 71 s of takes. About 10 credits a second: 587.3 s, about 5,873 credits for everything.
+186 clips; tier 1: 105 clips, 385.6 s of takes, tier 2: 43 clips, 130.7 s of takes, tier 3: 38 clips, 129.2 s of takes. About 10 credits a second: 645.5 s, about 6,455 credits for everything.
 
 ## Player: weapons and shield
 
@@ -77,6 +77,22 @@ First-person, so stereo is fine (`:speech`).
 | flask-splash | 1 | P | 1.0 | 3 | `douse-projectile` on a `flask-projectile` flask.lisp: a flask put out in water, splash and hiss |
 | fire-patch-ignite | 1 | P | 1.2 | 3 | `lay-fire-patch` flask.lisp, the floor catching fire (the spell-secondary branch's `fire-patch` prompt) |
 | fire-patch | 1 | P L | 4 | 2 | `skin-tick` on a `fire-patch` flask.lisp, while the ground burns; volume by its strength |
+| forge-burn | 3 | P | 1.4 | 3 | `forging-tick` forging.lisp, the forged rune's sigil starting to burn onto the altar |
+| forge-rise | 3 | P | 1.0 | 3 | `forging-tick` forging.lisp, the forged rune reaching its key |
+| forge-wake | 3 | P | 1.6 | 3 | `start-forging` forging.lisp, the forge waking: its braziers flaring one after another |
+| forge-gather | 3 | P | 1.6 | 3 | `forging-tick` forging.lisp, the gather: the spell's light pouring from the hands into the forge |
+| forge-release | 3 | P | 2.2 | 3 | `forging-release` forging.lisp, the forge letting the spell's power go: the flash and the sweep |
+| forge-rune | 3 | P | 1.0 | 3 | `forging-rune` forging.lisp, the motes gathering into the forged rune over the rune bed |
+| forge-notice | 3 | P | 1.0 | 3 | forge tick forge-altar.lisp, the forge's braziers flaring softly as it notices the player near it |
+| forge-ring | 3 | P | 2.6 | 3 | `forging-tick` forging.lisp, the forge's runes whirling into a ring and spinning up, ending at the release |
+| forge-scatter | 3 | P | 1.2 | 3 | `forging-release` and `unforging-crack` forging.lisp, the runes flung out of the ring |
+| forge-dust | 3 | P | 1.0 | 3 | `forging-tick` forging.lisp, the gather: the dust a forging costs trickling into the maw |
+| forge-strain | 3 | P | 1.2 | 3 | `unforging-tick` forging.lisp, a rune or weapon being undone straining over the rune bed |
+| forge-crumble | 3 | P | 1.0 | 3 | `unforging-crack` forging.lisp, an unweaved rune cracking and crumbling |
+| forge-tear | 3 | P | 1.0 | 3 | `unforging-crack` forging.lisp, a weapon's enchantment torn out of it |
+| forge-maw | 3 | P L | 4 | 2 | forge tick forge-altar.lisp, the forge's maw breathing while it has noticed the player |
+| forge-chain | 3 | P | 1.2 | 5 | `strain-chains` forge-altar.lisp, a bound forge's chain jerked taut, one at a time; the chain shakes to the take's envelope (make_sfx.py's `ENVELOPES`) |
+| forge-ward | 3 | P L | 4 | 3 | forge tick forge-altar.lisp, the bound forge's ward humming, as loud as it stands strong |
 
 ## Player: body and movement
 
@@ -251,7 +267,6 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 | boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; magical whooshes from take 10, loud at once (7 to 9 are chimes) |
 | boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; magical whooshes from take 13, loud at once (7 to 12 are buzzes) |
 | boss-break | 2 | P | 1.5 | 3 | `break-boss` stagger.lisp, its stagger meter full: it breaks |
-| boss-sting | 1 | 1P | 5 | 1 | `begin-wake` entrance.lisp, the gate dropping behind the player as the boss wakes: composed, not generated (`tools/compose_boss.py sting audio/sfx/boss-sting-1.wav`), the boss theme's opening hit |
 | torch-kindle | 2 | P | 1 | 3 | `update-wake` entrance.lisp, each of the arena's torches catching as the boss wakes, door to far end |
 | boss-wake | 1 | P | 2.5 | 3 | `update-wake` entrance.lisp, the boss rising from its sleep, roaring as it rises |
 | boss-fall | 1 | P | 3 | 3 | `begin-death-beat` entrance.lisp, the boss's killing blow: its death's beat of slow motion, its glow bursting outward |

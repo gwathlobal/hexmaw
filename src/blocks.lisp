@@ -22,8 +22,9 @@
 ;;;  - Empties named "spawn_<monster>" place a monster facing the empty's -Z ("spawn_skip30_<monster>":
 ;;;    with a 30% chance of none), and empties named "torch_<anything>" a torch whose flame
 ;;;    stands there (ADD-TORCH), empties named "exit_<anything>" a way off the level
-;;;    (*LEVEL-EXITS*), and empties named "altar_<anything>" a spellforge altar, the top of
-;;;    the stone it stands on (*LEVEL-ALTARS*, forge.lisp), and "cache_<anything>" the top of a
+;;;    (*LEVEL-EXITS*), and empties named "altar_<anything>" a spellforge altar standing
+;;;    there, its maw toward the empty's -Z ("altar_bare_<n>": with no dais; forge-altar.lisp),
+;;;    "obelisk_<anything>" the foot of an obelisk chained to the block's altar, and "cache_<anything>" the top of a
 ;;;    cache room's pedestal (*CACHE-SPOTS*, encounters.lisp), "captive_<anything>" and
 ;;;    "captor_<anything>" a prison's or camp's captive and its captors (*CAPTIVE-SPOTS*), and
 ;;;    "banner_[skip<n>_]<who>_<n>" a faction's banner or a tapestry (banner.lisp), "prop_[skip<n>_]<name>_<n>"
@@ -196,7 +197,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :CONDITIONS :POSITION and :YAW), :ZONES (each :NAME and :BOUNDS), :LIQUIDS (each :KIND and
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
-  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
+  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (obelisks ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
         (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ()) (band-gaps ()) (cresset-pieces ()) (cressets ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
@@ -269,9 +270,14 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                      ((prefixp "exit_" name)
                       (push (vcopy (tlocation transform)) exits))
                      ((prefixp "altar_" name)
-                      (push (vcopy (tlocation transform)) altars))
+                      (push (list :position (vcopy (tlocation transform))
+                                  :yaw (rotation-yaw (trotation transform))
+                                  :bare (prefixp "altar_bare_" name))
+                            altars))
                      ((prefixp "cache_" name)
                       (push (vcopy (tlocation transform)) caches))
+                     ((prefixp "obelisk_" name)
+                      (push (vcopy (tlocation transform)) obelisks))
                      ((prefixp "banner_" name)
                       ;; banner_[skip<n>_]<who>_<n>
                       (let* ((rest (subseq name (length "banner_")))
@@ -339,7 +345,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
           do (v:warn :hexmaw "~a: plug_~a has no connector_~:*~a." (file-namestring path) rest))
     (list :pieces (nreverse pieces) :connectors (nreverse connectors) :spawns (nreverse spawns)
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
-          :altars (nreverse altars) :caches (nreverse caches)
+          :altars (nreverse altars) :obelisks (nreverse obelisks) :caches (nreverse caches)
           :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :props (nreverse props) :decals (nreverse decals) :liquids (nreverse liquids)
           :arrivals (nreverse arrivals) :npcs (nreverse npcs) :band-gaps (nreverse band-gaps) :cressets (nreverse cressets) :cresset-pieces (nreverse cresset-pieces)
           :falls (loop for (n corner lo) in falls-corners
@@ -742,7 +748,7 @@ point on top of the pedestal. BUILD-LEVEL empties it.")
 TAGS), the captive's place and its captors' places. BUILD-LEVEL empties it.")
 
 (defvar *level-altars* (make-array 0 :adjustable T :fill-pointer T)
-  "The spellforge's altars (forge.lisp): each the point on top of it. BUILD-LEVEL empties it.")
+  "The spellforge's altars (forge-altar.lisp): each its rune bed's middle, on top of it. BUILD-LEVEL empties it.")
 
 (defun pooled-kind-p (kind)
   "True if KIND, a spawn's kind, is one of *SPAWN-POOL*'s."
@@ -899,8 +905,12 @@ first cave of a system; the generator passes on the choice of the cave block it 
                               *pickup-spots*))
         (dolist (p (getf def :exits))
           (vector-push-extend (cons (world p) map-block) *level-exits*))
-        (dolist (p (getf def :altars))
-          (add-altar container (world p)))
+        (dolist (altar (getf def :altars))
+          (add-altar container (world (getf altar :position))
+                     :yaw (- (getf altar :yaw) (* turns (float (/ pi 2) 0f0)))
+                     :bare (getf altar :bare)
+                     ;; The block's obelisks, chained to it (forge-altar.lisp).
+                     :obelisks (mapcar #'world (getf def :obelisks))))
         ;; A cache room's pedestal (encounters.lisp): its faction is in the block's tags.
         (dolist (p (getf def :caches))
           (vector-push-extend (list (world p) map-block (getf def :tags)) *cache-spots*))

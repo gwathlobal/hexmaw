@@ -1,0 +1,23 @@
+{
+  "prompt": "A great stone forge-altar waking with dark magic: a deep magical rumble swelling up from below, with a resonant arcane hum and a low eerie choir-like drone rising over it, ominous and powerful. No fire, no flames, no crackling, no torches. Retro 1990s first-person fantasy game sound effect, dry, no music.",
+  "prompt_file": "audio/prompts/sfx-forge-wake.txt",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt_influence": 0.5,
+  "loop": false,
+  "duration_seconds": 1.6,
+  "output_format": "pcm_44100",
+  "n": 4,
+  "created": 1797542027,
+  "request_ids": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "seconds": [
+    1.6,
+    1.6,
+    1.6,
+    1.6
+  ]
+}
