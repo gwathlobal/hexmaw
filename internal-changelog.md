@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- Ledges over overhangs, as Heretic's green ledge: a marble shelf 1.3 m up in the shrine's south-east corner (a thick front, a hollow under it, a stepping stone, a reward on top), and in the pool and the cistern a marble ledge 1 m up jutting from the walkway out over the water, a reward on it.
+
 - `tools/imp_surround.sh` measures again: since the debug level started with flasks and scrolls, imps stole one in the first trials and kept away as thieves, so three of its four configurations recorded no contact. Theft is off while it runs, and each trial clears what an imp carries.
 
 - Melee monsters strike a player standing on something they can't climb (a sarcophagus, an arena's corner block, a shelf): an attack spot may be on the floor below, as long as the player's feet are under the monster's head (`open-spot-p`'s BELOW, `*raised-target-margin*`), a hunter with no path to the player walks to such a spot, and the blow's clear line runs just over the player's feet (`blow-clear-p`). Before, a knight or skeleton stood 6 m off, idle, while the player struck from a 0.8 m block.

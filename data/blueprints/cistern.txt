@@ -7,6 +7,7 @@ tags room cistern
 weight 3
 material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
+material marble 0.20 0.33 0.33
 material pillar 0.62 0.36 0.30
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress cornice frieze
@@ -18,6 +19,9 @@ legend
   i spawn any south
   m spawn arc-votary|acolyte south 30
   $ pickup floor
+  O box 0.6 1.0 marble            ; a marble ledge out over the water off the walkway, a jump up
+  R box 0.6 1.0 marble, pickup reward
+  F box 0.45 1.0 marble           ; its thick front
   & water, pickup reward
 
 plan 0
@@ -43,9 +47,9 @@ T....              ....T
 #....              ....#
 w....              ....e
 w....              .mm.e
-w....              ....e
-#....              ....#
-T....              ....T
+w....    FFFFFF    ....e
+#....    OOOOOO    ....#
+T....    OORROO    ....T
 #..........mm..........#
 #..................$$..#
 #########ssssss#########
