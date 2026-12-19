@@ -1015,8 +1015,9 @@ real time instead.
   (`add-phantom-pool`, `setup-scene`, `late-rank` 0.25) draws them: stars along each top's edges every `*phantom-star-spacing*`
   and the bottom's every `*phantom-under-spacing*`, each the forge maw's mote diamond in pink or blue (`*phantom-pink*`,
   `*phantom-blue*`), twinkling, from a static buffer; and while the player stands on a real one (`standing-on-phantom-p`) its
-  faces glow, a faint additive fill of the same colours with lit edges, in over `*phantom-glow-in*` and out over
-  `*phantom-glow-out*`, from a small stream buffer. Nothing shows as they come near. **Jump links**: `build-jump-links`
+  faces show as plain stone (the stair's slabs on top, its courses on the sides, lit as walls are), `*phantom-opacity*`
+  (half) see-through, in over `*phantom-glow-in*` and out over `*phantom-glow-out*`, from a small stream buffer
+  (a pink and blue glow was tried first and dropped). Nothing shows as they come near. **Jump links**: `build-jump-links`
   (`build-level`, after the nav grid) links every cell on a real platform's top with every cell the player could jump to
   from it or onto it from (`*jump-across*` 3 m between cell centres, `*jump-rise*` 0.8 m up, a clear line, not water), in
   `*nav-jump-links*` (nav.lisp), and `nav-reached` follows them for the player's body only (`*nav-jump-body*`), so the
