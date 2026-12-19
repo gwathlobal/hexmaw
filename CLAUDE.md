@@ -3834,7 +3834,9 @@ the player, health topped up, either tracks the nearest imp (`track`: turning to
 backing off 2 s in 4) or faces north and strafes (`strafe`), 20 s a trial, with the flank leap off
 and on and the shield down and up. It prints the seconds imps stood in reach in front, at the flank
 and at the back, the claws from each and those blocked, the flank leaps and those cut short, touches
-between imps, and when an imp first stood at the flank or back.
+between imps, and when an imp first stood at the flank or back. Imps steal nothing while it runs
+(`*imp-steal-chance*` 0, put back after): the debug level's flasks and scrolls made every imp a thief by the
+third configuration, and a thief keeps away, so the pack stood off.
 Over 5 trials of each, the flank leap made 4.2 leaps a trial against a tracking player with the
 shield down, 5.2 with it up, 1.6 and 3.4 against a strafing one; 6 of those 72 were cut short. With
 it, the share of the time imps stood in reach at the flank or back rose from 37% to 43% against the

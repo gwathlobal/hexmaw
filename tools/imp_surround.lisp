@@ -12,6 +12,9 @@
 ;;;; that reach them by the same sides and whether the shield took them; the flank leaps
 ;;;; started, cut short and knocked down; touches between imps; and when an imp first stood
 ;;;; at the flank or back. RUN-SURROUND runs a list of configurations a number of trials each.
+;;;; Imps steal nothing meanwhile (*IMP-STEAL-CHANCE* 0, put back after): the debug level starts
+;;;; with flasks and scrolls in the bag, and a thief keeps away from the player, so after the first
+;;;; trials every imp carried one and the pack stood off.
 
 (in-package #:hexmaw)
 
@@ -25,6 +28,7 @@
 (defvar *surround* NIL "The trial being recorded, a plist, or NIL.")
 (defvar *surround-queue* () "The trials still to run: (leaps shield mode) each, MODE :STRAFE or :TRACK.")
 (defvar *surround-results* () "Finished trials, newest first.")
+(defvar *surround-steal-chance* NIL "*IMP-STEAL-CHANCE* before the runs, put back after them.")
 
 (defun surround-side (yaw)
   "Which side of the player YAW (a bearing from them) is: :FRONT, :FLANK or :BACK."
@@ -62,7 +66,8 @@
                    (flanking imp) NIL (flank-timer imp) 0.0
                    (leap-cooldown imp) 0.0 (flank-leaping imp) NIL
                    (airborne imp) NIL (falling imp) NIL (recover imp) 0.0 (attack-kind imp) :slam
-                   (downed imp) 0.0 (knocked imp) NIL (shrieked imp) NIL (fleeing imp) 0.0)
+                   (downed imp) 0.0 (knocked imp) NIL (shrieked imp) NIL (fleeing imp) 0.0
+                   (stolen imp) NIL (stolen-count imp) NIL)
              (set-target imp *player*)
              (face-target imp)
              (setf (alert imp) 30.0))
@@ -82,7 +87,9 @@
   (setf *surround* NIL)
   (if *surround-queue*
       (apply #'stage-surround (pop *surround-queue*))
-      (setf *imp-flank-leaps* T)))
+      (setf *imp-flank-leaps* T
+            *imp-steal-chance* (or *surround-steal-chance* *imp-steal-chance*)
+            *surround-steal-chance* NIL)))
 
 (defun strafe-line (s)
   "Facing north, strafe across the line through where the player started."
@@ -180,7 +187,9 @@
   "Run TRIALS trials of each of CONFIGS, (leaps shield mode) each, one after another."
   (unless (node :surround-recorder (scene +main+))
     (enter (make-instance 'surround-recorder) (scene +main+)))
-  (setf *surround-results* ()
+  (setf *surround-steal-chance* (or *surround-steal-chance* *imp-steal-chance*)
+        *imp-steal-chance* 0
+        *surround-results* ()
         *surround-queue* (loop for config in configs
                                append (loop repeat trials collect config)))
   (apply #'stage-surround (pop *surround-queue*))
