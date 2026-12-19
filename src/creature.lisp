@@ -1410,25 +1410,60 @@ and look every *LOOK-INTERVAL* for what it sees (LOOK-FOR-TARGET), which keeps i
   "Radians between yaws A and B, the short way round."
   (abs (wrap-angle (- a b))))
 
-(defun open-spot-p (creature spot)
-  "True if CREATURE fits on the floor at SPOT, within a step of its height, with no wall
-between SPOT and its target. Not a walk from the target's feet: with their back to a wall
-the creature doesn't fit there. Bodies don't count (ATTACK-SLOT keeps spots apart): the cell
-under a spot beside another hunter's may reach into it."
-  (and (let ((*nav-bodies* NIL))
-         (nav-nearest-fitting spot (body-radius creature) (sprite-height creature)
-                              :search 0 :reach (step-height creature)))
-       (clear-path-p spot (body-feet (hunt-target creature)) 1.0)))
+(defparameter *raised-target-margin* 0.15
+  "Metres under its head a raised target's feet must be for a creature on the floor below to
+strike it from there (OPEN-SPOT-P's BELOW): a player on a sarcophagus or a shelf is no refuge.")
+
+(defun blow-height (creature rise)
+  "Metres over CREATURE's feet that its blow's clear line runs (BLOW-CLEAR-P), its target's feet
+RISE metres higher: 1 m, or just over a raised target's feet, so the block it stands on doesn't
+count as a wall, but never over the creature's head."
+  (min (- (sprite-height creature) 0.05) (max 1.0 (+ rise 0.1))))
+
+(defun blow-clear-p (creature target &optional (from (location creature)))
+  "True if nothing solid stands between CREATURE, at FROM, and TARGET for a melee blow (BLOW-HEIGHT)."
+  (let ((feet (body-feet target)))
+    (clear-path-p from feet (blow-height creature (- (vy feet) (vy from))))))
+
+(defun open-spot-p (creature spot &key below)
+  "The floor's height if CREATURE fits on the floor at SPOT, within a step of its height, with no
+wall between SPOT and its target; else NIL. Not a walk from the target's feet: with their back to a
+wall the creature doesn't fit there. Bodies don't count (ATTACK-SLOT keeps spots apart): the cell
+under a spot beside another hunter's may reach into it. With BELOW, a floor lower than that counts
+too, as long as a target whose feet are at SPOT's height is within its reach from there (its feet
+under the creature's head, *RAISED-TARGET-MARGIN*): so a target stood on a block, a sarcophagus or
+a shelf is attacked from the floor round it."
+  (let* ((r (body-radius creature)) (h (sprite-height creature))
+         (drop (- h *raised-target-margin*))
+         (floor (let ((*nav-bodies* NIL))
+                  (multiple-value-bind (i j k)
+                      (nav-nearest-fitting spot r h :search 0 :reach (step-height creature))
+                    (cond (i (nav-floor i j k))
+                          ((and below (< (step-height creature) drop))
+                           ;; The floors between SPOT's height and DROP under it.
+                           (multiple-value-bind (i j k)
+                               (nav-nearest-fitting (vec (vx spot) (- (vy spot) (* 0.5 drop)) (vz spot)) r h
+                                                    :search 0 :reach (* 0.5 drop))
+                             (when i (nav-floor i j k)))))))))
+    (when (and floor
+               (clear-path-p (vec (vx spot) floor (vz spot)) (body-feet (hunt-target creature))
+                             (blow-height creature (- (vy spot) floor))))
+      floor)))
 
 (defun slot-point (creature yaw &optional radius)
   "The spot at YAW round CREATURE's target, RADIUS metres off (by default where it attacks
-from), or NIL if it isn't open (OPEN-SPOT-P)."
+from), on the floor it would stand on there, or NIL if it isn't open (OPEN-SPOT-P, below a
+raised target too)."
   (let* ((target (hunt-target creature))
          (feet (body-feet target))
          (radius (or radius (+ (body-radius creature) (body-radius target)
                                (* 0.9 *attack-start-reach* (attack-reach creature)))))
-         (spot (vec (+ (vx feet) (* radius (sin yaw))) (vy feet) (- (vz feet) (* radius (cos yaw))))))
-    (when (open-spot-p creature spot)
+         (spot (vec (+ (vx feet) (* radius (sin yaw))) (vy feet) (- (vz feet) (* radius (cos yaw)))))
+         (floor (open-spot-p creature spot :below T)))
+    (when floor
+      ;; Below a raised target the spot is on the floor beneath, where the path goes.
+      (when (< (step-height creature) (- (vy spot) floor))
+        (setf (vy spot) floor))
       spot)))
 
 (defun nearest-open-spot (creature radius &optional (allowed (constantly T)))
@@ -1572,7 +1607,12 @@ another; with none, it waits off."
                                 (return path)
                                 (ban-slot creature))))
                          (wait (return (wait-path)))
-                         (T (return (path-to (body-feet (hunt-target creature)))))))
+                         (T (return (or (path-to (body-feet (hunt-target creature)))
+                                        ;; Its target up where it can't walk (on a block, a shelf):
+                                        ;; to a spot on the floor below, in reach of it.
+                                        (and (melee-hunter-p creature)
+                                             (let ((spot (nearest-open-spot creature NIL)))
+                                               (and spot (path-to spot)))))))))
               finally (return (wait-path)))))))
 
 (defgeneric starting-move (creature)
@@ -1874,7 +1914,7 @@ strike its target if still in reach and in front of it.")
              (release-attack-spell creature))
             ((and (target-within-p creature (attack-reach creature) target)
                   (< (target-angle creature target) (attack-arc creature))
-                  (clear-path-p (location creature) (body-feet target) 1.0))
+                  (blow-clear-p creature target))
              (strike-target target (roll (attack-damage creature)) (location creature)
                             :guard-break (guard-break creature) :by creature))))))
 

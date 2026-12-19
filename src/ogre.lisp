@@ -679,7 +679,7 @@ event sounds as it crouches."
          (hit (and target
                    (target-within-p ogre (attack-reach ogre) target)
                    (< (target-angle ogre target) (attack-arc ogre))
-                   (clear-path-p loc (body-feet target) 1.0))))
+                   (blow-clear-p ogre target))))
     (when hit
       (strike-target target (roll (attack-damage ogre)) loc :shove *slam-shove* :lift *slam-lift*
                      :guard-break (guard-break ogre) :by ogre))

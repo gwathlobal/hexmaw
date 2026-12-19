@@ -603,7 +603,7 @@ walk that comes no nearer it than it is now. NIL if there is none."
         (let ((target (hunt-target imp)))
           (when (and (target-within-p imp (attack-reach imp) target)
                      (< (target-angle imp target) (attack-arc imp))
-                     (clear-path-p (location imp) (body-feet target) 1.0))
+                     (blow-clear-p imp target))
             (unless (strike-target target (roll (attack-damage imp)) (location imp) :by imp)
               (try-steal imp))))
         (destructuring-bind (lo hi) *imp-spring-angle*

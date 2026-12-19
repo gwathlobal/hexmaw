@@ -501,7 +501,7 @@ it doesn't."
     (kick-camera-from loc 0.4 10.0)
     (when (and target (target-live-p target)
                (target-within-p knight *turning-hit-reach* target)
-               (clear-path-p loc (body-feet target) 1.0))
+               (blow-clear-p knight target))
       (strike-target target (roll *turning-damage*) loc :shove *turning-shove* :lift *turning-lift*
                                                         :guard-break *turning-guard-break* :by knight))))
 

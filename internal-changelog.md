@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- Melee monsters strike a player standing on something they can't climb (a sarcophagus, an arena's corner block, a shelf): an attack spot may be on the floor below, as long as the player's feet are under the monster's head (`open-spot-p`'s BELOW, `*raised-target-margin*`), a hunter with no path to the player walks to such a spot, and the blow's clear line runs just over the player's feet (`blow-clear-p`). Before, a knight or skeleton stood 6 m off, idle, while the player struck from a 0.8 m block.
+
 - The blocks with no trim dressed by rule (`dress` lines): the arenas but the rock and ice ones and the town a plinth, a string course at 4.5 m and a heavy cornice; the forge, the altar's sanctum, the augury gallery, the balcony and the tower a plinth and a carved cornice; the cistern as the pool; the vestry, the narrow passages and the stair as the corridors. The augury gallery's spawn between its fire pits and altar never makes an ogre (`any-ogre|rime-hag`): it had no way out from there, so `check-kit` failed whenever one was rolled. Trim painted into the wall texture was tried and turned down.
 
 - The Rift Lord's arena (the plain `arena`) has the maw medallion in its plaza's middle, always: `floor-medallion-corner`, the hall's texture moved 2 m both ways, since an even-sized block's middle is a corner of the 4 m grid.

@@ -3244,7 +3244,11 @@ of `*slot-spacing*` (0.8 rad, two imps side by side) at a time either side
 (`nearest-open-spot`), at least that far from every other claim and from every hunter
 already standing within its reach of the player. A spot is open when its body fits on the floor there, a step from
 the player's height and not in lava, with no wall between it and the player (`open-spot-p`;
-not a walk from the player's feet, which against a wall it doesn't fit). Starting an attack
+not a walk from the player's feet, which against a wall it doesn't fit), or on a floor lower than
+that from which the player's feet are under its head by `*raised-target-margin*` (0.15 m): a player
+on a sarcophagus, a block or a shelf is struck from the floor round it (`slot-point` puts the spot
+there, and a hunter with no path to the player walks to one), and its blow's clear line runs just
+over the player's feet (`blow-clear-p`, `blow-height`), so the block isn't a wall to it. Starting an attack
 moves its claim to where it stands, unless that crowds another's claim. It yields its claim to
 a nearer hunter that claimed close to it or one standing on it, and gives up (`ban-slot`, off it for `*slot-ban-time*`) one it has no path to (the player and
 the standing pack are in the way of its path) and one it got stuck on the way to. With no spot free (the player's back to a wall leaves two or three)

@@ -486,7 +486,7 @@ second to a side at random, the third to the other side from where it stands the
     (when (and target (target-live-p target)
                (target-within-p riftwalker (attack-reach riftwalker) target)
                (< (target-angle riftwalker target) (attack-arc riftwalker))
-               (clear-path-p (location riftwalker) (body-feet target) 1.0))
+               (blow-clear-p riftwalker target))
       (strike-target target (max 1 (round (* *flurry-damage-scale* (roll (attack-damage riftwalker)))))
                      (location riftwalker) :guard-break (guard-break riftwalker) :by riftwalker))))
 
