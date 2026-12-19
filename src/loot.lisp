@@ -358,6 +358,19 @@ from the guard's, among the cells SEEN (NAV-REACHED) they can get to."
         (when item
           (values item (or gold item)))))))
 
+(defun place-treasure (container)
+  "A found item, never plain (MAKE-HOARD-LOOT), on every treasure spot the player can get to (a
+blueprint's `pickup treasure`: the starbridge's island). Last of all, from a random state of its own,
+so every other pickup keeps its place."
+  (let ((spots (free-pickup-spots :treasure T)))
+    (when spots
+      (let ((random (sb-ext:seed-random-state (logxor *last-level-seed* #x7EA5))))
+        (dolist (spot spots)
+          (let ((p (getf spot :position))
+                (stack (make-hoard-loot random)))
+            (add-loot container stack (vx p) (vy p) (vz p) :phase (random 10.0 random))
+            (v:info :hexmaw "Treasure at ~a: ~a." p (loot-title stack))))))))
+
 (defun place-hoards (container guards)
   "A hoard behind each of GUARDS (HOARD-GUARD-P, stranded), from a random state of its own."
   (when guards

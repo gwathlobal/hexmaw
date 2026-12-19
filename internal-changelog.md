@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The starbridge's island holds two found items, never plain, every time: a blueprint's `pickup treasure`, filled last by `place-treasure` (loot.lisp) and left out of every other placement (`free-pickup-spots`, which counted them and so shrank gold's and dust's piles until they ran out of spots). Half the time a caster (acolyte, rime hag or arc votary) stands on the island (`on-island-p` keeps it out of the stranded count). The walkway has more pickup spots, and the landing a reward spot. The settlement's level never has a starbridge.
+
 - The starbridge, a jumping puzzle room (src/phantoms.lisp, `data/blueprints/starbridge.txt`): invisible platforms over deep water (a blueprint's `phantom Y0 Y1 [false]`, hidden solids), outlined by twinkling pink and blue stars and shown only while stood on, as half see-through stone (a pink and blue glow was tried first), rising round the room to a floating island with a reward; false clusters of stars with nothing under them; a flyer and sometimes imps. Jump links in the nav grid (`build-jump-links`, `*nav-jump-links*`) let `nav-reached` follow the player's jumps, so the level checks see the island. A set piece on a quarter of a run's levels (`:starbridge-chance`, rolled from the level's seed apart from the generator).
 
 - `tools/imp_surround.sh` measures again: since the debug level started with flasks and scrolls, imps stole one in the first trials and kept away as thieves, so three of its four configurations recorded no contact. Theft is off while it runs, and each trial clears what an imp carries.

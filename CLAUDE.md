@@ -1009,7 +1009,9 @@ real time instead.
 - `src/phantoms.lisp` (after decals.lisp): invisible platforms, and the starbridge, the jumping puzzle built round them
   (`data/blueprints/starbridge.txt`, 4 × 4 cells, three storeys: a walkway with four doorways round deep water, a stair up
   the west wall to a landing and one doorway high in the north wall, and from the landing five platforms rising 0.4 m a jump
-  round the room to a floating marble island with a reward; two false clusters; a flyer and sometimes imps). A blueprint's
+  round the room to a floating marble island with two treasure spots, two found items never plain (`pickup treasure`); two
+  false clusters; a flyer and sometimes imps on the walkway, and half the time a caster on the island, which `on-island-p`
+  keeps out of `stranded-creatures`). A blueprint's
   `phantom Y0 Y1` is a hidden solid (`make-solid`'s HIDDEN, so blood, rime and roots pass it by), `phantom Y0 Y1 false` none; each
   is a `phantom` in `*phantoms*` (`add-phantom`, from `place-block`; `clear-level` empties it). One `phantom-pool`
   (`add-phantom-pool`, `setup-scene`, `late-rank` 0.25) draws them: stars along each top's edges every `*phantom-star-spacing*`
@@ -1022,7 +1024,7 @@ real time instead.
   from it or onto it from (`*jump-across*` 3 m between cell centres, `*jump-rise*` 0.8 m up, a clear line, not water), in
   `*nav-jump-links*` (nav.lisp), and `nav-reached` follows them for the player's body only (`*nav-jump-body*`), so the
   doorway, pickup and exit checks see the island; no monster uses them. A level whose entry has `:starbridge-chance`
-  (0.25 on a run's three levels) rolls for one from its seed on a random state of its own (`starbridge-pieces`), a set
+  (0.25 on a run's three levels, never the settlement's, which borrows them) rolls for one from its seed on a random state of its own (`starbridge-pieces`), a set
   piece from 35% of its rooms on and 5 blocks in; over run seeds 1 to 30 it went in 5 to 14 blocks deep whenever the roll
   came up. `*starbridge-everywhere*` tries on every level. Run seed 9 has one on level 1. Nothing is saved.
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,
@@ -6044,7 +6046,8 @@ acolyte on the dais. Each connected group of one spawn character
 is one monster at its centre, so `ii` centres one on a 1 m spot. `pickup floor` or `pickup
 reward` is a spot where a level may put a pickup, one per group like a spawn, on top of a `box` in
 the cell or down in its `pit` (`& box 0 0.8 sarcophagus, pickup reward`, `& water, pickup reward` on
-the bottom of a pool). The kit's use `$` and `&`. A floor spot holds a small pickup and must be walked to from a
+the bottom of a pool). `pickup treasure` always holds a found item, never plain (`place-treasure`, loot.lisp, last of all;
+`free-pickup-spots` leaves treasure spots out for everything else): the starbridge's island has two. The kit's use `$` and `&`. A floor spot holds a small pickup and must be walked to from a
 doorway; a reward spot holds a large one first and may take a jump (up to 1 m), a swim or a
 risk. `(check-kit)` reports one that can't be reached. No spots in flooded passages, streams or
 on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn, or for a kind that hangs (an icicle) hangs it from the ceiling; NAME may be a choice, `stones|bones`, rolled from where it stands, all its names hanging or all standing. `cresset Y [SKIP] [DESIGN] [MATERIAL] [flat]`, on a border wall cell, builds a corbel there (`flat`, its slab alone) and stands a fire bowl on it (src/props.lisp's high quarter). `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp).

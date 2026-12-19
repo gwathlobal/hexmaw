@@ -367,8 +367,9 @@ flagstones: patterned floors are for edges and accents, not fills.
 24. ✅ **The starbridge**, a room built for jumping (src/phantoms.lisp, `starbridge`). Deep water with a walkway
     and four doorways round it, a stair to a landing and one doorway high in the wall, and from the landing five
     invisible platforms, each 0.4 m higher than the last, outlined only by twinkling pink and blue stars and shown as
-    half see-through stone while stood on, round the room to a floating island with a reward. Two clusters of stars have nothing under them.
-    A fall is a swim back to the walkway. A flyer and sometimes imps harry the jumper. The level checks follow the
+    half see-through stone while stood on, round the room to a floating island with two found items. Two clusters of stars have nothing under them.
+    A fall is a swim back to the walkway. A flyer and sometimes imps harry the jumper, and half the time a caster
+    stands on the island. The level checks follow the
     player's jumps (jump links), so the island counts as reachable. A set piece, on about a quarter of levels.
 
 ![The starbridge from its landing: the platforms' stars, the island beyond](dungeon-variety/starbridge.jpg)

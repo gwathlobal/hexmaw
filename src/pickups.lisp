@@ -358,7 +358,7 @@ one of them, within 2 m across: a jump onto what it stands on."
          (y (+ (vy p) 0.1)))
     (or (multiple-value-bind (i j k) (nav-nearest-fitting (vec (vx p) y (vz p)) r h :search 1 :reach 0.5)
           (and i (= 1 (sbit seen (nav-index i j k)))))
-        (and (eq :reward (getf spot :tier))
+        (and (member (getf spot :tier) '(:reward :treasure))
              (multiple-value-bind (ci cj) (nav-cell (vx p) (vz p))
                (and ci
                     (loop for i from (- ci 4) to (+ ci 4)
@@ -472,9 +472,10 @@ what the player knows, so a load builds the same level), *GLYPHS-PER-LEVEL* to a
       (coerce (subseq kinds (min start (length kinds)) (min (+ start *glyphs-per-level*) (length kinds)))
               'list))))
 
-(defun free-pickup-spots ()
+(defun free-pickup-spots (&key treasure)
   "The pickup spots the player can reach, outside the start block, that no pickup took yet, and
-the blocks that have one."
+the blocks that have one. Treasure spots only with TREASURE: nothing else goes on them, and their
+count would shrink the piles of gold and dust, which share out what's owed over the spots left."
   (let* ((*nav-hazards* :swim)
          (seen (multiple-value-bind (i j k) (nav-nearest-fitting *spawn-point* *player-radius* *player-height*)
                  (and i (nav-reached i j k *player-radius* *player-height* *step-height*))))
@@ -484,6 +485,7 @@ the blocks that have one."
                   (loop for spot across *pickup-spots*
                         for p = (getf spot :position)
                         when (and (not (eq start (getf spot :block)))
+                                  (eq (eq :treasure (getf spot :tier)) (and treasure T))
                                   (notany (lambda (at) (and (< (abs (- (vx at) (vx p))) 0.01)
                                                             (< (abs (- (vz at) (vz p))) 0.01)))
                                           taken-at)
@@ -596,7 +598,8 @@ BUDGET-HEALTH is the monster health to budget by, if not the level's own (SCATTE
      (place-gold container)
      (place-dust container)
      ;; Last, so every other pickup keeps its place in *PICKUPS*.
-     (place-hoards container guards))
+     (place-hoards container guards)
+     (place-treasure container))
     (:gallery (fill-pickup-spots container))))
 
 ;;; Coin from kills: straight into the bag, nothing to pick up, unless the bag is full.

@@ -66,9 +66,26 @@ climbs it), or with FALSE its stars alone."
   "The starbridge as a set piece for the level of ENTRY built from SEED, if its roll comes up: from
 35% of the level's rooms on and 5 blocks in."
   (let ((chance (getf entry :starbridge-chance)))
-    (when (and chance (or *starbridge-everywhere*
+    ;; Never the settlement's level: it borrows the next level's keys, and its small wing ran out of
+    ;; pickup spots round a starbridge.
+    (when (and chance (not (getf entry :core)) (or *starbridge-everywhere*
                           (< (random 1.0 (sb-ext:seed-random-state (logxor seed #x5BB1D))) chance)))
       (list (list "a starbridge" *starbridge-blocks* 0.35 5)))))
+
+;;; Who lives on the island: its caster never leaves it, and can't walk anywhere. STRANDED-CREATURES
+;;; (kit.lisp) doesn't count it, as it doesn't an imp behind glass.
+
+(defparameter *island-reach* 3.0 "Metres across from a treasure spot within which a creature lives on its island.")
+
+(defun on-island-p (creature)
+  "True if CREATURE lives on a starbridge's island: within *ISLAND-REACH* across of a treasure spot
+(a blueprint's `pickup treasure`), at its height."
+  (let ((home (home creature)))
+    (loop for spot across *pickup-spots*
+          for p = (getf spot :position)
+          thereis (and (eq :treasure (getf spot :tier))
+                       (< (abs (- (vy home) (vy p))) 0.6)
+                       (< (sqrt (+ (expt (- (vx home) (vx p)) 2) (expt (- (vz home) (vz p)) 2))) *island-reach*)))))
 
 ;;; Jump links.
 

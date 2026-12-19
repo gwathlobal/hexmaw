@@ -173,7 +173,8 @@ walker's chase wades when there is no dry way (CHASE-PATH), so these walks may t
 cross deep water: no creature swims, but one beyond a flooded run waits there for the
 player, who can. A boss (boss.lisp) is left out: it stays in its arena; so is a rooted creature
 (the bloodroot), which never walks (ROOTED-BLOCKS asks whether one stands in the way instead); and so is one
-walled in behind a window on purpose (BEHIND-GLASS-P, glass.lisp: an imp in a niche, which pounces out)."
+walled in behind a window on purpose (BEHIND-GLASS-P, glass.lisp: an imp in a niche, which pounces out), or one
+living on the starbridge's island (ON-ISLAND-P, phantoms.lisp)."
   (let ((searches (make-hash-table :test 'equal)) (stranded ()) (*nav-hazards* :swim))
     (when *nav-grid*
       (loop for creature across (remove-if (lambda (c) (or (typep c 'boss) (rooted-p c))) *creatures*)
@@ -192,8 +193,9 @@ walled in behind a window on purpose (BEHIND-GLASS-P, glass.lisp: an imp in a ni
                                             (multiple-value-bind (i j k) (nav-nearest-fitting p r h :search 0 :reach 1.0)
                                               (and i (= 1 (sbit seen (nav-index i j k))))))))
                  (push creature stranded))))
-    ;; A creature walled in behind a window by design (an imp in a niche) isn't stranded.
-    (nreverse (remove-if #'behind-glass-p stranded))))
+    ;; A creature walled in behind a window by design (an imp in a niche) isn't stranded, nor is
+    ;; one living on the starbridge's island (ON-ISLAND-P, phantoms.lisp), out of every walk.
+    (nreverse (remove-if (lambda (c) (or (behind-glass-p c) (on-island-p c))) stranded))))
 
 (defun rooted-bodies ()
   "A *NAV-BODIES* vector of the creatures that never leave their spot (ROOTED-P: a bloodroot), or NIL."
@@ -349,7 +351,7 @@ and 4 m up or down: their flames' points. A torch sealed behind glass, lighting 
                                      (and i (nav-reached i j k r h step)))))))
           (loop for spot across *pickup-spots*
                 do (unless (some (lambda (seen) (and seen (spot-reached-p spot seen)))
-                                 (if (eq :reward (getf spot :tier)) wet reach))
+                                 (if (member (getf spot :tier) '(:reward :treasure)) wet reach))
                      (push (format NIL "the ~(~a~) pickup spot at ~a can't be reached" (getf spot :tier) (getf spot :position))
                            problems))))
         (loop for exit across *level-exits*

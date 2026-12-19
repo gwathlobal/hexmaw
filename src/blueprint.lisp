@@ -486,8 +486,10 @@ nearest wall, which a pilaster would become.")
             ((string-equal op "arrive") (list :arrive))
             ((string-equal op "pickup")
              (let ((tier (or (first args) "floor")))
-               (unless (member tier '("floor" "reward") :test #'string-equal)
-                 (fail line NIL "A pickup spot is floor or reward, not ~s." tier))
+               ;; A treasure spot holds a found item, never plain, always (PLACE-TREASURE); no other
+               ;; pickup goes on one.
+               (unless (member tier '("floor" "reward" "treasure") :test #'string-equal)
+                 (fail line NIL "A pickup spot is floor, reward or treasure, not ~s." tier))
                (list :pickup (string-downcase tier))))
             ((string-equal op "glass")
              ;; glass DESIGN Y0 [MATERIAL]: a stained-glass window from Y0 up, in a wall of
