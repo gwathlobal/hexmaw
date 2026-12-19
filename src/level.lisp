@@ -112,6 +112,7 @@ grudge. Returns them."
         *tapestries-hung* 0
         *unlit-torch-points* ()
         *debris-solids* (make-hash-table)
+        *nav-jump-links* NIL
         *level-doorways* ()
         *arena* NIL
         *settlement* NIL
@@ -125,7 +126,7 @@ grudge. Returns them."
         *nova-sweep-trail* 0.0)
   ;; SHRINK-VECTOR, not just the fill pointer: the slots given up would keep the old level alive.
   (dolist (vector (list *augury-shrines* *solids* *creatures* *lamps* *skin-patches* *torch-points*
-                        *prop-spots* *decal-spots* *drip-sources* *torches* *ember-sources* *vortices*
+                        *prop-spots* *decal-spots* *phantoms* *drip-sources* *torches* *ember-sources* *vortices*
                         *winds* *rooms* *portals* *liquids* *falls-points* *map-blocks* *pickup-spots*
                         *pickups* *pack-leaders* *level-exits* *level-zones* *level-altars*
                         *forges* *cache-spots* *captive-spots* *grooves* *panes*))
@@ -145,7 +146,7 @@ keeps ENTRY and SETTINGS (*LEVEL-ENTRY*, *LEVEL-GENERATOR-SETTINGS*) for its rul
         (setf *settlement* (apply #'make-settlement seed depth settlement)))
       (generate-level container :seed seed :core core :exit (level-exit (getf entry :exit))
                                 :altar-chance (getf entry :altar-chance) :augury (getf entry :augury)
-                                :pieces (level-set-pieces entry seed)))))
+                                :pieces (append (level-set-pieces entry seed) (starbridge-pieces entry seed))))))
 
 (defun build-generated-level (container attempt)
   "The level of the run at *RUN-DEPTH*, or the saved one being loaded."
@@ -215,6 +216,7 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
                           ;; Last, once every solid, room and portal is in.
                           (link-rooms)
                           (build-nav-grid)
+                          (build-jump-links)
                           (level-needs-rebuilding-p))
           do (setf attempts (1+ attempt) last-problem problem)
           while problem

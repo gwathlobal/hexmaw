@@ -1,0 +1,91 @@
+; The starbridge: a jumping puzzle over deep water (phantoms.lisp). A walkway round the water with a
+; doorway on each side, a stair up the west wall to a landing and one doorway high in the north wall,
+; and from the landing invisible platforms, outlined by pink and blue stars and glowing only while
+; stood on, rising 0.4 m a jump round the room to a floating marble island with a reward. Two false
+; clusters of stars have nothing under them. A fall is into the water: swim to the walkway and climb
+; out. A flyer and sometimes imps. Tagged only starbridge: the generator places it as a set piece,
+; on some levels (:starbridge-chance).
+cells 4 4
+storeys 3
+ceiling 6
+tags starbridge
+material stone 0.60 0.58 0.55
+material frieze 0.60 0.58 0.55
+material marble 0.20 0.33 0.33
+dress plinth stone 0.4 0.1
+dress cornice frieze 0.6 0.3
+legend
+  ~ water
+  & water, pickup reward                     ; something on the bottom, for a diver
+  x stairs north 0 5                         ; up the west wall to the landing
+  F spawn harpy|gale-wraith north            ; a flyer, to harry a jumper
+  i spawn imp west 40                        ; imps pounce onto a platform
+  $ pickup floor
+  u prop urn 50
+  a phantom 0.1 0.4, open                          ; the platforms, each 0.4 m higher than the last
+  b phantom 0.5 0.8, open
+  c phantom 0.9 1.2, open
+  d phantom 1.3 1.6, open
+  f phantom 1.8 2.1, open
+  g phantom 1.3 1.6 false, open                    ; stars with nothing under them
+  h phantom 0.7 1.0 false, open
+  I box 2.0 2.6 marble, open                      ; the island, floating
+  R box 2.0 2.6 marble, open, pickup reward
+  C box 2.0 2.6 marble, open, prop candles         ; its light
+
+plan 0
+################################
+################################
+################################
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~&&~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+########~~~~~~~~~~~~~~~~~~~#####
+################################
+################################
+################################
+
+plan 1
+######T##########nnnnnn#########
+#........................$$.u..#
+#..............................#
+#xxx....                   ....#
+#xxx....                   ....#
+#xxx....                   ....e
+#xxx....                   ....e
+#xxx....                   ....e
+#xxx....                   ....#
+w.......                   .ii.#
+w.......                   ....#
+w.......                   ....#
+#.......                   ....T
+#.......                   ....#
+T...................FF.........#
+#..$$........................u.#
+#########ssssss##########T######
+
+plan 2
+#nnnnnn#########################
+#.......                       #
+#.......                       #
+#                bbb           #
+#         aaa    bbb           #
+#         aaa                  #
+#                      ccc     #
+#        ggg  CIIIII   ccc     #
+#        ggg  IIRRII           #
+#             IIIIIC           #
+#                      ddd     #
+#                fff   ddd     #
+#         hhh    fff           #
+#         hhh                  #
+#                              #
+#                              #
+################################

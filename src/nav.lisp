@@ -581,10 +581,16 @@ surface over it."
                             (+ (nav-floor i j lo grid) (aref (nav-headroom grid) i j lo) 1f-3))))
               collect k2))))
 
+(defvar *nav-jump-links* NIL
+  "Jump links (phantoms.lisp's BUILD-JUMP-LINKS): a hash table from a cell's NAV-INDEX to the cells a
+player can jump to from it, which NAV-REACHED follows for the body *NAV-JUMP-BODY* only; or NIL.")
+(defvar *nav-jump-body* NIL "The radius and height of the body jump links are for: the player's.")
+
 (defun nav-reached (si sj sk radius height step &optional (grid *nav-grid*))
   "Every cell a body can walk to from cell SI SJ SK, however far: a bit per NAV-INDEX.
 Steps go up and down alike, so it can walk back from all of them too. While
-*NAV-HAZARDS* is :SWIM it also dives and rises through deep water (NAV-DIVES)."
+*NAV-HAZARDS* is :SWIM it also dives and rises through deep water (NAV-DIVES). For the player's body
+it also follows the jump links (*NAV-JUMP-LINKS*)."
   (let* ((seen (make-array (* (nav-width grid) (nav-depth grid) (nav-layers grid))
                            :element-type 'bit :initial-element 0))
          (queue (make-array 256 :adjustable T :fill-pointer 0))
@@ -603,6 +609,13 @@ Steps go up and down alike, so it can walk back from all of them too. While
                                      (when (= 0 (sbit seen nc))
                                        (setf (sbit seen nc) 1)
                                        (vector-push-extend nc queue)))))
+               ;; The player's jumps: onto and off the starbridge's platforms.
+               (when (and *nav-jump-links* (eq grid *nav-grid*)
+                          (= radius (first *nav-jump-body*)) (= height (second *nav-jump-body*)))
+                 (dolist (nc (gethash (aref queue head) *nav-jump-links*))
+                   (when (= 0 (sbit seen nc))
+                     (setf (sbit seen nc) 1)
+                     (vector-push-extend nc queue))))
                (when (eq *nav-hazards* :swim)
                  (dolist (nk (nav-dives i j k radius height grid))
                    (let ((nc (nav-index i j nk grid)))

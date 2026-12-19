@@ -364,6 +364,16 @@ flagstones: patterned floors are for edges and accents, not fills.
     jumping is better given a room built for it. What came of it to keep: melee monsters now strike a player
     stood on something they can't climb from the floor below, so a sarcophagus or a block is no refuge.
 
+24. ✅ **The starbridge**, a room built for jumping (src/phantoms.lisp, `starbridge`). Deep water with a walkway
+    and four doorways round it, a stair to a landing and one doorway high in the wall, and from the landing five
+    invisible platforms, each 0.4 m higher than the last, outlined only by twinkling pink and blue stars and glowing
+    while stood on, round the room to a floating island with a reward. Two clusters of stars have nothing under them.
+    A fall is a swim back to the walkway. A flyer and sometimes imps harry the jumper. The level checks follow the
+    player's jumps (jump links), so the island counts as reachable. A set piece, on about a quarter of levels.
+
+![The starbridge from its landing: the platforms' stars, the island beyond](dungeon-variety/starbridge.jpg)
+![A platform glowing underfoot](dungeon-variety/starbridge-glow.jpg)
+
 
 Steps 1 to 3 are about four days and change every level with no new risk to reachability.
 Step 4 is about two more. After that, either the per-room ambient and level themes (variety

@@ -197,7 +197,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :CONDITIONS :POSITION and :YAW), :ZONES (each :NAME and :BOUNDS), :LIQUIDS (each :KIND and
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
-  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (obelisks ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
+  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (obelisks ()) (phantoms ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
         (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ()) (band-gaps ()) (cresset-pieces ()) (cressets ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
@@ -234,6 +234,10 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                      ;; A cresset's corbel, deco_[chamfer_]cresset<i>_...: left out with its bowl.
                                      ((cresset-piece-index name)
                                       (push (cons (cresset-piece-index name) piece) cresset-pieces))
+                                     ;; An invisible platform's mesh is only its box: never drawn, solid
+                                     ;; unless it is a false one (phantoms.lisp).
+                                     ((prefixp "phantom" name)
+                                      (push (list :bounds bounds :false (prefixp "phantom-false" name)) phantoms))
                                      ;; A liquid's mesh is only its volume; LIQUID-SURFACE draws it.
                                      ((liquid-name-kind name)
                                       (push (list :kind (liquid-name-kind name) :bounds bounds) liquids))
@@ -345,7 +349,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
           do (v:warn :hexmaw "~a: plug_~a has no connector_~:*~a." (file-namestring path) rest))
     (list :pieces (nreverse pieces) :connectors (nreverse connectors) :spawns (nreverse spawns)
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
-          :altars (nreverse altars) :obelisks (nreverse obelisks) :caches (nreverse caches)
+          :altars (nreverse altars) :obelisks (nreverse obelisks) :phantoms (nreverse phantoms) :caches (nreverse caches)
           :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :props (nreverse props) :decals (nreverse decals) :liquids (nreverse liquids)
           :arrivals (nreverse arrivals) :npcs (nreverse npcs) :band-gaps (nreverse band-gaps) :cressets (nreverse cressets) :cresset-pieces (nreverse cresset-pieces)
           :falls (loop for (n corner lo) in falls-corners
@@ -911,6 +915,11 @@ first cave of a system; the generator passes on the choice of the cave block it 
                      :bare (getf altar :bare)
                      ;; The block's obelisks, chained to it (forge-altar.lisp).
                      :obelisks (mapcar #'world (getf def :obelisks))))
+        ;; Invisible platforms and false ones (phantoms.lisp).
+        (dolist (phantom (getf def :phantoms))
+          (destructuring-bind (lo hi) (getf phantom :bounds)
+            (let ((a (world lo)) (b (world hi)))
+              (add-phantom (vmin a b) (vmax a b) (getf phantom :false)))))
         ;; A cache room's pedestal (encounters.lisp): its faction is in the block's tags.
         (dolist (p (getf def :caches))
           (vector-push-extend (list (world p) map-block (getf def :tags)) *cache-spots*))

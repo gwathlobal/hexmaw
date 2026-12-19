@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The starbridge, a jumping puzzle room (src/phantoms.lisp, `data/blueprints/starbridge.txt`): invisible platforms over deep water (a blueprint's `phantom Y0 Y1 [false]`, hidden solids), outlined by twinkling pink and blue stars and glowing only while stood on, rising round the room to a floating island with a reward; false clusters of stars with nothing under them; a flyer and sometimes imps. Jump links in the nav grid (`build-jump-links`, `*nav-jump-links*`) let `nav-reached` follow the player's jumps, so the level checks see the island. A set piece on a quarter of a run's levels (`:starbridge-chance`, rolled from the level's seed apart from the generator).
+
 - `tools/imp_surround.sh` measures again: since the debug level started with flasks and scrolls, imps stole one in the first trials and kept away as thieves, so three of its four configurations recorded no contact. Theft is off while it runs, and each trial clears what an imp carries.
 
 - Melee monsters strike a player standing on something they can't climb (a sarcophagus, an arena's corner block, a shelf): an attack spot may be on the floor below, as long as the player's feet are under the monster's head (`open-spot-p`'s BELOW, `*raised-target-margin*`), a hunter with no path to the player walks to such a spot, and the blow's clear line runs just over the player's feet (`blow-clear-p`). Before, a knight or skeleton stood 6 m off, idle, while the player struck from a 0.8 m block.

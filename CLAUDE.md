@@ -1006,6 +1006,24 @@ real time instead.
   same every time. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
   and 10.7 props (`tools/levelcheck --json`'s `decals`, `tapestries`, `reliefs`, `props`). The caves
   have none: their plans are `tools/cave_plans.py`'s. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
+- `src/phantoms.lisp` (after decals.lisp): invisible platforms, and the starbridge, the jumping puzzle built round them
+  (`data/blueprints/starbridge.txt`, 4 × 4 cells, three storeys: a walkway with four doorways round deep water, a stair up
+  the west wall to a landing and one doorway high in the north wall, and from the landing five platforms rising 0.4 m a jump
+  round the room to a floating marble island with a reward; two false clusters; a flyer and sometimes imps). A blueprint's
+  `phantom Y0 Y1` is a hidden solid (`make-solid`'s HIDDEN, so blood, rime and roots pass it by), `phantom Y0 Y1 false` none; each
+  is a `phantom` in `*phantoms*` (`add-phantom`, from `place-block`; `clear-level` empties it). One `phantom-pool`
+  (`add-phantom-pool`, `setup-scene`, `late-rank` 0.25) draws them: stars along each top's edges every `*phantom-star-spacing*`
+  and the bottom's every `*phantom-under-spacing*`, each the forge maw's mote diamond in pink or blue (`*phantom-pink*`,
+  `*phantom-blue*`), twinkling, from a static buffer; and while the player stands on a real one (`standing-on-phantom-p`) its
+  faces glow, a faint additive fill of the same colours with lit edges, in over `*phantom-glow-in*` and out over
+  `*phantom-glow-out*`, from a small stream buffer. Nothing shows as they come near. **Jump links**: `build-jump-links`
+  (`build-level`, after the nav grid) links every cell on a real platform's top with every cell the player could jump to
+  from it or onto it from (`*jump-across*` 3 m between cell centres, `*jump-rise*` 0.8 m up, a clear line, not water), in
+  `*nav-jump-links*` (nav.lisp), and `nav-reached` follows them for the player's body only (`*nav-jump-body*`), so the
+  doorway, pickup and exit checks see the island; no monster uses them. A level whose entry has `:starbridge-chance`
+  (0.25 on a run's three levels) rolls for one from its seed on a random state of its own (`starbridge-pieces`), a set
+  piece from 35% of its rooms on and 5 blocks in; over run seeds 1 to 30 it went in 5 to 14 blocks deep whenever the roll
+  came up. `*starbridge-everywhere*` tries on every level. Run seed 9 has one on level 1. Nothing is saved.
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,
   greybox.lisp, beside `*surfaces*`) belongs to a surface: whatever is drawn with surface
   `:ice` (a blueprint's `ice` material, `add-box :surface :ice`) is slippery, a box, floor slab
@@ -5981,7 +5999,9 @@ material, `floor ice` for ice; `.` is plain `floor`),
 `open`, `box Y0 Y1 [material]` (solid from Y0 to Y1 above the storey's floor; `top` is the
 storey's top), `deco Y0 Y1 [material]` (no collision), `hang Y [material]` (solid from Y up to
 the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave; unlike a `box` it
-is never what a spawn or pickup in the cell stands on, which is the highest `box`), `door KIND`, `stairs DIR Y0 Y1
+is never what a spawn or pickup in the cell stands on, which is the highest `box`), `phantom Y0 Y1 [false]` (an invisible
+platform, solid but never drawn, outlined by stars; `false`, the stars alone: src/phantoms.lisp; give its cells `open`, or each
+gets a floor slab at the storey's floor), `door KIND`, `stairs DIR Y0 Y1
 [material]` (the region of that character climbs toward DIR, in risers of at most 0.45 m),
 `lava [DEPTH SURFACE]` (that cell's floor slab sinks to DEPTH below the floor, 0.4 by
 default, and lava fills it to SURFACE below, 0.1; it can't touch the border), `pit
@@ -6337,8 +6357,8 @@ definition `find-block` gives (half a millisecond each, since it checks the file
 generated in 5 to 10 s before it, under one after.
 
 **Set pieces** are the rooms a level must have, which growth never picks (tagged `altar`, `augury`,
-`cache-room`, `prison`, `camp`: `*set-piece-tags*`): the spellforge's altar room, the augury shrine, a
-cache's room, a captive's prison or camp. They go in **as the level grows**, not after: `generate-level`
+`cache-room`, `prison`, `camp`, `starbridge`: `*set-piece-tags*`): the spellforge's altar room, the augury shrine, a
+cache's room, a captive's prison or camp, the starbridge (`starbridge-pieces`, phantoms.lisp). They go in **as the level grows**, not after: `generate-level`
 draws the list first (the altar's `:altar-chance` roll, the shrine, and `level-set-pieces`), each with
 FROM, the share of the level's rooms in before it is due, and a least depth (`*set-piece-depth*`, 4,
 blocks from the start: the altar 0.25 and 3, the shrine 0.55 and 5, the rest 0.3 and 4). Once due, the

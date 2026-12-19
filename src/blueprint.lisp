@@ -225,7 +225,7 @@ pool stands this far out of the water, within a step.")
 (defparameter *materials*
   '(("floor" 0.45 0.42 0.38) ("wall" 0.62 0.6 0.56) ("ceiling" 0.32 0.31 0.3) ("stair" 0.4 0.46 0.56)
     ("lava" 1.0 0.45 0.1) ("groove" 1.0 0.45 0.1) ("water" 0.2 0.36 0.45) ("shallows" 0.25 0.42 0.5) ("ice" 0.72 0.86 0.95)
-    ("ice-rock" 0.55 0.68 0.78) ("snow" 0.78 0.82 0.86))
+    ("ice-rock" 0.55 0.68 0.78) ("snow" 0.78 0.82 0.86) ("phantom" 0.85 0.55 0.95) ("phantom-false" 0.85 0.55 0.95))
   "The colours every blueprint has; its MATERIAL lines add to them or replace them.")
 
 (defparameter *dress-features*
@@ -388,6 +388,12 @@ nearest wall, which a pilaster would become.")
             ((or (string-equal op "box") (string-equal op "deco"))
              (list (if (string-equal op "box") :box :deco)
                    (parse-height (arg 0) line) (parse-height (arg 1) line) (or (third args) "wall")))
+            ((string-equal op "phantom")
+             ;; phantom Y0 Y1 [false]: an invisible platform from Y0 to Y1 over the storey's floor,
+             ;; solid but never drawn, its edges outlined by stars (phantoms.lisp); FALSE, the stars
+             ;; alone with nothing under them. Its piece is named phantom_<n> or phantom-false_<n>.
+             (list :phantom (parse-height (arg 0) line) (parse-height (arg 1) line)
+                   (and (third args) (string-equal (third args) "false"))))
             ((string-equal op "hang")
              ;; hang Y [material]: solid from Y up to the top, hung from the ceiling. Unlike a
              ;; box, never what a spawn or pickup in the cell stands on.
@@ -957,7 +963,7 @@ cell with a slab and nothing standing in it or sunk into it."
          (actions (char-actions blueprint (char (aref rows r) c))))
     (and (< 0 r (1- (length rows))) (< 0 c (1- (length (aref rows 0)))) (slab-cell-p blueprint k r c)
          (notany (lambda (kind) (action kind actions))
-                 '(:box :deco :pit :lava :shallow :water :stairs :diagonal :glass :falls :door)))))
+                 '(:box :deco :phantom :pit :lava :shallow :water :stairs :diagonal :glass :falls :door)))))
 
 (defun low-box-top (blueprint k r c)
   "If cell R C of storey K is an interior floor cell with only boxes standing on it (a dais, an
@@ -1677,6 +1683,8 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                         (:box (span r c (height (second a)) (min cap (height (third a))) (fourth a) T))
                         (:hang (span r c (height (second a)) cap (third a) T))
                         (:deco (span r c (height (second a)) (height (third a)) (fourth a) NIL))
+                        (:phantom (span r c (height (second a)) (height (third a))
+                                        (if (fourth a) "phantom-false" "phantom") :phantom))
                         (:door (span r c (+ base (third (connector-kind (second a)))) cap
                                      (border-wall blueprint rows r c) T))
                         (:over-door (span r c (+ base (door-top-under blueprint k r c)) cap

@@ -44,6 +44,7 @@
                (:file "glass")
                (:file "props")
                (:file "decals")
+               (:file "phantoms")
                (:file "spells")
                (:file "player")
                (:file "magic")
