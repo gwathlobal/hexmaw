@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The blocks with no trim dressed by rule (`dress` lines): the arenas but the rock and ice ones and the town a plinth, a string course at 4.5 m and a heavy cornice; the forge, the altar's sanctum, the augury gallery, the balcony and the tower a plinth and a carved cornice; the cistern as the pool; the vestry, the narrow passages and the stair as the corridors. The augury gallery's spawn between its fire pits and altar never makes an ogre (`any-ogre|rime-hag`): it had no way out from there, so `check-kit` failed whenever one was rolled. Trim painted into the wall texture was tried and turned down.
+
 - The Rift Lord's arena (the plain `arena`) has the maw medallion in its plaza's middle, always: `floor-medallion-corner`, the hall's texture moved 2 m both ways, since an even-sized block's middle is a corner of the 4 m grid.
 
 - Half the halls have an old worn mosaic of the maw in the middle of their nave (`floor-medallion`, surface `medallion`): a 4 m flagstone texture with the medallion in its middle, on the nave's middle cells, which fall on a 4 m tile of the world's grid; the hall's looks give it apart from their marble.

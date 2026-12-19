@@ -7,6 +7,9 @@ tags augury
 material stone 0.42 0.36 0.38
 material dais 0.45 0.18 0.16
 material cult-altar 0.30 0.16 0.16
+material frieze 0.60 0.58 0.55
+dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
+dress cornice frieze
 legend
   K glass augury-kind 1.0
   Q glass augury-kind 1.0
@@ -21,7 +24,7 @@ legend
   A box 0 0.4 dais, box 0.4 1.1 cult-altar, pickup reward    ; the cult's altar on its step, in a jump
   E box 0 0.4 dais, box 0.4 1.1 cult-altar, prop candles 30  ; its ends, candles on them
   % box 0 0.4 dais                                           ; a step either side, to reach it from
-  M spawn any-rime-hag north 30
+  M spawn any-ogre|rime-hag north 30   ; no ogre: between the fire pits and the altar it has no way out
   $ pickup floor
 
 plan 0

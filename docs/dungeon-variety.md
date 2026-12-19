@@ -89,7 +89,7 @@ dressed hall in 2.0 to 2.2.
 
 Effort is rough working days. Frame cost is what CLAUDE.md says matters: the lamps sent, and
 pixels under llvmpipe. Boxes cost next to nothing. ✅ marks what is built, with what was left
-out where it is only part of the idea.
+out where it is only part of the idea; ❌ what was tried and turned down.
 
 ### Tier 1: cheap detail
 
@@ -98,7 +98,7 @@ out where it is only part of the idea.
 | ✅ **Mixed materials in each room** (as the sample) | Blueprint edits only, using `floor MATERIAL` and surfaces that already exist: `stair`'s tread grid, `stone`, `beam`, `pillar`, `dais` | ¼ a room | none | none |
 | ✅ **New surfaces**: green or black marble, a wooden plank or coffered ceiling, mosaic or inlay floor, iron grate, carved frieze (not the planks or the grate) | Generated textures and `make_texture.py`, then an entry in `*surfaces*` and a `define-asset` | ½ (four or five textures) | none | none |
 | ✅ **Tinted material variants** (baked: white and black marble; the hall's `look`) (`material marble-red :surface stone :tint ...`) | `enter-piece` keeps the colour for textured pieces, and the blueprint passes a surface and a tint. The tint must stay on the palette, so bake it with `make_texture.py --tone` where it doesn't | ½ | none | none |
-| **Trim painted on the wall**: plinth and frieze bands in the wall texture | A wall texture 5 m tall, the storey's period, with a carved band at 0 to 0.4 m and one under the ceiling. Textures are laid by world height, so the bands line up on every storey (the `descent-arch` and `sarcophagus` trick). Needs one variant for 4 m rooms and one for 3 m corridors | ½ | none | none |
+| ❌ **Trim painted on the wall**: plinth and frieze bands in the wall texture (rejected: tried on the arenas and the vestry, it reads flat beside the geometry trim, its fixed heights fit only 4 m rooms, and it would double the trim in dressed blocks; the undressed blocks got `dress` lines instead, step 22) | A wall texture 5 m tall, the storey's period, with a carved band at 0 to 0.4 m and one under the ceiling. Textures are laid by world height, so the bands line up on every storey (the `descent-arch` and `sarcophagus` trick). Needs one variant for 4 m rooms and one for 3 m corridors | ½ | none | none |
 | ✅ **Trim as geometry**: plinth, chair rail, cornice and string course as thin boxes (plinth and cornice, by the dressing pass) | A blueprint action below the plan grid (`band Y0 Y1 DEPTH MATERIAL` on every wall face of a cell), or the dressing pass in tier 2. As `deco` below 2.5 m and solid above | 1 | none (batched) | none as `deco` |
 | ✅ **Pilasters, buttresses and engaged columns** (pilasters 0.5 × 0.2 m; free-standing pillars get a base and a capital, `dress columns`) | Possible now at 0.5 × 1 m (sample). 0.25 m pilasters with a base and capital need the sub-grid action | as above | none | narrows a passage; skip doorways |
 | ✅ **Stepped ceilings, beams and coffers** | Possible now (sample). A coffered ceiling underside texture makes flat ceilings read as coffers for free | — | none | none above 2.5 m |
@@ -346,6 +346,17 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The maw in the hall's nave](dungeon-variety/medallion-hall.jpg)
 ![The maw in the Rift Lord's arena](dungeon-variety/medallion-arena.jpg)
+
+22. ✅ **The undressed blocks dressed.** The arenas (all but the hearth's and the ice cave's rock) and the town
+    have the high quarter's plinth, string course at the storey line and heavy cornice under the 9 m roof;
+    in the town the string course caps the buildings' flat roofs. The forge, the altar's sanctum, the augury
+    gallery, the balcony and the tower a plinth and a carved cornice; the cistern the pool's (pilasters and a
+    coping too); the vestry, the narrow passages and the stair the corridors' plinth, pilasters and ribs.
+    The descent (its painted arch would be cut by a plinth or a pilaster), the flooded passages and the
+    caves are left as they are. Painted trim, the cheaper way, was tried and turned down (tier 1).
+
+![The pyre arena's door wall: string course and cornice](dungeon-variety/arena-dressed.jpg)
+![The town: the string course capping the buildings](dungeon-variety/town-dressed.jpg)
 
 Steps 1 to 3 are about four days and change every level with no new risk to reachability.
 Step 4 is about two more. After that, either the per-room ambient and level themes (variety
