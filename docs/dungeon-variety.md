@@ -114,7 +114,7 @@ out where it is only part of the idea; ❌ what was tried and turned down.
 | Idea | What it takes | Effort | Nav risk |
 | --- | --- | --- | --- |
 | ✅ **Platforms at several heights, steps, sunken areas** (the hall) | Possible now (sample, `vault`). Keep doorways at floor level and a 1.5 m path between them. `check-kit` catches mistakes | ¼ a room | checked |
-| ✅ **Ledges over overhangs** (Heretic's green ledge; the cistern) | A floating slab, `box 1.0 1.5 marble`, over a recess with floor under it: a shelf the player jumps onto. Within one storey's 4 m it has to stay low. A true balcony needs two storeys | ¼ | recess cells too low for bodies are closed, which is fine |
+| ❌ **Ledges over overhangs** (Heretic's green ledge; rejected: tried in the shrine, the pool and the cistern, a slab on its own read as a block left in the room; jumping wants a room built for it, see step 23) | A floating slab, `box 1.0 1.5 marble`, over a recess with floor under it: a shelf the player jumps onto. Within one storey's 4 m it has to stay low. A true balcony needs two storeys | ¼ | recess cells too low for bodies are closed, which is fine |
 | **Two-storey rooms with galleries** | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
 | ✅ **Windows inside a block** (the chapel, treasury, outpost and the town's buildings) | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
 | **Windows between blocks** | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
@@ -358,11 +358,11 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![The pyre arena's door wall: string course and cornice](dungeon-variety/arena-dressed.jpg)
 ![The town: the string course capping the buildings](dungeon-variety/town-dressed.jpg)
 
-23. ✅ **Ledges over overhangs.** Green marble slabs with a thick front and a shadow under them, a reward
-    on top: in the cistern a ledge 1 m up jutting from the walkway out over the water, a swimmer
-    passing under it. A shelf 1.3 m up in the shrine's corner, reached from a stepping stone, and the same
-    ledge between the pool's columns were tried and taken out. A ledge you walk under needs a room taller than one storey's 4 m. Melee monsters now strike a
-    player stood on something they can't climb from the floor below, so a ledge is no refuge.
+23. ❌ **Ledges over overhangs** (tried and taken out). Green marble slabs with a thick front and a shadow under
+    them, a reward on top: a shelf 1.3 m up in the shrine's corner reached from a stepping stone, and a ledge 1 m
+    up over the water in the pool and the cistern. On their own in a room they read as a block left there, so
+    jumping is better given a room built for it. What came of it to keep: melee monsters now strike a player
+    stood on something they can't climb from the floor below, so a sarcophagus or a block is no refuge.
 
 
 Steps 1 to 3 are about four days and change every level with no new risk to reachability.
