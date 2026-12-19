@@ -102,8 +102,7 @@ fight's first half, and from its turn at half health the enraged half. Each half
 piece of about two minutes, its whole orchestra playing throughout, that ends dying away into
 silence, so its loop's only join is that silence running into its first note
 (audio/prompts/music-boss-plan-9.json's three takes, and -9-rage.json's takes 1, 2 and the second of
-two extra takes, in that order; tools/whole_loop.py). The
-gate's sting is a sound (boss-sting, entrance.lisp).")
+two extra takes, in that order; tools/whole_loop.py).")
 
 (defparameter *boss-music-gain* 1.4
   "What the boss's themes play at against the other tracks, all levelled alike (-11 LUFS for combat):

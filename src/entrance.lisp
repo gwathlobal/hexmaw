@@ -100,7 +100,6 @@ toward it."
          (torches (sort (arena-torches arena) #'<
                         :key (lambda (torch) (vdistance (location torch) door))))
          (n (length torches)))
-    (play-sound :boss-sting)
     (setf (arena-wake arena) 0.0
           (kindling arena) (loop for torch in torches
                                  for i from 0

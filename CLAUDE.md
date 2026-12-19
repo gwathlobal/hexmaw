@@ -1560,7 +1560,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   torches are out (`douse-arena`, from `add-arena-gate` and `unseal-arena`: `set-torch-lit`, lights.lisp,
   shows the torch with no flame, `torch-unlit`, its lamp off, no embers or crackle), its cast and glow
   dimmed (`sleep-shade`, `*sleep-shade*`; `*sleep-glow*`). **The wake** (`begin-wake`, from `seal-arena`,
-  `*wake-time*` 3.4 s; the arena's `wake`): the theme's sting (`boss-sting`), the torches kindling one
+  `*wake-time*` 3.4 s; the arena's `wake`): the torches kindling one
   after another from the door, each flaring as it catches (`*kindle-span*`, `kindle-light`,
   `torch-kindle`), the boss rising out of its sleep from `*rise-at*` with its roar strip as at its turn
   (`rise-progress`, which turn.lisp's `roar-progress` asks), its cast and glow coming up (`sleep-lift`) and
@@ -4589,18 +4589,16 @@ tools/compose_explore_4.py audio/music/explore-4 data/music/explore-4.ogg --prev
 tools/compose_explore_5.py audio/music/explore-5 data/music/explore-5.ogg --preview /tmp/join.wav
 tools/compose_combat_6.py audio/music/combat-6 data/music/combat-6.ogg --preview /tmp/join.wav
 tools/compose_combat_7.py audio/music/combat-7 data/music/combat-7.ogg --preview /tmp/join.wav
-tools/compose_boss.py sting audio/sfx/boss-sting-1.wav && tools/make_sfx.py boss-sting
 ```
 
-The boss's first theme, `compose_boss.py`, of which only the sting ships now (its halves gave way to the
+The boss's first theme, `compose_boss.py`, of which nothing ships now (its halves gave way to the
 generated themes above; `tools/compose_boss.py 1 audio/music/boss-1 /tmp/boss-1.ogg` still renders one), is F minor, a key no other track uses, at 125 BPM, 76.8 s a half:
 the first half (`1`) a funeral weight, the theme low on horns over a church organ's pedal, a string
 ostinato and a tolling bell, trombones under a choir, a counter-melody in D flat and G flat, the theme
 again with strings, and brass stabs and timpani back into the start; the second (`2`), from the boss's
 turn, the same theme and chords scored fuller and driven twice as hard (violins in sixteenths, the
-organ's chords, trumpets over the horns, a bass drum on every beat, a snare on the backbeat). The
-sting (`sting`) is a one-shot, the whole orchestra on F minor with G flat grinding in over a swelling
-timpani roll, played as a first-person clip as the gate drops.
+organ's chords, trumpets over the horns, a bass drum on every beat, a snare on the backbeat). Its
+sting, struck as the gate dropped, was taken out of the game.
 
 `compose_combat.py` is combat-5, a battle piece after combat-3: E minor at 160 BPM, 64 bars, a
 96 s loop, cellos grinding over contrabasses, drums, taiko and timpani on every beat, brass stabs,

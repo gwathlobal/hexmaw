@@ -267,7 +267,6 @@ The volley, barrage, grave circle, leap, shockwave and tornado powers reuse the 
 | boss-gather-guard | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Guard; magical whooshes from take 10, loud at once (7 to 9 are chimes) |
 | boss-gather-strike | 1 | P | 1 | 3 | `note-move-start` omens.lisp, omen Strike; magical whooshes from take 13, loud at once (7 to 12 are buzzes) |
 | boss-break | 2 | P | 1.5 | 3 | `break-boss` stagger.lisp, its stagger meter full: it breaks |
-| boss-sting | 1 | 1P | 5 | 1 | `begin-wake` entrance.lisp, the gate dropping behind the player as the boss wakes: composed, not generated (`tools/compose_boss.py sting audio/sfx/boss-sting-1.wav`), the boss theme's opening hit |
 | torch-kindle | 2 | P | 1 | 3 | `update-wake` entrance.lisp, each of the arena's torches catching as the boss wakes, door to far end |
 | boss-wake | 1 | P | 2.5 | 3 | `update-wake` entrance.lisp, the boss rising from its sleep, roaring as it rises |
 | boss-fall | 1 | P | 3 | 3 | `begin-death-beat` entrance.lisp, the boss's killing blow: its death's beat of slow motion, its glow bursting outward |

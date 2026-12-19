@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Compose the boss's theme as MIDI and render it through a General MIDI soundfont.
 
-  tools/compose_boss.py sting audio/sfx/boss-sting-1.wav
   tools/compose_boss.py 1 audio/music/boss-1 /tmp/boss-1.ogg
 
-Only the sting ships: the game's boss themes are generated now (*boss-themes*, music.lisp), this
-one's halves having sounded pseudo-epic. They still render, to listen to.
+Nothing of it ships: the game's boss themes are generated now (*boss-themes*, music.lisp), this
+one's halves having sounded pseudo-epic. They still render, to listen to. Its sting, struck as the
+arena's gate dropped, was taken out of the game and out of this file.
 
-One theme in three parts: the loop of the fight's first half (1), the loop of its second (2),
+One theme in two parts: the loop of the fight's first half (1) and the loop of its second (2),
 from the boss's turn at half health on, the same theme and chords scored fuller and driven twice
-as hard, and the sting that strikes as the arena's gate drops (sting), a one-shot the game plays
-as a first-person clip (tools/make_sfx.py makes it data/sfx/boss-sting.ogg; the game crossfades
-from 1 to 2 at the turn, music.lisp).
+as hard.
 
 The loops are 40 bars of 4/4 in F minor, a key no other track uses, at 0.48 s a beat (125 BPM),
 76.8 s each: a funeral weight that the second half breaks into a charge. The chords keep to F
@@ -24,19 +22,15 @@ half has the same five, with violins in sixteenths, the organ's full chords, the
 over the horns, a bass drum on every beat and a snare on the backbeat.
 
 tools/midi_music.py renders the loops: twice in a row, the second pass kept, which joins without
-a crossfade, brought to --loudness (-11 LUFS, the combat loops' level) and encoded to OUT. The
-sting is rendered once, its tail kept until it is silent, and written as a wav for make_sfx.py.
+a crossfade, brought to --loudness (-11 LUFS, the combat loops' level) and encoded to OUT.
 """
 
 import random
 import sys
-import wave
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).parent))
-from midi_music import RATE, SOUNDFONT, chord_tones, pitch, render, run, write_midi  # noqa: E402
+from midi_music import chord_tones, pitch, run  # noqa: E402
 
 BEAT_US = 480000  # 0.48 s a beat, 125 BPM
 BARS = 40
@@ -213,73 +207,9 @@ def compose_half(rng, second):
     return notes
 
 
-def compose_sting(rng):
-    """The sting: a hit and the whole orchestra on F minor's chord with G flat grinding in, a
-    timpani roll swelling under it, then a last low stab: one 4/4 bar and its ring."""
-    notes = []
-
-    def add(part, beat, length, note, velocity):
-        notes.append((part, beat, length, note, max(1, min(127, velocity + rng.randint(-3, 3)))))
-
-    f2, f3 = pitch("F2"), pitch("F3")
-    add("hits", 0, 0.6, f3, 118)
-    add("hits", 0, 0.6, f3 + 12, 110)
-    add("drums", 0, 2, CRASH, 110)
-    add("drums", 0, 0.5, BASS_DRUM, 124)
-    add("taiko", 0, 0.5, 48, 124)
-    add("timpani", 0, 1, f2, 120)
-    for part, notes_, velocity in (("trombones", ("F3", "Ab3", "C4", "Gb4"), 110),
-                                   ("horns", ("F4", "Ab4", "C5"), 112),
-                                   ("tuba", ("F2",), 112),
-                                   ("trumpets", ("C5", "F5"), 100),
-                                   ("choir", ("F4", "Ab4", "C5", "F5"), 100),
-                                   ("organ", ("F2", "C3", "F3", "Ab3", "C4"), 80),
-                                   ("basses", ("F2",), 110),
-                                   ("cellos", ("F3",), 104),
-                                   ("strings", ("F4", "Ab4", "C5", "Gb5"), 90)):
-        for name in notes_:
-            add(part, 0, 3.2, pitch(name), velocity)
-    for i in range(12):
-        add("timpani", 0.5 + i * 0.25, 0.25, f2, 60 + 5 * i)
-    add("hits", 3.5, 0.5, f3, 124)
-    add("drums", 3.5, 0.5, BASS_DRUM, 127)
-    add("taiko", 3.5, 0.5, 48, 127)
-    add("timpani", 3.5, 1.5, f2, 124)
-    add("tuba", 3.5, 2.5, f2 - 12, 118)
-    add("basses", 3.5, 2.5, f2, 118)
-    add("trombones", 3.5, 2.5, f3, 116)
-    add("drums", 3.5, 3, CRASH, 116)
-    return notes
-
-
-def write_sting(out):
-    """Render the sting once and write it, its tail kept until it falls silent, to OUT."""
-    out = Path(out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    midi = out.with_suffix(".mid")
-    write_midi(midi, compose_sting(random.Random(1)), PARTS, 1, BEAT_US, passes=1, tail_beats=10)
-    audio = render(midi, out.with_name(out.stem + "-render.wav"), SOUNDFONT, 0.4)
-    loud = np.nonzero(np.abs(audio).max(1) > 10 ** (-60 / 20))[0]
-    audio = audio[:loud[-1] + int(0.05 * RATE)]
-    fade = min(len(audio), int(0.3 * RATE))
-    audio[-fade:] *= np.linspace(1.0, 0.0, fade)[:, None]
-    audio *= 0.95 / np.abs(audio).max()
-    with wave.open(str(out), "wb") as w:
-        w.setnchannels(2)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes((audio * 32767).astype(np.int16).tobytes())
-    print(f"{out}: {len(audio) / RATE:.2f} s")
-
-
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in ("1", "2", "sting"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("1", "2"):
         sys.exit(__doc__)
     which = sys.argv.pop(1)
-    if which == "sting":
-        if len(sys.argv) != 2:
-            sys.exit(__doc__)
-        write_sting(sys.argv[1])
-    else:
-        run(__doc__, lambda rng: compose_half(rng, which == "2"), PARTS, BARS, BEAT_US,
-            loudness=-11.0, gain=0.4)
+    run(__doc__, lambda rng: compose_half(rng, which == "2"), PARTS, BARS, BEAT_US,
+        loudness=-11.0, gain=0.4)

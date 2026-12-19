@@ -7,6 +7,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The boss's sting is gone: the composed orchestral hit (`boss-sting`) that struck as an arena's gate dropped behind the player, out of place there. The wake's torches, its rising roar (`boss-wake`) and the theme are as they were. The clip, its listing, its MIDI and `compose_boss.py`'s `sting` part are removed.
+
 - The forge allocates nothing a frame: its runes made their cell's size, and its body its glow colour, fill and cavity's box (a ratio of integers), each frame wherever the player stood on the level; they go through scratch vectors now (`*forge-glow-scratch*`, `forge-cavity-uv`), and its lamp's colour is scaled in place.
 
 - A held loop picks up a clip the picker swapped in (`hold-loop` starts a voice of the new clip when the one it holds is a freed clip's): the forge's ward and maw, and every other held loop, fell silent for good after a swap.
