@@ -2,7 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
-- Ledges over overhangs, as Heretic's green ledge: in the pool and the cistern a marble ledge 1 m up jutting from the walkway out over the water, with a thick front and a reward on it. A shelf in the shrine's corner was tried and taken out.
+- Ledges over overhangs, as Heretic's green ledge: in the cistern a marble ledge 1 m up jutting from the walkway out over the water, with a thick front and a reward on it. A shelf in the shrine's corner and the same ledge in the pool were tried and taken out.
 
 - `tools/imp_surround.sh` measures again: since the debug level started with flasks and scrolls, imps stole one in the first trials and kept away as thieves, so three of its four configurations recorded no contact. Theft is off while it runs, and each trial clears what an imp carries.
 
