@@ -7,13 +7,14 @@ weight 1.5
 material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
 material dais 0.58 0.47 0.30
+material cult-altar 0.30 0.16 0.16
 material beam 0.35 0.25 0.18
 dress plinth stone 0.4 0.1
 dress cornice frieze
 legend
   ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   D box 0 0.4 dais               ; the apse's dais
-  A box 0 0.4 dais, box 0.4 1.1 stone, pickup reward   ; the altar
+  A box 0 0.4 dais, box 0.4 1.1 cult-altar, pickup reward   ; the cult's altar, 2 m: its carved skulls fall whole on it
   E box 0 0.4 dais, spawn acolyte|necromancer south
   b prop brazier
   p box 0 0.5 beam               ; benches
@@ -25,7 +26,7 @@ plan 0
 ########################
 ##########//\\##########
 ########//DDDD\\########
-######//DDDAADDD\\######
+######//DDAAAADD\\######
 ####//DDDDDEEDDDDD\\####
 ##//DDDDDDDDDDDDDDDD\\##
 #....b............b....#
