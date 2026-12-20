@@ -2,7 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
-- Three rooms that aren't rectangles, drawn with 45° walls: `chamber-octagon` (the chamber with its corners cut, a brazier on a dais), `chamber-cross` (four arms off a crossing, solid corner blocks) and `apse-hall` (a half-octagon apse round an altar on a dais, candles, a cult priest, benches). About one each every five levels.
+- Three rooms that aren't rectangles, drawn with 45° walls: `chamber-octagon` (the chamber with its corners cut, a brazier on a dais), `chamber-cross` (four arms off a crossing, solid corner blocks) and `apse-hall` (a half-octagon apse round an altar on a dais, a cult priest, braziers at its mouth, benches). About one each every five levels.
 
 - The starbridge comes only from level 3 of a run on (`*starbridge-min-depth*`): about one run in three has one.
 

@@ -402,7 +402,7 @@ flagstones: patterned floors are for edges and accents, not fills.
 27. ✅ **Rooms that aren't rectangles.** Three new rooms drawn with 45° walls, the plinth and cornice following them:
     `chamber-octagon`, the chamber with its corners cut, reading as round round a brazier on a dais; `chamber-cross`,
     four arms off a crossing with solid blocks in the corners, so each arm is seen apart (good for an ambush); and
-    `apse-hall`, a long room ending in a half-octagon apse round an altar on a dais, candles and a cult priest, benches
+    `apse-hall`, a long room ending in a half-octagon apse round an altar on a dais and a cult priest, braziers at its mouth, benches
     down the aisle. Over 60 levels each came up 11 to 14 times, against 83 plain chambers.
 
 ![The three shapes from above: the apse, the cross and the octagon](dungeon-variety/room-shapes-map.jpg)

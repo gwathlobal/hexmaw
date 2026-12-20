@@ -1,6 +1,6 @@
 ; The apse hall: a long room ending in a half-octagon, its walls narrowing at 45 degrees to a short back
-; wall behind the altar on its dais, candles either side and a priest of the cult before it. Braziers where
-; the apse opens, benches either side of the aisle. Doorways south, east and west; the apse end has none.
+; wall behind the altar on its dais, a priest of the cult before it. Braziers where the apse opens light
+; it, benches either side of the aisle. Doorways south, east and west; the apse end has none.
 cells 3 4
 tags room
 weight 1.5
@@ -14,7 +14,6 @@ legend
   ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   D box 0 0.4 dais               ; the apse's dais
   A box 0 0.4 dais, box 0.4 1.1 stone, pickup reward   ; the altar
-  C box 0 0.4 dais, prop candles ; its light
   E box 0 0.4 dais, spawn acolyte|necromancer south
   b prop brazier
   p box 0 0.5 beam               ; benches
@@ -27,7 +26,7 @@ plan 0
 ##########//\\##########
 ########//DDDD\\########
 ######//DDDAADDD\\######
-####//DDDCDEEDCDDD\\####
+####//DDDDDEEDDDDD\\####
 ##//DDDDDDDDDDDDDDDD\\##
 #....b............b....#
 T......................T
