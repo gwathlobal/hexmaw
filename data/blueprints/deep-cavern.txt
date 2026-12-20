@@ -1,0 +1,98 @@
+; A cavern three storeys tall, 14 m to its roof, every wall at 0 or 45 degrees. Each storey has an
+; outline of its own, so the rock bulges out over the floor below and steps back above. A lava pool
+; on the floor lights it from below; a shelf at 5 m over the east half, with a doorway out and a
+; pool of its own, the floor running on under it. From the floor a stair climbs to the shelf, and
+; from the shelf a second stair climbs west across the open drop to a perch at 10 m in the north-west,
+; with its doorway. An octagonal rock column stands floor to roof, rock hangs from the roof over the
+; drop, and glowing crystals light the shelf and perch. Casters shoot down from both.
+; Its plans are drawn by tools/cave_plans.py.
+cells 4 4
+storeys 3
+tags room cave
+weight 1
+material rock 0.36 0.32 0.3
+material cave-floor 0.4 0.35 0.3
+remap wall rock
+remap ceiling rock
+remap floor cave-floor
+lips                             ; ragged rock in its doorways, proud of the reveal (blueprint.lisp)
+scatter cave                     ; stones, mushrooms, glowing clumps, stalactites and decals along the rock (blueprint.lisp)
+legend
+  ~ lava
+  ( diagonal / floor -0.4 0, lava    ; a pool's shore: floor on one half, lava on the other
+  ) diagonal \ floor -0.4 0, lava
+  D diagonal / rock, open            ; 45-degree rock over the open drop, no floor under its open half
+  E diagonal \ rock, open
+  { diagonal / cave-floor -0.5 0, open   ; the edge of the shelf or perch over the drop
+  } diagonal \ cave-floor -0.5 0, open
+  v box 2.5 top rock, open           ; rock hanging from the roof over the drop
+  A diagonal / rock 2.5 top, open    ; its edge
+  B diagonal \ rock 2.5 top, open
+  ^ stairs north 0 5 cave-floor      ; up to the shelf
+  W stairs west 0 5 cave-floor       ; up to the perch, over the drop
+  g prop crystals                    ; glowing clumps, never left out (props.lisp)
+  G prop glowcaps
+  i spawn any-rime-hag south
+  f spawn harpy|gale-wraith south 50
+  a spawn acolyte|arc-votary west
+  m spawn acolyte|imp south 30
+  $ pickup floor
+  & pickup reward
+  r pickup reward
+
+plan 0
+################################
+#..............................#
+#............................//#
+T.................ff.......//###
+#\\...$$...................#####
+###........................\\##T
+###\\.............GG.........###
+###//.....//##\\.............###
+#//.......######.............###
+w.........\\##//......^^^^^^.###
+w..((~~~~))...........^^^^^^.###
+w..~~~~~~~~.....ii....^^^^^^.###
+#\\))~~~~~~...........^^^^^^.###
+###\\))~~((...........^^^^^^.##T
+#####\\.............$$^^^^^^.###
+#######\\..................//###
+#########ssssss#################
+
+plan 1
+################################
+###      WWWWWWWWWWWW..........e
+###      WWWWWWWWWWWW...$$.....e
+###      WWWWWWWWWWWW.......&&.e
+###            ..........~~~~//#
+###EE          }}........~~~~###
+#####            ........))//###
+###DD     DD##EE }}...GGaa.#####
+###       ######   .gg.....\\###
+###       EE##DD             ###
+###EE                      DD###
+#####                      #####
+###DD                      EE###
+###EE                        ###
+#####EE                      ###
+#######EE                  DD###
+################################
+
+plan 2
+################################
+w..$$....                    ###
+w.....gg.                  DD###
+w........                  #####
+#GG....{{                  #####
+#..rr..                    #####
+T\\.mm.}}                  EE###
+###\\..{{ DD##EE             ###
+#####     ######             ###
+#####     EE##DD           DD###
+###DD            AAvvBB    #####
+###    AAvvBB    vvvvvv    #####
+###    vvvvvv    BBvvAA    EE###
+###EE  BBvvAA                ###
+#####EE                      ###
+#######EE                  DD###
+################################

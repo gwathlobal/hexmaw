@@ -920,6 +920,59 @@ def frozen_slide_spring():
     return g
 
 
+# A cavern three storeys tall. Each storey has its own outline, so rock bulges out over the floor
+# below and the walls step back and forth with height; over the open drop a storey's 45-degree
+# rock has no floor under its open half (`D`, `E`: OPEN_ROCK).
+
+def open_rock(g):
+    """Rock pairs in an upper plan with the open drop beside them: `D` and `E`, no floor slab."""
+    for r in range(len(g)):
+        c = 0
+        while c < len(g[0]) - 1:
+            ch = g[r][c]
+            if ch in '/\\' and g[r][c + 1] == ch:
+                east = g[r][c + 2] if c + 2 < len(g[0]) else '#'
+                west = g[r][c - 1] if c > 0 else '#'
+                if ' ' in (east, west):
+                    g[r][c] = g[r][c + 1] = 'D' if ch == '/' else 'E'
+                c += 2
+            else:
+                c += 1
+
+
+def deep_cavern():
+    g0, g1, g2 = blank(4, 4), blank(4, 4), blank(4, 4)
+    put(g0, 16, 9, 'ssssss'); down(g0, 0, 9, 'www'); down(g1, 31, 1, 'eee'); down(g2, 0, 1, 'www')
+    # Storey 0, the floor: a lava pool in the south-west, a stair up to the shelf in the east.
+    outline(g0, L=[1, 1, 1, 1, 3, 3, 5, 3, 1, 1, 1, 1, 3, 5, 7, 9],
+            R=[31, 31, 29, 27, 27, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 27])
+    region(g0, 10, L=[5, 3, 3, 5, 7], R=[9, 11, 11, 11, 9], fill='~', pairs=POOL)
+    fill(g0, range(9, 15), range(22, 28), '^')
+    # Storey 1: the shelf over the east half, its own lava pool; the stair from it west to the perch.
+    outline(g1, L=[3, 3, 3, 3, 3, 5, 5, 3, 3, 3, 5, 5, 3, 5, 7, 9],
+            R=[31, 31, 31, 31, 29, 29, 27, 27, 29, 29, 27, 27, 29, 29, 29, 27], fill=' ')
+    region(g1, 1, L=[17, 17, 17, 15, 15, 17, 17, 19, 19], R=[31] * 9, fill='.', pairs=SHELF)
+    region(g1, 4, L=[25, 25, 25, 27], R=[29, 29, 29, 29], fill='~', pairs=POOL)
+    fill(g1, range(1, 4), range(9, 21), 'W')
+    # Storey 2: the perch in the north-west, rock hanging over the drop.
+    outline(g2, L=[1, 1, 1, 1, 1, 1, 3, 5, 5, 5, 3, 3, 3, 5, 7, 9],
+            R=[29, 29, 27, 27, 27, 27, 29, 29, 29, 27, 27, 27, 29, 29, 29, 27], fill=' ')
+    region(g2, 1, L=[1] * 8, R=[9, 9, 9, 9, 7, 7, 9, 7], fill='.', pairs=SHELF)
+    region(g2, 10, L=[19, 17, 17, 19], R=[21, 23, 23, 21], fill='v', pairs=HANG)
+    region(g2, 11, L=[9, 7, 7, 9], R=[11, 13, 13, 11], fill='v', pairs=HANG)
+    # A rock column floor to roof.
+    for g in (g0, g1, g2):
+        octagon_pillar(g, 7, 10)
+    # Torches (most become glowing clumps in a cave), monsters, pickups, glowing crystals.
+    g0[3][0] = 'T'; g0[13][31] = 'T'; g0[5][31] = 'T'; g2[6][0] = 'T'
+    put(g0, 3, 18, 'ff'); put(g0, 11, 16, 'ii'); put(g0, 4, 6, '$$'); put(g0, 14, 20, '$$'); put(g0, 6, 18, 'GG')
+    put(g1, 7, 24, 'aa'); put(g1, 3, 28, '&&'); put(g1, 8, 20, 'gg'); put(g1, 7, 22, 'GG'); put(g1, 2, 24, '$$')
+    put(g2, 6, 4, 'mm'); put(g2, 1, 3, '$$'); put(g2, 5, 3, 'rr'); put(g2, 2, 6, 'gg'); put(g2, 4, 1, 'GG')
+    for g in (g1, g2):
+        open_rock(g)
+    return {0: g0, 1: g1, 2: g2}
+
+
 PLANS = {
     'cave': cave, 'lava-lake': lava_lake, 'cave-passage': cave_passage,
     'grotto': grotto, 'cavern': cavern, 'cave-bend': cave_bend, 'cave-fork': cave_fork,
@@ -938,6 +991,7 @@ PLANS = {
     'frozen-cavern': frozen_cavern, 'frozen-narrows': frozen_narrows, 'frozen-slide': frozen_slide,
     'frozen-slide-bend': frozen_slide_bend, 'frozen-slide-spring': frozen_slide_spring,
     'frozen-sink': frozen_sink, 'frozen-spring': frozen_spring,
+    'deep-cavern': deep_cavern,
 }
 
 

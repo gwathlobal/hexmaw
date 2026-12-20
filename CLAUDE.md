@@ -6124,7 +6124,11 @@ hanging rock, a lava pool against the rock and a dry pit, both with 45° shores)
 (a causeway with 45° edges across lava, a bridge east) and
 `cave-passage` (a corridor at 45°, 2 × 2 cells), `grotto` (small, a diamond column),
 `cavern` (4 × 3: two pillars, a shelf, hanging rock), `lava-chasm` (a 3 m band of lava, a
-running jump or a 45° causeway) and `magma-pool` (an island on a causeway), and the cave
+running jump or a 45° causeway), `magma-pool` (an island on a causeway) and `deep-cavern` (4 × 4, three storeys,
+14 m: a lava pool on the floor, a shelf at 5 m over the east half with a pool of its own, a stair from the shelf across
+the drop to a perch at 10 m, an octagonal column floor to roof; each storey has an outline of its own, so the rock
+bulges out over the floor below, and its 45° rock over the drop has no floor under its open half, `D` and `E`,
+`open_rock` in `tools/cave_plans.py`), and the cave
 connectors `cave-bend` and `cave-fork`; and the lava rivers (below): wide `river`,
 `river-ford` (bridged, doorways on both banks), `river-bend` and `river-cavern` (a room the
 river runs through, bridged), narrow `stream` and `stream-bend` (lava wall to wall, no bank: the only way along is
@@ -6202,7 +6206,7 @@ checks the block exists), else the first of its traits in `*trait-arenas*` (`:fl
 level's `:exit` `"arena"` becomes that lair, then `arena` (`level-exit`), and the debug level's boss wing
 attaches it; both draw the boss first (`level-boss`, `*drawn-boss*`, which `clear-level` forgets), so the
 arena and the boss spawned in it agree.
-The stone caves (`cave`, `grotto`, `cavern`, `cave-passage`, `cave-bend`, `cave-fork`,
+The stone caves (`cave`, `grotto`, `cavern`, `deep-cavern`, `cave-passage`, `cave-bend`, `cave-fork`,
 `lava-lake`, `lava-chasm`, `magma-pool`) are tagged `cave`, and the last three `lava` too. The ice caves have walls of
 `ice-rock` and a floor of `snow` (both grip), frozen ponds of slippery ice sunk 0.2 m
 (`pit 0.2, floor ice`, 45° shores of snow) and icicles (`box 3 top ice-rock` in octagons,

@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A deep cavern (`deep-cavern`, 4 × 4 cells, three storeys, 14 m), drawn by `tools/cave_plans.py` with an outline per storey, so the rock bulges and steps back with height: a lava pool on the floor, a shelf at 5 m with its own pool and a doorway, a stair across the open drop to a perch at 10 m with another, an octagonal column, rock hanging over the drop, glowing crystals; casters on the shelf and perch. The cave tool's `open_rock` turns an upper storey's 45° rock beside the drop into rock with no floor under its open half. Weight 1, tagged `cave`.
+
 - A vertical shaft (`shaft`, 3 × 3 cells, four storeys, 19 m): deep water at the bottom, a ledge all round at 5 m, flights up the west and east walls to walkways at 10 and 15 m, doorways at all three heights; fire bowls over the open middle, braziers on the ledge, damp and moss. A fall anywhere lands in the water. Weight 1, any level.
 
 - A galleried hall (`galleried-hall`, 4 × 4 cells, two storeys): a 9 m nave with a gallery along each long wall on pillars, parapets capped in slabs, a bridge across joining the galleries and two upper doorways, a stair up the nave to it, fire bowls over the band and braziers on the galleries; casters on the galleries, half the time a flyer in the nave. Weight 1, any level.
