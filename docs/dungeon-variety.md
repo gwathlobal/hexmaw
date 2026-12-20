@@ -2,9 +2,13 @@
 
 Ideas for making generated levels less monotonous, set against Heretic and Hexen.
 
-**Built so far: the first slice** (below). Four new surfaces (`frieze`, `marble`, `coffers`,
+**Built so far: steps 1 to 24** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
 `mosaic`), the blueprints' `dress` lines and `hang` action, the commonest blocks dressed with
-them, and props (`prop` lines, src/props.lisp). ✅ marks what is built. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
+them, and props (`prop` lines, src/props.lisp). Since then: reliefs, decals and tapestries, the caves' own
+props and light, marble halls, nearly every room dressed (the arenas and the town too), the high quarter's
+tall tapestries, colossal reliefs, cressets and carved columns, the maw medallion, and the starbridge, a
+jumping puzzle room. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
+tried and turned down, ⏸ what was tried and put off. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
 "Blueprints" and "Level textures" describe what was built.
 
 ![The dressed hall, chamber, crypt, corridor and cell](dungeon-variety/dressed-blocks.jpg)
@@ -32,7 +36,8 @@ walls, planters, braziers, a path paved apart from the ground), these things sta
 5. ✅ **Light only at the edges.** Torches hang on the border walls, so the middle and far end of a
    20 m hall fall to black. Nothing gives off light inside a room (no braziers), and every area
    has the same ambient light. Doom-engine games vary light level by sector, which does a lot of
-   work. *(The hall's pillar torches and braziers; no light levels by area yet.)*
+   work. *(The hall's pillar torches and braziers, candles, the high quarter's cressets; light levels by area
+   were tried as a demo and put off.)*
 6. ✅ **Empty floors.** Nothing stands between the spawns and pickups. No urns, bones, chains,
    crates or candles. *(Props now, in the common blocks.)*
 7. ✅ **The same few blocks.** Over 60 levels (run seeds 1 to 20, every depth), a level averaged
@@ -107,7 +112,7 @@ out where it is only part of the idea; ❌ what was tried and turned down.
 | ✅ **Wall reliefs and decals** (and tapestries) | Panel surfaces like `descent-arch`: a skull relief, a carved door, a mural, one cell wide and a storey tall on `wall-stone`. And a static decal pool (quads lying on a face, one draw call) for moss, cracks, scorch marks, chains and plaques anywhere | ½ panels, 1 pool | none, one draw | none |
 | ✅ **Props**: urns, bone piles, candles, crates, barrels, chains, braziers, planters with dead trees (no chains) | A `prop` pool (as `shard-pool`: plain arrays, one stream buffer, one draw), upright sprites lit like monsters. A `prop NAME [Y]` action (a `prop_` empty) and one generated sheet of 10 to 12 props, sliced and restyled. Solid ones stand on a `box` cell, and the rest are `deco`. A brazier is a pedestal box plus the torch's flame and a lamp | 2 | one draw, plus a lamp per brazier | none if props sit on box cells |
 | ✅ **Light in the middle of rooms** (the hall's pillars and braziers; cressets in the high quarter's upper halves) | Torches on pillars work now (sample). Braziers come with props | — | about 0.2 ms GPU a lamp in view | none |
-| **Light level by area** (Doom's sectors) | An `ambient` header per block (bright halls, dark crypts), sent with the rooms in `lamp-block` as a per-room ambient. `*ambient-scale*` already exists as a global, and the shader already finds each surface's room | 1 | none | none |
+| ⏸ **Light level by area** (Doom's sectors; postponed: shown in a demo, the same hall at five ambient levels and with warm and cold casts) | An `ambient` header per block (bright halls, dark crypts), sent with the rooms in `lamp-block` as a per-room ambient. `*ambient-scale*` already exists as a global, and the shader already finds each surface's room | 1 | none | none |
 
 ### Tier 2: geometry
 
@@ -118,6 +123,7 @@ out where it is only part of the idea; ❌ what was tried and turned down.
 | **Two-storey rooms with galleries** | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
 | ✅ **Windows inside a block** (the chapel, treasury, outpost and the town's buildings) | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
 | **Windows between blocks** | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
+| ✅ **A room built for jumping** (the starbridge, step 24) | Invisible platforms (`phantom` boxes, hidden solids) outlined by stars, over deep water, to a reward island; jump links so the level checks see it | 2 | checked with jump links |
 | **Columns that break sight lines** | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
 | **Rooms that aren't rectangles** | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
 | ✅ **A dressing pass** (below) | | 2 to 3 | deco only below 2.5 m |
@@ -146,7 +152,7 @@ changes every level at once.
 
 | Idea | What it takes | Effort | Risks |
 | --- | --- | --- | --- |
-| **Three-storey caves and halls** (14 m) | `storeys 3` works today (`terrace` and `gallery-steps` are 14 m). Ledges at 0, 5 and 10 m joined by stairs, falls and pools (fall damage starts at a 4 m drop, and deep water doesn't hurt). One room for light and sound. The fog (ambient light gone by 12 m, lamp light by 36 m) makes the roof a dark vault, which suits caves. More lamps are in view, so it costs | 2 a block | fit: big blocks place less often, so give them a set-piece slot as the shrine has |
+| **Three-storey caves and halls** (14 m; the starbridge is one, 16 m, built for jumping) | `storeys 3` works today (`terrace` and `gallery-steps` are 14 m). Ledges at 0, 5 and 10 m joined by stairs, falls and pools (fall damage starts at a 4 m drop, and deep water doesn't hurt). One room for light and sound. The fog (ambient light gone by 12 m, lamp light by 36 m) makes the roof a dark vault, which suits caves. More lamps are in view, so it costs | 2 a block | fit: big blocks place less often, so give them a set-piece slot as the shrine has |
 | **Vertical shafts** | A 2 × 2 cell block, three or more storeys, with a stair spiralling round a drop and a pool at the bottom (`tower` is the start of one). Doorways only on the sides, at each storey. Generator: none, if it is one block | 1 | none; checked |
 | **A sky, Doom's way** | A `sky` surface: any face drawn with it shows a panorama looked up by view direction, unlit and unfogged. This is how Doom, Heretic and Hexen do it: the ceiling is simply sky. One shader branch, a generated night sky in house style, and an `open-sky` ceiling in blueprints. The fog colour should match the sky's horizon. Rain and snow can use the spark pool's flakes | 2 | small; a courtyard must be tall (9 to 14 m) so walls hide the neighbours |
 | **Courtyards** (Hexen's) | The sky plus a tall walled block with buttressed walls, planters, braziers, a paved path and parapets. Generator: the block claims every storey above it, so nothing is placed over the sky. Light: a faint ambient boost for the room (the per-room ambient above) rather than a moon, which needs shadows we don't have | 3 with the sky | fit; a lit wall under an overhang is wrong without shadows, so keep courtyards open |
@@ -367,15 +373,24 @@ flagstones: patterned floors are for edges and accents, not fills.
 24. ✅ **The starbridge**, a room built for jumping (src/phantoms.lisp, `starbridge`). Deep water with a walkway
     and four doorways round it, a stair to a landing and one doorway high in the wall, and from the landing five
     invisible platforms, each 0.4 m higher than the last, outlined only by twinkling pink and blue stars and shown as
-    half see-through stone while stood on, round the room to a floating island with two found items. Two clusters of stars have nothing under them.
-    A fall is a swim back to the walkway. A flyer and sometimes imps harry the jumper, and half the time a caster
-    stands on the island. The level checks follow the
-    player's jumps (jump links), so the island counts as reachable. A set piece, on about a quarter of levels.
+    half see-through stone while stood on, round the room to a floating island with two found items, never
+    plain (`pickup treasure`). Two clusters of stars have nothing under them. A fall is a swim back to the
+    walkway. A flyer and sometimes imps harry the jumper, and half the time a caster stands on the island. The
+    level checks follow the player's jumps (jump links), so the island counts as reachable. A set piece on about
+    a quarter of a run's levels, never the settlement's. A pink and blue glow on the platform underfoot was
+    tried first; plain stone read better.
 
 ![The starbridge from its landing: the platforms' stars, the island beyond](dungeon-variety/starbridge.jpg)
 ![A platform underfoot, half see-through stone](dungeon-variety/starbridge-glow.jpg)
 
 
-Steps 1 to 3 are about four days and change every level with no new risk to reachability.
-Step 4 is about two more. After that, either the per-room ambient and level themes (variety
-between levels), or the sky and courtyards (variety in kind).
+## What's left
+
+- ⏸ **Light level by area**: per-block brightness and a colour cast, put off after the demo.
+- **Themes by level or wing**: the same blocks remapped at placement (a temple wing, a mine), variety between levels.
+- **A sky and courtyards**: the biggest change in kind, about five days together.
+- **Windows between blocks**: a `window` connector kind, so rooms see into each other.
+- **Two-storey rooms with galleries** outside the high quarter, and **vertical shafts**.
+- **Rooms that aren't rectangles**: chamfered corners, octagons and apses in the built rooms, as the caves have.
+- **A floor border** one cell in from the walls, by the dressing pass, and **tinted textured materials**
+  (`enter-piece` still draws a textured surface in white).
