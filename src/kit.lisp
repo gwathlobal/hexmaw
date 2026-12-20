@@ -291,7 +291,12 @@ without its leaps.")
 
 (defun build-check-block (container)
   ;; The player comes in by a doorway on dry floor, where monsters can walk to it too.
-  (let ((doors (place-block *check-block* container :at (vec 0 0 0) :turns 0)))
+  ;; Its walls on the 4 m grid, as GENERATE-LEVEL lines up its start: a floor medallion falls on a tile's middle.
+  (let* ((low (block-world-bounds *check-block* (vec 0 0 0) 0))
+         (doors (place-block *check-block* container
+                             :at (vec (mod (- (vx low)) hexmaw.blueprint:*cell-size*) 0
+                                      (mod (- (vz low)) hexmaw.blueprint:*cell-size*))
+                             :turns 0)))
     (when doors
       (let ((in (or (and *showing-block* (find "connector_south" doors :key #'connector-name :test #'string-equal))
                     (find-if-not (lambda (c) (member (connector-kind c) '("underwater" "window") :test #'string-equal))

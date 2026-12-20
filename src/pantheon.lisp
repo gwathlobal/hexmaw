@@ -8,7 +8,8 @@
 (defparameter *pantheon-blocks*
   '(("the Cinder Sun" "pantheon-cinder-sun")
     ("the Chained King" "pantheon-chained-king")
-    ("the Brazier, the Star and the Bolt" "pantheon-elements"))
+    ("the Brazier, the Star and the Bolt" "pantheon-elements")
+    ("the Halved Coin" "pantheon-coin"))
   "Each god's name and its rooms (blocks tagged pantheon), tried in turn.")
 
 (defparameter *pantheon-chance* 0.4

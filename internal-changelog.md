@@ -3,6 +3,8 @@
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
 - The shrine of the Brazier, the Star and the Bolt, `pantheon-elements`: an octagon, the three gods as one statue carved from one block, each god's light at its feet, their shared altar carved round with flame, star and bolt in bare stone (`altar-elements`; `tools/strip_paint.py` takes the paint off a carved strip), the gods' own banners on the 45° walls (`banner god-flame|god-bolt|god-triad`), doorways on three faces.
+- The Halved Coin's counting-house, `pantheon-coin`: the Free Company's god as a bronze statue halved into merchant and mercenary holding a coin cut in two, brass lamp stands (`lamp-stand` prop), a porphyry altar carved with the halved shield and coin (`altar-coin`), a sunken square floored with a mosaic of the coin (`floor-coin`) ringed by carved pillars, the Company's goods and banners. `show-block` places its block on the 4 m grid, as a generated level does, so floor pictures show whole.
+- The Cinder Sun's apse and the Coin's statue wall: their 45° walls run straight into the side walls (they stopped half a metre short, leaving a square notch), the statues' plinths half a metre wider each side.
 
 - The Chained King's vigil hall, `pantheon-chained-king`: the god seated on his throne of skulls (statue), chained, on a platform up steps, the Wardens' vigil lanterns (a new `lantern` prop, cold blue light) beside him, false doors either side, the altar of vigil (`altar-chained-king`) at the foot of the steps, the Wardens' lancets lit from sealed galleries, an unreached high walk, blue cressets.
 

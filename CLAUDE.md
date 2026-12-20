@@ -1824,8 +1824,18 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   crystals, violet crystals), their shared altar in the middle carved round with flame, star and bolt
   in bare stone (`altar-elements`, a 1.5 m texture of three panels), and the gods' own banners on the
   45° walls (`banner god-flame`, `god-bolt`, `god-triad`: a `god-` name in `*tapestries*` is its own
-  sprite, as a statue's is), cressets over the doorways. To walk one: `(show-block
-  "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, its doorways sealed, the player
+  sprite, as a statue's is), cressets over the doorways. **The Halved Coin's counting-house**
+  (`pantheon-coin`, 3 × 4 cells, two storeys), the Free Company's god of bargains: its statue cast in
+  bronze, halved down its middle, merchant and mercenary, holding out a coin cut in two, on a plinth
+  between two brass lamp stands (a `lamp-stand` prop, its light) in a half-octagon of 45° walls, the
+  porphyry altar carved with the halved shield over the halved coin (`altar-coin`), a sunken square
+  floored with a worn mosaic of the coin (surface `coin`, `floor-coin`, the medallion's recipe) in a
+  ring of mosaic and four carved pillars, the Company's goods stacked in the corners and its banners on
+  the side walls, a torch each side lighting the altar's front. A 45° wall runs into the square wall
+  it meets, its last pair against it (`#//`), or a square notch of wall is left at its end. To walk
+  one: `(show-block
+  "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, on the 4 m grid as a generated
+  level places it (so a floor picture on a cell's middle shows whole), its doorways sealed, the player
   at its south doorway.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
   below): the `settlement` class (`*settlement*`, defined in run.lisp, NIL on any other level),
@@ -5891,6 +5901,23 @@ python3 tools/slice_frames.py art/pantheon/banner-flame-1.png data/sprites/banne
 python3 tools/slice_frames.py art/pantheon/banner-bolt-1.png data/sprites/banner --pixel 9.85 --filter box --violet --anchor bottom god-bolt:1
 python3 tools/slice_frames.py art/pantheon/banner-triad-1.png data/sprites/banner --pixel 9.85 --filter box --violet --anchor bottom god-triad:1
 tools/restyle.py --house data/sprites/banner/god-flame.png data/sprites/banner/god-bolt.png data/sprites/banner/god-triad.png
+```
+
+The Halved Coin's take the Company's window and carved pedestal; its statue the Chained King's for the pose and
+scale; its floor mosaic the hall's medallion, keyed and laid on the flagstones as `floor-medallion` is (186 px at
+(35,35), darkened to 0.88):
+
+```bash
+tools/gen_image.py art/pantheon/altar-coin.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/company-1.png --ref art/textures/pedestal-company-carved-1.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; Image.open('art/pantheon/altar-coin-2.png').crop((132,0,2080,743)).save('/tmp/altar-coin.png')"
+tools/make_texture.py /tmp/altar-coin.png data/textures/altar-coin --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.2 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-coin.png --prompt "$(cat $P/idol-common.txt $P/idol-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/company-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-coin-2.png /tmp/props --pixel 1 --filter box --anchor bottom idol-coin:1   # lamp-stand=1.95 after lantern, appended
+tools/gen_image.py art/pantheon/statue-coin.png --prompt "$(cat $P/statue-common.txt $P/statue-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-chained-king-2.png --ref art/glass/company-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-coin-2.png data/sprites/banner --pixel 3.98 --filter box --anchor bottom statue-coin:1 && tools/restyle.py --house data/sprites/banner/statue-coin.png
+tools/gen_image.py art/pantheon/floor-coin.png --prompt "$(cat $P/floor-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/medallion-2.png --ref art/glass/company-1.png --size 1024x1024 -n 2
+# then the medallion's composite (Level textures) with art/pantheon/floor-coin-2.png into /tmp/floor-coin.png
+tools/make_texture.py /tmp/floor-coin.png data/textures/floor-coin --metres 4 --palette art/style/palette.txt
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

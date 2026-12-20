@@ -25,7 +25,8 @@
 
 (defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower"
                              "relief-colossus" "relief-king" "relief-wyrm" "statue-cinder-sun" "statue-chained-king"
-                             "statue-elements" "god-flame" "god-bolt" "god-triad")
+                             "statue-elements" "god-flame" "god-bolt" "god-triad"
+                             "statue-coin")
   "The tapestries a blueprint's banner may name: the Maw's cult feeding it, a noble house's hunt,
 knights holding a gate against imps, and a map of the way down; and for the high quarter's tall walls,
 three long hangings about 3.4 m wide and 6.5 m tall: the descent into the Maw, a giant with a maul, and
@@ -60,6 +61,8 @@ Each is sprites/banner/tapestry-NAME, a relief, a statue or a god's banner sprit
 (define-asset (hexmaw statue-chained-king) image #p"sprites/banner/statue-chained-king.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw statue-elements) image #p"sprites/banner/statue-elements.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw statue-coin) image #p"sprites/banner/statue-coin.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw god-flame) image #p"sprites/banner/god-flame.png"
   :min-filter :nearest :mag-filter :nearest)
