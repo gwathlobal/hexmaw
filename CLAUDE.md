@@ -1799,7 +1799,9 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   and each that comes up takes the next of the gods shuffled by it, so no god stands twice in a run;
   `pantheon-pieces` hands the level's god to `generate-level` from 30% of its rooms on and 4 blocks in.
   `*pantheon-everywhere*` gives every level one and `*pantheon-override*` (a god's name) picks the god,
-  for testing. A god's room is built round three new pictures (see "The pantheon's art" under "Monster
+  for testing. Over run seeds 1 to 30, 38 rooms on the 90 levels that aren't the settlement's, in 26 of the
+  runs, every one the roll called for placed, 5 to 11 blocks in (`tools/levelcheck --json`'s `gods`). A
+  god's room is built round three new pictures (see "The pantheon's art" under "Monster
   sprites"): a carved altar front, a 0.7 m strip of four 0.5 m panels on a 0.4 m dais as the cult's
   altar is (`altar-<god>`, a surface); an idol or censer, a prop (`*prop-kinds*`); and a colossal
   statue of the god, a flat sprite hung against the back of an apse as the reliefs are (`banner
