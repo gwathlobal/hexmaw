@@ -2,12 +2,13 @@
 
 Ideas for making generated levels less monotonous, set against Heretic and Hexen.
 
-**Built so far: steps 1 to 28** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
+**Built so far: steps 1 to 31** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
 `mosaic`), the blueprints' `dress` lines and `hang` action, the commonest blocks dressed with
 them, and props (`prop` lines, src/props.lisp). Since then: reliefs, decals and tapestries, the caves' own
 props and light, marble halls, nearly every room dressed (the arenas and the town too), the high quarter's
 tall tapestries, colossal reliefs, cressets and carved columns, the maw medallion, the starbridge, a
-jumping puzzle room, windows between blocks, a storm lancet, and rooms that aren't rectangles. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
+jumping puzzle room, windows between blocks, a storm lancet, rooms that aren't rectangles, and tall rooms: a
+galleried hall, a vertical shaft and a three-storey cavern. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
 tried and turned down, ⏸ what was tried and put off. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
 "Blueprints" and "Level textures" describe what was built.
 
@@ -379,6 +380,8 @@ flagstones: patterned floors are for edges and accents, not fills.
     level checks follow the player's jumps (jump links), so the island counts as reachable. A set piece on a
     quarter of a run's levels from level 3 on (about one run in three), never the settlement's. A pink and blue glow on the platform underfoot was
     tried first; plain stone read better.
+    Its treasure spots once counted among the free ones when the health and mana pickups were placed, so a level
+    with a starbridge could be left no spot for its gold (fixed: `scatter-pickups` leaves them out).
 
 ![The starbridge from its landing: the platforms' stars, the island beyond](dungeon-variety/starbridge.jpg)
 ![A platform underfoot, half see-through stone](dungeon-variety/starbridge-glow.jpg)
@@ -454,6 +457,8 @@ flagstones: patterned floors are for edges and accents, not fills.
 - ⏸ **Light level by area**: per-block brightness and a colour cast, put off after the demo.
 - **Themes by level or wing**: the same blocks remapped at placement (a temple wing, a mine), variety between levels.
 - **A sky and courtyards**: the biggest change in kind, about five days together.
-- More tall rooms like the galleried hall, the shaft and the deep cavern; a three-storey hall.
+- More tall rooms like the galleried hall, the shaft and the deep cavern; a three-storey hall. The tall rooms want
+  more light up their height: the shaft's pool and the cavern's roof are still dark.
+- ⏸ **Columns that break sight lines**: more free-standing columns in more rooms, put off.
 - **A floor border** one cell in from the walls, by the dressing pass, and **tinted textured materials**
   (`enter-piece` still draws a textured surface in white).
