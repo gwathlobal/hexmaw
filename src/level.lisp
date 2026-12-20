@@ -146,7 +146,8 @@ keeps ENTRY and SETTINGS (*LEVEL-ENTRY*, *LEVEL-GENERATOR-SETTINGS*) for its rul
         (setf *settlement* (apply #'make-settlement seed depth settlement)))
       (generate-level container :seed seed :core core :exit (level-exit (getf entry :exit))
                                 :altar-chance (getf entry :altar-chance) :augury (getf entry :augury)
-                                :pieces (append (level-set-pieces entry seed) (starbridge-pieces entry seed))))))
+                                :pieces (append (level-set-pieces entry seed) (starbridge-pieces entry seed)
+                                                (pantheon-pieces entry seed))))))
 
 (defun build-generated-level (container attempt)
   "The level of the run at *RUN-DEPTH*, or the saved one being loaded."

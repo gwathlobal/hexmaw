@@ -1,0 +1,19 @@
+Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: the FRONT of an ALTAR shared by three of the dungeon's gods: the Brazier, the Star and the Bolt, the gods of flame, frost and lightning.
+
+THE IMAGE
+- One wide horizontal strip, exactly 2.15 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.
+- The strip is the front of the altar seen dead-on and perfectly flat: no perspective, no top or end of the altar visible, no floor, no shadow on the ground.
+- From bottom to top:
+  - The bottom seventh: a plain, slightly projecting base band with a moulded top edge.
+  - The middle: a row of exactly THREE CARVED PANELS side by side, all the same width, each a sunken panel framed by a raised border, each carved with a different bold sign, simple enough to read at a tiny size. From left to right: (1) a tall flame rising from a shallow brazier bowl, the flame picked out in orange paint; (2) a six-armed frost star over three carved waves, picked out in pale ice-blue paint; (3) a forked bolt of lightning striking down out of a carved cloud, the bolt picked out in gold paint and the cloud in dull violet. The left and right edges of the strip cut exactly through the middle of the raised border between two panels, so strips placed side by side continue seamlessly.
+  - The top fifth: the thick edge of the heavy altar slab, overhanging slightly, with a thin dark shadow line under it.
+- The altar is pale warm grey limestone, clean and well kept, the stone of a town's temple rather than a cult's: the gods the town treats as clean.
+- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper edges, darker recesses.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- No text, runes, letters or numbers. Just the carved front.
+
+REFERENCE IMAGES
+1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.
+2. The flame lancet: the Brazier's sign and its colours. Do not draw glass.
+3. The frost lancet: the Star's sign and its colours. Do not draw glass.
+4. The storm lancet: the Bolt's sign and its colours. Do not draw glass.

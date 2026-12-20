@@ -2,13 +2,13 @@
 
 Ideas for making generated levels less monotonous, set against Heretic and Hexen.
 
-**Built so far: steps 1 to 31** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
+**Built so far: steps 1 to 32** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
 `mosaic`), the blueprints' `dress` lines and `hang` action, the commonest blocks dressed with
 them, and props (`prop` lines, src/props.lisp). Since then: reliefs, decals and tapestries, the caves' own
 props and light, marble halls, nearly every room dressed (the arenas and the town too), the high quarter's
 tall tapestries, colossal reliefs, cressets and carved columns, the maw medallion, the starbridge, a
 jumping puzzle room, windows between blocks, a storm lancet, rooms that aren't rectangles, and tall rooms: a
-galleried hall, a vertical shaft and a three-storey cavern. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
+galleried hall, a vertical shaft and a three-storey cavern, and a room for each of the seven gods. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
 tried and turned down, ⏸ what was tried and put off. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
 "Blueprints" and "Level textures" describe what was built.
 
@@ -451,6 +451,26 @@ flagstones: patterned floors are for edges and accents, not fills.
     The roof stays black: the fog takes everything above the perch, which suits a cave but hides the full height.
 
 ![The deep cavern: up from the floor, past the column, down from the stair over the drop, the floor's lava from the perch](dungeon-variety/deep-cavern.jpg)
+
+32. ✅ **The gods' rooms** (src/pantheon.lisp, after the "Hexmaw: pantheon" design document). Each of the seven
+    gods has a set piece of its own, two storeys tall, built round a colossal statue of the god (a flat sprite against
+    the back wall, 6 to 7 m), its altar front (a carved strip, unpainted) and one light of its own beside it:
+    the Cinder Sun's sanctum (a hooded penitent with a censer under a sun of cinders, an apse, a lava trench, bronze
+    censers), the Chained King's vigil hall (the horned king on his throne of skulls above steps, false doors, iron
+    lanterns, the Wardens' lancets), the shrine of the Brazier, the Star and the Bolt (an octagon, the three as one
+    statue, their banners), the Halved Coin's counting-house (a bronze statue halved into merchant and mercenary, a
+    sunken mosaic of the coin, brass lamp stands), the Black Sun's offering pit (a gallery over a 5 m pit, the black
+    sun over the Maw's jaws, offering stands of crimson candles), the Wyrm's descent (a grand stair down into a
+    flooded hall, the Wyrm coiled with pilgrims walking down a helix stair round it, serpent braziers burning venom
+    green) and the Crown of Fangs' hall (the crowned champion, burning crowns of fangs, the seven power windows lit
+    from sealed galleries). Four new tall tapestries (the offering, the schism, the pilgrim's winged shadow, those who
+    stopped on the way down) and a relief (the Wyrm's eye in its coils) came with them and joined the high quarter's
+    and the relief walls' rolls. A run rolls 0.4 for each of its levels but the settlement's, and each level that comes
+    up takes the next god of a shuffle, so no god stands twice in a run: over run seeds 1 to 30, 38 rooms on 90
+    levels, in 26 runs, every one placed, 5 to 11 blocks in. Nothing in them can be used yet: the oaths and gifts are
+    the design document's next part.
+
+![The seven gods' rooms](dungeon-variety/pantheon.jpg)
 
 ## What's left
 

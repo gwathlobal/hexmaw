@@ -163,6 +163,11 @@ where it has one, a shrine whose windows aren't AUGURY's five, or a boss that is
      "rune_tiers" (rune-tiers)
      "exits" (length *level-exits*)
      "altars" (length *level-altars*)
+     ;; The gods' rooms placed (pantheon.lisp), by block.
+     "gods" (coerce (loop for b across *map-blocks*
+                          when (member :pantheon (block-tags (map-block-name b)))
+                            collect (map-block-name b))
+                    'vector)
      "windows" (length *panes*)
      "window_designs" (counted (coerce *panes* 'list) #'pane-design)
      "props" (length *prop-spots*)

@@ -1791,6 +1791,77 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   6 ms of GPU a frame in the crowded kit gallery (its 4 torches, 2 pits and windows' lamps among 22
   sent), the chapel's facade 3.4 ms there. The boss plan's slice 6 (a tablet at the arena, town
   rumours) should read `planned-boss` and `run-augury` rather than draw its own.
+- `src/pantheon.lisp` (after augury.lisp): the gods' rooms, an altar to each of the dungeon's gods in
+  a room of its own (the "Hexmaw: pantheon" design document; for now they only stand there, nothing to
+  press). Each god in `*pantheon-blocks*` has its rooms, blocks tagged `pantheon`, a set piece
+  (generate.lisp's `*set-piece-tags*`). `run-pantheon` rolls `*pantheon-chance*` (0.4) for every level
+  of `run-levels` but the settlement's, from the run's seed on a random state of its own (`#xA17A2`),
+  and each that comes up takes the next of the gods shuffled by it, so no god stands twice in a run;
+  `pantheon-pieces` hands the level's god to `generate-level` from 30% of its rooms on and 4 blocks in.
+  `*pantheon-everywhere*` gives every level one and `*pantheon-override*` (a god's name) picks the god,
+  for testing. Over run seeds 1 to 30, 38 rooms on the 90 levels that aren't the settlement's, in 26 of the
+  runs, every one the roll called for placed, 5 to 11 blocks in (`tools/levelcheck --json`'s `gods`). A
+  god's room is built round three new pictures (see "The pantheon's art" under "Monster
+  sprites"): a carved altar front, a 0.7 m strip of four 0.5 m panels on a 0.4 m dais as the cult's
+  altar is (`altar-<god>`, a surface); an idol or censer, a prop (`*prop-kinds*`); and a colossal
+  statue of the god, a flat sprite hung against the back of an apse as the reliefs are (`banner
+  statue-<god> Y`: a `statue-` name in `*tapestries*` is its own sprite, and the string course breaks
+  behind it, `tall-hanging-p`). **The Cinder Sun's sanctum** (`pantheon-cinder-sun`, 3 × 4 cells, two
+  storeys): a nave ending in a half-octagon apse, the god's statue (a hooded penitent holding up a
+  censer under a sun of cinders, its wrists chained to its base, 6.5 m) on a 1.5 m plinth, the altar
+  on a dais before it with two bronze censers at the statue's feet (its light), a trench of lava wall
+  to wall across the nave with a bridge, two full-height pillars with carved bases and capitals, orange
+  cressets above the string course, the Temple's banners. **The Chained King's vigil hall**
+  (`pantheon-chained-king`, 3 × 4 cells, two storeys): steps rise to a 1.25 m throne platform where the
+  god's statue sits (the horned king on a throne of skulls, sword point down, his wrists chained to it,
+  the refused crown of fangs at his feet, 6 m), two of the Wardens' iron vigil lanterns beside him (a
+  `lantern` prop, its cold flame his light), false doors (`relief-door`) either side of the platform,
+  the altar of vigil (a crown of horns chained shut) at the foot of the steps, two of the Wardens'
+  lancets in each side wall lit from a sealed gallery, their banner between, an unreached high walk
+  behind a parapet over each gallery and blue cressets. **The shrine of the Brazier, the Star and the
+  Bolt** (`pantheon-elements`, 3 × 3 cells, two storeys), the town's three tame gods worshipped as three
+  in one: an octagon with doorways on its south, west and east faces, their one statue on the north
+  face (the three carved from one block of bare limestone, the Star raising her frost star over the
+  Brazier's flame and the Bolt's bolt) with each god's light at its feet (a brazier, glowing ice
+  crystals, violet crystals), their shared altar in the middle carved round with flame, star and bolt
+  in bare stone (`altar-elements`, a 1.5 m texture of three panels), and the gods' own banners on the
+  45° walls (`banner god-flame`, `god-bolt`, `god-triad`: a `god-` name in `*tapestries*` is its own
+  sprite, as a statue's is), cressets over the doorways. **The Halved Coin's counting-house**
+  (`pantheon-coin`, 3 × 4 cells, two storeys), the Free Company's god of bargains: its statue cast in
+  bronze, halved down its middle, merchant and mercenary, holding out a coin cut in two, on a plinth
+  between two brass lamp stands (a `lamp-stand` prop, its light) in a half-octagon of 45° walls, the
+  porphyry altar carved with the halved shield over the halved coin (`altar-coin`), a sunken square
+  floored with a worn mosaic of the coin (surface `coin`, `floor-coin`, the medallion's recipe) in a
+  ring of mosaic and four carved pillars, the Company's goods stacked in the corners and its banners on
+  the side walls, a torch each side lighting the altar's front. A 45° wall runs into the square wall
+  it meets, its last pair against it (`#//`), or a square notch of wall is left at its end. **The Black
+  Sun's offering pit** (`pantheon-black-sun`, 3 × 4 cells, two storeys, `ceiling 5`, so 10 m): the way in
+  is a gallery a storey up, all three doorways on it, behind a parapet over a pit 5 m deep with a stair
+  down each side wall; the god's statue (the black sun over the Maw's jaws, captives led to them) rises
+  7 m from the pit floor on the north wall, between two fire bowls; the cult's own altar (`cult-altar`)
+  on a dais in the pit between two offering stands, obsidian suns ringed by crimson candles (`sun-stand`,
+  its light), skulls and bones round it, and the cult's tapestries of the offering and the schism
+  (`tall-offering`, `tall-schism`, which the high quarter's tall walls roll too) facing each other over
+  the pit. **The Wyrm's descent** (`pantheon-wyrm`, 3 × 4 cells, two storeys, 10 m): the south doorway
+  opens a storey up onto the head of a grand stair 4 m wide running down the middle of the hall with
+  open space either side, into a hall flooded a hand deep (`shallow`) to the walls; at the bottom the
+  god's statue, the Wyrm coiled on itself with pilgrims walking down a helix stair round its coils, the
+  slate altar carved with serpents coiled round eyes (`altar-wyrm`, unpainted) between two bronze
+  serpent braziers burning venom green (`serpent-brazier`, its light), orange fire bowls above, doorways
+  west and east at the bottom, so the room joins two storeys; the cult's tapestries of the pilgrim whose
+  shadow is winged and of those who stopped on the way down (`tall-shadow`, `tall-tarry`, in the high
+  quarter's pool too), and each aisle ending under the landing at the Wyrm's eye (`relief-eye`). **The
+  Crown of Fangs' hall** (`pantheon-crown`, 3 × 4 cells, two storeys): the god's statue, the crowned one
+  who was not stopped (a champion of black basalt, a faceless helm under the crown of fangs, red cracks
+  through it), the basalt altar carved with the crown over the Maw (`altar-crown`) between two iron
+  stands holding up crowns of fangs with fire in them (`crown-stand`, its light), and down the side
+  walls the seven powers a crown may carry, the augury shrines' power windows (`glass
+  augury-fire-volley 1.5` and the rest) lit from sealed galleries behind: four west, three east, whose
+  fourth bay is its doorway, an unreached walk over each gallery. To walk
+  one: `(show-block
+  "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, on the 4 m grid as a generated
+  level places it (so a floor picture on a cell's middle shows whole), its doorways sealed, the player
+  at its south doorway.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
   below): the `settlement` class (`*settlement*`, defined in run.lisp, NIL on any other level),
   `*factions*`, `*conditions*`, prices (`price`, `*base-prices*`) and reputation
@@ -4623,14 +4694,16 @@ tools/make_texture.py art/descent/door-1.png data/textures/descent-arch --metres
 ```
 
 The **reliefs** are panels too: a horned skull over a shelf (`relief-skull`), a faded mural of a
-procession to the Maw (`relief-mural`), both standing 0.4 m up on a room's plinth (`--lift`) and under
+procession to the Maw (`relief-mural`), the Wyrm's eye in its coils (`relief-eye`), all standing 0.4 m up on a room's plinth (`--lift`) and under
 3.4 m, so under a 4 m room's cornice, and a false door, sealed stone carved as a door under a fanged
 tympanum (`relief-door`), on the floor. A blueprint draws one with a wall character of that material
 across a cell's wall (`D wall relief-door`, the shrine's south-west cell), or of the material `relief`,
 which each placement rolls from where the wall stands (`piece-material`, blocks.lisp, on `point-roll`,
-the hash props' skips use): a skull or a mural (`*reliefs*`) `*relief-chance*` (45) percent of the time
+the hash props' skips use): a skull, a mural or the eye (`*reliefs*`) `*relief-chance*` (45) percent of the time
 on a generated level and plain wall otherwise, always a relief elsewhere. The chamber's two north cells
-flanking its doorway are `relief` walls. Generated from
+flanking its doorway are `relief` walls, and the treasury's behind its altar. No relief is painted: the eye came with
+an amber iris, given the stone's hue and saturation before the texture is made (the Wyrm's altar front likewise).
+Generated from
 `art/prompts/relief-common.txt` and `relief-<name>.txt` with the style anchor and the wall stone as
 references:
 
@@ -4639,6 +4712,8 @@ P=art/prompts; tools/gen_image.py art/relief/skull.png --prompt "$(cat $P/relief
 tools/make_texture.py art/relief/skull-1.png data/textures/relief-skull --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
 tools/make_texture.py art/relief/mural-1.png data/textures/relief-mural --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
 tools/make_texture.py art/relief/door-1.png data/textures/relief-door --metres 4 --panel 2.2 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
+python3 -c "from PIL import Image; import numpy as np; im=Image.open('art/relief/eye-1.png').convert('RGB'); a=np.array(im); hsv=np.array(im.convert('HSV')).astype(float); h,s,v=hsv[...,0],hsv[...,1],hsv[...,2]; mag=(a[...,0]>200)&(a[...,2]>200)&(a[...,1]<80); amber=(h>8)&(h<32)&(s>90)&(v>60)&~mag; stone=~amber&~mag&(v>40); h[amber]=np.median(h[stone]); s[amber]=np.median(s[stone]); v[amber]*=0.8; Image.fromarray(np.dstack([h,s,v]).clip(0,255).astype('uint8'),'HSV').convert('RGB').save('/tmp/eye-bare.png')"
+tools/make_texture.py /tmp/eye-bare.png data/textures/relief-eye --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
 ```
 
 `beam` (`timber`) has its grain running along x: a beam turned to run along z shows the
@@ -5774,7 +5849,7 @@ The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, abou
 8.2 m nearly to the floor, the band broken behind them (`tall-hanging-p`, `cut-runs`, blueprint.lisp, the cut kept as
 `deco_bandgap_` pieces that `place-block` puts back where nothing hangs); a banner may name a choice, `a|b|c`,
 rolled from where it hangs (`banner-choice`), passing over what its block has hung already (`*room-hangings*`), so a
-room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm`, 25% none;
+room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|tall-offering|tall-schism|tall-shadow|tall-tarry|relief-colossus|relief-king|relief-wyrm`, 25% none;
 `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
 and `tapestry-tall-<name>.txt`, 1024 × 1536:
 
@@ -5785,6 +5860,22 @@ python3 tools/slice_frames.py art/tapestry/tall-giant-2.png data/sprites/banner 
 python3 tools/slice_frames.py art/tapestry/tall-tower.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-tower:1
 tools/restyle.py --house data/sprites/banner/tapestry-tall-{maw,giant,tower}.png
 ```
+
+The Black Sun's pair (`tall-offering`, the black sun drinking the blood of a captive on the cult's altar, and
+`tall-schism`, the cult's temple burning while the grey penitents walk away with their chains), made the same way, came
+out freshly dyed, so `tools/fade_cloth.py` takes their mean saturation and brightness down to the older tall ones' and
+a little toward mud before the palette:
+
+```bash
+python3 tools/slice_frames.py art/tapestry/tall-offering-2.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-offering:1
+python3 tools/slice_frames.py art/tapestry/tall-schism-1.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-schism:1
+tools/fade_cloth.py --saturation 100 --value 70 data/sprites/banner/tapestry-tall-{offering,schism}.png
+tools/restyle.py --house data/sprites/banner/tapestry-tall-{offering,schism}.png
+```
+
+The Wyrm's pair, in the descent tapestry's violet and stars (`tall-shadow`, a pilgrim going down whose shadow alone
+is a winged serpent, shed skins on the steps behind him; `tall-tarry`, pilgrims withered where they stopped on the
+upper landings while the living walk on down to the eye), the same way, `shadow-1` and `tarry-2`, faded alike.
 
 The tall hall's colossal relief (`relief-colossus`, 3.7 × 5.6 m, a banner sprite that never turns, the
 band broken behind it) is one picture from `relief-common.txt` and `relief-colossus.txt`, darkened and greyed
@@ -5803,6 +5894,114 @@ colossus is (the same `python3 -c` with its own path) before restyling; the king
 ```bash
 python3 tools/slice_frames.py art/relief/king-2.png data/sprites/banner --pixel 4.24 --filter box --anchor bottom relief-king:1
 python3 tools/slice_frames.py art/relief/wyrm-1.png data/sprites/banner --pixel 3.82 --filter box --anchor bottom relief-wyrm:1
+```
+
+### The pantheon's art
+
+Each god's altar front, idol and statue (src/pantheon.lisp) are generated from `art/prompts/texture-altar-common.txt`,
+`idol-common.txt` and `statue-common.txt` plus the god's own file and `style-common.txt`, with the style anchor and the
+god's faction's art (its window, its pedestal) as references; the statue takes a colossal relief and the god's altar
+front as well. The altar strip is cropped to one seamless repeat of its four panels (from the middle of one seam to the
+fourth after it: the Cinder Sun's every 494 px from x = 69) and made as the cult's altar is; the idol is appended to the
+props' strip (its frame cut from a full `tools/assemble_props.py` run, since re-running that changes the shipped frames
+by a few pixels each); the statue is sliced at 64 px a metre:
+
+```bash
+P=art/prompts; tools/gen_image.py art/pantheon/altar-cinder-sun.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-cinder-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-ash-2.png --ref art/textures/pedestal-ash-1.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; Image.open('art/pantheon/altar-cinder-sun-1.png').crop((69,0,2045,743)).save('/tmp/altar-cs.png')"
+tools/make_texture.py /tmp/altar-cs.png data/textures/altar-cinder-sun --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.3 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-cinder-sun.png --prompt "$(cat $P/idol-common.txt $P/idol-cinder-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-ash-2.png --size 1024x1024 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-cinder-sun-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-cinder-sun:1   # then censer=1.35 after the cressets in the props' command, restyled, its frame appended
+tools/gen_image.py art/pantheon/statue-cinder-sun.png --prompt "$(cat $P/statue-common.txt $P/statue-cinder-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/colossus-2.png --ref art/glass/lancet-ash-2.png --ref art/pantheon/altar-cinder-sun-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-cinder-sun-1.png data/sprites/banner --pixel 3.68 --filter box --anchor bottom statue-cinder-sun:1 && tools/restyle.py --house data/sprites/banner/statue-cinder-sun.png
+```
+
+The Chained King's take the Wardens' window and pedestal, and the king relief for the statue; their blue keeps through
+`--cold`, and the lantern is 1.95 m so the props' cells stay 127 px:
+
+```bash
+tools/gen_image.py art/pantheon/altar-chained-king.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-chained-king.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-warden-2.png --ref art/textures/pedestal-warden-2.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; Image.open('art/pantheon/altar-chained-king-2.png').crop((113,0,2081,743)).save('/tmp/altar-ck.png')"
+tools/make_texture.py /tmp/altar-ck.png data/textures/altar-chained-king --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.3 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-chained-king.png --prompt "$(cat $P/idol-common.txt $P/idol-chained-king.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-warden-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-chained-king-1.png /tmp/props --pixel 1 --filter box --cold --anchor bottom idol-chained-king:1   # lantern=1.95 after censer, appended
+tools/gen_image.py art/pantheon/statue-chained-king.png --prompt "$(cat $P/statue-common.txt $P/statue-chained-king.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/king-2.png --ref art/glass/lancet-warden-2.png --ref art/textures/pedestal-warden-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-chained-king-2.png data/sprites/banner --pixel 3.96 --filter box --cold --anchor bottom statue-chained-king:1 && tools/restyle.py --house data/sprites/banner/statue-chained-king.png
+```
+
+The tame three's altar is three panels a 1.5 m texture, its paint taken off (`tools/strip_paint.py`: the signs in the
+stone's own colour, their lightness kept); their statue was drawn with three single statues of them as references
+(`statue-brazier-2`, `statue-star-1`, `statue-bolt-1`, made from `statue-triad.txt` and each god's file, then turned
+down for one statue of the three); their banners are made as the factions' are:
+
+```bash
+tools/gen_image.py art/pantheon/altar-elements.png --prompt "$(cat $P/texture-altar-elements.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-flame-1.png --ref art/glass/lancet-frost-2.png --ref art/glass/lancet-storm-2.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; Image.open('art/pantheon/altar-elements-1.png').crop((116,0,1754,866)).save('/tmp/altar-el.png')"
+tools/strip_paint.py /tmp/altar-el.png /tmp/altar-el-bare.png
+tools/make_texture.py /tmp/altar-el-bare.png data/textures/altar-elements --metres 1.5 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.3 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/statue-elements.png --prompt "$(cat $P/statue-common.txt $P/statue-elements.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-brazier-2.png --ref art/pantheon/statue-star-1.png --ref art/pantheon/statue-bolt-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-elements-1.png data/sprites/banner --pixel 3.98 --filter box --anchor bottom statue-elements:1 && tools/restyle.py --house data/sprites/banner/statue-elements.png
+for b in flame:lancet-flame-1 bolt:lancet-storm-2 triad:lancet-frost-2; do n=${b%:*}; tools/gen_image.py art/pantheon/banner-$n.png --prompt "$(cat $P/banner-gods-common.txt $P/banner-$n.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/deepwardens-1.png --ref art/glass/${b#*:}.png --size 1024x1536 -n 2; done   # the triad's also the flame and storm lancets
+python3 tools/slice_frames.py art/pantheon/banner-flame-1.png data/sprites/banner --pixel 9.85 --filter box --anchor bottom god-flame:1
+python3 tools/slice_frames.py art/pantheon/banner-bolt-1.png data/sprites/banner --pixel 9.85 --filter box --violet --anchor bottom god-bolt:1
+python3 tools/slice_frames.py art/pantheon/banner-triad-1.png data/sprites/banner --pixel 9.85 --filter box --violet --anchor bottom god-triad:1
+tools/restyle.py --house data/sprites/banner/god-flame.png data/sprites/banner/god-bolt.png data/sprites/banner/god-triad.png
+```
+
+The Halved Coin's take the Company's window and carved pedestal; its statue the Chained King's for the pose and
+scale; its floor mosaic the hall's medallion, keyed and laid on the flagstones as `floor-medallion` is (186 px at
+(35,35), darkened to 0.88):
+
+```bash
+tools/gen_image.py art/pantheon/altar-coin.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/company-1.png --ref art/textures/pedestal-company-carved-1.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; Image.open('art/pantheon/altar-coin-2.png').crop((132,0,2080,743)).save('/tmp/altar-coin.png')"
+tools/make_texture.py /tmp/altar-coin.png data/textures/altar-coin --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.2 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-coin.png --prompt "$(cat $P/idol-common.txt $P/idol-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/company-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-coin-2.png /tmp/props --pixel 1 --filter box --anchor bottom idol-coin:1   # lamp-stand=1.95 after lantern, appended
+tools/gen_image.py art/pantheon/statue-coin.png --prompt "$(cat $P/statue-common.txt $P/statue-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-chained-king-2.png --ref art/glass/company-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-coin-2.png data/sprites/banner --pixel 3.98 --filter box --anchor bottom statue-coin:1 && tools/restyle.py --house data/sprites/banner/statue-coin.png
+tools/gen_image.py art/pantheon/floor-coin.png --prompt "$(cat $P/floor-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/medallion-2.png --ref art/glass/company-1.png --size 1024x1024 -n 2
+# then the medallion's composite (Level textures) with art/pantheon/floor-coin-2.png into /tmp/floor-coin.png
+tools/make_texture.py /tmp/floor-coin.png data/textures/floor-coin --metres 4 --palette art/style/palette.txt
+```
+
+The Black Sun's altar is the cult's (`cult-altar`, Level textures); its statue takes the Cinder Sun's and the cult's
+tapestry of the Maw (`art/tapestry/maw-1.png`), its offering stand the tapestry:
+
+```bash
+tools/gen_image.py art/pantheon/statue-black-sun.png --prompt "$(cat $P/statue-common.txt $P/statue-black-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-cinder-sun-1.png --ref art/tapestry/maw-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-black-sun-2.png data/sprites/banner --pixel 3.41 --filter box --anchor bottom statue-black-sun:1 && tools/restyle.py --house data/sprites/banner/statue-black-sun.png
+tools/gen_image.py art/pantheon/idol-black-sun.png --prompt "$(cat $P/idol-common.txt $P/idol-black-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/tapestry/maw-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-black-sun-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-black-sun:1   # sun-stand=1.95 after lamp-stand, appended
+```
+
+The Wyrm's take the cult's tapestry of the descent (`art/tapestry/descent-1.png`) and the wyrm relief. Asked to turn
+the statue's pilgrims round, the generator faced them all one way, so its stair is a helix seen from the front, every
+stretch running down to the right (`statue-wyrm-helix.txt`, the first take as the reference). The altar's amber eyes
+are given the slate's colour as the eye relief's are:
+
+```bash
+tools/gen_image.py art/pantheon/statue-wyrm.png --prompt "$(cat $P/statue-common.txt $P/statue-wyrm.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-cinder-sun-1.png --ref art/tapestry/descent-1.png --size 1024x1536 -n 2
+tools/gen_image.py art/pantheon/statue-wyrm-helix.png --prompt "$(cat $P/statue-wyrm-helix.txt $P/style-common.txt)" --ref art/pantheon/statue-wyrm-1.png --ref art/style/anchor.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-wyrm-helix-1.png data/sprites/banner --pixel 3.43 --filter box --anchor bottom statue-wyrm:1 && tools/restyle.py --house data/sprites/banner/statue-wyrm.png
+tools/gen_image.py art/pantheon/altar-wyrm.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-wyrm.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/tapestry/descent-1.png --ref art/relief/wyrm-1.png --size 1536x1024 -n 2
+# crop((22,0,2022,743)) of art/pantheon/altar-wyrm-1.png, its amber made slate as relief-eye's is (Level textures), into /tmp/altar-wyrm-bare.png
+tools/make_texture.py /tmp/altar-wyrm-bare.png data/textures/altar-wyrm --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.2 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-wyrm.png --prompt "$(cat $P/idol-common.txt $P/idol-wyrm.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/wyrm-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-wyrm-2.png /tmp/props --pixel 1 --filter box --anchor bottom idol-wyrm:1   # serpent-brazier=1.95 after sun-stand, appended
+```
+
+The Crown of Fangs' take the colossus relief for the crown's fangs, its altar the cult's altar for the carving too; the
+altar's first divider falls off the picture's left edge, so its repeat is three whole panels and the first again:
+
+```bash
+tools/gen_image.py art/pantheon/statue-crown.png --prompt "$(cat $P/statue-common.txt $P/statue-crown.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-cinder-sun-1.png --ref art/relief/colossus-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-crown-1.png data/sprites/banner --pixel 3.43 --filter box --anchor bottom statue-crown:1 && tools/restyle.py --house data/sprites/banner/statue-crown.png
+tools/gen_image.py art/pantheon/altar-crown.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-crown.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/colossus-2.png --ref art/textures/cult-altar-1.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; im=Image.open('art/pantheon/altar-crown-1.png').convert('RGB'); a=im.crop((506,0,2069,743)); b=im.crop((506,0,1025,743)); o=Image.new('RGB',(a.width+b.width,743)); o.paste(a,(0,0)); o.paste(b,(a.width,0)); o.save('/tmp/altar-crown.png')"
+tools/make_texture.py /tmp/altar-crown.png data/textures/altar-crown --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.2 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-crown.png --prompt "$(cat $P/idol-common.txt $P/idol-crown.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/colossus-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-crown-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-crown:1   # crown-stand=1.95 after serpent-brazier, appended
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

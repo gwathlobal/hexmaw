@@ -1,0 +1,77 @@
+; The Black Sun's offering pit (pantheon.lisp): the old cult's god of living offerings, whose follower
+; is the offering. The way in is a gallery a storey up, over a pit 5 m deep: a parapet along its edge,
+; a stair down each side wall. On the pit's north wall the god's statue (banner.lisp's statues) rises
+; from the pit floor past the gallery's height, the black sun over the Maw's jaws and the offerings led
+; to them; before it, on a dais in the pit's middle, the cult's altar (horned skulls under a bloodied
+; slab, as in the augury shrines) between two of the cult's offering stands, black suns ringed by
+; crimson candles, the altar's light. The cult's tall tapestries hang over the pit from the side
+; walls, the offering to the black sun and the fire that split the Temple away; skulls and bones
+; lie round the altar. No tag growth picks: the generator places it itself (a set piece). Dressed: a plinth, a string course, a heavy cornice.
+cells 3 4
+storeys 2
+ceiling 5
+tags pantheon
+material dais 0.58 0.47 0.30
+material frieze 0.60 0.58 0.55
+material stone 0.60 0.58 0.55
+material cult-altar 0.30 0.16 0.16
+dress plinth stone 0.4 0.1
+dress band frieze 4.5 0.5 0.2
+dress cornice frieze 0.6 0.3
+legend
+  S box 0 1.0 floor, banner statue-black-sun 7.98     ; the god's statue on its plinth (banner.lisp)
+  d box 0 0.4 dais
+  K box 0 0.4 dais, prop sun-stand                    ; the cult's offering stands, the altar's light (props.lisp)
+  A box 0 0.4 dais, box 0.4 1.1 cult-altar           ; the cult's altar, 0.7 m over the dais
+  R box 0 0.4 dais, box 0.4 1.1 cult-altar, pickup reward
+  u box 0 0.4 dais, prop skulls
+  b prop bones 40
+  k prop skulls 40
+  z stairs south 0 5                                 ; the stairs down into the pit, one each side
+  Z stairs south 0 5
+  X banner tall-offering 8.2                         ; the cult's tall tapestries: the offering to the Black Sun
+  Y banner tall-schism 8.2                           ; and the fire that split the Temple from the cult
+  p box 0 1.0 wall                                   ; the gallery's parapet over the pit
+  m spawn any north 30
+  M spawn any north 30
+  i spawn any north
+  $ pickup floor
+  Q wall, cresset 1.4 0 2-fire  ; iron fire bowls over the pit (props.lisp)
+
+plan 0
+########################
+#......SSSSSSSSSS......#
+#......................#
+#X.....b..........k...Y#
+#.......dddddddd.......#
+#.......KdAARAdK.......#
+#.......uddddddu.......#
+#zzzz..............ZZZZ#
+#zzzz....m.....M...ZZZZ#
+#zzzz.....b..k.....ZZZZ#
+#zzzz.......ii.....ZZZZ#
+#zzzz..............ZZZZ#
+#zzzz..............ZZZZ#
+########################
+########################
+########################
+########################
+
+plan 1
+###Q################Q###
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+Q                      Q
+#                      #
+#                      #
+#                      #
+w....pppppppppppppp....e
+w$....................$e
+w......................e
+#########ssssss#########

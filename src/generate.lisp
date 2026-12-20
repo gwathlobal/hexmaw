@@ -195,7 +195,7 @@ Returns the pairs."
 
 (defvar *level-networks* () "The last generated level's networks: its rivers and high quarters.")
 
-(defparameter *set-piece-tags* '(:altar :augury :cache-room :prison :camp :starbridge)
+(defparameter *set-piece-tags* '(:altar :augury :cache-room :prison :camp :starbridge :pantheon)
   "The tags of the rooms the generator places itself (set pieces, GENERATE-LEVEL), never picking
 them in its growth: they count as rooms all the same.")
 

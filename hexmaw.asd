@@ -68,6 +68,7 @@
                (:file "bloodroot")
                (:file "warlord")
                (:file "augury")
+               (:file "pantheon")
                (:file "settlement")
                (:file "townsfolk")
                (:file "pickups")
