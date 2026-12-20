@@ -1832,7 +1832,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   floored with a worn mosaic of the coin (surface `coin`, `floor-coin`, the medallion's recipe) in a
   ring of mosaic and four carved pillars, the Company's goods stacked in the corners and its banners on
   the side walls, a torch each side lighting the altar's front. A 45° wall runs into the square wall
-  it meets, its last pair against it (`#//`), or a square notch of wall is left at its end. To walk
+  it meets, its last pair against it (`#//`), or a square notch of wall is left at its end. **The Black
+  Sun's offering pit** (`pantheon-black-sun`, 3 × 4 cells, two storeys, `ceiling 5`, so 10 m): the way in
+  is a gallery a storey up, all three doorways on it, behind a parapet over a pit 5 m deep with a stair
+  down each side wall; the god's statue (the black sun over the Maw's jaws, captives led to them) rises
+  7 m from the pit floor on the north wall, between two fire bowls; the cult's own altar (`cult-altar`)
+  on a dais in the pit between two offering stands, obsidian suns ringed by crimson candles (`sun-stand`,
+  its light), skulls and bones round it, and the cult's tapestries of the offering and the schism
+  (`tall-offering`, `tall-schism`, which the high quarter's tall walls roll too) facing each other over
+  the pit. To walk
   one: `(show-block
   "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, on the 4 m grid as a generated
   level places it (so a floor picture on a cell's middle shows whole), its doorways sealed, the player
@@ -5820,7 +5828,7 @@ The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, abou
 8.2 m nearly to the floor, the band broken behind them (`tall-hanging-p`, `cut-runs`, blueprint.lisp, the cut kept as
 `deco_bandgap_` pieces that `place-block` puts back where nothing hangs); a banner may name a choice, `a|b|c`,
 rolled from where it hangs (`banner-choice`), passing over what its block has hung already (`*room-hangings*`), so a
-room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm`, 25% none;
+room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|tall-offering|tall-schism|relief-colossus|relief-king|relief-wyrm`, 25% none;
 `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
 and `tapestry-tall-<name>.txt`, 1024 × 1536:
 
@@ -5830,6 +5838,18 @@ python3 tools/slice_frames.py art/tapestry/tall-maw.png data/sprites/banner --pi
 python3 tools/slice_frames.py art/tapestry/tall-giant-2.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-giant:1
 python3 tools/slice_frames.py art/tapestry/tall-tower.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-tower:1
 tools/restyle.py --house data/sprites/banner/tapestry-tall-{maw,giant,tower}.png
+```
+
+The Black Sun's pair (`tall-offering`, the black sun drinking the blood of a captive on the cult's altar, and
+`tall-schism`, the cult's temple burning while the grey penitents walk away with their chains), made the same way, came
+out freshly dyed, so `tools/fade_cloth.py` takes their mean saturation and brightness down to the older tall ones' and
+a little toward mud before the palette:
+
+```bash
+python3 tools/slice_frames.py art/tapestry/tall-offering-2.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-offering:1
+python3 tools/slice_frames.py art/tapestry/tall-schism-1.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-schism:1
+tools/fade_cloth.py --saturation 100 --value 70 data/sprites/banner/tapestry-tall-{offering,schism}.png
+tools/restyle.py --house data/sprites/banner/tapestry-tall-{offering,schism}.png
 ```
 
 The tall hall's colossal relief (`relief-colossus`, 3.7 × 5.6 m, a banner sprite that never turns, the
@@ -5918,6 +5938,16 @@ python3 tools/slice_frames.py art/pantheon/statue-coin-2.png data/sprites/banner
 tools/gen_image.py art/pantheon/floor-coin.png --prompt "$(cat $P/floor-coin.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/medallion-2.png --ref art/glass/company-1.png --size 1024x1024 -n 2
 # then the medallion's composite (Level textures) with art/pantheon/floor-coin-2.png into /tmp/floor-coin.png
 tools/make_texture.py /tmp/floor-coin.png data/textures/floor-coin --metres 4 --palette art/style/palette.txt
+```
+
+The Black Sun's altar is the cult's (`cult-altar`, Level textures); its statue takes the Cinder Sun's and the cult's
+tapestry of the Maw (`art/tapestry/maw-1.png`), its offering stand the tapestry:
+
+```bash
+tools/gen_image.py art/pantheon/statue-black-sun.png --prompt "$(cat $P/statue-common.txt $P/statue-black-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-cinder-sun-1.png --ref art/tapestry/maw-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-black-sun-2.png data/sprites/banner --pixel 3.41 --filter box --anchor bottom statue-black-sun:1 && tools/restyle.py --house data/sprites/banner/statue-black-sun.png
+tools/gen_image.py art/pantheon/idol-black-sun.png --prompt "$(cat $P/idol-common.txt $P/idol-black-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/tapestry/maw-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-black-sun-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-black-sun:1   # sun-stand=1.95 after lamp-stand, appended
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

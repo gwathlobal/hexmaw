@@ -1,7 +1,7 @@
 ;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 127 :gap 0
- :frames 118
+ :frames 119
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
           ("crate" 2 1 0.438)
@@ -49,4 +49,5 @@
           ("cresset-3-blue" 107 8 0.492)
           ("censer" 115 1 0.484)
           ("lantern" 116 1 0.289)
-          ("lamp-stand" 117 1 0.328)))
+          ("lamp-stand" 117 1 0.328)
+          ("sun-stand" 118 1 0.414)))

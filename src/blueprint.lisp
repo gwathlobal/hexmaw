@@ -117,7 +117,9 @@ face, never growing the level (windows.lisp), filled with bars, a pane of glass 
     ("censer" :height 1.35 :fire 0.45 :light (2.0 1.05 0.45 9.0))
     ("lantern" :height 1.95 :light (0.8 1.0 1.8 9.0))
     ;; The Halved Coin's brass oil-lamp stand, three small flames in its dish.
-    ("lamp-stand" :height 1.95 :light (1.7 1.25 0.6 9.0)))
+    ("lamp-stand" :height 1.95 :light (1.7 1.25 0.6 9.0))
+    ;; The Black Sun's offering stand, an obsidian disc ringed by crimson candles.
+    ("sun-stand" :height 1.95 :light (2.0 0.4 0.3 9.0)))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a

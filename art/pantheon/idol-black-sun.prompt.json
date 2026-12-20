@@ -1,0 +1,29 @@
+{
+  "prompt": "One pixel-art sprite of a dungeon prop for a 1990s first-person dark fantasy dungeon game, like the decorations of Heretic and Hexen: an IDOL or holy object standing on the altar of one of the dungeon's gods.\n\nTHE IMAGE\n- Flat solid magenta (#FF00FF) background filling the whole image, nothing else on it: no text, no frame, no floor, no shadow on the ground, no glow painted into the background, no smoke.\n- The object is drawn once, large, centred, from the front at eye height with a slight look down onto its top, standing upright on the bottom of the image with clear magenta all round it.\n- It must read clearly by its silhouette from across a room. Dark, muted colours as befits a dark stone dungeon; bright saturated colour only for fire, magic and blood.\n\nTHE OBJECT: a tall black iron offering stand of the cult of the Black Sun, as tall as a man: three clawed iron legs, a twisted black iron column, and at its top a round disc of black obsidian, a small black sun, ringed by a crown of short iron spikes, each spike holding a stub of red wax candle with a small deep crimson flame, so the black disc is circled by red fire. Dried blood has run down the column from the disc, and a little bowl of blood hangs on a chain beneath the disc. Black iron and obsidian; the crimson flames and the blood the only bright colour. The whole object about three times as tall as it is wide.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.\n2. The cult's tapestry of the Black Sun over the Maw: the black sun with its red rays. Do not draw cloth.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/tapestry/maw-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797778965,
+  "size_request": "1024x1536",
+  "background": "auto",
+  "codex_prompt": "One pixel-art sprite of a dungeon prop for a 1990s first-person dark fantasy dungeon game, like the decorations of Heretic and Hexen: an IDOL or holy object standing on the altar of one of the dungeon's gods.\n\nTHE IMAGE\n- Flat solid magenta (#FF00FF) background filling the whole image, nothing else on it: no text, no frame, no floor, no shadow on the ground, no glow painted into the background, no smoke.\n- The object is drawn once, large, centred, from the front at eye height with a slight look down onto its top, standing upright on the bottom of the image with clear magenta all round it.\n- It must read clearly by its silhouette from across a room. Dark, muted colours as befits a dark stone dungeon; bright saturated colour only for fire, magic and blood.\n\nTHE OBJECT: a tall black iron offering stand of the cult of the Black Sun, as tall as a man: three clawed iron legs, a twisted black iron column, and at its top a round disc of black obsidian, a small black sun, ringed by a crown of short iron spikes, each spike holding a stub of red wax candle with a small deep crimson flame, so the black disc is circled by red fire. Dried blood has run down the column from the disc, and a little bowl of blood hangs on a chain beneath the disc. Black iron and obsidian; the crimson flames and the blood the only bright colour. The whole object about three times as tall as it is wide.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.\n2. The cult's tapestry of the Black Sun over the Maw: the black sun with its red rays. Do not draw cloth.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1536 pixels (portrait).",
+  "codex_threads": [
+    "01a293f8-5116-7cd2-b259-b715a1b2689a",
+    "01a293f9-29ec-7b53-afa1-3b9a7057674e"
+  ],
+  "sizes": [
+    [
+      1024,
+      1536
+    ],
+    [
+      1024,
+      1536
+    ]
+  ]
+}

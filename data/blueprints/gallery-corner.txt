@@ -11,7 +11,7 @@ dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roo
 legend
   H door high
   X diagonal / wall 0 top, open     ; the cut corner over storey 1, with no slab under it
-  Y banner tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, rolled per wall, a quarter of the time none (banner.lisp)
+  Y banner tall-maw|tall-giant|tall-tower|tall-offering|tall-schism|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, rolled per wall, a quarter of the time none (banner.lisp)
   Q wall, cresset 1.4 35 1               ; an iron fire bowl on a corbel over the band, its fire rolled, a third of the time none (props.lisp)
   q wall, cresset 1.9 35 1 stone flat     ; the same over an upper floor: the slab alone, above a head and its fire under the roof
 
