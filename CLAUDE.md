@@ -6105,7 +6105,9 @@ niche 2 m wide: a 1 m one was too tight for a creature's nav cell, so it never l
 so the generator leaves it out),
 `arch` (beams and torches, the way into a room), `narrow` and `narrowing` (to a narrow
 doorway); stairs `stair` (one storey, 1 × 2 cells) and `tower` (a switchback, 2 × 2);
-rooms `cell`, `chamber`, `vestry` (2 × 2, narrow doorways only, in opposite cells, between two
+rooms `cell`, `chamber` and its shapes `chamber-octagon` (its corners cut at 45°, a brazier on a dais in the middle) and
+`chamber-cross` (four arms off a crossing, solid 4 m blocks in the corners), `apse-hall` (3 × 4, a half-octagon apse at its north
+end behind an altar on a dais, benches, no doorway at the apse), `vestry` (2 × 2, narrow doorways only, in opposite cells, between two
 stone benches), `reliquary` (a front room with full doorways, a stone screen with two 2 m gaps,
 a sanctum behind it with a narrow doorway out: an ogre stops at the screen), `shrine` (dais), `hall` (an arcade of pillars under a marble architrave, timber-ceiled aisles, a coffered, flagged nave sunk a step in its middle inside an inlaid rim, raised north corners; a knight, acolyte, harpy, necromancer or ogre), `crypt`
 (sarcophagi), `forge` (a lava channel across it, 3 m: a running jump clears it, with a

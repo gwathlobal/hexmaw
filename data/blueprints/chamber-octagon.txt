@@ -1,0 +1,36 @@
+; The octagonal chamber: the chamber's footprint and doorways with its four corners cut at 45 degrees,
+; so it reads as round. A brazier on a low dais in the middle; torches on the four straight walls beside
+; the east and west doorways. Its doorways plug, so it is any 1- to 4-door room.
+cells 3 3
+tags room
+weight 2
+material marble 0.20 0.33 0.33
+material frieze 0.60 0.58 0.55
+material dais 0.58 0.47 0.30
+material coffers 0.35 0.25 0.18
+remap ceiling coffers
+dress plinth marble 0.4 0.1
+dress cornice frieze
+legend
+  D box 0 0.4 dais               ; a low round dais in the middle
+  b box 0 0.4 dais, prop brazier ; its brazier (props.lisp)
+  A prop amphora 50
+  U prop urn 50
+  i spawn any south
+  m spawn any south 30
+  $ pickup floor
+
+plan 0
+#########nnnnnn#########
+######//U......U\\######
+####//............\\####
+##//.......mm.......\\##
+T.$$...................T
+w.........DDDD.........e
+w.........DbbD.........e
+w.........DDDD.........e
+T...................$$.T
+##\\.......ii.......//##
+####\\............//####
+######\\A......A//######
+#########ssssss#########

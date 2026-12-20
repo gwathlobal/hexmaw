@@ -2,12 +2,12 @@
 
 Ideas for making generated levels less monotonous, set against Heretic and Hexen.
 
-**Built so far: steps 1 to 26** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
+**Built so far: steps 1 to 27** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
 `mosaic`), the blueprints' `dress` lines and `hang` action, the commonest blocks dressed with
 them, and props (`prop` lines, src/props.lisp). Since then: reliefs, decals and tapestries, the caves' own
 props and light, marble halls, nearly every room dressed (the arenas and the town too), the high quarter's
 tall tapestries, colossal reliefs, cressets and carved columns, the maw medallion, the starbridge, a
-jumping puzzle room, windows between blocks and a storm lancet. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
+jumping puzzle room, windows between blocks, a storm lancet, and rooms that aren't rectangles. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
 tried and turned down, ⏸ what was tried and put off. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
 "Blueprints" and "Level textures" describe what was built.
 
@@ -125,7 +125,7 @@ out where it is only part of the idea; ❌ what was tried and turned down.
 | ✅ **Windows between blocks** (bars, glass or a slit; about one every two or three levels, step 25) | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
 | ✅ **A room built for jumping** (the starbridge, step 24) | Invisible platforms (`phantom` boxes, hidden solids) outlined by stars, over deep water, to a reward island; jump links so the level checks see it | 2 | checked with jump links |
 | **Columns that break sight lines** | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
-| **Rooms that aren't rectangles** | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
+| ✅ **Rooms that aren't rectangles** (an octagonal chamber, a cross and an apse hall, step 27) | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
 | ✅ **A dressing pass** (below) | | 2 to 3 | deco only below 2.5 m |
 
 **The dressing pass** gives the most for the least. It is a step in `src/blueprint.lisp`, after a
@@ -399,6 +399,15 @@ flagstones: patterned floors are for edges and accents, not fills.
     `look` in the flame's or the frost's place in the chapel and the treasury (`look-design`), so a third of each
     show it.
 
+27. ✅ **Rooms that aren't rectangles.** Three new rooms drawn with 45° walls, the plinth and cornice following them:
+    `chamber-octagon`, the chamber with its corners cut, reading as round round a brazier on a dais; `chamber-cross`,
+    four arms off a crossing with solid blocks in the corners, so each arm is seen apart (good for an ambush); and
+    `apse-hall`, a long room ending in a half-octagon apse round an altar on a dais, candles and a cult priest, benches
+    down the aisle. Over 60 levels each came up 11 to 14 times, against 83 plain chambers.
+
+![The three shapes from above: the apse, the cross and the octagon](dungeon-variety/room-shapes-map.jpg)
+![The apse hall](dungeon-variety/apse-hall.jpg)
+
 
 ## What's left
 
@@ -406,6 +415,5 @@ flagstones: patterned floors are for edges and accents, not fills.
 - **Themes by level or wing**: the same blocks remapped at placement (a temple wing, a mine), variety between levels.
 - **A sky and courtyards**: the biggest change in kind, about five days together.
 - **Two-storey rooms with galleries** outside the high quarter, and **vertical shafts**.
-- **Rooms that aren't rectangles**: chamfered corners, octagons and apses in the built rooms, as the caves have.
 - **A floor border** one cell in from the walls, by the dressing pass, and **tinted textured materials**
   (`enter-piece` still draws a textured surface in white).

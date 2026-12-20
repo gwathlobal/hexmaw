@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- Three rooms that aren't rectangles, drawn with 45° walls: `chamber-octagon` (the chamber with its corners cut, a brazier on a dais), `chamber-cross` (four arms off a crossing, solid corner blocks) and `apse-hall` (a half-octagon apse round an altar on a dais, candles, a cult priest, benches). About one each every five levels.
+
 - The starbridge comes only from level 3 of a run on (`*starbridge-min-depth*`): about one run in three has one.
 
 - A storm lancet, stained glass of a forked gold bolt out of a violet storm cloud (`lancet-storm`, made from the flame and frost lancets as references). The chapel and the treasury each have two looks that show it in the flame lancet's place or in the frost's, a third of the time each: a block look's pair may now name a glass design as well as a material (`look-design`, blocks.lisp). `tools/levelcheck --json` counts the level's windows by design (`window_designs`).
