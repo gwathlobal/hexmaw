@@ -6116,7 +6116,10 @@ the ice), `balcony` (two storeys, a ledge all round over an open floor, and a st
 up to it) and `galleried-hall` (4 × 4, two storeys: a 9 m nave, a gallery 2 m deep with a parapet along each long wall
 on pillars, a 3 m bridge across a third of the way along joining them and the two upper doorways, a stair up the
 nave's middle to it, the north wall open to the roof for a tall hanging; its stair takes 6 m of floor for its 5 m,
-as the kit's `stair` does: in 5 m the walking grid couldn't climb it); caves `cave` (wavy 45° walls, an octagonal pillar, an octagonal shelf and
+as the kit's `stair` does: in 5 m the walking grid couldn't climb it); `shaft` (3 × 3, four storeys, 19 m: deep water filling the
+bottom storey, a ledge all round over it at 5 m, a flight up the west wall to a walkway along the north at 10 m and
+one up the east wall to walkways along the south and west at 15 m, each storey's flight on its own wall with the
+space over it open for headroom; doorways at all three heights, so the fast way down is a jump into the pool); caves `cave` (wavy 45° walls, an octagonal pillar, an octagonal shelf and
 hanging rock, a lava pool against the rock and a dry pit, both with 45° shores), `lava-lake`
 (a causeway with 45° edges across lava, a bridge east) and
 `cave-passage` (a corridor at 45°, 2 × 2 cells), `grotto` (small, a diamond column),

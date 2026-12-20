@@ -1,0 +1,94 @@
+; A vertical shaft four storeys deep, 19 m from the pool at its bottom to the roof. A ledge
+; all round at 5 m over the pool; from it a flight up the west wall to a walkway along the north
+; at 10 m, a flight up the east wall to walkways along the south and west at 15 m. Each storey's
+; flight is on its own wall, the space over it left open for headroom (a spiral rising a storey a
+; lap would have under a metre). Doorways on all three: anyone falling lands in the water, which
+; doesn't hurt, so the fast way down is to jump. Fire bowls light the open middle, braziers the ledge.
+cells 3 3
+storeys 4
+tags room
+weight 1
+material stone 0.60 0.58 0.55
+material frieze 0.60 0.58 0.55
+dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
+dress band frieze 4.5 0.5 0.2         ; a carved string course at each storey line, over the open shaft
+dress cornice frieze 0.6 0.3          ; a heavier cornice under the roof
+dress coping stair                    ; grey slabs round the edges over the drop
+legend
+  ~ water
+  & water, pickup reward           ; on the pool's floor
+  ^ stairs north 0 5                  ; up the west wall, 5 to 10 m
+  v stairs south 0 5                  ; up the east wall, 10 to 15 m
+  b prop brazier
+  Q wall, cresset 1.4 35 3            ; iron fire bowls over the band, over the open shaft (props.lisp)
+  d wall, decal seep 1.6 50           ; damp running down from the shaft (decals.lisp)
+  o wall, decal moss 0.1 50
+  i spawn any-ogre south
+  m spawn any-ogre south 30
+  f spawn harpy|gale-wraith west 50   ; a flyer over the drop
+  k spawn imp|acolyte south 50
+  a spawn acolyte|arc-votary|rime-hag north
+  M spawn any-ogre east 30
+  $ pickup floor
+  r pickup reward                   ; at the dead end of the top walkway
+
+plan 0
+########################
+########################
+########################
+#####~~~~~~~~~~~~~~#####
+#####~~~~~~~~~~~~~~#####
+#####~~~~~~~~~~~~~~#####
+#####~~~~~~&&~~~~~~#####
+#####~~~~~~~~~~~~~~#####
+#####~~~~~~~~~~~~~~#####
+#####~~~~~~~~~~~~~~#####
+########################
+########################
+########################
+
+plan 1
+#################o######
+#......mm...........bb.#
+#......................T
+#^^^^              .$$.#
+#^^^^              ....#
+#^^^^              ....e
+#^^^^              .ff.e
+#^^^^              ....e
+#^^^^              ....#
+#....              ....T
+T..............ii......#
+#.bb................bb.#
+######d##ssssss#########
+
+plan 2
+#########nnnnnn#########
+#.$$.......kk..........T
+T......................#
+#                  vvvv#
+#                  vvvv#
+Q                  vvvv#
+#                  vvvv#
+#                  vvvv#
+#                  vvvv#
+#                      #
+#                      #
+#                      #
+######Q##########Q######
+
+plan 3
+########Q#######Q#######
+#.rr.                  #
+#.MM.                  #
+#....                  #
+#....                  #
+w....                  Q
+w....                  #
+w....                  #
+#....                  #
+#....              ....#
+T.........aa...........T
+#...................bb.#
+#########ssssss#########
+

@@ -153,7 +153,7 @@ changes every level at once.
 | Idea | What it takes | Effort | Risks |
 | --- | --- | --- | --- |
 | **Three-storey caves and halls** (14 m; the starbridge is one, 16 m, built for jumping) | `storeys 3` works today (`terrace` and `gallery-steps` are 14 m). Ledges at 0, 5 and 10 m joined by stairs, falls and pools (fall damage starts at a 4 m drop, and deep water doesn't hurt). One room for light and sound. The fog (ambient light gone by 12 m, lamp light by 36 m) makes the roof a dark vault, which suits caves. More lamps are in view, so it costs | 2 a block | fit: big blocks place less often, so give them a set-piece slot as the shrine has |
-| **Vertical shafts** | A 2 × 2 cell block, three or more storeys, with a stair spiralling round a drop and a pool at the bottom (`tower` is the start of one). Doorways only on the sides, at each storey. Generator: none, if it is one block | 1 | none; checked |
+| ✅ **Vertical shafts** (the shaft, step 30) | A 2 × 2 cell block, three or more storeys, with a stair spiralling round a drop and a pool at the bottom (`tower` is the start of one). Doorways only on the sides, at each storey. Generator: none, if it is one block | 1 | none; checked |
 | **A sky, Doom's way** | A `sky` surface: any face drawn with it shows a panorama looked up by view direction, unlit and unfogged. This is how Doom, Heretic and Hexen do it: the ceiling is simply sky. One shader branch, a generated night sky in house style, and an `open-sky` ceiling in blueprints. The fog colour should match the sky's horizon. Rain and snow can use the spark pool's flakes | 2 | small; a courtyard must be tall (9 to 14 m) so walls hide the neighbours |
 | **Courtyards** (Hexen's) | The sky plus a tall walled block with buttressed walls, planters, braziers, a paved path and parapets. Generator: the block claims every storey above it, so nothing is placed over the sky. Light: a faint ambient boost for the room (the per-room ambient above) rather than a moon, which needs shadows we don't have | 3 with the sky | fit; a lit wall under an overhang is wrong without shadows, so keep courtyards open |
 | **Themes by level or wing** | Remap surfaces as a block is placed: the same chamber in marble and gold in a temple wing, timber and rock in a mine. This is the blueprint `remap` done at placement, from the level's entry in the run. It changes what every block looks like without new blocks | 1 plus textures | none |
@@ -428,11 +428,22 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The galleried hall: the stair to the bridge, the bridge, a gallery, an aisle, under the bridge](dungeon-variety/galleried-hall.jpg)
 
+30. ✅ **A vertical shaft.** `shaft`, 12 × 12 m and four storeys, 19 m from the pool's floor to the roof: deep water
+    fills the bottom storey, a ledge runs all round over it at 5 m, a flight climbs the west wall to a walkway along
+    the north at 10 m, and another the east wall to walkways along the south and west at 15 m. Doorways open at all
+    three heights. A spiral rising a storey a lap would leave under a metre of headroom where one lap passes over the
+    next, so each storey's flight is on its own wall with the space over it left open. Anyone falling lands in the
+    water, which doesn't hurt: the fast way down is a jump. Fire bowls over the string courses light the open middle,
+    braziers the ledge; a flyer on the ledge, a caster on the top walkway. Still weak: nothing lights the water, so
+    from the top the pool is a dark square, and the flights' open sides are plain stair masonry.
+
+![The shaft: down from the top walkway, up from the ledge, across from the first flight, the fire bowls](dungeon-variety/shaft.jpg)
+
 ## What's left
 
 - ⏸ **Light level by area**: per-block brightness and a colour cast, put off after the demo.
 - **Themes by level or wing**: the same blocks remapped at placement (a temple wing, a mine), variety between levels.
 - **A sky and courtyards**: the biggest change in kind, about five days together.
-- **Vertical shafts**; more two-storey rooms like the galleried hall.
+- More two-storey rooms like the galleried hall, and more shafts.
 - **A floor border** one cell in from the walls, by the dressing pass, and **tinted textured materials**
   (`enter-piece` still draws a textured surface in white).
