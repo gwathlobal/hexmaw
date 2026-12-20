@@ -1816,7 +1816,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   `lantern` prop, its cold flame his light), false doors (`relief-door`) either side of the platform,
   the altar of vigil (a crown of horns chained shut) at the foot of the steps, two of the Wardens'
   lancets in each side wall lit from a sealed gallery, their banner between, an unreached high walk
-  behind a parapet over each gallery and blue cressets. To walk one: `(show-block
+  behind a parapet over each gallery and blue cressets. **The shrine of the Brazier, the Star and the
+  Bolt** (`pantheon-elements`, 3 × 3 cells, two storeys), the town's three tame gods worshipped as three
+  in one: an octagon with doorways on its south, west and east faces, their one statue on the north
+  face (the three carved from one block of bare limestone, the Star raising her frost star over the
+  Brazier's flame and the Bolt's bolt) with each god's light at its feet (a brazier, glowing ice
+  crystals, violet crystals), their shared altar in the middle carved round with flame, star and bolt
+  in bare stone (`altar-elements`, a 1.5 m texture of three panels), and the gods' own banners on the
+  45° walls (`banner god-flame`, `god-bolt`, `god-triad`: a `god-` name in `*tapestries*` is its own
+  sprite, as a statue's is), cressets over the doorways. To walk one: `(show-block
   "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, its doorways sealed, the player
   at its south doorway.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
@@ -5864,6 +5872,25 @@ tools/gen_image.py art/pantheon/idol-chained-king.png --prompt "$(cat $P/idol-co
 python3 tools/slice_frames.py art/pantheon/idol-chained-king-1.png /tmp/props --pixel 1 --filter box --cold --anchor bottom idol-chained-king:1   # lantern=1.95 after censer, appended
 tools/gen_image.py art/pantheon/statue-chained-king.png --prompt "$(cat $P/statue-common.txt $P/statue-chained-king.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/king-2.png --ref art/glass/lancet-warden-2.png --ref art/textures/pedestal-warden-2.png --size 1024x1536 -n 2
 python3 tools/slice_frames.py art/pantheon/statue-chained-king-2.png data/sprites/banner --pixel 3.96 --filter box --cold --anchor bottom statue-chained-king:1 && tools/restyle.py --house data/sprites/banner/statue-chained-king.png
+```
+
+The tame three's altar is three panels a 1.5 m texture, its paint taken off (`tools/strip_paint.py`: the signs in the
+stone's own colour, their lightness kept); their statue was drawn with three single statues of them as references
+(`statue-brazier-2`, `statue-star-1`, `statue-bolt-1`, made from `statue-triad.txt` and each god's file, then turned
+down for one statue of the three); their banners are made as the factions' are:
+
+```bash
+tools/gen_image.py art/pantheon/altar-elements.png --prompt "$(cat $P/texture-altar-elements.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-flame-1.png --ref art/glass/lancet-frost-2.png --ref art/glass/lancet-storm-2.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; Image.open('art/pantheon/altar-elements-1.png').crop((116,0,1754,866)).save('/tmp/altar-el.png')"
+tools/strip_paint.py /tmp/altar-el.png /tmp/altar-el-bare.png
+tools/make_texture.py /tmp/altar-el-bare.png data/textures/altar-elements --metres 1.5 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.3 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/statue-elements.png --prompt "$(cat $P/statue-common.txt $P/statue-elements.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-brazier-2.png --ref art/pantheon/statue-star-1.png --ref art/pantheon/statue-bolt-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-elements-1.png data/sprites/banner --pixel 3.98 --filter box --anchor bottom statue-elements:1 && tools/restyle.py --house data/sprites/banner/statue-elements.png
+for b in flame:lancet-flame-1 bolt:lancet-storm-2 triad:lancet-frost-2; do n=${b%:*}; tools/gen_image.py art/pantheon/banner-$n.png --prompt "$(cat $P/banner-gods-common.txt $P/banner-$n.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/deepwardens-1.png --ref art/glass/${b#*:}.png --size 1024x1536 -n 2; done   # the triad's also the flame and storm lancets
+python3 tools/slice_frames.py art/pantheon/banner-flame-1.png data/sprites/banner --pixel 9.85 --filter box --anchor bottom god-flame:1
+python3 tools/slice_frames.py art/pantheon/banner-bolt-1.png data/sprites/banner --pixel 9.85 --filter box --violet --anchor bottom god-bolt:1
+python3 tools/slice_frames.py art/pantheon/banner-triad-1.png data/sprites/banner --pixel 9.85 --filter box --violet --anchor bottom god-triad:1
+tools/restyle.py --house data/sprites/banner/god-flame.png data/sprites/banner/god-bolt.png data/sprites/banner/god-triad.png
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

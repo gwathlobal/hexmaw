@@ -24,14 +24,16 @@
   :min-filter :nearest :mag-filter :nearest)
 
 (defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower"
-                             "relief-colossus" "relief-king" "relief-wyrm" "statue-cinder-sun" "statue-chained-king")
+                             "relief-colossus" "relief-king" "relief-wyrm" "statue-cinder-sun" "statue-chained-king"
+                             "statue-elements" "god-flame" "god-bolt" "god-triad")
   "The tapestries a blueprint's banner may name: the Maw's cult feeding it, a noble house's hunt,
 knights holding a gate against imps, and a map of the way down; and for the high quarter's tall walls,
 three long hangings about 3.4 m wide and 6.5 m tall: the descent into the Maw, a giant with a maul, and
 the high halls being built; and reliefs carved in stone, about 4 × 5.5 m: a hooded colossus over the
 Maw, a horned king on a throne of skulls, a winged wyrm coiled up a column; and the gods' colossal
-statues (pantheon.lisp), about 6.5 m tall, which stand on a plinth against the back of their apse.
-Each is sprites/banner/tapestry-NAME, a relief or a statue sprites/banner/NAME.")
+statues (pantheon.lisp), about 6.5 m tall, which stand on a plinth against the back of their apse; and
+the gods' own banners (god-flame, god-bolt, god-triad: the tame three's shrine).
+Each is sprites/banner/tapestry-NAME, a relief, a statue or a god's banner sprites/banner/NAME.")
 
 (define-asset (hexmaw tapestry-maw) image #p"sprites/banner/tapestry-maw.png"
   :min-filter :nearest :mag-filter :nearest)
@@ -56,6 +58,14 @@ Each is sprites/banner/tapestry-NAME, a relief or a statue sprites/banner/NAME."
 (define-asset (hexmaw statue-cinder-sun) image #p"sprites/banner/statue-cinder-sun.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw statue-chained-king) image #p"sprites/banner/statue-chained-king.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw statue-elements) image #p"sprites/banner/statue-elements.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw god-flame) image #p"sprites/banner/god-flame.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw god-bolt) image #p"sprites/banner/god-bolt.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw god-triad) image #p"sprites/banner/god-triad.png"
   :min-filter :nearest :mag-filter :nearest)
 
 (defvar *banners* (make-array 0 :adjustable T :fill-pointer T)
@@ -124,7 +134,7 @@ a choice of names, `a|b|c` (BANNER-CHOICE)."
     (when (and distance (not (prop-skipped-p at skip)))
       (let* ((tapestry (find who *tapestries* :test #'string-equal))
              (faction (unless tapestry (banner-who-faction who)))
-             (sprite (cond ((and tapestry (or (eql 0 (search "relief-" tapestry)) (eql 0 (search "statue-" tapestry))))
+             (sprite (cond ((and tapestry (some (lambda (prefix) (eql 0 (search prefix tapestry))) '("relief-" "statue-" "god-")))
                             (string-downcase tapestry))
                            (tapestry (format NIL "tapestry-~(~a~)" tapestry))
                            (T (format NIL "~(~a~)" faction))))

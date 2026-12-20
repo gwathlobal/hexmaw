@@ -1,0 +1,70 @@
+; The shrine of the Brazier, the Star and the Bolt (pantheon.lisp): the town's three tame gods of flame,
+; frost and lightning, the Maw's first gifts, worshipped as three in one, sharing one altar. An octagon
+; two storeys tall with doorways on its south, west and east faces: on its north face their one statue
+; stands on a plinth (banner.lisp's statues), three gods carved from one block, the Star raising her
+; frost star over the Brazier's flame and the Bolt's bolt, with each god's light at its feet: a brazier,
+; glowing ice crystals and violet storm crystals. On its 45° walls the gods' hangings: the
+; Brazier's flame and the Bolt's storm either side of the statue, the three in one's either side of
+; the entrance. In the middle, on a dais, their altar, carved round
+; with all three signs in bare stone. No tag growth picks: the generator places it itself (a set
+; piece). Dressed: a plinth, a string course, a heavy cornice, a runner from the door.
+cells 3 3
+storeys 2
+tags pantheon
+material dais 0.58 0.47 0.30
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+material stone 0.60 0.58 0.55
+material altar-elements 0.62 0.60 0.56
+dress plinth stone 0.4 0.1
+dress band frieze 4.5 0.5 0.2
+dress cornice frieze 0.6 0.3
+legend
+  N box 0 1.0 floor, banner statue-elements 6.98   ; the three in one on the north face (banner.lisp)
+  b prop brazier                ; each god's light at the statue's feet (props.lisp)
+  i prop ice-crystals
+  v prop crystals
+  d box 0 0.4 dais
+  A box 0 0.4 dais, box 0.4 1.1 altar-elements   ; their altar, carved on every side
+  R box 0 0.4 dais, box 0.4 1.1 altar-elements, pickup reward
+  + floor mosaic                ; a runner
+  I floor mosaic, spawn any north
+  m spawn any north 30
+  M spawn any north 30
+  $ pickup floor
+  { diagonal / wall 0 top, open    ; the octagon's 45° walls going on up, no slab under them
+  } diagonal \ wall 0 top, open
+  F banner god-flame 4.3        ; the gods' hangings on the 45° walls (banner.lisp): the Brazier's flame
+  G banner god-bolt 4.3         ; the Bolt's
+  H banner god-triad 4.3        ; the three in one's, either side of the entrance
+  Q wall, cresset 1.4 0 2-fire  ; iron fire bowls over the band (props.lisp)
+
+plan 0
+########################
+######//NNNNNNNN\\######
+####//Fb.i....i.vG\\####
+##//................\\##
+#.......dddddddd.......#
+w.......ddARRAdd.......e
+w.......ddARRAdd.......e
+w.......dddddddd.......e
+#....m............M....#
+##\\................//##
+####\\H$...++...$H//####
+######\\...II...//######
+#########ssssss#########
+
+plan 1
+########################
+######{{        }}######
+####{{            }}####
+##{{                }}##
+#                      #
+#                      #
+Q                      Q
+#                      #
+#                      #
+##}}                {{##
+####}}            {{####
+######}}        {{######
+#########Q####Q#########

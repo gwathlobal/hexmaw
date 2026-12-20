@@ -122,6 +122,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw altar-chained-king) image #p"textures/altar-chained-king.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw altar-elements) image #p"textures/altar-elements.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw column-base-skull) image #p"textures/column-base-skull.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw column-base-bones) image #p"textures/column-base-bones.png"
@@ -202,6 +204,8 @@ toward the whiteout's in one."
     ;; a seam at the texture's left edge, so any altar on the half metre shows whole panels.
     (:altar-cinder-sun altar-cinder-sun pillar-stone pillar-stone)
     (:altar-chained-king altar-chained-king stair-tread stair-tread)
+    ;; The tame three's: three panels, flame, star and bolt, a 1.5 m texture.
+    (:altar-elements altar-elements marble-white marble-white)
     ;; A free-standing pillar's base and capital (blueprint.lisp's `dress columns`), plain dressed
     ;; stone, which a block's looks make carved: a 0.75 m strip of four 0.5 m panels a 2 m texture,
     ;; turned a quarter metre so a panel's middle is on the half metre, as a pillar's edges are; the
