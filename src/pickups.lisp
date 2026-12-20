@@ -402,7 +402,11 @@ from a random state of their own, so the level and its monsters don't change."
          (start (map-block-at (vx *spawn-point*) (+ (vy *spawn-point*) 0.1) (vz *spawn-point*)))
          (spots (when seen
                   (loop for spot across *pickup-spots*
-                        when (and (not (eq start (getf spot :block))) (spot-reached-p spot seen))
+                        ;; Never a treasure spot (PLACE-TREASURE's alone): counted, it shrank
+                        ;; the RESERVE, and a level with a starbridge had no spot left for gold.
+                        when (and (not (eq start (getf spot :block)))
+                                  (not (eq :treasure (getf spot :tier)))
+                                  (spot-reached-p spot seen))
                           collect spot)))
          (monsters (count-if #'monster-p *creatures*))
          (strength (setf *built-monster-health* (or budget-health (monster-health))))
