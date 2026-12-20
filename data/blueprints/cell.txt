@@ -12,6 +12,7 @@ dress cornice frieze
 dress pilasters pillar
 dress ribs beam
 legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   B prop bones 30                ; props (props.lisp)
   c wall, decal chain 1.2 40      ; decals (decals.lisp): shackles on the west wall
   h wall, decal handprint 0.8 50
@@ -23,12 +24,12 @@ legend
   $ pickup floor
 
 plan 0
-################
+#!!!!!!##!!!!!!#
 c.$$......k....e
 #..mm......mm..e
 c..............e
 T............SS#
-#BB....ii....CC#
-h..............#
-#...........$$.#
-#ssssss#########
+#BB....ii....CC!
+h..............!
+#...........$$.!
+#ssssss##!!!!!!#

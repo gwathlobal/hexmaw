@@ -11,6 +11,7 @@ dress pilasters pillar 4 0.5 0.2 2    ; one in the middle of each 4 m of wall
 dress ribs beam                   ; and a timber rib across between them
 
 legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   R prop rubble 50                ; props (props.lisp)
   $ pickup floor
   o decal moss 0.4 40             ; decals (decals.lisp)
@@ -20,11 +21,11 @@ legend
 
 plan 0
 #nnnnnn#
-#......#
-#......#
-#.....r#
+!......!
+!......!
+!.....r!
 #o.$$..#
-#....RR#
-#......#
-#x....h#
+!....RR!
+!......!
+!x....h!
 #ssssss#

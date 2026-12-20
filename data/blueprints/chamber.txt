@@ -13,6 +13,7 @@ dress plinth marble 0.4 0.1
 dress cornice frieze
 dress pilasters pillar
 legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   K wall relief                  ; reliefs on the north cells' walls, each rolled (blocks.lisp's PIECE-MATERIAL)
   A prop amphora 50             ; props (props.lisp)
   U prop urn 50
@@ -34,4 +35,4 @@ w....||..........||....e
 #....||||||||||||mm....#
 T......................T
 #.$$.UU..........UU.$$.#
-#########ssssss#########
+#!!!!!!##ssssss##!!!!!!#

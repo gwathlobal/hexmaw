@@ -126,7 +126,7 @@ grudge. Returns them."
         *nova-sweep-trail* 0.0)
   ;; SHRINK-VECTOR, not just the fill pointer: the slots given up would keep the old level alive.
   (dolist (vector (list *augury-shrines* *solids* *creatures* *lamps* *skin-patches* *torch-points*
-                        *prop-spots* *decal-spots* *phantoms* *drip-sources* *torches* *ember-sources* *vortices*
+                        *prop-spots* *decal-spots* *phantoms* *windows* *window-bars* *banners* *drip-sources* *torches* *ember-sources* *vortices*
                         *winds* *rooms* *portals* *liquids* *falls-points* *map-blocks* *pickup-spots*
                         *pickups* *pack-leaders* *level-exits* *level-zones* *level-altars*
                         *forges* *cache-spots* *captive-spots* *grooves* *panes*))

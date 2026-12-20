@@ -34,8 +34,10 @@
           for south in *gallery-rows*
           do (let ((x west))
                (dolist (name row)
-                 (let* ((door (or (find 0 (getf (find-block name) :connectors) :key (lambda (c) (getf c :storey)))
-                                  (first (getf (find-block name) :connectors))))
+                 (let* ((doors (remove "window" (getf (find-block name) :connectors)
+                                       :key (lambda (c) (getf c :kind)) :test #'string-equal))
+                        (door (or (find 0 doors :key (lambda (c) (getf c :storey)))
+                                  (first doors)))
                         (turns (turns-between (getf door :direction) :south)))
                    (multiple-value-bind (low high) (block-world-bounds name (vec 0 0 0) turns)
                      (let ((at (vec (- x (vx low)) 0 (- south (vz high)))))
@@ -114,8 +116,10 @@ middle, in the lava, 2 m in, past the teeth of rock its plug brings when it is s
 
 (defun unreachable-doorways (&key (from *spawn-point*) (doorways *level-doorways*))
   "The DOORWAYS a player can't walk to from FROM, on the nav grid, wading through lava if
-need be (it burns, but it is a way) and swimming through deep water."
-  (let ((r *player-radius*) (h *player-height*) (step *step-height*) (*nav-hazards* :swim))
+need be (it burns, but it is a way) and swimming through deep water. Windows aren't doorways:
+nothing walks through one (windows.lisp)."
+  (let ((r *player-radius*) (h *player-height*) (step *step-height*) (*nav-hazards* :swim)
+        (doorways (remove-if #'window-connector-p doorways)))
     (multiple-value-bind (si sj sk) (and *nav-grid* (nav-nearest-fitting from r h))
       (if (null si)
           doorways
@@ -279,7 +283,9 @@ without its leaps.")
   ;; The player comes in by a doorway on dry floor, where monsters can walk to it too.
   (let ((doors (place-block *check-block* container :at (vec 0 0 0) :turns 0)))
     (when doors
-      (v<- *spawn-point* (doorway-inside (or (find "underwater" doors :key #'connector-kind :test-not #'string-equal)
+      (v<- *spawn-point* (doorway-inside (or (find-if-not (lambda (c) (member (connector-kind c) '("underwater" "window")
+                                                                              :test #'string-equal))
+                                                          doors)
                                              (first doors)))))))
 
 (defparameter *torch-lava-reach* 4.5
@@ -315,7 +321,7 @@ and 4 m up or down: their flames' points. A torch sealed behind glass, lighting 
                               ((some (lambda (c) (flooded-kind-p (connector-kind c))) *level-doorways*)
                                :wade)
                               (T :avoid)))
-         (probes (loop for c in *level-doorways*
+         (probes (loop for c in (remove-if #'window-connector-p *level-doorways*)
                        append (loop for p in (doorway-probes c)
                                     collect (list c p (multiple-value-list
                                                        (nav-nearest-fitting p r h :search 2 :reach 1.5))))))
@@ -334,7 +340,7 @@ and 4 m up or down: their flames' points. A torch sealed behind glass, lighting 
           (loop for a in probes
                 do (cond ((null (first (third a)))
                           (push (format NIL "~a: no floor to stand on" (label a)) problems))
-                         ((and (< 1 (length *level-doorways*))
+                         ((and (< 1 (count-if-not #'window-connector-p *level-doorways*))
                                (notany (lambda (b) (and (not (eq (first a) (first b))) (joined a b))) probes))
                           (push (format NIL "~a leads to no other doorway" (label a)) problems))))
           (let ((ordinary (remove-if-not (lambda (p) (ordinary-p (first p))) probes))

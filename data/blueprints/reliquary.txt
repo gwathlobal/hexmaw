@@ -14,6 +14,7 @@ material mosaic 0.55 0.50 0.45
 dress plinth stone 0.4 0.1
 dress cornice frieze
 legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   n door narrow
   % box 0 0.8 sarcophagus
   a spawn acolyte|necromancer south
@@ -38,9 +39,9 @@ legend
 
 plan 0
 #####T####nnnn####T#####
-#U.................&&.P#
-#W..aa...........MM....#
-#B.......%%%%%%.......B#
+!U.................&&.P!
+!W..aa...........MM....!
+!B.......%%%%%%.......B!
 ####....##GGGG##....####
 w.......S..++..S.......e
 w..........++.....mm...e
@@ -49,4 +50,4 @@ w..........++..........e
 T..........++..........T
 #q.........++..........#
 #P.$$.H....++....X.$$gU#
-#########ssssss#########
+#!!!!!!##ssssss##!!!!!!#

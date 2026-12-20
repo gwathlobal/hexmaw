@@ -1002,7 +1002,9 @@ nothing is attached there, LINK-ROOMS finds no room beyond and drops it."
            (half (/ width 2))
            (across (member direction '(:north :south)))
            (hx (if across half 0)) (hz (if across 0 half))
-           (portal (add-portal (- x hx) y (- z hz) (+ x hx) (+ y height) (+ z hz))))
+           ;; A window's opening starts at its sill.
+           (portal (add-portal (- x hx) (+ y (hexmaw.blueprint:connector-sill kind)) (- z hz)
+                               (+ x hx) (+ y height) (+ z hz))))
       ;; A swimmer, and sound, go on under the doorway by its channel.
       (when (eq :water (hexmaw.blueprint:kind-liquid kind))
         (setf (sound-box portal) (make-solid (- x hx) (- y hexmaw.blueprint:*storey-height*) (- z hz)

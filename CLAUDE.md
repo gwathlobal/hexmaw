@@ -1006,6 +1006,22 @@ real time instead.
   same every time. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
   and 10.7 props (`tools/levelcheck --json`'s `decals`, `tapestries`, `reliefs`, `props`). The caves
   have none: their plans are `tools/cave_plans.py`'s. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
+- `src/windows.lisp` (after phantoms.lisp): windows between blocks. A blueprint's `door window` on a border wall
+  (`! door window`, 6 columns on a north or south wall, 3 rows on an east or west one, centred on a cell's middle, a
+  1.2 m sill of wall under it: `connector-sill`) is a window spot. The generator never grows the level through one
+  (`window-connector-p`, `generate-level`'s `place`): it waits until another block's window meets it face to face, and
+  then the two open as one portal (light and sound pass, nothing walks), else it is sealed with its plug, plain wall.
+  An opened window is filled by a roll from where it is (`window-fill`, `*window-fills*`: bars half the time, else a
+  pane of `quarry` glass or a slit 0.5 m wide, wall filling the rest): **bars** are drawn only (`window-bars`, one lit
+  pool of procedural iron, `*window-bars*`) under a lintel at `*window-bars-top*` (2.6 m), so the opening is 1.4 m tall:
+  no creature (all at least 1.5 m) fits it, and the 1.2 m sill is over a jump, so shots and sight pass the bars and
+  bodies don't; **glass** is a pane of glass.lisp, broken as any. Opening one takes down the decals and banners laid
+  over it (`clear-window-wall`). Trim across a window's wall (the plinth, the cornice) is ordinary wall, not its plug.
+  Windows stay out of the walking checks (`unreachable-doorways`, `block-problems`) and are never the gallery's way in.
+  Spots are on every plain stretch of outer wall of the built rooms and corridors (the chamber, cell, crypt, hall,
+  shrine, reliquary, vestry, forge, balcony, the altar room, corridors, corners, tees, the narrow passages); caves,
+  rivers and set pieces have none. Most spots back onto rock, so about one window opens every two levels (32 in 60
+  levels of run seeds 1 to 15). `*windows*` lists a level's opened windows and their fills.
 - `src/phantoms.lisp` (after decals.lisp): invisible platforms, and the starbridge, the jumping puzzle built round them
   (`data/blueprints/starbridge.txt`, 4 × 4 cells, three storeys: a walkway with four doorways round deep water, a stair up
   the west wall to a landing and one doorway high in the north wall, and from the landing five platforms rising 0.4 m a jump
@@ -5851,7 +5867,8 @@ Blender export that keeps the conventions works the same. Conventions:
   creek's narrow kind, swum), `connector_frozen_north` a `frozen` (a river's with a channel of
   ice sunk 0.4 m, `pit 0.4, floor ice`, in place of its lava: the ice caves' river) and
   `connector_slide_north` a `slide` (3 × 3.5 m, that ice wall to wall: the frozen river's narrow
-  kind), and each kind joins only itself. A doorway two cells
+  kind), `connector_window_north` a `window` (no doorway: 3 m on a 1.2 m sill up to 2.7 m, wall under it; it
+  opens only onto another window met face to face, never growing the level: src/windows.lisp), and each kind joins only itself. A doorway two cells
   wide is centred on the boundary between them. Light
   passes between blocks only through connectors: a block is one room for lighting, so its
   walls stop light from a block stacked above, below or beside it.

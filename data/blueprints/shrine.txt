@@ -12,6 +12,7 @@ material mosaic 0.55 0.50 0.45
 dress plinth stone 0.4 0.1
 dress cornice frieze
 legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   D wall relief-door             ; a false door in the south-west cell's wall
   % box 0 0.8 dais
   : box 0 0.4 dais
@@ -33,7 +34,7 @@ legend
   g decal moss 0.4 50
 
 plan 0
-########################
+#!!!!!!##!!!!!!##!!!!!!#
 #.U...CC&&%II%&&CC...P.#
 #.....%%%%%%%%%%%%.....#
 #q.......::::::.......x#
@@ -45,4 +46,4 @@ w..........++..........e
 #W.........++.........H#
 #..........++..........#
 #...kck$$..++.....$$.bg#
-#DDDDDDD#ssssss#########
+#DDDDDDD#ssssss##!!!!!!#

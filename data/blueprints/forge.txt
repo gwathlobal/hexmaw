@@ -9,22 +9,23 @@ material frieze 0.60 0.58 0.55
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress cornice frieze
 legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   ~ lava
   i spawn any-rime-hag south
   m spawn any-rime-hag south 30
   $ pickup floor
 
 plan 0
-#########nnnnnn#########
-#..$$..............$$..#
-#..........ii..........#
-#..................mm..#
+#!!!!!!##nnnnnn##!!!!!!#
+!..$$..............$$..!
+!..........ii..........!
+!..................mm..!
 #......................#
 w...~~~~~~....~~~~~~...e
 w...~~~~~~....~~~~~~...e
 w...~~~~~~....~~~~~~...e
 #......................#
-#....mm................#
-#......................#
-#..$$..............$$..#
-#########ssssss#########
+!....mm................!
+!......................!
+!..$$..............$$..!
+#!!!!!!##ssssss##!!!!!!#

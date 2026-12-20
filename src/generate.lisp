@@ -238,6 +238,8 @@ Returns the seed and whether EXIT went in."
          (kit (remove-if-not #'block-fits-pool-p all))
          (cells (setf *level-cells* (make-hash-table :test 'equal)))
          (frontier ()) (shut ()) (doors ()) (placed-rooms 0) (networks ()) (exit-placed NIL)
+         ;; Windows waiting for another to meet them, and the pairs that met (windows.lisp).
+         (windows ()) (opened ())
          (barred (network-barred seed)))
     (when (< (length kit) (length all))
       (v:info :hexmaw "Generated level ~d: the pool leaves out ~{~a~^, ~}."
@@ -287,7 +289,7 @@ Returns the seed and whether EXIT went in."
                        (when (network-end-p name family) (push :end (network-ends net)))
                        (push (cons family net) here)))
                    (setf network here))
-                 (dolist (c connectors)
+                 (dolist (c (remove-if #'window-connector-p connectors))
                    (push c doors)
                    (let ((other (find-if (lambda (d) (let ((o (door-connector d)))
                                                        (and (facing-p c o)
@@ -299,7 +301,16 @@ Returns the seed and whether EXIT went in."
                            (other (drop-portal c) (setf frontier (remove other frontier))
                                   (when network (push :join (network-ends network))))
                            (T (push (make-instance 'open-door :connector c :run run :depth (1+ depth) :network network)
-                                    frontier))))))
+                                    frontier)))))
+                 ;; A window never grows the level: it opens only when another meets it face to face.
+                 (dolist (c (remove-if-not #'window-connector-p connectors))
+                   (push c doors)
+                   (let ((other (find-if (lambda (o) (facing-p c o)) windows)))
+                     (if other
+                         (progn (drop-portal c)
+                                (setf windows (remove other windows))
+                                (push (cons other c) opened))
+                         (push c windows)))))
                ;; Doorways that now open into a block's wall get plugged.
                (dolist (d frontier)
                  (let ((c (door-connector d)))
@@ -459,7 +470,11 @@ Returns the seed and whether EXIT went in."
                                     thereis (attach d (allowed d names)))))
                    (v:info :hexmaw "Generated level ~d: ~:[no room for ~a~;~a at the end~]." seed done label)))
       (dolist (d frontier) (shut d))
+      ;; Windows nothing met are wall; those that met are opened and filled.
+      (setf shut (append windows shut))
       (dolist (c shut) (seal-connector container c))
+      (loop for (a . b) in opened do (open-window container a b))
+      (when opened (v:info :hexmaw "Generated level ~d: ~d window~:p." seed (length opened)))
       ;; Every doorway left open should meet another.
       (dolist (c doors)
         (unless (or (member c shut) (find-if (lambda (o) (facing-p c o)) doors))

@@ -22,7 +22,7 @@
 (defpackage #:hexmaw.blueprint
   (:use #:cl)
   (:export #:*cell-size* #:*storey-height* #:*connector-kinds* #:*lava-depth* #:*lava-surface* #:*water-surface* #:*shallow-depth*
-           #:kind-liquid #:*glass-designs* #:*pane-thickness* #:*prop-kinds* #:*decal-kinds*
+           #:kind-liquid #:connector-sill #:*glass-designs* #:*pane-thickness* #:*prop-kinds* #:*decal-kinds*
            #:blueprint-error #:read-blueprint #:blueprint-names #:blueprint-path
            #:build-blueprint #:build-blueprints #:*build-blocks* #:ensure-block #:main))
 
@@ -36,7 +36,8 @@
                                    ("stream" 3.0 3.5 3.0 :lava) ("high" 7.0 9.0) ("ice" 3.0 3.0)
                                    ("underwater" 3.0 3.0) ("canal" 7.0 3.5 3.0 :water)
                                    ("creek" 7.0 3.5 3.0 :water) ("rill" 3.0 3.5 3.0 :water)
-                                   ("frozen" 7.0 3.5 3.0 :ice) ("slide" 3.0 3.5 3.0 :ice))
+                                   ("frozen" 7.0 3.5 3.0 :ice) ("slide" 3.0 3.5 3.0 :ice)
+                                   ("window" 3.0 2.7 NIL NIL 1.2))
   "Each kind of doorway: its name, width and height in metres, and for a river the width of
 its middle, between two banks, and what fills it: :LAVA, in a pit in the floor; :WATER, the
 middle open down to deep water filling the storey below, which runs on through the wall under
@@ -49,7 +50,13 @@ cave's ice doorways join only ice caves and the ice gates that lead into them. A
 to the cisterns at either end of it. A canal's doorway is a river's with deep water in
 place of lava. A creek's is the same doorway in the caves, a network of its own, and a rill is
 its narrow kind. A frozen river's is a river's with a channel of ice sunk in place of the lava,
-and a slide is its narrow kind: the ice caves' river.")
+and a slide is its narrow kind: the ice caves' river. A window is no doorway: its sixth value is
+its sill, the wall standing under it, and it opens only between two blocks whose windows meet face to
+face, never growing the level (windows.lisp), filled with bars, a pane of glass or a slit.")
+
+(defun connector-sill (name)
+  "Metres of wall under a doorway of kind NAME: a window's sill, else 0."
+  (or (sixth (assoc name *connector-kinds* :test #'string-equal)) 0))
 (defparameter *prop-kinds*
   '(("urn" :height 0.8 :solid 0.3 :material "stone" :debris :clay)
     ("amphora" :height 1.2 :solid 0.25 :material "stone" :debris :clay)
@@ -917,7 +924,9 @@ lintel and plug are drawn in, so an ice doorway in ice-rock is shut with ice-roc
              (actions (char-actions blueprint (char (aref rows r) c)))
              (border (or (= r 0) (= c 0) (= r (1- (length rows))) (= c (1- (length (aref rows 0)))))))
         (not (or (action :open actions) (action :wall actions) (action :over-door actions)
-                 (and border (action :torch actions))))))))
+                 (and border (action :torch actions))
+                 ;; A window's cells are wall under its sill.
+                 (let ((door (action :door actions))) (and door (< 0 (connector-sill (second door)))))))))))
 
 (defun diagonal-extent (blueprint k actions)
   "The heights above storey K's floor that the diagonal in ACTIONS runs between: its own,
@@ -1688,7 +1697,11 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                         (:phantom (span r c (height (second a)) (height (third a))
                                         (if (fourth a) "phantom-false" "phantom") :phantom))
                         (:door (span r c (+ base (third (connector-kind (second a)))) cap
-                                     (border-wall blueprint rows r c) T))
+                                     (border-wall blueprint rows r c) T)
+                               ;; A window's sill: the wall under it, down through the floor slab.
+                               (when (< 0 (connector-sill (second a)))
+                                 (span r c wall-bottom (+ base (connector-sill (second a)))
+                                       (border-wall blueprint rows r c) T)))
                         (:over-door (span r c (+ base (door-top-under blueprint k r c)) cap
                                           (border-wall blueprint rows r c) T))))
                     (when (and border (action :torch actions) (not (action :wall actions)))
@@ -2086,7 +2099,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                   ;; One cell wide, it is centred on a cell's middle; two, on the boundary.
                   (unless (or (grid-free blueprint)
                               (let ((off (mod (+ centre (/ (if ns w d) 2)) *cell-size*)))
-                                (if (oddp (round (+ (second spec) 1) *cell-size*))
+                                (if (or (< (second spec) *cell-size*) (oddp (round (+ (second spec) 1) *cell-size*)))
                                     (near off (/ *cell-size* 2))
                                     (or (near off 0) (near off *cell-size*)))))
                     (fail line column "This doorway isn't centred on a cell's edge~:[~; (a ~a doorway spans two cells: centre it on the boundary between them)~]."
@@ -2125,7 +2138,9 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                           (:south (list centre base (/ d 2)))
                                           (:west (list (/ w -2) base centre))
                                           (:east (list (/ w 2) base centre)))
-                              :plug (let ((y1 (+ base (third spec))))
+                              :plug (let ((y1 (+ base (third spec)))
+                                          ;; A window's plug fills it from its sill.
+                                          (base (+ base (connector-sill kind))))
                                       (ecase side
                                         (:north (list (- centre half) base (/ d -2) (+ centre half) y1 (+ (/ d -2) *border*)))
                                         (:south (list (- centre half) base (- (/ d 2) *border*) (+ centre half) y1 (/ d 2)))
@@ -2181,8 +2196,14 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                 (< (abs (- (if (member dir '(:north :south)) (/ (+ x0 x1) 2) (/ (+ z0 z1) 2))
                                            (getf door :along)))
                                    (/ (getf door :width) 2)))
-                        do (push (list (format NIL "~aplug_~a.~3,'0d" prefix suffix (incf n)) material solid x0 y0 z0 x1 y1 z1)
-                                 boxes))))))
+                        do (let* ((kind (getf door :kind)) (base (storey-base k))
+                                  (sill (+ base (connector-sill kind)))
+                                  (top (+ base (third (connector-kind kind)))))
+                             (if (and (< base sill) (or (<= y1 (+ sill 1e-3)) (<= (- top 1e-3) y0)))
+                                 ;; Under a window's sill or over its top the wall stays, and its trim with it.
+                                 (box prefix material solid x0 y0 z0 x1 y1 z1)
+                                 (push (list (format NIL "~aplug_~a.~3,'0d" prefix suffix (incf n)) material solid x0 y0 z0 x1 y1 z1)
+                                       boxes))))))))
         (values (nreverse boxes) (nreverse empties)
                 (let ((extras (make-hash-table :test 'equal)))
                   (setf (gethash "tags" extras) (coerce (tags blueprint) 'vector)

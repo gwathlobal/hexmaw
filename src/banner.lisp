@@ -53,6 +53,9 @@ Each is sprites/banner/tapestry-NAME, a relief sprites/banner/NAME.")
 (define-asset (hexmaw relief-wyrm) image #p"sprites/banner/relief-wyrm.png"
   :min-filter :nearest :mag-filter :nearest)
 
+(defvar *banners* (make-array 0 :adjustable T :fill-pointer T)
+  "The level's banners and tapestries hung (ADD-BANNER), for a window opened under one to take it
+down (windows.lisp). CLEAR-LEVEL empties it.")
 (defvar *tapestries-hung* 0 "Tapestries the level built hangs (CLEAR-LEVEL resets it), for its report.")
 
 (define-shader-entity banner (billboard)
@@ -135,6 +138,7 @@ a choice of names, `a|b|c` (BANNER-CHOICE)."
         (!qfrom-angle (orientation banner) +vy+ (float (atan nx nz) 0f0))
         (when tapestry (incf *tapestries-hung*) (push tapestry *room-hangings*))
         (enter banner container)
+        (vector-push-extend banner *banners*)
         banner))))
 
 ;;; The barracks' windows show the watch: a pane of the `watch-window` slot is given the design of

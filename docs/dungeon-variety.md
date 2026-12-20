@@ -122,7 +122,7 @@ out where it is only part of the idea; ❌ what was tried and turned down.
 | ❌ **Ledges over overhangs** (Heretic's green ledge; rejected: tried in the shrine, the pool and the cistern, a slab on its own read as a block left in the room; jumping wants a room built for it, see step 23) | A floating slab, `box 1.0 1.5 marble`, over a recess with floor under it: a shelf the player jumps onto. Within one storey's 4 m it has to stay low. A true balcony needs two storeys | ¼ | recess cells too low for bodies are closed, which is fine |
 | **Two-storey rooms with galleries** | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
 | ✅ **Windows inside a block** (the chapel, treasury, outpost and the town's buildings) | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
-| **Windows between blocks** | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
+| ✅ **Windows between blocks** (bars, glass or a slit; about one every two levels, step 25) | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
 | ✅ **A room built for jumping** (the starbridge, step 24) | Invisible platforms (`phantom` boxes, hidden solids) outlined by stars, over deep water, to a reward island; jump links so the level checks see it | 2 | checked with jump links |
 | **Columns that break sight lines** | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
 | **Rooms that aren't rectangles** | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
@@ -383,13 +383,20 @@ flagstones: patterned floors are for edges and accents, not fills.
 ![The starbridge from its landing: the platforms' stars, the island beyond](dungeon-variety/starbridge.jpg)
 ![A platform underfoot, half see-through stone](dungeon-variety/starbridge-glow.jpg)
 
+25. ✅ **Windows between blocks** (src/windows.lisp). Window spots on the plain outer walls of the built rooms and
+    corridors open where two blocks happen to stand with spots face to face, as a portal for light and sound with
+    nothing walking through; every other spot stays wall. An opened window is iron bars (half the time: drawn only,
+    the 1.4 m opening too low for any creature, so shots and sight pass), a pane of quarry glass or a slit. Most spots
+    back onto caves and rivers, so about one opens every two levels; more would need spots in the caves' rock.
+
+![Bars between two rooms, and a slit](dungeon-variety/windows.jpg)
+
 
 ## What's left
 
 - ⏸ **Light level by area**: per-block brightness and a colour cast, put off after the demo.
 - **Themes by level or wing**: the same blocks remapped at placement (a temple wing, a mine), variety between levels.
 - **A sky and courtyards**: the biggest change in kind, about five days together.
-- **Windows between blocks**: a `window` connector kind, so rooms see into each other.
 - **Two-storey rooms with galleries** outside the high quarter, and **vertical shafts**.
 - **Rooms that aren't rectangles**: chamfered corners, octagons and apses in the built rooms, as the caves have.
 - **A floor border** one cell in from the walls, by the dressing pass, and **tinted textured materials**
