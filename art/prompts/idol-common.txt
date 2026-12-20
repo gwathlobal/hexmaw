@@ -1,0 +1,6 @@
+One pixel-art sprite of a dungeon prop for a 1990s first-person dark fantasy dungeon game, like the decorations of Heretic and Hexen: an IDOL or holy object standing on the altar of one of the dungeon's gods.
+
+THE IMAGE
+- Flat solid magenta (#FF00FF) background filling the whole image, nothing else on it: no text, no frame, no floor, no shadow on the ground, no glow painted into the background, no smoke.
+- The object is drawn once, large, centred, from the front at eye height with a slight look down onto its top, standing upright on the bottom of the image with clear magenta all round it.
+- It must read clearly by its silhouette from across a room. Dark, muted colours as befits a dark stone dungeon; bright saturated colour only for fire, magic and blood.

@@ -275,6 +275,16 @@ to the player, and every doorway a rooted creature cuts off. Returns all three."
 
 (defvar *check-block* NIL "The block *LEVEL* :BLOCK builds.")
 
+(defvar *showing-block* NIL
+  "True while SHOW-BLOCK's level is up: the block's doorways sealed and the player at its south one.")
+
+(defun show-block (name)
+  "Build block NAME alone as the level (*LEVEL* :BLOCK, as CHECK-KIT does), every doorway sealed and
+the player just inside its south doorway (or its first), to walk round it (a god's room,
+pantheon.lisp): (show-block \"pantheon-cinder-sun\"). From the REPL, not in GAME."
+  (setf *check-block* name *level* :block *showing-block* T *new-run* T)
+  (reload-scene))
+
 (defparameter *high-body* '(1.0 2.7 0.45)
   "The radius, height and step a high block must let walk between all its doorways: the ogre,
 without its leaps.")
@@ -283,10 +293,13 @@ without its leaps.")
   ;; The player comes in by a doorway on dry floor, where monsters can walk to it too.
   (let ((doors (place-block *check-block* container :at (vec 0 0 0) :turns 0)))
     (when doors
-      (v<- *spawn-point* (doorway-inside (or (find-if-not (lambda (c) (member (connector-kind c) '("underwater" "window")
-                                                                              :test #'string-equal))
-                                                          doors)
-                                             (first doors)))))))
+      (let ((in (or (and *showing-block* (find "connector_south" doors :key #'connector-name :test #'string-equal))
+                    (find-if-not (lambda (c) (member (connector-kind c) '("underwater" "window") :test #'string-equal))
+                                 doors)
+                    (first doors))))
+        (v<- *spawn-point* (doorway-inside in))
+        (when *showing-block*
+          (dolist (c doors) (seal-connector container c)))))))
 
 (defparameter *torch-lava-reach* 4.5
   "Metres across within which a torch with a clear line to its block's lava is a kit problem: lava
@@ -392,7 +405,7 @@ for each, then puts the level back. Call it from the eval server, not inside GAM
   (let ((level *level*) (problems ()))
     (unwind-protect
          (dolist (name (or names (kit-blocks)))
-           (setf *check-block* name *level* :block)
+           (setf *check-block* name *level* :block *showing-block* NIL)
            (reload-scene)
            (let ((found (block-problems name)))
              (when found (push (cons name found) problems))))

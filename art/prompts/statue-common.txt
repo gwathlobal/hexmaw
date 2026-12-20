@@ -1,0 +1,7 @@
+Pixel-art SPRITE of a COLOSSAL STATUE of a god for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the great statues of Hexen and Heretic. In the game it stands in an apse at the end of a tall temple, against the back wall, six metres tall, and the player walks up to its feet.
+
+THE IMAGE
+- Flat solid magenta (#FF00FF) background filling the whole image, nothing else on it: no text, no frame, no wall, no floor, no shadow on the ground, no glow painted into the background.
+- The statue is drawn once, seen dead-on from the front, perfectly symmetrical about its middle, filling the image's height from its feet at the bottom edge to the top of its head (or what it holds aloft) at the top edge, with clear magenta at its sides.
+- It is carved stone, not a living figure: heavy, still, monumental, with the chipped edges, cracks and grime of a great age. Lit from the upper left with a few hard-edged tones, as the style anchor is.
+- It must read clearly by its silhouette from across a dark hall: a strong, simple outline.

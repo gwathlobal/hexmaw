@@ -1791,6 +1791,27 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   6 ms of GPU a frame in the crowded kit gallery (its 4 torches, 2 pits and windows' lamps among 22
   sent), the chapel's facade 3.4 ms there. The boss plan's slice 6 (a tablet at the arena, town
   rumours) should read `planned-boss` and `run-augury` rather than draw its own.
+- `src/pantheon.lisp` (after augury.lisp): the gods' rooms, an altar to each of the dungeon's gods in
+  a room of its own (the "Hexmaw: pantheon" design document; for now they only stand there, nothing to
+  press). Each god in `*pantheon-blocks*` has its rooms, blocks tagged `pantheon`, a set piece
+  (generate.lisp's `*set-piece-tags*`). `run-pantheon` rolls `*pantheon-chance*` (0.4) for every level
+  of `run-levels` but the settlement's, from the run's seed on a random state of its own (`#xA17A2`),
+  and each that comes up takes the next of the gods shuffled by it, so no god stands twice in a run;
+  `pantheon-pieces` hands the level's god to `generate-level` from 30% of its rooms on and 4 blocks in.
+  `*pantheon-everywhere*` gives every level one and `*pantheon-override*` (a god's name) picks the god,
+  for testing. A god's room is built round three new pictures (see "The pantheon's art" under "Monster
+  sprites"): a carved altar front, a 0.7 m strip of four 0.5 m panels on a 0.4 m dais as the cult's
+  altar is (`altar-<god>`, a surface); an idol or censer, a prop (`*prop-kinds*`); and a colossal
+  statue of the god, a flat sprite hung against the back of an apse as the reliefs are (`banner
+  statue-<god> Y`: a `statue-` name in `*tapestries*` is its own sprite, and the string course breaks
+  behind it, `tall-hanging-p`). **The Cinder Sun's sanctum** (`pantheon-cinder-sun`, 3 × 4 cells, two
+  storeys): a nave ending in a half-octagon apse, the god's statue (a hooded penitent holding up a
+  censer under a sun of cinders, its wrists chained to its base, 6.5 m) on a 1.5 m plinth, the altar
+  on a dais before it with two bronze censers at the statue's feet (its light), a trench of lava wall
+  to wall across the nave with a bridge, two full-height pillars with carved bases and capitals, orange
+  cressets above the string course, the Temple's banners. To walk one: `(show-block
+  "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, its doorways sealed, the player
+  at its south doorway.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
   below): the `settlement` class (`*settlement*`, defined in run.lisp, NIL on any other level),
   `*factions*`, `*conditions*`, prices (`price`, `*base-prices*`) and reputation
@@ -5803,6 +5824,26 @@ colossus is (the same `python3 -c` with its own path) before restyling; the king
 ```bash
 python3 tools/slice_frames.py art/relief/king-2.png data/sprites/banner --pixel 4.24 --filter box --anchor bottom relief-king:1
 python3 tools/slice_frames.py art/relief/wyrm-1.png data/sprites/banner --pixel 3.82 --filter box --anchor bottom relief-wyrm:1
+```
+
+### The pantheon's art
+
+Each god's altar front, idol and statue (src/pantheon.lisp) are generated from `art/prompts/texture-altar-common.txt`,
+`idol-common.txt` and `statue-common.txt` plus the god's own file and `style-common.txt`, with the style anchor and the
+god's faction's art (its window, its pedestal) as references; the statue takes a colossal relief and the god's altar
+front as well. The altar strip is cropped to one seamless repeat of its four panels (from the middle of one seam to the
+fourth after it: the Cinder Sun's every 494 px from x = 69) and made as the cult's altar is; the idol is appended to the
+props' strip (its frame cut from a full `tools/assemble_props.py` run, since re-running that changes the shipped frames
+by a few pixels each); the statue is sliced at 64 px a metre:
+
+```bash
+P=art/prompts; tools/gen_image.py art/pantheon/altar-cinder-sun.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-cinder-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-ash-2.png --ref art/textures/pedestal-ash-1.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; Image.open('art/pantheon/altar-cinder-sun-1.png').crop((69,0,2045,743)).save('/tmp/altar-cs.png')"
+tools/make_texture.py /tmp/altar-cs.png data/textures/altar-cinder-sun --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.3 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-cinder-sun.png --prompt "$(cat $P/idol-common.txt $P/idol-cinder-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-ash-2.png --size 1024x1024 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-cinder-sun-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-cinder-sun:1   # then censer=1.35 after the cressets in the props' command, restyled, its frame appended
+tools/gen_image.py art/pantheon/statue-cinder-sun.png --prompt "$(cat $P/statue-common.txt $P/statue-cinder-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/colossus-2.png --ref art/glass/lancet-ash-2.png --ref art/pantheon/altar-cinder-sun-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-cinder-sun-1.png data/sprites/banner --pixel 3.68 --filter box --anchor bottom statue-cinder-sun:1 && tools/restyle.py --house data/sprites/banner/statue-cinder-sun.png
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

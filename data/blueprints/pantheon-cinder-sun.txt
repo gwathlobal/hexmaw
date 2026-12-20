@@ -1,0 +1,87 @@
+; The Cinder Sun's sanctum (pantheon.lisp): the Ashen Temple's god of penance, of fire held in chains.
+; A nave two storeys tall ends in an apse, where a colossal statue of the god stands on a plinth
+; against the back wall (banner.lisp's statues): a hooded penitent holding up a censer under a sun of
+; cinders, its wrists in chains. Before it, on a dais, the god's altar carved with the sun of cinders,
+; the god's bronze censers burning at its feet, and before the dais a trench of fire
+; across the nave with a bridge over it. Full-height pillars with carved bases and capitals, cressets burning
+; above the string course, the Temple's banners on the side walls. No tag growth picks: the generator
+; places it itself (a set piece). Dressed: a plinth, a string course, a heavy cornice, urns.
+cells 3 4
+storeys 2
+tags pantheon
+material dais 0.58 0.47 0.30
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+material stone 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material altar-cinder-sun 0.45 0.30 0.26
+material column 0.6 0.58 0.55
+material column-base 0.6 0.58 0.55
+material column-cap 0.6 0.58 0.55
+material column-base-skull 0.6 0.58 0.55
+material column-cap-demon 0.6 0.58 0.55
+dress plinth stone 0.4 0.1
+dress band frieze 4.5 0.5 0.2
+dress cornice frieze 0.6 0.3
+dress columns column 0.75 0.75 0.25 0.6
+remap column pillar                    ; the bases' and capitals' steps in the shafts' brick
+remap column-base column-base-skull    ; always carved: plain dressed stone reads as plaster
+remap column-cap column-cap-demon
+legend
+  ! door window                 ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
+  S box 0 1.5 floor, banner statue-cinder-sun 8.0    ; the god's statue on its plinth (banner.lisp)
+  D box 0 0.4 dais
+  K box 0 0.4 dais, prop censer                       ; the god's censers at the statue's feet, the altar's light
+  A box 0 0.4 dais, box 0.4 1.1 altar-cinder-sun      ; the altar, 0.7 m over the dais
+  R box 0 0.4 dais, box 0.4 1.1 altar-cinder-sun, pickup reward
+  L lava                        ; the trenches of fire
+  + floor mosaic                ; a runner
+  I floor mosaic, spawn any north
+  m spawn any north 30
+  M spawn acolyte south 30
+  $ pickup floor
+  o box 0 top pillar
+  O wall pillar
+  B banner temple 3.1           ; the Ashen Temple's banner (banner.lisp)
+  U prop urn 40                 ; offerings (props.lisp)
+  { diagonal / wall 0 top, open    ; the apse's 45° walls going on up, no slab under them
+  } diagonal \ wall 0 top, open
+  Q wall, cresset 1.4 0 2-fire  ; an iron fire bowl on a corbel over the band (props.lisp)
+
+plan 0
+########################
+######//SSSSSSSS\\######
+####//............\\####
+##//....KDDDDDDK....\\##
+#.......DAARRAAD.......#
+w.......DDDDDDDD.......e
+w.......DDDDDDDD.......e
+w......................e
+#LLLLLLLLLL++LLLLLLLLLL#
+#..........++..........#
+#..oo......++......oo..#
+#B.........II.........B#
+#..........++..........#
+#..oo......++......oo..#
+T......m...++...M......T
+#U$........++........$U#
+#!!!!!!##ssssss##!!!!!!#
+
+plan 1
+########################
+######{{        }}######
+####{{            }}####
+##{{                }}##
+Q                      Q
+#                      #
+#                      #
+#                      #
+#                      #
+Q                      Q
+#  OO              OO  #
+#                      #
+#                      #
+#  OO              OO  #
+#                      #
+#                      #
+####Q##############Q####

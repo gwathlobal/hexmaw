@@ -1,0 +1,12 @@
+Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: the FRONT of an ALTAR to one of the dungeon's gods.
+
+THE IMAGE
+- One wide horizontal strip, exactly 2.85 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.
+- The strip is the front of the altar seen dead-on and perfectly flat: no perspective, no top or end of the altar visible, no floor, no shadow on the ground.
+- From bottom to top:
+  - The bottom seventh: a plain, slightly projecting base band with a moulded top edge.
+  - The middle: a row of exactly FOUR IDENTICAL CARVED PANELS side by side, all the same width. Each is a sunken panel framed by a raised border, and in each the same bold carving described below, simple enough to read at a tiny size. The left and right edges of the strip cut exactly through the middle of the raised border between two panels, so strips placed side by side continue seamlessly.
+  - The top fifth: the thick edge of the heavy altar slab, overhanging slightly, with a thin dark shadow line under it.
+- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper edges, darker recesses.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- No text, runes, letters or numbers. Just the carved front.

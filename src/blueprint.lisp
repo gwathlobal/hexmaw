@@ -110,7 +110,10 @@ face, never growing the level (windows.lisp), filled with bars, a pane of glass 
     ("cresset-2-blue" :height 1.0 :placed T :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
     ("cresset-3-fire" :height 1.0 :placed T :fire 0.8 :light (1.7 1.0 0.45 9.0))
     ("cresset-3-green" :height 1.0 :placed T :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
-    ("cresset-3-blue" :height 1.0 :placed T :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost))
+    ("cresset-3-blue" :height 1.0 :placed T :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
+    ;; The gods' idols, standing on their altars (art/pantheon/idol-*.png, pantheon.lisp): the Cinder
+    ;; Sun's bronze censer, its coals the altar's one light.
+    ("censer" :height 1.35 :fire 0.45 :light (2.0 1.05 0.45 9.0)))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
@@ -218,9 +221,9 @@ opens a walk and the nav grid never changes.")
 turns to face the camera and, seen aslant, a foot at the edge hung past it; but no less than half the bowl's
 width (its picture reaches 0.5 m either side), so the picture never turns into the wall.")
 
-(defun cresset-choice (design)
-  "The prop choice a cresset of DESIGN stands: its bowl with each of *CRESSET-FIRES*."
-  (format NIL "~{cresset-~d-~a~^|~}" (loop for f in *cresset-fires* collect design collect f)))
+(defun cresset-choice (design &optional fire)
+  "The prop choice a cresset of DESIGN stands: its bowl with each of *CRESSET-FIRES*, or FIRE alone."
+  (format NIL "~{cresset-~d-~a~^|~}" (loop for f in (if fire (list fire) *cresset-fires*) collect design collect f)))
 
 (defparameter *lava-depth* 0.4 "Metres a lava pit's floor lies below the storey's floor: less than a step.")
 (defparameter *lava-surface* 0.1 "Metres the lava's surface lies below the storey's floor.")
@@ -463,14 +466,19 @@ nearest wall, which a pilaster would become.")
              ;; cresset Y [SKIP] [DESIGN] [MATERIAL] [flat]: an iron fire bowl of DESIGN (1, 2 or 3) on
              ;; a stone corbel of MATERIAL, its top Y up, on the border wall this cell is (props.lisp),
              ;; left out, corbel and all, SKIP percent of the time on a generated level; flat, the slab
-             ;; alone, for one low over an upper floor, where the prism would meet a head.
-             (let ((skip (if (second args) (parse-integer (second args)) 0))
-                   (design (if (third args) (parse-integer (third args)) 1)))
+             ;; alone, for one low over an upper floor, where the prism would meet a head. Its fire is
+             ;; rolled from *CRESSET-FIRES*, unless DESIGN names it: 2-fire, 1-green.
+             (let* ((skip (if (second args) (parse-integer (second args)) 0))
+                    (dash (and (third args) (position #\- (third args))))
+                    (design (if (third args) (parse-integer (third args) :end dash) 1))
+                    (fire (and dash (subseq (third args) (1+ dash)))))
                (unless (member design *cresset-designs*)
                  (fail line NIL "A cresset's design is one of ~{~a~^, ~}." *cresset-designs*))
+               (when (and fire (not (member fire *cresset-fires* :test #'string-equal)))
+                 (fail line NIL "A cresset's fire is one of ~{~a~^, ~}." (remove-duplicates *cresset-fires* :test #'string=)))
                (when (and (fifth args) (not (string-equal (fifth args) "flat")))
                  (fail line NIL "A cresset's last word is flat or nothing, not ~s." (fifth args)))
-               (list :cresset (parse-number (arg 0) line) design (or (fourth args) "stone") (and (fifth args) T) skip)))
+               (list :cresset (parse-number (arg 0) line) design (or (fourth args) "stone") (and (fifth args) T) skip fire)))
             ((string-equal op "torch")
              (list :torch (if args (parse-number (first args) line) *torch-height*)
                    (if (rest args) (parse-integer (second args)) 0)))
@@ -977,20 +985,29 @@ cell with a slab and nothing standing in it or sunk into it."
          (notany (lambda (kind) (action kind actions))
                  '(:box :deco :phantom :pit :lava :shallow :water :stairs :diagonal :glass :falls :door)))))
 
+(defparameter *sunk-trim-clear* 0.5
+  "How high over a sunk cell (a pit, lava, a ford) trim along the wall behind it starts (LOW-BOX-TOP):
+the band and the cornice run on over a trench of fire, the plinth and pilasters don't.")
+
 (defun low-box-top (blueprint k r c)
   "If cell R C of storey K is an interior floor cell with only boxes standing on it (a dais, an
-altar, a sarcophagus), how high above the floor the highest reaches; else NIL. Trim above that
-height still runs along the walls behind it: the cornice over a dais."
+altar, a sarcophagus), how high above the floor the highest reaches; if it is sunk (a pit, lava,
+a ford) with nothing else in it, *SUNK-TRIM-CLEAR*; else NIL. Trim above that height still runs
+along the walls behind it: the cornice over a dais, the band over a trench of lava."
   (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
          (actions (char-actions blueprint (char (aref rows r) c)))
          (top (- (storey-top blueprint k) (storey-base k))))
-    (when (and (< 0 r (1- (length rows))) (< 0 c (1- (length (aref rows 0)))) (slab-cell-p blueprint k r c)
-               (action :box actions)
-               (notany (lambda (kind) (action kind actions))
-                       '(:deco :pit :lava :shallow :water :stairs :diagonal :glass :falls :door :hang)))
-      (loop for a in actions
-            when (eq (first a) :box)
-              maximize (let ((h (third a))) (if (eq h :top) top h))))))
+    (when (and (< 0 r (1- (length rows))) (< 0 c (1- (length (aref rows 0)))) (slab-cell-p blueprint k r c))
+      (cond ((and (action :box actions)
+                  (notany (lambda (kind) (action kind actions))
+                          '(:deco :pit :lava :shallow :water :stairs :diagonal :glass :falls :door :hang)))
+             (loop for a in actions
+                   when (eq (first a) :box)
+                     maximize (let ((h (third a))) (if (eq h :top) top h))))
+            ((and (some (lambda (kind) (action kind actions)) '(:pit :lava :shallow))
+                  (notany (lambda (kind) (action kind actions))
+                          '(:box :deco :water :stairs :diagonal :glass :falls :door :hang)))
+             *sunk-trim-clear*)))))
 
 (defun edge-door-p (blueprint k r c)
   "True if cell R C of storey K is a doorway's floor on the block's border, not in a corner."
@@ -1314,9 +1331,10 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
   "Half the width of the band a tall hanging or relief breaks (DRESS-PLAN): it hangs in front of it.")
 
 (defun tall-hanging-p (who)
-  "True if a banner of WHO (or one it may choose) is one of the high quarter's tall tapestries or a
-relief, as tall as the band is high: the band breaks round it rather than running across it."
-  (or (search "tall-" who) (search "relief-" who)))
+  "True if a banner of WHO (or one it may choose) is one of the high quarter's tall tapestries, a
+relief or a god's statue, as tall as the band is high: the band breaks round it rather than running
+across it."
+  (or (search "tall-" who) (search "relief-" who) (search "statue-" who)))
 
 (defun diagonal-hung-p (blueprint plan x z)
   "True if a tall hanging (TALL-HANGING-P) is drawn in PLAN within *HANGING-HALF-WIDTH* of X Z: a 45°
@@ -1907,7 +1925,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                       (when cresset
                         ;; A corbel on the border wall, drawn only: a slab over a prism cut off at 45°
                         ;; below, toward the wall; and on it a fire bowl, its flame rolled (props.lisp).
-                        (destructuring-bind (y design material flat skip) (rest cresset)
+                        (destructuring-bind (y design material flat skip fire) (rest cresset)
                           (multiple-value-bind (x z) (cell-centre r c)
                             (let* ((side (cond ((= r 0) :north) ((= r (1- nr)) :south) ((= c 0) :west) ((= c (1- nc)) :east)
                                                (T (fail (+ (line plan) r) (1+ c) "A cresset stands on a border wall."))))
@@ -1941,7 +1959,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                               ;; same roll leaves out both, and PLACE-BLOCK its corbel's pieces with them.
                               (let* ((out (+ face (* sign *cresset-bowl-out*)))
                                      (at (list (if ns along out) top (if ns out along))))
-                                (push (list (format NIL "prop_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip (cresset-choice design)
+                                (push (list (format NIL "prop_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip (cresset-choice design fire)
                                                     (incf (gethash "prop" counts 0)))
                                             at NIL)
                                       empties)
@@ -2031,14 +2049,23 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                  (let ((band (find "band" (dress blueprint) :key #'first :test #'string-equal))
                                                        (cornice (find "cornice" (dress blueprint) :key #'first :test #'string-equal))
                                                        (wedge-top (min cap (+ base y1))))
+                                                   ;; The band at this storey's height, or the storey
+                                                   ;; below's where this wedge carries that storey's
+                                                   ;; wall on up (an open upper storey's, whose wedge
+                                                   ;; starts under its floor line).
                                                    (when band
                                                      (destructuring-bind (material by bh depth) (rest band)
-                                                       (when (<= (+ base y0) (+ base by) (+ base by bh) wedge-top)
-                                                         (trim material depth (+ base by) (+ base by bh)
-                                                               (if (diagonal-hung-p blueprint plan (/ (+ x0 x1) 2) (/ (+ z0 z1) 2))
-                                                                   "deco_bandgap_" "deco_")))))
+                                                       (dolist (b (list base (- base *storey-height*)))
+                                                         (when (<= (+ base y0) (+ b by) (+ b by bh) wedge-top)
+                                                           (trim material depth (+ b by) (+ b by bh)
+                                                                 (if (diagonal-hung-p blueprint plan (/ (+ x0 x1) 2) (/ (+ z0 z1) 2))
+                                                                     "deco_bandgap_" "deco_"))))))
+                                                   ;; Under a ceiling only: not where the 45° wall
+                                                   ;; goes on up through the storey above.
                                                    (when (and cornice (>= (+ base y1) (- cap 1e-3))
-                                                              (or (= k (1- (storeys blueprint))) (slab-cell-p blueprint (1+ k) r c)))
+                                                              (or (= k (1- (storeys blueprint)))
+                                                                  (and (slab-cell-p blueprint (1+ k) r c)
+                                                                       (not (action :diagonal (char-actions blueprint (char (aref (rows (find (1+ k) (plans blueprint) :key #'storey)) r) c)))))))
                                                      (destructuring-bind (material ch depth) (rest cornice)
                                                        (trim material depth (- cap ch) cap "deco_"))))))))))))
                                  (incf c 2)))))))
