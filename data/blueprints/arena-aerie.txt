@@ -15,7 +15,7 @@ dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blue
 dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, splitting the tall walls
 dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
 legend
-  G box 0 1.8 stone                 ; the gallery
+  G box 0 1.8 floor                 ; the gallery
   ^ stairs north 0 1.8
   p box 0 1.35 dais                 ; a block, cover
   B spawn boss south

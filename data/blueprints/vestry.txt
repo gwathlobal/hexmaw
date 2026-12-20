@@ -16,14 +16,14 @@ legend
   ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   n door narrow
   s door narrow
-  % box 0 0.5 stone
+  % box 0 0.5 beam               ; timber benches
   i spawn imp|acolyte south
   m spawn imp|acolyte south 30
   $ pickup floor
   W banner war 2.8 50            ; a tapestry (banner.lisp)
   p decal plaque 1.4 50          ; a decal (decals.lisp)
-  & box 0 0.5 stone, pickup reward
-  K box 0 0.5 stone, prop candles  ; candles on a bench: the room's light, where its torch was (props.lisp)
+  & box 0 0.5 beam, pickup reward
+  K box 0 0.5 beam, prop candles  ; candles on a bench: the room's light, where its torch was (props.lisp)
 
 plan 0
 ##nnnn###!!!!!!#
