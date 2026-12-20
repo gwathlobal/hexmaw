@@ -2,12 +2,12 @@
 
 Ideas for making generated levels less monotonous, set against Heretic and Hexen.
 
-**Built so far: steps 1 to 24** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
+**Built so far: steps 1 to 26** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
 `mosaic`), the blueprints' `dress` lines and `hang` action, the commonest blocks dressed with
 them, and props (`prop` lines, src/props.lisp). Since then: reliefs, decals and tapestries, the caves' own
 props and light, marble halls, nearly every room dressed (the arenas and the town too), the high quarter's
-tall tapestries, colossal reliefs, cressets and carved columns, the maw medallion, and the starbridge, a
-jumping puzzle room. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
+tall tapestries, colossal reliefs, cressets and carved columns, the maw medallion, the starbridge, a
+jumping puzzle room, windows between blocks and a storm lancet. What is left is under "What's left" at the end. ✅ marks what is built, ❌ what was
 tried and turned down, ⏸ what was tried and put off. The sample room this note first had, `hall-dressed`, became the `hall`. CLAUDE.md's
 "Blueprints" and "Level textures" describe what was built.
 
@@ -122,7 +122,7 @@ out where it is only part of the idea; ❌ what was tried and turned down.
 | ❌ **Ledges over overhangs** (Heretic's green ledge; rejected: tried in the shrine, the pool and the cistern, a slab on its own read as a block left in the room; jumping wants a room built for it, see step 23) | A floating slab, `box 1.0 1.5 marble`, over a recess with floor under it: a shelf the player jumps onto. Within one storey's 4 m it has to stay low. A true balcony needs two storeys | ¼ | recess cells too low for bodies are closed, which is fine |
 | **Two-storey rooms with galleries** | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
 | ✅ **Windows inside a block** (the chapel, treasury, outpost and the town's buildings) | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
-| ✅ **Windows between blocks** (bars, glass or a slit; about one every two levels, step 25) | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
+| ✅ **Windows between blocks** (bars, glass or a slit; about one every two or three levels, step 25) | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
 | ✅ **A room built for jumping** (the starbridge, step 24) | Invisible platforms (`phantom` boxes, hidden solids) outlined by stars, over deep water, to a reward island; jump links so the level checks see it | 2 | checked with jump links |
 | **Columns that break sight lines** | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
 | **Rooms that aren't rectangles** | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
@@ -386,10 +386,18 @@ flagstones: patterned floors are for edges and accents, not fills.
 25. ✅ **Windows between blocks** (src/windows.lisp). Window spots on the plain outer walls of the built rooms and
     corridors open where two blocks happen to stand with spots face to face, as a portal for light and sound with
     nothing walking through; every other spot stays wall. An opened window is iron bars (half the time: drawn only,
-    the 1.4 m opening too low for any creature, so shots and sight pass), a pane of quarry glass or a slit. Most spots
-    back onto caves and rivers, so about one opens every two levels; more would need spots in the caves' rock.
+    the 1.4 m opening too low for any creature, so shots and sight pass), a pane of quarry glass (a quarter of the
+    time) or a slit 0.5 m wide (a quarter). Opening one takes down any decal or tapestry over it. Most spots back
+    onto caves and rivers, so about one opens every two or three levels (22 in 60); more would need spots in the
+    caves' rock. The hall has none: a pilaster, a pillar, a brazier or a tapestry stands in front of every stretch
+    of its walls, and a window behind a column looked wrong.
 
 ![Bars between two rooms, and a slit](dungeon-variety/windows.jpg)
+![A glass window from the altar room, and a slit from a cell](dungeon-variety/windows-glass-slit.jpg)
+
+26. ✅ **The storm lancet.** A third stained-glass lancet, a forked bolt out of a storm cloud, shown by a block's
+    `look` in the flame's or the frost's place in the chapel and the treasury (`look-design`), so a third of each
+    show it.
 
 
 ## What's left
