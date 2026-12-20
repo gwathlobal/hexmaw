@@ -1809,7 +1809,14 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   censer under a sun of cinders, its wrists chained to its base, 6.5 m) on a 1.5 m plinth, the altar
   on a dais before it with two bronze censers at the statue's feet (its light), a trench of lava wall
   to wall across the nave with a bridge, two full-height pillars with carved bases and capitals, orange
-  cressets above the string course, the Temple's banners. To walk one: `(show-block
+  cressets above the string course, the Temple's banners. **The Chained King's vigil hall**
+  (`pantheon-chained-king`, 3 × 4 cells, two storeys): steps rise to a 1.25 m throne platform where the
+  god's statue sits (the horned king on a throne of skulls, sword point down, his wrists chained to it,
+  the refused crown of fangs at his feet, 6 m), two of the Wardens' iron vigil lanterns beside him (a
+  `lantern` prop, its cold flame his light), false doors (`relief-door`) either side of the platform,
+  the altar of vigil (a crown of horns chained shut) at the foot of the steps, two of the Wardens'
+  lancets in each side wall lit from a sealed gallery, their banner between, an unreached high walk
+  behind a parapet over each gallery and blue cressets. To walk one: `(show-block
   "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, its doorways sealed, the player
   at its south doorway.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
@@ -5844,6 +5851,19 @@ tools/gen_image.py art/pantheon/idol-cinder-sun.png --prompt "$(cat $P/idol-comm
 python3 tools/slice_frames.py art/pantheon/idol-cinder-sun-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-cinder-sun:1   # then censer=1.35 after the cressets in the props' command, restyled, its frame appended
 tools/gen_image.py art/pantheon/statue-cinder-sun.png --prompt "$(cat $P/statue-common.txt $P/statue-cinder-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/colossus-2.png --ref art/glass/lancet-ash-2.png --ref art/pantheon/altar-cinder-sun-1.png --size 1024x1536 -n 2
 python3 tools/slice_frames.py art/pantheon/statue-cinder-sun-1.png data/sprites/banner --pixel 3.68 --filter box --anchor bottom statue-cinder-sun:1 && tools/restyle.py --house data/sprites/banner/statue-cinder-sun.png
+```
+
+The Chained King's take the Wardens' window and pedestal, and the king relief for the statue; their blue keeps through
+`--cold`, and the lantern is 1.95 m so the props' cells stay 127 px:
+
+```bash
+tools/gen_image.py art/pantheon/altar-chained-king.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-chained-king.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-warden-2.png --ref art/textures/pedestal-warden-2.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; Image.open('art/pantheon/altar-chained-king-2.png').crop((113,0,2081,743)).save('/tmp/altar-ck.png')"
+tools/make_texture.py /tmp/altar-ck.png data/textures/altar-chained-king --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.3 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-chained-king.png --prompt "$(cat $P/idol-common.txt $P/idol-chained-king.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/glass/lancet-warden-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-chained-king-1.png /tmp/props --pixel 1 --filter box --cold --anchor bottom idol-chained-king:1   # lantern=1.95 after censer, appended
+tools/gen_image.py art/pantheon/statue-chained-king.png --prompt "$(cat $P/statue-common.txt $P/statue-chained-king.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/king-2.png --ref art/glass/lancet-warden-2.png --ref art/textures/pedestal-warden-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-chained-king-2.png data/sprites/banner --pixel 3.96 --filter box --cold --anchor bottom statue-chained-king:1 && tools/restyle.py --house data/sprites/banner/statue-chained-king.png
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

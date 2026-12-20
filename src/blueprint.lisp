@@ -111,9 +111,11 @@ face, never growing the level (windows.lisp), filled with bars, a pane of glass 
     ("cresset-3-fire" :height 1.0 :placed T :fire 0.8 :light (1.7 1.0 0.45 9.0))
     ("cresset-3-green" :height 1.0 :placed T :fire 0.8 :light (0.6 1.5 0.5 9.0) :embers :wildfire)
     ("cresset-3-blue" :height 1.0 :placed T :fire 0.8 :light (0.55 0.85 1.9 9.0) :embers :frost)
-    ;; The gods' idols, standing on their altars (art/pantheon/idol-*.png, pantheon.lisp): the Cinder
-    ;; Sun's bronze censer, its coals the altar's one light.
-    ("censer" :height 1.35 :fire 0.45 :light (2.0 1.05 0.45 9.0)))
+    ;; The gods' idols, standing by their statues (art/pantheon/idol-*.png, pantheon.lisp): the Cinder
+    ;; Sun's bronze censer, its coals the altar's light; the Chained King's iron vigil lantern, its
+    ;; flame cold.
+    ("censer" :height 1.35 :fire 0.45 :light (2.0 1.05 0.45 9.0))
+    ("lantern" :height 1.95 :light (0.8 1.0 1.8 9.0)))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a

@@ -1,0 +1,84 @@
+; The Chained King's vigil hall (pantheon.lisp): the Deepwardens' patron, the horned king who refused
+; the crown of fangs and was chained to the dungeon's hex to hold it. A hall two storeys tall: at its
+; north end steps rise to a throne platform, where the god's statue sits (banner.lisp's statues), his
+; wrists chained to his throne of skulls, the refused crown cast down at his feet, two of the Wardens'
+; iron vigil lanterns (a key hanging from each) burning cold beside him: the altar's light. False doors
+; with a closed maw either side of the platform. At the foot of the steps the altar of vigil, carved
+; with a crown of horns bound shut in chains. Each side wall holds two of the Wardens' lancets, lit
+; from a sealed gallery behind, with the Wardens' banner between them; above the galleries a high
+; walk behind a parapet, unreached, under blue cressets. No tag growth picks: the generator places it
+; itself (a set piece). Dressed: a plinth, a string course, a heavy cornice.
+cells 3 4
+storeys 2
+tags pantheon
+material dais 0.58 0.47 0.30
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+material stone 0.60 0.58 0.55
+material stair 0.55 0.52 0.48
+material relief-door 0.60 0.58 0.55
+material altar-chained-king 0.40 0.44 0.50
+dress plinth stone 0.4 0.1
+dress band frieze 4.5 0.5 0.2
+dress cornice frieze 0.6 0.3
+legend
+  ! door window                 ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
+  D wall relief-door            ; a false door with a closed maw in each north cell's wall
+  S box 0 1.25 floor, banner statue-chained-king 7.26  ; the god's statue on the throne platform (banner.lisp)
+  P box 0 1.25 floor            ; the throne platform
+  L box 0 1.25 floor, prop lantern                       ; the Wardens' vigil lanterns, the altar's light
+  2 box 0 0.83 stair            ; its steps
+  1 box 0 0.42 stair
+  d box 0 0.4 dais
+  A box 0 0.4 dais, box 0.4 1.1 altar-chained-king       ; the altar of vigil, 0.7 m over the dais
+  R box 0 0.4 dais, box 0.4 1.1 altar-chained-king, pickup reward
+  K glass lancet-warden 1.0     ; the Wardens' lancets
+  o box 0 1.0 wall, deco 3.5 4.5 wall                    ; the sealed gallery behind the glass
+  t box 0 1.0 wall, deco 3.5 4.5 wall, torch 2.8
+  + floor mosaic                ; a runner
+  I floor mosaic, spawn any north
+  m spawn any north 30
+  M spawn any north 30
+  $ pickup floor
+  B banner yard 3.1             ; the Deepwardens' banner (banner.lisp: the yard is their quarter)
+  p box 0 1.0 wall              ; the high walk's parapet
+  Q wall, cresset 1.4 0 2-blue  ; iron fire bowls burning cold over the band (props.lisp)
+  q wall, cresset 1.9 0 2-blue stone flat               ; the same over the high walk
+
+plan 0
+#DDDDDD##########DDDDDD#
+#......PSSSSSSSSP......#
+#......LPPPPPPPPL......#
+#......PPPPPPPPPP......#
+#......2222222222......#
+w......1111111111......e
+w....m.............M...e
+w.......dAARRAAd.......e
+####....dddddddd....####
+#otK.......++.......Kto#
+#oo#.......++.......#oo#
+#oo#B......++......B#oo#
+#oo#B......II......B#oo#
+#oo#.......++.......#oo#
+#otK.......++.......Kto#
+####$......++......$####
+#!!!!!!##ssssss##!!!!!!#
+
+plan 1
+########################
+#                      #
+#                      #
+#                      #
+Q                      Q
+#                      #
+#                      #
+#                      #
+####                ####
+q..p                p..q
+#..p                p..#
+#..p                p..#
+#..p                p..#
+#..p                p..#
+q..p                p..q
+####                ####
+####Q##############Q####

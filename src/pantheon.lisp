@@ -6,7 +6,8 @@
 ;;; levels of a run, a god at most once a run.
 
 (defparameter *pantheon-blocks*
-  '(("the Cinder Sun" "pantheon-cinder-sun"))
+  '(("the Cinder Sun" "pantheon-cinder-sun")
+    ("the Chained King" "pantheon-chained-king"))
   "Each god's name and its rooms (blocks tagged pantheon), tried in turn.")
 
 (defparameter *pantheon-chance* 0.4

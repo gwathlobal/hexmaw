@@ -120,6 +120,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw altar-cinder-sun) image #p"textures/altar-cinder-sun.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw altar-chained-king) image #p"textures/altar-chained-king.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw column-base-skull) image #p"textures/column-base-skull.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw column-base-bones) image #p"textures/column-base-bones.png"
@@ -199,6 +201,7 @@ toward the whiteout's in one."
     ;; cult's altar is, lifted 0.4 m on a 1.25 m texture, so it fits a box from a 0.4 m dais to 1.1 m;
     ;; a seam at the texture's left edge, so any altar on the half metre shows whole panels.
     (:altar-cinder-sun altar-cinder-sun pillar-stone pillar-stone)
+    (:altar-chained-king altar-chained-king stair-tread stair-tread)
     ;; A free-standing pillar's base and capital (blueprint.lisp's `dress columns`), plain dressed
     ;; stone, which a block's looks make carved: a 0.75 m strip of four 0.5 m panels a 2 m texture,
     ;; turned a quarter metre so a panel's middle is on the half metre, as a pillar's edges are; the
