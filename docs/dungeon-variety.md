@@ -124,7 +124,7 @@ out where it is only part of the idea; ❌ what was tried and turned down.
 | ✅ **Windows inside a block** (the chapel, treasury, outpost and the town's buildings) | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
 | ✅ **Windows between blocks** (bars, glass or a slit; about one every two or three levels, step 25) | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
 | ✅ **A room built for jumping** (the starbridge, step 24) | Invisible platforms (`phantom` boxes, hidden solids) outlined by stars, over deep water, to a reward island; jump links so the level checks see it | 2 | checked with jump links |
-| **Columns that break sight lines** | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
+| ⏸ **Columns that break sight lines** (postponed) | Possible now. Use more of them in more rooms | — | keep 1.5 m clear |
 | ✅ **Rooms that aren't rectangles** (an octagonal chamber, a cross and an apse hall, step 27) | 45° pairs, as the caves use: chamfered corners, octagonal chambers, apses. `chapel` already does it | ¼ a room | none |
 | ✅ **A dressing pass** (below) | | 2 to 3 | deco only below 2.5 m |
 
