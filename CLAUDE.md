@@ -1018,9 +1018,10 @@ real time instead.
   bodies don't; **glass** is a pane of glass.lisp, broken as any. Opening one takes down the decals and banners laid
   over it (`clear-window-wall`). Trim across a window's wall (the plinth, the cornice) is ordinary wall, not its plug.
   Windows stay out of the walking checks (`unreachable-doorways`, `block-problems`) and are never the gallery's way in.
-  Spots are on every plain stretch of outer wall of the built rooms and corridors (the chamber, cell, crypt, hall,
+  Spots are on every plain stretch of outer wall of the built rooms and corridors (the chamber, cell, crypt,
   shrine, reliquary, vestry, forge, balcony, the altar room, corridors, corners, tees, the narrow passages); caves,
-  rivers and set pieces have none. Most spots back onto rock, so about one window opens every two levels (32 in 60
+  rivers and set pieces have none, nor the hall, where pilasters, pillars, braziers or tapestries stand in front of
+  every stretch: a window must not open behind anything standing against its wall. Most spots back onto rock, so about one window opens every two levels (32 in 60
   levels of run seeds 1 to 15). `*windows*` lists a level's opened windows and their fills.
 - `src/phantoms.lisp` (after decals.lisp): invisible platforms, and the starbridge, the jumping puzzle built round them
   (`data/blueprints/starbridge.txt`, 4 × 4 cells, three storeys: a walkway with four doorways round deep water, a stair up

@@ -21,7 +21,6 @@ look bare medallion floor
 dress plinth marble 0.4 0.1
 dress cornice frieze
 legend
-  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   Z box 0 0.8 stone, hang 3.2 beam, prop brazier   ; a brazier on a raised corner (props.lisp)
   Y hang 3.2 beam, prop amphora 30                ; an amphora in an aisle
   o box 0 top pillar                        ; a pillar
@@ -42,10 +41,10 @@ legend
   V hang 3.2 beam, banner war 3.1 40
 
 plan 0
-#!!!!!!##!!!!!!##nnnnnn##!!!!!!##!!!!!!#
-!,+ZZ++,,,oo................oo,,,++ZZ+,!
-!,+++++,,,aa................aa,,,+++++,!
-!phhhhh$$,oot..............too,$$hhhhhp!
+#################nnnnnn#################
+#,+ZZ++,,,oo................oo,,,++ZZ+,#
+#,+++++,,,aa................aa,,,+++++,#
+#phhhhh$$,oot..............too,$$hhhhhp#
 #,,,,,,,,,aa................aa,,,,,,,,,#
 T,,,,,,,,,aa................aa,,,,,,,,,T
 #,YY,,,,,,aa.|mm|||||||||||.aa,,,,,,YY,#
@@ -59,7 +58,7 @@ w,,,,,,,,,aa.||_MMMMMMMM_||.aa,,,,,,,,,e
 #,YY,,,,,,aa.|||||||||||mm|.aa,,,,,,YY,#
 T,,,,,,,,,aa................aa,,,,,,,,,T
 #,,,,,,,,,aa................aa,,,,,,,,,#
-!p,,,,,$$,oot..............too,$$,,,,,p!
-!,,,,,,,,,aa................aa,,,,,,,,,!
-!,,WW,,,,,oo................oo,,,,,VV,,!
-#!!!!!!##!!!!!!##ssssss##!!!!!!##!!!!!!#
+#p,,,,,$$,oot..............too,$$,,,,,p#
+#,,,,,,,,,aa................aa,,,,,,,,,#
+#,,WW,,,,,oo................oo,,,,,VV,,#
+#################ssssss#################
