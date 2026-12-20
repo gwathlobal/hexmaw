@@ -1,0 +1,68 @@
+; A nave two storeys tall with a gallery 2 m deep along each long wall, on pillars, and
+; a bridge across the nave a third of the way along, joining the galleries and the two
+; upper doorways. A stair climbs the middle of the nave to the bridge. The north wall
+; rises the full 9 m, for a tall hanging; casters shoot down from the galleries.
+cells 4 4
+storeys 2
+tags room
+weight 1
+material stone 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material frieze 0.60 0.58 0.55
+dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
+dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, over the open nave
+dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
+legend
+  P box 0 top pillar                  ; the galleries' pillars
+  x stairs north 0 5                  ; up the nave to the bridge
+  B hang 3.6 wall                     ; the bridge's masonry under its floor
+  r box 0 0.9 wall, deco 0.9 1.0 stair  ; a gallery's parapet, capped in slabs
+  b prop brazier
+  Z banner tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, a quarter of the time none (banner.lisp)
+  Q wall, cresset 1.4 35 2               ; an iron fire bowl over the band, its fire rolled, a third of the time none (props.lisp)
+  q wall, cresset 1.9 35 2 stone flat     ; the same over a gallery: the slab alone, its fire under the roof
+  i spawn any-ogre south
+  m spawn any-ogre south 30
+  h spawn harpy|gale-wraith south 50
+  a spawn acolyte|arc-votary east 50
+  A spawn acolyte|arc-votary west 50
+  $ pickup floor
+  & pickup reward
+
+plan 0
+################################
+#......$$......ZZ..............#
+T........mm....................T
+#..............................#
+#...PP....................PP...#
+#.....BBBBBBBBBBBBBBBBBBBB.....#
+#.....BBBBBBBBBBBBBBBBBBBB.....#
+#.....BBBBBBBBBBBBBBBBBBBB.....#
+#...PP.......xxxxxx.......PP...#
+w............xxxxxx............e
+w............xxxxxx.hh.........e
+w............xxxxxx............e
+#...PP.......xxxxxx.......PP...#
+#............xxxxxx............#
+T.....................ii.......T
+#.$$...........................#
+#########ssssss#################
+
+plan 1
+#########Q############Q#########
+#.bb.r                    r.bb.#
+q....r                    r....q
+#.&&.r                    r....#
+#....r                    r....#
+w..............................e
+w..............................e
+w..............................e
+#....r                    r....#
+#....r                    r....#
+#....r                    r.AA.#
+#.aa.r                    r....#
+#....r                    r....#
+q....r                    r.&&.q
+#....r                    r....#
+#.bb.r                    r.bb.#
+#########Q############Q#########

@@ -417,11 +417,21 @@ flagstones: patterned floors are for edges and accents, not fills.
     trim and the cressets' corbels.
 
 
+29. ✅ **A galleried hall.** `galleried-hall`, a two-storey room outside the high quarter: a 9 m nave with a gallery
+    along each long wall (2 m to walk behind a parapet, on pillars), a 3 m bridge across a third of the way along that
+    joins the galleries and the two upper doorways, and a stair up the middle of the nave to it. No gallery on the
+    north wall, which rises the full 9 m for a tall hanging, so from the floor the nave is open overhead (a first
+    demo with galleries on three walls read as narrow). Fire bowls over the band, braziers at the galleries' ends;
+    casters on the galleries and half the time a flyer in the nave. The bridge has no parapet (one would take a whole
+    1 m row off it).
+
+![The galleried hall: the stair to the bridge, the bridge, a gallery, an aisle, under the bridge](dungeon-variety/galleried-hall.jpg)
+
 ## What's left
 
 - ⏸ **Light level by area**: per-block brightness and a colour cast, put off after the demo.
 - **Themes by level or wing**: the same blocks remapped at placement (a temple wing, a mine), variety between levels.
 - **A sky and courtyards**: the biggest change in kind, about five days together.
-- **Two-storey rooms with galleries** outside the high quarter, and **vertical shafts**.
+- **Vertical shafts**; more two-storey rooms like the galleried hall.
 - **A floor border** one cell in from the walls, by the dressing pass, and **tinted textured materials**
   (`enter-piece` still draws a textured surface in white).

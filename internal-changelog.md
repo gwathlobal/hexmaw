@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A galleried hall (`galleried-hall`, 4 × 4 cells, two storeys): a 9 m nave with a gallery along each long wall on pillars, parapets capped in slabs, a bridge across joining the galleries and two upper doorways, a stair up the nave to it, fire bowls over the band and braziers on the galleries; casters on the galleries, half the time a flyer in the nave. Weight 1, any level.
+
 - Three rooms that aren't rectangles, drawn with 45° walls: `chamber-octagon` (the chamber with its corners cut, a brazier on a dais), `chamber-cross` (four arms off a crossing, solid corner blocks) and `apse-hall` (a half-octagon apse round an altar on a dais, a cult priest, braziers at its mouth, benches). About one each every five levels.
 
 - The starbridge comes only from level 3 of a run on (`*starbridge-min-depth*`): about one run in three has one.

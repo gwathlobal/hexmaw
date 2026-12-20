@@ -6112,8 +6112,11 @@ stone benches), `reliquary` (a front room with full doorways, a stone screen wit
 a sanctum behind it with a narrow doorway out: an ogre stops at the screen), `shrine` (dais), `hall` (an arcade of pillars under a marble architrave, timber-ceiled aisles, a coffered, flagged nave sunk a step in its middle inside an inlaid rim, raised north corners; a knight, acolyte, harpy, necromancer or ogre), `crypt`
 (sarcophagi), `forge` (a lava channel across it, 3 m: a running jump clears it, with a
 bridge and banks to every doorway), `ice-hall` (a sheet of ice ringed by a stone rim, pillars on
-the ice) and `balcony` (two storeys, a ledge all round over an open floor, and a stair
-up to it); caves `cave` (wavy 45° walls, an octagonal pillar, an octagonal shelf and
+the ice), `balcony` (two storeys, a ledge all round over an open floor, and a stair
+up to it) and `galleried-hall` (4 × 4, two storeys: a 9 m nave, a gallery 2 m deep with a parapet along each long wall
+on pillars, a 3 m bridge across a third of the way along joining them and the two upper doorways, a stair up the
+nave's middle to it, the north wall open to the roof for a tall hanging; its stair takes 6 m of floor for its 5 m,
+as the kit's `stair` does: in 5 m the walking grid couldn't climb it); caves `cave` (wavy 45° walls, an octagonal pillar, an octagonal shelf and
 hanging rock, a lava pool against the rock and a dry pit, both with 45° shores), `lava-lake`
 (a causeway with 45° edges across lava, a bridge east) and
 `cave-passage` (a corridor at 45°, 2 × 2 cells), `grotto` (small, a diamond column),
