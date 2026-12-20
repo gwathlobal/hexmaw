@@ -61,14 +61,15 @@ climbs it), or with FALSE its stars alone."
 
 (defparameter *starbridge-blocks* '("starbridge") "The rooms built round the invisible platforms.")
 (defparameter *starbridge-everywhere* NIL "Debug: every level that may have a starbridge tries for one.")
+(defparameter *starbridge-min-depth* 3 "The first level of a run (*RUN-DEPTH*) a starbridge may be on.")
 
 (defun starbridge-pieces (entry seed)
-  "The starbridge as a set piece for the level of ENTRY built from SEED, if its roll comes up: from
-35% of the level's rooms on and 5 blocks in."
+  "The starbridge as a set piece for the level of ENTRY built from SEED, if its roll comes up, from
+level *STARBRIDGE-MIN-DEPTH* of a run on: from 35% of the level's rooms on and 5 blocks in."
   (let ((chance (getf entry :starbridge-chance)))
     ;; Never the settlement's level: it borrows the next level's keys, and its small wing ran out of
     ;; pickup spots round a starbridge.
-    (when (and chance (not (getf entry :core)) (or *starbridge-everywhere*
+    (when (and chance (not (getf entry :core)) (<= *starbridge-min-depth* *run-depth*) (or *starbridge-everywhere*
                           (< (random 1.0 (sb-ext:seed-random-state (logxor seed #x5BB1D))) chance)))
       (list (list "a starbridge" *starbridge-blocks* 0.35 5)))))
 

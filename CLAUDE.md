@@ -1040,7 +1040,7 @@ real time instead.
   from it or onto it from (`*jump-across*` 3 m between cell centres, `*jump-rise*` 0.8 m up, a clear line, not water), in
   `*nav-jump-links*` (nav.lisp), and `nav-reached` follows them for the player's body only (`*nav-jump-body*`), so the
   doorway, pickup and exit checks see the island; no monster uses them. A level whose entry has `:starbridge-chance`
-  (0.25 on a run's three levels, never the settlement's, which borrows them) rolls for one from its seed on a random state of its own (`starbridge-pieces`), a set
+  (0.25 on a run's levels from level 3 on, `*starbridge-min-depth*`, never the settlement's, which borrows them) rolls for one from its seed on a random state of its own (`starbridge-pieces`), a set
   piece from 35% of its rooms on and 5 blocks in; over run seeds 1 to 30 it went in 5 to 14 blocks deep whenever the roll
   came up. `*starbridge-everywhere*` tries on every level. Run seed 9 has one on level 1. Nothing is saved.
 - `src/footing.lisp`: moving on a slippery footing, Hexen's ice. A footing (`*footings*`,

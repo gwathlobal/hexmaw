@@ -376,8 +376,8 @@ flagstones: patterned floors are for edges and accents, not fills.
     half see-through stone while stood on, round the room to a floating island with two found items, never
     plain (`pickup treasure`). Two clusters of stars have nothing under them. A fall is a swim back to the
     walkway. A flyer and sometimes imps harry the jumper, and half the time a caster stands on the island. The
-    level checks follow the player's jumps (jump links), so the island counts as reachable. A set piece on about
-    a quarter of a run's levels, never the settlement's. A pink and blue glow on the platform underfoot was
+    level checks follow the player's jumps (jump links), so the island counts as reachable. A set piece on a
+    quarter of a run's levels from level 3 on (about one run in three), never the settlement's. A pink and blue glow on the platform underfoot was
     tried first; plain stone read better.
 
 ![The starbridge from its landing: the platforms' stars, the island beyond](dungeon-variety/starbridge.jpg)
