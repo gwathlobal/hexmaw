@@ -532,7 +532,7 @@ of (vertex-data faces), newest first. NIL enters each piece on its own.")
 (defparameter *relief-chance* 45
   "Percent of a blueprint's `relief` walls that show a relief on a generated level; the rest are
 plain wall. Elsewhere (the gallery, the debug level) every one does.")
-(defparameter *reliefs* '("relief-skull" "relief-mural")
+(defparameter *reliefs* '("relief-skull" "relief-mural" "relief-eye")
   "The reliefs a `relief` wall may show, each as likely: those standing on a room's plinth.")
 
 (defun point-roll (point salt)

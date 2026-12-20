@@ -102,6 +102,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw relief-mural) image #p"textures/relief-mural.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw relief-eye) image #p"textures/relief-eye.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw frieze) image #p"textures/frieze.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw marble) image #p"textures/marble.png"
@@ -125,6 +127,8 @@ toward the whiteout's in one."
 (define-asset (hexmaw altar-elements) image #p"textures/altar-elements.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw altar-coin) image #p"textures/altar-coin.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw altar-wyrm) image #p"textures/altar-wyrm.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw floor-coin) image #p"textures/floor-coin.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
@@ -179,10 +183,12 @@ toward the whiteout's in one."
     ;; cell's wall on any storey: a storey-tall wall across a cell, standing on its floor.
     (:descent-arch descent-arch wall-stone wall-stone)
     ;; Reliefs, panels as the descent's arch is, but standing on a room's 0.4 m plinth: a horned
-    ;; skull, a false door and a faded mural, each under 3.4 m, so under a 4 m room's cornice.
+    ;; skull, a false door, a faded mural and the Wyrm's eye in its coils, each under 3.4 m, so
+    ;; under a 4 m room's cornice.
     (:relief-skull relief-skull wall-stone wall-stone)
     (:relief-door relief-door wall-stone wall-stone)
     (:relief-mural relief-mural wall-stone wall-stone)
+    (:relief-eye relief-eye wall-stone wall-stone)
     ;; Trim (a blueprint's dress lines): a carved band 0.5 m tall, repeating every 0.5 m up, so
     ;; it fits a cornice whose foot is on the half metre (3.5 m under a 4 m ceiling, 2.5 m under 3).
     (:frieze frieze dressed-stone dressed-stone)
@@ -211,6 +217,7 @@ toward the whiteout's in one."
     ;; The tame three's: three panels, flame, star and bolt, a 1.5 m texture.
     (:altar-elements altar-elements marble-white marble-white)
     (:altar-coin altar-coin stair-tread stair-tread)
+    (:altar-wyrm altar-wyrm marble-black marble-black)
     ;; The Halved Coin's mosaic in the middle of a 4 m flagstone tile, as the maw medallion is.
     (:coin wall-stone floor-coin ceiling-stone)
     ;; A free-standing pillar's base and capital (blueprint.lisp's `dress columns`), plain dressed

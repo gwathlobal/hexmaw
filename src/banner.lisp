@@ -23,10 +23,10 @@
 (define-asset (hexmaw banner-free-company) image #p"sprites/banner/free-company.png"
   :min-filter :nearest :mag-filter :nearest)
 
-(defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower" "tall-offering" "tall-schism"
+(defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower" "tall-offering" "tall-schism" "tall-shadow" "tall-tarry"
                              "relief-colossus" "relief-king" "relief-wyrm" "statue-cinder-sun" "statue-chained-king"
                              "statue-elements" "god-flame" "god-bolt" "god-triad"
-                             "statue-coin" "statue-black-sun")
+                             "statue-coin" "statue-black-sun" "statue-wyrm")
   "The tapestries a blueprint's banner may name: the Maw's cult feeding it, a noble house's hunt,
 knights holding a gate against imps, and a map of the way down; and for the high quarter's tall walls,
 three long hangings about 3.4 m wide and 6.5 m tall: the descent into the Maw, a giant with a maul, and
@@ -54,6 +54,10 @@ Each is sprites/banner/tapestry-NAME, a relief, a statue or a god's banner sprit
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw tapestry-tall-schism) image #p"sprites/banner/tapestry-tall-schism.png"
   :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-tall-shadow) image #p"sprites/banner/tapestry-tall-shadow.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-tall-tarry) image #p"sprites/banner/tapestry-tall-tarry.png"
+  :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw relief-colossus) image #p"sprites/banner/relief-colossus.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw relief-king) image #p"sprites/banner/relief-king.png"
@@ -76,6 +80,8 @@ Each is sprites/banner/tapestry-NAME, a relief, a statue or a god's banner sprit
   :min-filter :nearest :mag-filter :nearest)
 
 (define-asset (hexmaw statue-black-sun) image #p"sprites/banner/statue-black-sun.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw statue-wyrm) image #p"sprites/banner/statue-wyrm.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw god-flame) image #p"sprites/banner/god-flame.png"
   :min-filter :nearest :mag-filter :nearest)

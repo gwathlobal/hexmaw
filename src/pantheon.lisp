@@ -10,7 +10,8 @@
     ("the Chained King" "pantheon-chained-king")
     ("the Brazier, the Star and the Bolt" "pantheon-elements")
     ("the Halved Coin" "pantheon-coin")
-    ("the Black Sun" "pantheon-black-sun"))
+    ("the Black Sun" "pantheon-black-sun")
+    ("the Wyrm" "pantheon-wyrm"))
   "Each god's name and its rooms (blocks tagged pantheon), tried in turn.")
 
 (defparameter *pantheon-chance* 0.4

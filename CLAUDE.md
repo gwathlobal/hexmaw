@@ -1840,7 +1840,15 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   on a dais in the pit between two offering stands, obsidian suns ringed by crimson candles (`sun-stand`,
   its light), skulls and bones round it, and the cult's tapestries of the offering and the schism
   (`tall-offering`, `tall-schism`, which the high quarter's tall walls roll too) facing each other over
-  the pit. To walk
+  the pit. **The Wyrm's descent** (`pantheon-wyrm`, 3 × 4 cells, two storeys, 10 m): the south doorway
+  opens a storey up onto the head of a grand stair 4 m wide running down the middle of the hall with
+  open space either side, into a hall flooded a hand deep (`shallow`) to the walls; at the bottom the
+  god's statue, the Wyrm coiled on itself with pilgrims walking down a helix stair round its coils, the
+  slate altar carved with serpents coiled round eyes (`altar-wyrm`, unpainted) between two bronze
+  serpent braziers burning venom green (`serpent-brazier`, its light), orange fire bowls above, doorways
+  west and east at the bottom, so the room joins two storeys; the cult's tapestries of the pilgrim whose
+  shadow is winged and of those who stopped on the way down (`tall-shadow`, `tall-tarry`, in the high
+  quarter's pool too), and each aisle ending under the landing at the Wyrm's eye (`relief-eye`). To walk
   one: `(show-block
   "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, on the 4 m grid as a generated
   level places it (so a floor picture on a cell's middle shows whole), its doorways sealed, the player
@@ -4677,14 +4685,16 @@ tools/make_texture.py art/descent/door-1.png data/textures/descent-arch --metres
 ```
 
 The **reliefs** are panels too: a horned skull over a shelf (`relief-skull`), a faded mural of a
-procession to the Maw (`relief-mural`), both standing 0.4 m up on a room's plinth (`--lift`) and under
+procession to the Maw (`relief-mural`), the Wyrm's eye in its coils (`relief-eye`), all standing 0.4 m up on a room's plinth (`--lift`) and under
 3.4 m, so under a 4 m room's cornice, and a false door, sealed stone carved as a door under a fanged
 tympanum (`relief-door`), on the floor. A blueprint draws one with a wall character of that material
 across a cell's wall (`D wall relief-door`, the shrine's south-west cell), or of the material `relief`,
 which each placement rolls from where the wall stands (`piece-material`, blocks.lisp, on `point-roll`,
-the hash props' skips use): a skull or a mural (`*reliefs*`) `*relief-chance*` (45) percent of the time
+the hash props' skips use): a skull, a mural or the eye (`*reliefs*`) `*relief-chance*` (45) percent of the time
 on a generated level and plain wall otherwise, always a relief elsewhere. The chamber's two north cells
-flanking its doorway are `relief` walls. Generated from
+flanking its doorway are `relief` walls, and the treasury's behind its altar. No relief is painted: the eye came with
+an amber iris, given the stone's hue and saturation before the texture is made (the Wyrm's altar front likewise).
+Generated from
 `art/prompts/relief-common.txt` and `relief-<name>.txt` with the style anchor and the wall stone as
 references:
 
@@ -4693,6 +4703,8 @@ P=art/prompts; tools/gen_image.py art/relief/skull.png --prompt "$(cat $P/relief
 tools/make_texture.py art/relief/skull-1.png data/textures/relief-skull --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
 tools/make_texture.py art/relief/mural-1.png data/textures/relief-mural --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
 tools/make_texture.py art/relief/door-1.png data/textures/relief-door --metres 4 --panel 2.2 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
+python3 -c "from PIL import Image; import numpy as np; im=Image.open('art/relief/eye-1.png').convert('RGB'); a=np.array(im); hsv=np.array(im.convert('HSV')).astype(float); h,s,v=hsv[...,0],hsv[...,1],hsv[...,2]; mag=(a[...,0]>200)&(a[...,2]>200)&(a[...,1]<80); amber=(h>8)&(h<32)&(s>90)&(v>60)&~mag; stone=~amber&~mag&(v>40); h[amber]=np.median(h[stone]); s[amber]=np.median(s[stone]); v[amber]*=0.8; Image.fromarray(np.dstack([h,s,v]).clip(0,255).astype('uint8'),'HSV').convert('RGB').save('/tmp/eye-bare.png')"
+tools/make_texture.py /tmp/eye-bare.png data/textures/relief-eye --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wall-stone.png --period 5 --palette art/style/palette.txt
 ```
 
 `beam` (`timber`) has its grain running along x: a beam turned to run along z shows the
@@ -5828,7 +5840,7 @@ The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, abou
 8.2 m nearly to the floor, the band broken behind them (`tall-hanging-p`, `cut-runs`, blueprint.lisp, the cut kept as
 `deco_bandgap_` pieces that `place-block` puts back where nothing hangs); a banner may name a choice, `a|b|c`,
 rolled from where it hangs (`banner-choice`), passing over what its block has hung already (`*room-hangings*`), so a
-room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|tall-offering|tall-schism|relief-colossus|relief-king|relief-wyrm`, 25% none;
+room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|tall-offering|tall-schism|tall-shadow|tall-tarry|relief-colossus|relief-king|relief-wyrm`, 25% none;
 `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
 and `tapestry-tall-<name>.txt`, 1024 × 1536:
 
@@ -5851,6 +5863,10 @@ python3 tools/slice_frames.py art/tapestry/tall-schism-1.png data/sprites/banner
 tools/fade_cloth.py --saturation 100 --value 70 data/sprites/banner/tapestry-tall-{offering,schism}.png
 tools/restyle.py --house data/sprites/banner/tapestry-tall-{offering,schism}.png
 ```
+
+The Wyrm's pair, in the descent tapestry's violet and stars (`tall-shadow`, a pilgrim going down whose shadow alone
+is a winged serpent, shed skins on the steps behind him; `tall-tarry`, pilgrims withered where they stopped on the
+upper landings while the living walk on down to the eye), the same way, `shadow-1` and `tarry-2`, faded alike.
 
 The tall hall's colossal relief (`relief-colossus`, 3.7 × 5.6 m, a banner sprite that never turns, the
 band broken behind it) is one picture from `relief-common.txt` and `relief-colossus.txt`, darkened and greyed
@@ -5948,6 +5964,22 @@ tools/gen_image.py art/pantheon/statue-black-sun.png --prompt "$(cat $P/statue-c
 python3 tools/slice_frames.py art/pantheon/statue-black-sun-2.png data/sprites/banner --pixel 3.41 --filter box --anchor bottom statue-black-sun:1 && tools/restyle.py --house data/sprites/banner/statue-black-sun.png
 tools/gen_image.py art/pantheon/idol-black-sun.png --prompt "$(cat $P/idol-common.txt $P/idol-black-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/tapestry/maw-1.png --size 1024x1536 -n 2
 python3 tools/slice_frames.py art/pantheon/idol-black-sun-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-black-sun:1   # sun-stand=1.95 after lamp-stand, appended
+```
+
+The Wyrm's take the cult's tapestry of the descent (`art/tapestry/descent-1.png`) and the wyrm relief. Asked to turn
+the statue's pilgrims round, the generator faced them all one way, so its stair is a helix seen from the front, every
+stretch running down to the right (`statue-wyrm-helix.txt`, the first take as the reference). The altar's amber eyes
+are given the slate's colour as the eye relief's are:
+
+```bash
+tools/gen_image.py art/pantheon/statue-wyrm.png --prompt "$(cat $P/statue-common.txt $P/statue-wyrm.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-cinder-sun-1.png --ref art/tapestry/descent-1.png --size 1024x1536 -n 2
+tools/gen_image.py art/pantheon/statue-wyrm-helix.png --prompt "$(cat $P/statue-wyrm-helix.txt $P/style-common.txt)" --ref art/pantheon/statue-wyrm-1.png --ref art/style/anchor.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-wyrm-helix-1.png data/sprites/banner --pixel 3.43 --filter box --anchor bottom statue-wyrm:1 && tools/restyle.py --house data/sprites/banner/statue-wyrm.png
+tools/gen_image.py art/pantheon/altar-wyrm.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-wyrm.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/tapestry/descent-1.png --ref art/relief/wyrm-1.png --size 1536x1024 -n 2
+# crop((22,0,2022,743)) of art/pantheon/altar-wyrm-1.png, its amber made slate as relief-eye's is (Level textures), into /tmp/altar-wyrm-bare.png
+tools/make_texture.py /tmp/altar-wyrm-bare.png data/textures/altar-wyrm --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.2 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-wyrm.png --prompt "$(cat $P/idol-common.txt $P/idol-wyrm.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/wyrm-1.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-wyrm-2.png /tmp/props --pixel 1 --filter box --anchor bottom idol-wyrm:1   # serpent-brazier=1.95 after sun-stand, appended
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

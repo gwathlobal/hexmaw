@@ -1,0 +1,78 @@
+; The Wyrm's descent (pantheon.lisp): the thing that waits at the bottom, which rewards one act only:
+; going down. The south doorway opens a storey up onto the head of a grand stair 4 m wide that runs
+; down through open space, nothing either side of it, into a hall flooded a hand deep; at the
+; bottom, on the north wall, the god's statue (banner.lisp's statues), the Wyrm coiled on itself with
+; its single amber eye, rises from the water, and before it on a dais the altar of slate carved with
+; coiled serpents round amber eyes, between two bronze serpent braziers burning venom green, the
+; altar's light. Doorways west and east at the bottom, so the room joins two storeys. The cult's
+; tall tapestries of the descent hang on the side walls; fire bowls above. No tag growth
+; picks: the generator places it itself (a set piece). The aisles either side of the stair end
+; under the landing at the Wyrm's eye, carved in the wall. Dressed: a plinth, a string course, a
+; heavy cornice.
+cells 3 4
+storeys 2
+ceiling 5
+tags pantheon
+material dais 0.58 0.47 0.30
+material frieze 0.60 0.58 0.55
+material stone 0.60 0.58 0.55
+material stair 0.55 0.52 0.48
+material altar-wyrm 0.38 0.34 0.40
+material relief-eye 0.46 0.41 0.36
+dress plinth stone 0.4 0.1
+dress band frieze 4.5 0.5 0.2
+dress cornice frieze 0.6 0.3
+legend
+  S box 0 1.0 floor, banner statue-wyrm 7.95          ; the god's statue on its plinth (banner.lisp)
+  d box 0 0.4 dais
+  K box 0 0.4 dais, prop serpent-brazier              ; the serpent braziers, the altar's light (props.lisp)
+  A box 0 0.4 dais, box 0.4 1.1 altar-wyrm            ; the altar, 0.7 m over the dais
+  R box 0 0.4 dais, box 0.4 1.1 altar-wyrm, pickup reward
+  z stairs south 0 5 stair                            ; the grand stair, down from the doorway
+  ~ shallow                                           ; the flooded hall either side of it
+  X shallow, banner tall-shadow 8.2                    ; the cult's tall tapestries of the descent (banner.lisp)
+  Y shallow, banner tall-tarry 8.2
+  m shallow, spawn any north 30
+  M shallow, spawn any north 30
+  i shallow, spawn any north
+  $ shallow, pickup floor
+  Q wall, cresset 1.4 0 2-fire  ; iron fire bowls (props.lisp)
+  E wall relief-eye             ; the Wyrm's eye in its coils, carved at each aisle's dead end
+
+plan 0
+########################
+#......SSSSSSSSSS......#
+#.......dddddddd.......#
+#.......KdAARAdK.......#
+#~~~~~~~........~~~~~~~#
+w~~~~~~~zzzzzzzz~~~~~~~e
+w~~~m~~~zzzzzzzz~~~M~~~e
+w~~~~~~~zzzzzzzz~~~~~~~e
+#~~~~~~~zzzzzzzz~~~~~~~#
+#~~~~~~~zzzzzzzz~~~~~~~#
+#X~~~~~~zzzzzzzz~~~~~~Y#
+#~~~~~~~zzzzzzzz~~~~~~~#
+#~~~~~~~zzzzzzzz~~~~~~~#
+#$~~~~~~########~~~~~~$#
+#~~~~i~~########~~~~~~~#
+#~~~~~~~########~~~~~~~#
+#EEEEEEE########EEEEEEE#
+
+plan 1
+###Q################Q###
+#                      #
+#                      #
+Q                      Q
+#                      #
+#                      #
+#                      #
+Q                      Q
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#       ........       #
+#       ........       #
+#       ........       #
+#########ssssss#########
