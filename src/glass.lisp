@@ -17,6 +17,10 @@
      :light (1.0 0.42 0.15))
     ("lancet-frost" :texture glass-lancet-frost :ramps (:glass-blue :glass-blue :glass-blue :glass-violet :glass-teal)
      :light (0.3 0.5 1.0))
+    ;; A forked bolt out of a storm cloud: shown in a chapel's or treasury's look, in the flame's or
+    ;; the frost's place (blocks.lisp's LOOK-DESIGN).
+    ("lancet-storm" :texture glass-lancet-storm :ramps (:glass-blue :glass-blue :glass-violet :glass-gold :glass-gold :glass-teal)
+     :light (0.6 0.6 1.0))
     ("rose-maw" :texture glass-rose-maw :ramps (:glass-violet :glass-violet :glass-red :glass-red :glass-gold)
      :light (0.8 0.3 0.6))
     ("quarry" :texture glass-quarry :ramps (:glass-gold :glass-gold :glass-gold :glass-green)
@@ -97,6 +101,9 @@ spark ramps its shards are, drawn from at random, and its lamp's colour.")
              collect `(define-asset (hexmaw ,(intern (format NIL "~a-PIECES" name) '#:hexmaw)) image
                           ,(pathname (format NIL "textures/glass/glass-~(~a~)-pieces.png" design))
                         :min-filter :nearest :mag-filter :nearest :wrapping :clamp-to-edge))))
+
+;; The storm lancet, a look's in place of the flame's or the frost's.
+(define-glass-assets lancet-storm)
 
 ;; The town watch's windows (banner.lisp).
 (define-glass-assets watch-ash watch-warden)

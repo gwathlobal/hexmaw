@@ -837,7 +837,7 @@ real time instead.
   one. Its solid (`add-pane`) is `*pane-thickness*` (0.2 m: at 0.1 a line tested every 0.1 m
   stepped through it) with the strike kind `:glass`, and `pane-of-solid` finds the pane from it.
   Intact, it is a wall to everything, sight included. A design is `hexmaw.blueprint:*glass-designs*`
-  (name, width and height: `lancet-flame` and `lancet-frost` 1 × 2.5 m, `rose-maw` 2 × 2,
+  (name, width and height: `lancet-flame`, `lancet-frost` and `lancet-storm` 1 × 2.5 m, `rose-maw` 2 × 2,
   `quarry` 1 × 1.5, and one for each faction of the settlement: the Ashen Temple's `lancet-ash` (a
   censer's smoke and embers under a sun of cinders) and the Deepwardens' `lancet-warden` (a lantern on
   a staff and a key over a stair into the deep), 1 × 2.5, and the Free Company's `company` (a halved
@@ -4498,6 +4498,7 @@ the frame: the rose's round rim, 5 texels thicker:
 P=art/prompts; tools/gen_image.py art/glass/lancet-flame.png --prompt "$(cat $P/glass-common.txt $P/glass-lancet-flame.txt)" --ref art/style/anchor.png --size 1024x1536 -n 2
 tools/make_texture.py art/glass/lancet-flame-1.png data/textures/glass-lancet-flame --metres 1 --glass 1 2.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/lancet-frost-2.png data/textures/glass-lancet-frost --metres 1 --glass 1 2.5 --palette art/style/palette.txt
+tools/make_texture.py art/glass/lancet-storm-2.png data/textures/glass-lancet-storm --metres 1 --glass 1 2.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/quarry-1.png data/textures/glass-quarry --metres 1 --glass 1 1.5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/rose-maw-1.png data/textures/glass-rose-maw --metres 2 --glass 2 2 --frame 5 --palette art/style/palette.txt
 tools/make_texture.py art/glass/lancet-ash-2.png data/textures/glass-lancet-ash --metres 1 --glass 1 2.5 --palette art/style/palette.txt
@@ -4557,8 +4558,17 @@ The ground circle's window (the `:grave-circle` power, a ground circle in each b
 ring of runes with light bursting from it, since a window in one kind's look would give the true boss away;
 its take is `augury-ground-circle-1.png`, made with `gen_image.py` and the script's prompts and references.
 
+The storm lancet, a forked bolt out of a storm cloud (`glass-lancet-storm.txt`), took the flame and
+frost lancets as references beside the anchor, so the three match:
+
+```bash
+P=art/prompts; tools/gen_image.py art/glass/lancet-storm.png --prompt "$(cat $P/glass-common.txt $P/glass-lancet-storm.txt)" --ref art/style/anchor.png --ref art/glass/lancet-flame-1.png --ref art/glass/lancet-frost-2.png --size 1024x1536 -n 3
+```
+
 A room's windows mix the designs of their size, no more than two of one in a room: the chapel's
-facade flame, ash, warden and frost; the temple's front ash, flame, frost and warden, and warden and
+facade flame, ash, warden and frost (the chapel and the treasury each have two looks, `storm-flame`
+and `storm-frost`, so a third of them show the storm lancet in the flame's place and a third in the
+frost's: a look's pair may name a glass design, `look-design`, blocks.lisp); the temple's front ash, flame, frost and warden, and warden and
 ash onto the recess; the barracks and the outpost two quarry and two company windows each.
 
 The `ice` surface (`data/textures/ice.png`, dark clear ice with white crack planes; its sides
@@ -5966,7 +5976,8 @@ the rock steps forward of the masonry instead of meeting it flush on one face), 
 SKIP]` (props along the walls: see "Caves" under `src/props.lisp`), `look NAME FROM TO [FROM TO ...]`
 (a look the block may be placed in, drawing material TO for FROM: placed, it rolls one of its looks or
 none, evenly, from where it stands, `block-look`, blocks.lisp; the hall's `look marble pillar marble-white
-marble marble-black`, white marble pillars and black trim in about half the halls) and `dress FEATURE MATERIAL
+marble marble-black`, white marble pillars and black trim in about half the halls; a pair may name a
+glass design too, which its panes then show, `look-design`: the chapel's and treasury's storm lancet) and `dress FEATURE MATERIAL
 [NUMBERS]` (below).
 
 **Dressing**: `dress` lines add trim by rule (`dress-plan`, `*dress-features*`), finer than the

@@ -17,6 +17,8 @@ material mosaic 0.62 0.40 0.30
 material relief 0.60 0.58 0.55
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress cornice frieze
+look storm-flame lancet-flame lancet-storm   ; the storm lancets in the flame pair's place, a third of the time,
+look storm-frost lancet-frost lancet-storm   ; or in the frost pair's (blocks.lisp's LOOK-DESIGN)
 legend
   g glass lancet-flame 1.0
   G glass lancet-flame 1.0

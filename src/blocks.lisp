@@ -567,6 +567,12 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
                       (1+ (length looks)))
                  (cons NIL looks))))))
 
+(defun look-design (design)
+  "The glass design a pane of DESIGN shows in its block's look (*BLOCK-LOOK*): a look's pair may name
+a design as well as a material, so `look storm lancet-flame lancet-storm` hangs the storm lancet where
+the flame's would be."
+  (or (cdr (assoc design *block-look* :test #'string-equal)) design))
+
 (defun piece-material (piece world)
   "The material PIECE is drawn in: its own, or what its block's look (*BLOCK-LOOK*) draws for it; but a
 `relief` wall's is rolled from where it is placed, a relief (*RELIEFS*) or, on a generated level, plain
@@ -902,7 +908,8 @@ first cave of a system; the generator passes on the choice of the cave block it 
         ;; After the torches: no torch stands off glass, and a pane's lamp knows where they are.
         ;; An augury shrine's slots are given their designs here (augury.lisp).
         (loop for pane in (getf def :panes)
-              for design in (watch-designs (augury-designs (mapcar (lambda (p) (getf p :design)) (getf def :panes)) map-block))
+              for design in (mapcar #'look-design
+                                    (watch-designs (augury-designs (mapcar (lambda (p) (getf p :design)) (getf def :panes)) map-block)))
               do (destructuring-bind (lo hi) (getf pane :bounds)
                    (let ((a (world lo)) (b (world hi)))
                      (add-pane container design (vmin a b) (vmax a b)))))

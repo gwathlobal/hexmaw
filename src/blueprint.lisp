@@ -174,7 +174,8 @@ floor materials it takes (SCATTER-FLOOR-P): its props, hangings and decals only 
     (or (null floors)
         (member (remapped blueprint (or (second (action :floor actions)) "floor")) floors :test #'string-equal))))
 
-(defparameter *glass-designs* '(("lancet-flame" 1.0 2.5) ("lancet-frost" 1.0 2.5) ("rose-maw" 2.0 2.0)
+(defparameter *glass-designs* '(("lancet-flame" 1.0 2.5) ("lancet-frost" 1.0 2.5) ("lancet-storm" 1.0 2.5)
+                                 ("rose-maw" 2.0 2.0)
                                  ("quarry" 1.0 1.5)
                                  ;; The settlement's factions' (settlement.lisp).
                                  ("lancet-ash" 1.0 2.5) ("lancet-warden" 1.0 2.5) ("company" 1.0 1.5)

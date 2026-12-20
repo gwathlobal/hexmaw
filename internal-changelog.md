@@ -2,6 +2,8 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A storm lancet, stained glass of a forked gold bolt out of a violet storm cloud (`lancet-storm`, made from the flame and frost lancets as references). The chapel and the treasury each have two looks that show it in the flame lancet's place or in the frost's, a third of the time each: a block look's pair may now name a glass design as well as a material (`look-design`, blocks.lisp). `tools/levelcheck --json` counts the level's windows by design (`window_designs`).
+
 - Windows between blocks (src/windows.lisp): a blueprint's `door window` is a window spot, a doorway kind with a 1.2 m sill that never grows the level and opens only where two blocks' spots meet face to face, as a portal; filled with iron bars (drawn only, too low an opening for any creature), a pane of quarry glass or a slit, rolled from where it is. Spots on the plain outer walls of the built rooms and corridors; about one window every two levels. Opening one takes down decals and banners over it; windows stay out of the walking checks.
 
 - The starbridge's island holds two found items, never plain, every time: a blueprint's `pickup treasure`, filled last by `place-treasure` (loot.lisp) and left out of every other placement (`free-pickup-spots`, which counted them and so shrank gold's and dust's piles until they ran out of spots). Half the time a caster (acolyte, rime hag or arc votary) stands on the island (`on-island-p` keeps it out of the stranded count). The walkway has more pickup spots, and the landing a reward spot. The settlement's level never has a starbridge.

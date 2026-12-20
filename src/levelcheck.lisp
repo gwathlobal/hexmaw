@@ -164,6 +164,7 @@ where it has one, a shrine whose windows aren't AUGURY's five, or a boss that is
      "exits" (length *level-exits*)
      "altars" (length *level-altars*)
      "windows" (length *panes*)
+     "window_designs" (counted (coerce *panes* 'list) #'pane-design)
      "props" (length *prop-spots*)
      "decals" (length *decal-spots*)
      "tapestries" *tapestries-hung*

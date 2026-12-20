@@ -1,0 +1,9 @@
+
+REFERENCE IMAGES, continued: the second and third are two other lancet windows from this game, the flame and the frost. Match their lead width, the size of their pieces, their border band and their pixel style exactly, so the three hang side by side as one set. Do not copy their subjects.
+
+THIS PANEL: a tall LANCET window, exactly 2.5 times as tall as it is wide.
+- The top ends in a pointed gothic arch. The two top corners of the rectangle outside the arch are filled with SOLID PURE BLACK, as part of the lead.
+- The design: a STORM CLOUD filling the arch at the top, built of big rounded billows in slate violet, indigo and dusky blue; out of its underside a single bold FORKED LIGHTNING BOLT strikes straight down the window, jagged and zig-zag, in pale lemon yellow and amber gold with a bright pale-yellow core piece down its middle, splitting into two or three forks in the lower third, the forks striking a low line of dark violet hills at the very bottom.
+- Behind the bolt and under the cloud, the background glass is a deep cobalt and midnight-blue night, cut into small irregular pieces, with a few thin slanting pieces of pale teal for rain.
+- A narrow border band of alternating small gold and violet pieces runs up both sides inside the outer lead.
+- The bolt is the one bright thing and reads at a glance even when the panel is shrunk to 64 pixels wide: a few large pieces, thick lead round its outline, no fine detail.
