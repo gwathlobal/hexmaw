@@ -120,7 +120,7 @@ out where it is only part of the idea; ❌ what was tried and turned down.
 | --- | --- | --- | --- |
 | ✅ **Platforms at several heights, steps, sunken areas** (the hall) | Possible now (sample, `vault`). Keep doorways at floor level and a 1.5 m path between them. `check-kit` catches mistakes | ¼ a room | checked |
 | ❌ **Ledges over overhangs** (Heretic's green ledge; rejected: tried in the shrine, the pool and the cistern, a slab on its own read as a block left in the room; jumping wants a room built for it, see step 23) | A floating slab, `box 1.0 1.5 marble`, over a recess with floor under it: a shelf the player jumps onto. Within one storey's 4 m it has to stay low. A true balcony needs two storeys | ¼ | recess cells too low for bodies are closed, which is fine |
-| **Two-storey rooms with galleries** | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
+| ✅ **Two-storey rooms with galleries** (the galleried hall, step 29) | `storeys 2` blocks (as `balcony` and `vault`): a nave open to 9 m with walkways at 5 m, a bridge across, and stairs. More room types of this kind, not only in the high quarter | 1 a room | checked; tall rooms fit less often |
 | ✅ **Windows inside a block** (the chapel, treasury, outpost and the town's buildings) | Openings between parts of one block (`box 0 1, box 2.5 top`), glazed or not: the chapel's facade, the town's buildings | ¼ | none |
 | ✅ **Windows between blocks** (bars, glass or a slit; about one every two or three levels, step 25) | A `window` connector kind: a portal for light and sound, joined only to another window. Needs generator support | 2 | none for walking |
 | ✅ **A room built for jumping** (the starbridge, step 24) | Invisible platforms (`phantom` boxes, hidden solids) outlined by stars, over deep water, to a reward island; jump links so the level checks see it | 2 | checked with jump links |
@@ -423,7 +423,8 @@ flagstones: patterned floors are for edges and accents, not fills.
     north wall, which rises the full 9 m for a tall hanging, so from the floor the nave is open overhead (a first
     demo with galleries on three walls read as narrow). Fire bowls over the band, braziers at the galleries' ends;
     casters on the galleries and half the time a flyer in the nave. The bridge has no parapet (one would take a whole
-    1 m row off it).
+    1 m row off it). A room of weight 1 on any level: over run seeds 1 to 60 it was on 7 first levels and one
+    second; tall blocks fit less often.
 
 ![The galleried hall: the stair to the bridge, the bridge, a gallery, an aisle, under the bridge](dungeon-variety/galleried-hall.jpg)
 
