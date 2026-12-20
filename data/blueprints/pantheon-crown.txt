@@ -1,0 +1,80 @@
+; The Crown of Fangs' hall (pantheon.lisp): the Maw's own offer, the one the horned king refused:
+; take a crown and carry a champion's power. On the north wall the god's statue (banner.lisp's
+; statues), the crowned one who was not stopped; before it, on a dais, the altar of black basalt
+; carved with the crown of fangs over the Maw, between two iron stands holding up crowns of fangs
+; with fire burning in them, the altar's light. Down the side walls the seven powers a crown may
+; carry, the augury shrines' small windows (glass.lisp), lit from sealed galleries behind: four on
+; the west wall, three on the east, whose fourth bay is its doorway; an unreached walk over each
+; gallery behind a parapet. No tag growth picks: the generator places it itself (a set piece).
+; Dressed: a plinth, a string course, a heavy cornice.
+cells 3 4
+storeys 2
+tags pantheon
+material dais 0.58 0.47 0.30
+material frieze 0.60 0.58 0.55
+material mosaic 0.55 0.50 0.45
+material stone 0.60 0.58 0.55
+material altar-crown 0.25 0.24 0.26
+dress plinth stone 0.4 0.1
+dress band frieze 4.5 0.5 0.2
+dress cornice frieze 0.6 0.3
+legend
+  S box 0 1.0 floor, banner statue-crown 7.98         ; the god's statue on its plinth (banner.lisp)
+  d box 0 0.4 dais
+  K box 0 0.4 dais, prop crown-stand                  ; the crowns of fangs burning, the altar's light (props.lisp)
+  A box 0 0.4 dais, box 0.4 1.1 altar-crown           ; the altar, 0.7 m over the dais
+  R box 0 0.4 dais, box 0.4 1.1 altar-crown, pickup reward
+  1 glass augury-fire-volley 1.5                      ; the seven powers (glass.lisp's augury windows)
+  2 glass augury-skull-barrage 1.5
+  3 glass augury-grave-circle 1.5
+  4 glass augury-shockwave 1.5
+  5 glass augury-tornado 1.5
+  6 glass augury-summon 1.5
+  7 glass augury-blink 1.5
+  o box 0 1.0 wall, deco 3.5 4.5 wall                 ; the sealed galleries behind the glass
+  t box 0 1.0 wall, deco 3.5 4.5 wall, torch 2.8
+  + floor mosaic                                      ; a runner
+  I floor mosaic, spawn any north
+  m spawn any north 30
+  M spawn any north 30
+  $ pickup floor
+  p box 0 1.0 wall                                    ; the parapet of the walk over each gallery
+  Q wall, cresset 1.4 0 2-fire  ; iron fire bowls over the walks (props.lisp)
+
+plan 0
+########################
+#oo#...SSSSSSSSSS...#oo#
+#ot1................7to#
+#oo#....dddddddd....#oo#
+#oo#....KdAARAdK....####
+#oo#....dddddddd.......e
+#ot2...................e
+#oo#...................e
+#oo#.......++.......####
+#oo#..m....++....M..#oo#
+#ot3.......II.......6to#
+#oo#.......++.......#oo#
+#oo#.......++.......#oo#
+#oo#.......++.......#oo#
+#ot4.......++.......5to#
+#oo#$......++......$#oo#
+#########ssssss#########
+
+plan 1
+########################
+#..p                p..#
+#..p                p..#
+#..p                p..#
+Q..p                p..Q
+#..p                p..#
+#..p                p..#
+#..p                p..#
+#..p                p..#
+#..p                p..#
+Q..p                p..Q
+#..p                p..#
+#..p                p..#
+#..p                p..#
+#..p                p..#
+#..p                p..#
+########################

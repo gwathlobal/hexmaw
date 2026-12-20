@@ -121,7 +121,9 @@ face, never growing the level (windows.lisp), filled with bars, a pane of glass 
     ;; The Black Sun's offering stand, an obsidian disc ringed by crimson candles.
     ("sun-stand" :height 1.95 :light (2.0 0.4 0.3 9.0))
     ;; The Wyrm's bronze serpent brazier, its fire venom green.
-    ("serpent-brazier" :height 1.95 :light (0.7 1.8 0.5 9.0)))
+    ("serpent-brazier" :height 1.95 :light (0.7 1.8 0.5 9.0))
+    ;; The Crown of Fangs' iron stand, a crown of fangs held up with fire burning in it.
+    ("crown-stand" :height 1.95 :fire 0.6 :light (2.0 0.85 0.4 9.0)))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a

@@ -1848,7 +1848,14 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   serpent braziers burning venom green (`serpent-brazier`, its light), orange fire bowls above, doorways
   west and east at the bottom, so the room joins two storeys; the cult's tapestries of the pilgrim whose
   shadow is winged and of those who stopped on the way down (`tall-shadow`, `tall-tarry`, in the high
-  quarter's pool too), and each aisle ending under the landing at the Wyrm's eye (`relief-eye`). To walk
+  quarter's pool too), and each aisle ending under the landing at the Wyrm's eye (`relief-eye`). **The
+  Crown of Fangs' hall** (`pantheon-crown`, 3 × 4 cells, two storeys): the god's statue, the crowned one
+  who was not stopped (a champion of black basalt, a faceless helm under the crown of fangs, red cracks
+  through it), the basalt altar carved with the crown over the Maw (`altar-crown`) between two iron
+  stands holding up crowns of fangs with fire in them (`crown-stand`, its light), and down the side
+  walls the seven powers a crown may carry, the augury shrines' power windows (`glass
+  augury-fire-volley 1.5` and the rest) lit from sealed galleries behind: four west, three east, whose
+  fourth bay is its doorway, an unreached walk over each gallery. To walk
   one: `(show-block
   "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, on the 4 m grid as a generated
   level places it (so a floor picture on a cell's middle shows whole), its doorways sealed, the player
@@ -5980,6 +5987,19 @@ tools/gen_image.py art/pantheon/altar-wyrm.png --prompt "$(cat $P/texture-altar-
 tools/make_texture.py /tmp/altar-wyrm-bare.png data/textures/altar-wyrm --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.2 --palette art/style/palette.txt
 tools/gen_image.py art/pantheon/idol-wyrm.png --prompt "$(cat $P/idol-common.txt $P/idol-wyrm.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/wyrm-1.png --size 1024x1536 -n 2
 python3 tools/slice_frames.py art/pantheon/idol-wyrm-2.png /tmp/props --pixel 1 --filter box --anchor bottom idol-wyrm:1   # serpent-brazier=1.95 after sun-stand, appended
+```
+
+The Crown of Fangs' take the colossus relief for the crown's fangs, its altar the cult's altar for the carving too; the
+altar's first divider falls off the picture's left edge, so its repeat is three whole panels and the first again:
+
+```bash
+tools/gen_image.py art/pantheon/statue-crown.png --prompt "$(cat $P/statue-common.txt $P/statue-crown.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/pantheon/statue-cinder-sun-1.png --ref art/relief/colossus-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/statue-crown-1.png data/sprites/banner --pixel 3.43 --filter box --anchor bottom statue-crown:1 && tools/restyle.py --house data/sprites/banner/statue-crown.png
+tools/gen_image.py art/pantheon/altar-crown.png --prompt "$(cat $P/texture-altar-common.txt $P/texture-altar-crown.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/colossus-2.png --ref art/textures/cult-altar-1.png --size 1536x1024 -n 2
+python3 -c "from PIL import Image; im=Image.open('art/pantheon/altar-crown-1.png').convert('RGB'); a=im.crop((506,0,2069,743)); b=im.crop((506,0,1025,743)); o=Image.new('RGB',(a.width+b.width,743)); o.paste(a,(0,0)); o.paste(b,(a.width,0)); o.save('/tmp/altar-crown.png')"
+tools/make_texture.py /tmp/altar-crown.png data/textures/altar-crown --metres 2 --strip 0.7 --lift 0.4 --period 1.25 --contrast 1.2 --palette art/style/palette.txt
+tools/gen_image.py art/pantheon/idol-crown.png --prompt "$(cat $P/idol-common.txt $P/idol-crown.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/relief/colossus-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/pantheon/idol-crown-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-crown:1   # crown-stand=1.95 after serpent-brazier, appended
 ```
 
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its

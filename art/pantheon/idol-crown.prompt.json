@@ -1,0 +1,29 @@
+{
+  "prompt": "One pixel-art sprite of a dungeon prop for a 1990s first-person dark fantasy dungeon game, like the decorations of Heretic and Hexen: an IDOL or holy object standing on the altar of one of the dungeon's gods.\n\nTHE IMAGE\n- Flat solid magenta (#FF00FF) background filling the whole image, nothing else on it: no text, no frame, no floor, no shadow on the ground, no glow painted into the background, no smoke.\n- The object is drawn once, large, centred, from the front at eye height with a slight look down onto its top, standing upright on the bottom of the image with clear magenta all round it.\n- It must read clearly by its silhouette from across a room. Dark, muted colours as befits a dark stone dungeon; bright saturated colour only for fire, magic and blood.\n\nTHE OBJECT: a tall black iron stand of the cult of the Crown of Fangs, as tall as a man: a heavy square iron foot, a plain iron column, and at its top, held up like an offering, a CROWN OF FANGS as wide as a shield: a ring of black iron set with long curved yellowed bone fangs pointing upward, and inside the ring a fire of dull red-orange flame burning, its flames licking up between the fangs. Black iron and yellowed bone; the fire the only bright colour. The whole object about three times as tall as it is wide.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.\n2. The cult's colossal relief of the Crown of Fangs: the crown's fangs. Do not draw the relief.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/relief/colossus-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797787084,
+  "size_request": "1024x1536",
+  "background": "auto",
+  "codex_prompt": "One pixel-art sprite of a dungeon prop for a 1990s first-person dark fantasy dungeon game, like the decorations of Heretic and Hexen: an IDOL or holy object standing on the altar of one of the dungeon's gods.\n\nTHE IMAGE\n- Flat solid magenta (#FF00FF) background filling the whole image, nothing else on it: no text, no frame, no floor, no shadow on the ground, no glow painted into the background, no smoke.\n- The object is drawn once, large, centred, from the front at eye height with a slight look down onto its top, standing upright on the bottom of the image with clear magenta all round it.\n- It must read clearly by its silhouette from across a room. Dark, muted colours as befits a dark stone dungeon; bright saturated colour only for fire, magic and blood.\n\nTHE OBJECT: a tall black iron stand of the cult of the Crown of Fangs, as tall as a man: a heavy square iron foot, a plain iron column, and at its top, held up like an offering, a CROWN OF FANGS as wide as a shield: a ring of black iron set with long curved yellowed bone fangs pointing upward, and inside the ring a fire of dull red-orange flame burning, its flames licking up between the fangs. Black iron and yellowed bone; the fire the only bright colour. The whole object about three times as tall as it is wide.\n\nREFERENCE IMAGES\n1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading with a few hard-edged tones. Do not draw anything from it.\n2. The cult's colossal relief of the Crown of Fangs: the crown's fangs. Do not draw the relief.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1536 pixels (portrait).",
+  "codex_threads": [
+    "01a29474-254a-7232-a2dd-67ec5db399f3",
+    "01a29475-3013-7b52-8b88-66b167667899"
+  ],
+  "sizes": [
+    [
+      1024,
+      1536
+    ],
+    [
+      1024,
+      1536
+    ]
+  ]
+}

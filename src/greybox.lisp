@@ -130,6 +130,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw altar-wyrm) image #p"textures/altar-wyrm.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw altar-crown) image #p"textures/altar-crown.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw floor-coin) image #p"textures/floor-coin.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw column-base-skull) image #p"textures/column-base-skull.png"
@@ -218,6 +220,7 @@ toward the whiteout's in one."
     (:altar-elements altar-elements marble-white marble-white)
     (:altar-coin altar-coin stair-tread stair-tread)
     (:altar-wyrm altar-wyrm marble-black marble-black)
+    (:altar-crown altar-crown marble-black marble-black)
     ;; The Halved Coin's mosaic in the middle of a 4 m flagstone tile, as the maw medallion is.
     (:coin wall-stone floor-coin ceiling-stone)
     ;; A free-standing pillar's base and capital (blueprint.lisp's `dress columns`), plain dressed
