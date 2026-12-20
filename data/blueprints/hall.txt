@@ -21,7 +21,7 @@ look bare medallion floor
 dress plinth marble 0.4 0.1
 dress cornice frieze
 legend
-  Z box 0 0.8 stone, hang 3.2 beam, prop brazier   ; a brazier on a raised corner (props.lisp)
+  Z box 0 0.8 floor, hang 3.2 beam, prop brazier   ; a brazier on a raised corner (props.lisp)
   Y hang 3.2 beam, prop amphora 30                ; an amphora in an aisle
   o box 0 top pillar                        ; a pillar
   p box 0 top pillar                        ; a pilaster, half a metre out from the wall
@@ -30,8 +30,8 @@ legend
   t torch 2.4                               ; a torch on a pillar's nave face
   | floor mosaic                            ; the inlaid rim round the sunken middle
   _ pit                                     ; the sunken middle, a step down
-  + box 0 0.8 stone, hang 3.2 beam          ; a raised corner
-  h box 0 0.4 stone, hang 3.2 beam          ; its step
+  + box 0 0.8 floor, hang 3.2 beam          ; a raised corner
+  h box 0 0.4 floor, hang 3.2 beam          ; its step
   i pit, spawn bloodroot|knight|acolyte|harpy|necromancer|ogre south
   I pit, floor medallion, spawn bloodroot|knight|acolyte|harpy|necromancer|ogre south
   M pit, floor medallion                   ; an old mosaic of the maw in the nave's middle, in half the halls (looks)

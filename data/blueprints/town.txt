@@ -27,7 +27,7 @@ legend
   ] box 0 0.5 dais, zone temple     ; and its top
   a box 0 0.5 dais, altar south bare, zone temple   ; the Spellforge on its pedestal, its rune bed in reach from the lower step
   I obelisk, zone temple            ; an obelisk on a plinth over the vault, a chain from it binding the forge (forge-altar.lisp)
-  | box 0 0.8 stone, zone temple    ; the vault's rail
+  | box 0 0.8 floor, zone temple    ; the vault's rail
   o box 0 top pillar
   P wall pillar                     ; the pillar over storey 1, with no slab under it
   X exit
