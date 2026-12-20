@@ -2,7 +2,7 @@
 
 Ideas for making generated levels less monotonous, set against Heretic and Hexen.
 
-**Built so far: steps 1 to 27** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
+**Built so far: steps 1 to 28** (below). The first slice was four new surfaces (`frieze`, `marble`, `coffers`,
 `mosaic`), the blueprints' `dress` lines and `hang` action, the commonest blocks dressed with
 them, and props (`prop` lines, src/props.lisp). Since then: reliefs, decals and tapestries, the caves' own
 props and light, marble halls, nearly every room dressed (the arenas and the town too), the high quarter's
@@ -400,13 +400,21 @@ flagstones: patterned floors are for edges and accents, not fills.
     show it.
 
 27. ✅ **Rooms that aren't rectangles.** Three new rooms drawn with 45° walls, the plinth and cornice following them:
-    `chamber-octagon`, the chamber with its corners cut, reading as round round a brazier on a dais; `chamber-cross`,
+    `chamber-octagon`, the chamber with its corners cut, reading as round about a brazier on a dais; `chamber-cross`,
     four arms off a crossing with solid blocks in the corners, so each arm is seen apart (good for an ambush); and
-    `apse-hall`, a long room ending in a half-octagon apse round an altar on a dais and a cult priest, braziers at its mouth, benches
-    down the aisle. Over 60 levels each came up 11 to 14 times, against 83 plain chambers.
+    `apse-hall`, a long room ending in a half-octagon apse round the cult's carved altar (2 m, its skulls whole) on a
+    dais and a cult priest, braziers at the apse's mouth (no candles as well), benches down the aisle. Over 60 levels
+    each came up 11 to 14 times, against 83 plain chambers.
 
-![The three shapes from above: the apse, the cross and the octagon](dungeon-variety/room-shapes-map.jpg)
+![The octagon round its brazier, and the cross from its south arm](dungeon-variety/room-shapes.jpg)
 ![The apse hall](dungeon-variety/apse-hall.jpg)
+![The apse's carved altar](dungeon-variety/apse-altar.jpg)
+
+28. ✅ **No plain dressed stone on raised surfaces.** Read across a whole face, the pale dressed stone looks like
+    cracked plaster. The high quarter's terraces, the hall's raised corners and their steps, the town's vault rail
+    and the flyers' arena galleries are now the room's flagstones on top and its wall stone on the sides; the
+    vestry's benches are timber, and altars are the cult's carved altar. Dressed stone stays for small things: plinth
+    trim and the cressets' corbels.
 
 
 ## What's left
