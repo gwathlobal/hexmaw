@@ -46,7 +46,7 @@ legend
   k prop barrel
   a prop sacks
   m spawn any north 30
-  M spawn any north 30
+  M spawn any-ogre north 30
   i spawn any north
   $ pickup floor
   Q wall, cresset 1.4 0 2-fire  ; iron fire bowls over the band (props.lisp)

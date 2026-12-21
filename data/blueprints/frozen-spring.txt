@@ -26,7 +26,7 @@ legend
   P diagonal / ice-rock 3 top, pit 0.4, floor ice
   Q diagonal \ ice-rock 3 top, pit 0.4, floor ice
   i spawn any east
-  m spawn any east 30
+  m spawn any-ogre east 30
   $ pickup floor
 
 plan 0

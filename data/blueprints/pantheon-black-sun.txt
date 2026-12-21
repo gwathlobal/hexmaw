@@ -32,9 +32,9 @@ legend
   X banner tall-offering 8.2                         ; the cult's tall tapestries: the offering to the Black Sun
   Y banner tall-schism 8.2                           ; and the fire that split the Temple from the cult
   p box 0 1.0 wall                                   ; the gallery's parapet over the pit
-  m spawn any north 30
-  M spawn any north 30
-  i spawn any north
+  m spawn any-ogre north 30
+  M spawn any-ogre north 30
+  i spawn any-ogre north
   $ pickup floor
   Q wall, cresset 1.4 0 2-fire  ; iron fire bowls over the pit (props.lisp)
 

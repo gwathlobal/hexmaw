@@ -17,8 +17,8 @@ legend
   t torch 2.4                    ; on the corner block beside it
   A prop amphora 50
   U prop urn 50
-  i spawn any east
-  m spawn any west 30
+  i spawn any-ogre east
+  m spawn any-ogre west 30
   $ pickup floor
 
 plan 0
