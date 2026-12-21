@@ -15,6 +15,9 @@
 (defparameter *banner-factions* '(:ashen-temple :deepwardens :free-company))
 (defparameter *banner-stand-off* 0.05 "Metres off its wall a banner hangs.")
 (defparameter *banner-wall-reach* 1.0 "Metres within which a banner looks for its wall.")
+(defparameter *banner-slide* 0.5
+  "Metres along its wall a banner or tapestry may move to hang wholly on it (DECAL-FITS-P), clear of a
+wall or pillar beside it: hung in a cell beside a corner, its rod ran into the other wall.")
 
 (define-asset (hexmaw banner-ashen-temple) image #p"sprites/banner/ashen-temple.png"
   :min-filter :nearest :mag-filter :nearest)
@@ -152,9 +155,9 @@ already hung in the same block (*ROOM-HANGINGS*) is passed over for the next, wh
 when left out by chance (SKIP percent of the time on a generated level, PROP-SKIPPED-P). WHO may be
 a choice of names, `a|b|c` (BANNER-CHOICE)."
   (setf who (banner-choice who at))
-  (multiple-value-bind (distance nx nz)
+  (multiple-value-bind (distance nx nz square)
       (multiple-value-bind (d x z) (wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)
-        (if d (values d x z) (diagonal-wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)))
+        (if d (values d x z T) (diagonal-wall-near (vx at) (- (vy at) 1.0) (vz at) *banner-wall-reach*)))
     (when (and distance (not (prop-skipped-p at skip)))
       (let* ((tapestry (find who *tapestries* :test #'string-equal))
              (faction (unless tapestry (banner-who-faction who)))
@@ -165,15 +168,26 @@ a choice of names, `a|b|c` (BANNER-CHOICE)."
              (atlas (read-atlas (format NIL "sprites/banner/~a.lisp" sprite)))
              ;; Sliced at the monsters' 64 px a metre, rod to points.
              (height (/ (getf atlas :cell-height) 64.0))
+             ;; A banner or tapestry on a square wall moves along it to hang wholly on it; a statue, a
+             ;; relief or a god's hanging stands where its room puts it, and one that fits nowhere stays.
+             (slide (or (and square (or (null tapestry)
+                                        (notany (lambda (prefix) (eql 0 (search prefix tapestry))) '("relief-" "statue-" "god-")))
+                             (let ((fx (- (vx at) (* nx distance))) (fz (- (vz at) (* nz distance)))
+                                   (w (/ (getf atlas :cell-width) 64.0)) (y (- (vy at) height)))
+                               (loop for k from 0 to (round *banner-slide* 0.05)
+                                     thereis (loop for d in (if (= k 0) '(0.0) (list (* 0.05 k) (* -0.05 k)))
+                                                   when (decal-fits-p (+ fx (* nz d)) y (- fz (* nx d)) nx nz w height)
+                                                     return d))))
+                        0.0))
              (banner (make-instance 'banner
                                     :faction faction
                                     :texture (// 'hexmaw (intern (string-upcase (if tapestry sprite (format NIL "banner-~a" sprite)))
                                                                  '#:hexmaw))
                                     :atlas atlas
                                     :sprite-height height
-                                    :location (vec (+ (vx at) (* nx (- *banner-stand-off* distance)))
+                                    :location (vec (+ (vx at) (* nx (- *banner-stand-off* distance)) (* nz slide))
                                                    (- (vy at) height)
-                                                   (+ (vz at) (* nz (- *banner-stand-off* distance)))))))
+                                                   (+ (vz at) (* nz (- *banner-stand-off* distance)) (- (* nx slide)))))))
         ;; The quad faces +Z; turn it to face out from the wall.
         (!qfrom-angle (orientation banner) +vy+ (float (atan nx nz) 0f0))
         (when tapestry (incf *tapestries-hung*) (push tapestry *room-hangings*))

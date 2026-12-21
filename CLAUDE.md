@@ -911,7 +911,9 @@ real time instead.
   tree in a planter. A blueprint's `prop NAME [SKIP]` stands one in the middle of its cells, on the
   floor or the cell's highest box (a prop on the floor stepped out from any solid it stands closer to than its picture's
   half-width, which the strip's index gives (`prop-half-width`, from `tools/assemble_props.py`), and
-  `*prop-wall-margin*` (0.12 m), at most `*prop-wall-clearance*` (0.65), 45° walls too, `clear-of-walls`:
+  `*prop-wall-margin*` (0.12 m), at most `*prop-wall-clearance*` (0.65), 45° walls too, or, squeezed between two
+  things so pushing can't clear it, to the nearest spot within `*prop-search*` (1.5 m) on its floor that has room, in
+  a clear line from its own, `clear-of-walls`:
   in a wall's half-metre cell an urn stood in the plinth), left out SKIP percent of the time on a generated level
   (`prop-skipped-p`: rolled from where it stands with a hash of its own, so a seed keeps its props
   and no random state is drawn). `hexmaw.blueprint:*prop-kinds*` says what each is: its height, and
@@ -1890,7 +1892,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   augury-fire-volley 1.5` and the rest) lit from sealed galleries behind: four west, three east, whose
   fourth bay is its doorway, an unreached walk over each gallery. To walk
   one: `(show-block
-  "pantheon-cinder-sun")` (kit.lisp) builds a block alone as the level, on the 4 m grid as a generated
+  "pantheon-cinder-sun")` (kit.lisp; `(show-block "crypt" :maw)` places it in a theme) builds a block alone as the level, on the 4 m grid as a generated
   level places it (so a floor picture on a cell's middle shows whole), its doorways sealed, the player
   at its south doorway.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
@@ -4892,6 +4894,8 @@ out.save('$S/maw-gutter-src.png')"
 red $S/maw-gutter-src.png $S/maw-gutter-src.png
 tools/make_texture.py $S/maw-gutter-src.png data/textures/maw-gutter --metres 2 --contrast 1.3 $P
 tools/make_maw_tread.py
+tools/make_maw_sarcophagus.py
+tools/make_texture.py art/relief/door-1.png data/textures/relief-door-maw --metres 4 --panel 2.2 --on data/textures/maw-wall.png --period 5 $P
 python3 -c "
 import sys; sys.path.insert(0,'tools'); import numpy as np; from PIL import Image
 from pixelart import adjust_tone, quantize_to_palette, read_palette
@@ -6383,7 +6387,7 @@ plan's 0.5 × 1 m grid and with no need to draw it, along every face of a wall, 
 that a plain floor cell looks onto (`dress-floor-p`: an interior cell with nothing standing, sunk
 or flowing in it; a `hang` is allowed), a cell with only boxes standing on it (a dais, an altar) for what clears them, the cornice (`low-box-top`), and a doorway's floor on the border for the side wall it runs up against at the block's corner (`edge-door-p`), so trim meets the next block's through a doorway wall to wall. `dress plinth MATERIAL [HEIGHT DEPTH]` (0.3, 0.08) runs
 along the foot of the walls, drawn only (`deco`), so the nav grid never sees it; `dress cornice
-MATERIAL [HEIGHT DEPTH]` (0.5, 0.25) under the ceiling, over a doorway whose lintel reaches it,
+MATERIAL [HEIGHT DEPTH] [roof]` (0.5, 0.25; `roof` only under the block's roof, never a gallery's slab) under the ceiling, over a doorway whose lintel reaches it,
 solid but above every head (it needs a ceiling: the block's, the slab of the storey above or a wall
 over the cell; not under a `hang`); both wrap round a pillar's outer corners, and the plinth runs on along a 45° wall the full storey tall
 (the wall's wedge again, its diagonal moved the plinth's depth out). So do a `band` and, under the roof, a `cornice` (both drawn only), the band a gap piece by a tall hanging, put back where none hangs, as on a square wall (`diagonal-hung-p`, `deco_bandgap_wedge_<n>_`). **Debris meets what is drawn only**:
@@ -6428,8 +6432,9 @@ under it; standing there doesn't burn, since liquid checks look just above the f
 material, `floor ice` for ice; `.` is plain `floor`),
 `open`, `box Y0 Y1 [material]` (solid from Y0 to Y1 above the storey's floor; `top` is the
 storey's top), `deco Y0 Y1 [material]` (no collision), `hang Y [material]` (solid from Y up to
-the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave; unlike a `box` it
-is never what a spawn or pickup in the cell stands on, which is the highest `box`), `phantom Y0 Y1 [false]` (an invisible
+the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave, a gallery's thick floor; unlike a `box` it
+is never what a spawn or pickup in the cell stands on, which is the highest `box`; no cornice runs under it, and a string
+course runs on along its front), `phantom Y0 Y1 [false]` (an invisible
 platform, solid but never drawn, outlined by stars; `false`, the stars alone: src/phantoms.lisp; give its cells `open`, or each
 gets a floor slab at the storey's floor), `door KIND`, `stairs DIR Y0 Y1
 [material]` (the region of that character climbs toward DIR, in risers of at most 0.45 m),
@@ -6477,7 +6482,7 @@ the bottom of a pool). `pickup treasure` always holds a found item, never plain 
 `free-pickup-spots` leaves treasure spots out for everything else): the starbridge's island has two. The kit's use `$` and `&`. A floor spot holds a small pickup and must be walked to from a
 doorway; a reward spot holds a large one first and may take a jump (up to 1 m), a swim or a
 risk. `(check-kit)` reports one that can't be reached. No spots in flooded passages, streams or
-on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn, or for a kind that hangs (an icicle) hangs it from the ceiling; NAME may be a choice, `stones|bones`, rolled from where it stands, all its names hanging or all standing. `cresset Y [SKIP] [DESIGN] [MATERIAL] [flat]`, on a border wall cell, builds a corbel there (`flat`, its slab alone) and stands a fire bowl on it (src/props.lisp's high quarter). `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp).
+on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn, or for a kind that hangs (an icicle) hangs it from the ceiling; NAME may be a choice, `stones|bones`, rolled from where it stands, all its names hanging or all standing. `cresset Y [SKIP] [DESIGN] [MATERIAL] [flat]`, on a border wall cell, builds a corbel there (`flat`, its slab alone) and stands a fire bowl on it (src/props.lisp's high quarter). `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp), sliding along a square wall up to `*banner-slide*` (0.5 m) to hang wholly on it (`decal-fits-p`; not a statue, relief or god's hanging).
 `exit` is where the player leaves the
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
 reports if no doorway reaches it. `altar FACING [bare]` is the spellforge's altar (forge-altar.lisp),
@@ -6869,14 +6874,19 @@ world from its edges. A run's level gives its themes and weights (`:themes` in
   front edge to its back, `tread-along` and `*tread-textures*`, greybox.lisp; a landing, a box over `*tread-most*`
   (0.9 m) deep, shows them stacked in world space, staggered as a wall's; the floor's flags ran across the
   treads, and a flight read as one slope; half-metre slabs on the world grid looked like tiles and missed the
-  edges of steps 0.67 m deep), flags with bloodied
+  edges of steps 0.67 m deep; landings and floors paved in stair material, the crypt's aisle, are its floor, a
+  theme's `"stair-floor"`), and what the maw keeps of the dungeon in its stone: ashlar facades and the chapel's rock-cut nave of its wall
+  (whose underside, a lintel's, is the ceilings' dark stone: lit by a brazier below, it shone), the
+  crypt's sarcophagi recoloured with their carving (`maw-sarcophagus-side`, `-lid`), the hall's old mosaic of the
+  Maw on its flags (`maw-medallion`, `-corner`: the medallion's recipe over `data/textures/maw-floor.png`), the shrine's false
+  door on its wall (`relief-door-maw`), flags with bloodied
   joints and gutters where the blueprints lay their inlaid bands; no reliefs (their pictures are carved in the
   plain wall's stone, and a relief wall rolled plain takes the theme's wall, `piece-material`); crown sconces
   (`*theme-torches*`); the Maw's bites in 20% of its theme spots and its eaten doorways (src/decals.lisp). Its
   cornice is crowns of fangs in panels under a band of runes that glow (`*ember-textures*`), 1 m tall, a
   **fitted texture** (`*fitted-textures*`, greybox.lisp): each piece carries its place along itself (a `uv`
-  vertex attribute, `fit-along`, `batch-piece`), stretched to a whole number of `*fit-period*`s over the
-  stretch of its front that shows (`cornice-fits`: from another cornice's face at an inside corner, its end at
+  vertex attribute, `fit-along`, `batch-piece`), stretched to a whole number of `*fit-period*`s and laid up from its own foot (`*fit-foot-scale*`)
+  over the stretch of its front that shows (`cornice-fits`: from another cornice's face at an inside corner, its end at
   an outer one), and along a 45° wall the chain of wedges is one stretch along the diagonal, from where it meets
   the straight cornice on either side, so the crowns are whole on every face and break at every corner. Its
   free ends' skins (`cornice-ends`) leave the wedges alone. On run levels 4 (`:themes ((:maw 1))`).

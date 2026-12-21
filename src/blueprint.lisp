@@ -252,7 +252,7 @@ pool stands this far out of the water, within a step.")
 
 (defparameter *dress-features*
   '(("plinth" (0.3 0.08) height depth)
-    ("cornice" (0.5 0.25) height depth)
+    ("cornice" (0.5 0.25 0) height depth roof)
     ("pilasters" (4.0 0.5 0.2 0.0) spacing width depth offset)
     ("ribs" (0.25 8.0 0.0) height span corbel)
     ("coping" (0.06 0.5) height depth)
@@ -261,7 +261,9 @@ pool stands this far out of the water, within a step.")
   "What a blueprint's dress lines may add (DRESS-PLAN), each with its numbers' defaults and names.
 A plinth runs along the foot of every wall, HEIGHT tall and DEPTH out from it, and is drawn only
 (no collision), so the nav grid never sees it. A cornice runs under the ceiling, HEIGHT tall,
-DEPTH out, and over a doorway whose lintel reaches it; it is solid, but above every head. Both
+DEPTH out, and over a doorway whose lintel reaches it; it is solid, but above every head; with ROOF
+(the word, or 1) only under the block's roof, none under a gallery's or walkway's slab (where cornices
+of other heights met it, stepped, in a tall room). Both
 wrap round a pillar's corners. Pilasters stand from floor to ceiling every SPACING metres along
 walls, OFFSET plus whole SPACINGs from the block's corner, WIDTH wide and DEPTH out, solid; never
 by a torch, nor on a wall too short for one. Coping runs along every edge of floor
@@ -612,7 +614,8 @@ nearest wall, which a pilaster would become.")
           ((string-equal key "dress")
            ;; dress FEATURE MATERIAL [NUMBERS...]: see *DRESS-FEATURES*.
            (let* ((feature (and args (find (first args) *dress-features* :key #'first :test #'string-equal)))
-                  (numbers (mapcar (lambda (w) (parse-number w line)) (cddr args))))
+                  ;; A word for a flag: `roof` (the cornice's) is 1.
+                  (numbers (mapcar (lambda (w) (if (string-equal w "roof") 1 (parse-number w line))) (cddr args))))
              (unless feature
                (fail line NIL "dress takes ~{~a~^, ~}, then a material." (mapcar #'first *dress-features*)))
              (unless (second args) (fail line NIL "dress ~a needs a material." (first feature)))
@@ -1198,6 +1201,25 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                        when (and (<= (- a0 1e-3) (- p (/ width 2)))
                                                  (notany (lambda (tz) (< (abs (- tz p)) *pilaster-torch-reach*)) near))
                                          collect p))))))
+      ;; A parapet's face over a drop (a gallery's): the plinth runs on along its foot there too, from
+      ;; the end it wraps round, as along its face on the floor's side. It stopped at the corner.
+      (let ((plinth (spec-of :plinth)))
+        (when plinth
+          (destructuring-bind (height depth) (cddr plinth)
+            (dotimes (r nr)
+              (dotimes (c nc)
+                (when (and (< 0 r (1- nr)) (< 0 c (1- nc)) (open-p r c))
+                  (loop for (dir dr dc) in '((:north -1 0) (:south 1 0) (:west 0 -1) (:east 0 1))
+                        for rr = (+ r dr) for cc = (+ c dc)
+                        for (sr sc) = (if (zerop dr) '(1 0) '(0 1))
+                        when (and (< 0 rr (1- nr)) (< 0 cc (1- nc)) (slab-cell-p blueprint k rr cc)
+                                  (action :box (char-actions blueprint (char (aref rows rr) cc)))
+                                  (covers rr cc 0.0 height))
+                          do (multiple-value-bind (a0 a1 face) (along dir r c)
+                               (let ((lo a0) (hi a1))
+                                 (when (convex-p (- rr sr) (- cc sc) (- r sr) (- c sc) 0.0 height) (decf lo depth))
+                                 (when (convex-p (+ rr sr) (+ cc sc) (+ r sr) (+ c sc) 0.0 height) (incf hi depth))
+                                 (note :plinth dir face 0.0 height lo hi))))))))))
       (dotimes (r nr)
         (dotimes (c nc)
           (when (or (dress-floor-p blueprint k r c) (edge-door-p blueprint k r c) (low-box-top blueprint k r c))
@@ -1230,7 +1252,13 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                do (multiple-value-bind (y0 y1)
                                       (ecase name
                                         (:plinth (values 0.0 (first numbers)))
-                                        (:cornice (if ceiling (values (- ceiling (first numbers)) ceiling) (values NIL NIL)))
+                                        (:cornice (if (and ceiling
+                                                           ;; ROOF: under the block's roof alone.
+                                                           (or (eql 0 (third numbers)) (null (third numbers))
+                                                               (<= (- (storey-top blueprint (1- (storeys blueprint))) 0.01)
+                                                                   (+ (storey-base k) ceiling))))
+                                                      (values (- ceiling (first numbers)) ceiling)
+                                                      (values NIL NIL)))
                                         (:pilasters (if ceiling (values 0.0 ceiling) (values NIL NIL)))
                                         (:ribs (values NIL NIL))
                                         (:coping (values 0.0 (first numbers)))
@@ -1254,6 +1282,25 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                      (when (floor-p (+ r 1) c) (unless (or (open-p (+ rr 1) cc) (not (floor-p (+ rr 1) cc))) (incf hi depth)))))
                                                (note name dir face y0 y1 lo hi))))
                                           ((and edge (not corner) (not (eq name :plinth))))
+                                          ;; A string course only along a wall that goes on up past it,
+                                          ;; or a gallery's or bridge's thick floor (a hang) whose front
+                                          ;; it runs on along, and a pillar's face between two stretches
+                                          ;; of such a front: on a gallery's pillar under a thin gallery,
+                                          ;; it was a scrap of carving with nothing beside it.
+                                          ((and (eq name :band) (not (covers rr cc y0 (+ y1 1.0)))
+                                                ;; A thick floor's front: a hang going on behind its face (a
+                                                ;; gallery's, a bridge's), not a lintel the wall's thickness
+                                                ;; over a doorway (the town's), which had a scrap over each door.
+                                                (flet ((hang-p (r2 c2)
+                                                         (flet ((hang-at (r3 c3)
+                                                                  (and (< -1 r3 nr) (< -1 c3 nc)
+                                                                       (action :hang (char-actions blueprint (char (aref rows r3) c3))))))
+                                                           (and (hang-at r2 c2) (hang-at (+ r2 (- rr r)) (+ c2 (- cc c)))))))
+                                                  (not (or (hang-p rr cc)
+                                                           ;; Along the face, either way, past the pillar's width.
+                                                           (loop for k from 1 to 4
+                                                                 thereis (and (hang-p (+ rr (* k sr)) (+ cc (* k sc)))
+                                                                              (hang-p (- rr (* k sr)) (- cc (* k sc))))))))))
                                           ((covers rr cc y0 y1)
                                            (let ((depth (if (eq name :band) (third numbers) (second numbers))) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)
@@ -2145,8 +2192,10 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                               (or (= k (1- (storeys blueprint)))
                                                                   (and (slab-cell-p blueprint (1+ k) r c)
                                                                        (not (action :diagonal (char-actions blueprint (char (aref (rows (find (1+ k) (plans blueprint) :key #'storey)) r) c)))))))
-                                                     (destructuring-bind (material ch depth) (rest cornice)
-                                                       (trim material depth (- cap ch) cap "deco_"))))))))))))
+                                                     (destructuring-bind (material ch depth &optional roof) (rest cornice)
+                                                       ;; ROOF: under the block's roof alone.
+                                                       (unless (and roof (/= roof 0) (< k (1- (storeys blueprint))))
+                                                         (trim material depth (- cap ch) cap "deco_")))))))))))))
                                  (incf c 2)))))))
             ;; Spots on the walls a block's theme may dress (blocks.lisp's *THEME-DECALS*); a cave has
             ;; its own scatter and takes no theme.

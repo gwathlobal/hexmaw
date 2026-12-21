@@ -20,7 +20,7 @@ material relief-door 0.60 0.58 0.55
 material altar-chained-king 0.40 0.44 0.50
 dress plinth stone 0.4 0.1
 dress band frieze 4.5 0.5 0.2
-dress cornice frieze 0.6 0.3
+dress cornice frieze 0.6 0.3 roof
 legend
   ! door window                 ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   D wall relief-door            ; a false door with a closed maw in each north cell's wall

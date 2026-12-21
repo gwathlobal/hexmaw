@@ -98,12 +98,18 @@ CLEAR-LEVEL empties it, and ADD-PROP-POOL draws them.")
 the point, so the same level always has the same props, and the level's random states untouched."
   (and (eq *level* :generated) (plusp skip) (< (point-roll point 0) skip)))
 
+(defparameter *prop-search* 1.5
+  "Metres round its spot a prop looks for room when pushing it away from what is near can't clear it
+(CLEAR-OF-WALLS): a barrel between a wall and a crate stood in the plinth, with room a cell over.")
+
 (defun clear-of-walls (point clearance)
   "POINT moved, a little at a time, until no solid is within CLEARANCE of it in any of eight
 directions at 0.2 m over its floor: 45° walls too, which WALL-NEAR skips (an urn by one stood in its
-plinth). A fresh vec."
+plinth). CLEARANCE is more than a plinth's depth past its half-width, so it clears a plinth too.
+Where pushing can't clear it (squeezed between two things), the nearest spot within *PROP-SEARCH* on
+the same floor that is clear. A fresh vec."
   (let* ((p (vcopy point)) (y (float (+ (vy point) 0.2) 0f0))
-         (reach (+ (* 2 clearance) 0.1))
+         (reach (+ (* 2 clearance) 0.1 *prop-search*))
          ;; The solids it could meet, found once: the level isn't indexed yet while it's built, and
          ;; SOLID-AT walks every solid (a sweep took four times as long).
          (near (loop for s across *solids*
@@ -136,7 +142,31 @@ plinth). A fresh vec."
                    (unless best (return))
                    (let ((out (- clearance best)))
                      (decf (vx p) (* bx out))
-                     (decf (vz p) (* bz out)))))))
+                     (decf (vz p) (* bz out)))))
+        ;; Squeezed between two things, pushing leaves it in the middle of both: look round for room.
+        (flet ((clear-p (x z)
+                 (dotimes (k 8 T)
+                   (let* ((a (* k (/ pi 4))) (dx (float (cos a) 0f0)) (dz (float (sin a) 0f0)))
+                     (loop for d from 0.0 to clearance by 0.05
+                           when (solid-p (float (+ x (* dx d)) 0f0) (float (+ z (* dz d)) 0f0))
+                             do (return-from clear-p NIL)))))
+               (floor-p (x z)
+                 (solid-at (float x 0f0) (float (- (vy point) 0.05) 0f0) (float z 0f0)))
+               ;; Nothing between: never through a wall into the next room.
+               (reached-p (x z)
+                 (loop for i from 1 to 20
+                       for f = (/ i 20.0)
+                       never (solid-p (float (+ (vx p) (* f (- x (vx p)))) 0f0) (float (+ (vz p) (* f (- z (vz p)))) 0f0)))))
+          (unless (clear-p (vx p) (vz p))
+            (loop for r from 0.1 to (+ *prop-search* 1e-3) by 0.1
+                  for found = (loop for k below 16
+                                    for a = (* k (/ pi 8))
+                                    for x = (+ (vx p) (* r (cos a))) for z = (+ (vz p) (* r (sin a)))
+                                    when (and (clear-p x z) (floor-p x z) (reached-p x z))
+                                      return (list x z))
+                  when found
+                    do (setf (vx p) (float (first found) 0f0) (vz p) (float (second found) 0f0))
+                       (return))))))
     p))
 
 (defun keep-on-top (point half)

@@ -19,7 +19,7 @@ legend
   [ diagonal / rock
   ] diagonal \ rock
   F wall ashlar                       ; the facade, squared stone in courses
-  L box 3 top ashlar                  ; the lintel over the facade's doorway
+  L hang 3 ashlar                     ; the lintel over the facade's doorway, the plinth running on under it
   g glass lancet-flame 1.2 ashlar
   h glass lancet-frost 1.2 ashlar
   j glass lancet-ash 1.2 ashlar        ; the Ashen Temple's

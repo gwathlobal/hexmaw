@@ -22,7 +22,7 @@ material column-base-skull 0.6 0.58 0.55
 material column-cap-demon 0.6 0.58 0.55
 dress plinth stone 0.4 0.1
 dress band frieze 4.5 0.5 0.2
-dress cornice frieze 0.6 0.3
+dress cornice frieze 0.6 0.3 roof
 dress columns column 0.75 0.75 0.25 0.6
 remap column pillar                    ; the bases' and capitals' steps in the shafts' brick
 remap column-base column-base-skull    ; always carved: plain dressed stone reads as plaster

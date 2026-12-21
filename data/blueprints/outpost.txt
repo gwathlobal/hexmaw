@@ -11,7 +11,7 @@ material ashlar 0.62 0.6 0.56
 dress plinth stone 0.4 0.1
 legend
   W wall ashlar                       ; the guardhouse, squared stone in courses
-  L box 2.5 top ashlar                ; the lintel over the guardhouse's doorway
+  L hang 2.5 ashlar                   ; the lintel over the guardhouse's doorway, the plinth running on under it
   q glass quarry 1.2 ashlar
   r glass company 1.2 ashlar          ; the Free Company's, who held it last
   9 banner market 3.3 30              ; and their banner, left on its wall (banner.lisp)

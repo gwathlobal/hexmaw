@@ -278,11 +278,14 @@ to the player, and every doorway a rooted creature cuts off. Returns all three."
 (defvar *showing-block* NIL
   "True while SHOW-BLOCK's level is up: the block's doorways sealed and the player at its south one.")
 
-(defun show-block (name)
+(defparameter *show-theme* NIL "The theme SHOW-BLOCK places its block in (blocks.lisp's *THEMES*), or NIL.")
+
+(defun show-block (name &optional theme)
   "Build block NAME alone as the level (*LEVEL* :BLOCK, as CHECK-KIT does), every doorway sealed and
 the player just inside its south doorway (or its first), to walk round it (a god's room,
-pantheon.lisp): (show-block \"pantheon-cinder-sun\"). From the REPL, not in GAME."
-  (setf *check-block* name *level* :block *showing-block* T *new-run* T)
+pantheon.lisp): (show-block \"pantheon-cinder-sun\"). THEME places it in a theme, to see one on a block
+its level doesn't have: (show-block \"crypt\" :maw). From the REPL, not in GAME."
+  (setf *check-block* name *level* :block *showing-block* T *new-run* T *show-theme* theme)
   (reload-scene))
 
 (defparameter *high-body* '(1.0 2.7 0.45)
@@ -296,7 +299,8 @@ without its leaps.")
          (doors (place-block *check-block* container
                              :at (vec (mod (- (vx low)) hexmaw.blueprint:*cell-size*) 0
                                       (mod (- (vz low)) hexmaw.blueprint:*cell-size*))
-                             :turns 0)))
+                             :turns 0
+                             :theme (and *showing-block* *show-theme*))))
     (when doors
       (let ((in (or (and *showing-block* (find "connector_south" doors :key #'connector-name :test #'string-equal))
                     (find-if-not (lambda (c) (member (connector-kind c) '("underwater" "window") :test #'string-equal))

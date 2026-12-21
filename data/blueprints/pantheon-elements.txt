@@ -18,7 +18,7 @@ material stone 0.60 0.58 0.55
 material altar-elements 0.62 0.60 0.56
 dress plinth stone 0.4 0.1
 dress band frieze 4.5 0.5 0.2
-dress cornice frieze 0.6 0.3
+dress cornice frieze 0.6 0.3 roof
 legend
   N box 0 1.0 floor, banner statue-elements 6.98   ; the three in one on the north face (banner.lisp)
   b prop brazier                ; each god's light at the statue's feet (props.lisp)

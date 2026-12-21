@@ -470,17 +470,22 @@ its place across the shorter side from 0 to 1; or 0 and 0 (laid in world space) 
 (defun fit-along (data stride location cut &optional fit)
   "DATA's vertices, STRIDE floats apart with their place at LOCATION, with two floats more each: its
 place along its box's longer side, from that side's lower end, in metres of a strip stretched so a
-whole number of *FIT-PERIOD*s fits, and 1; or 0 and -1 for a wedge (CUT not 0), which is laid in world
-space as ever. FIT, (AXIS LOW HIGH) in world space, is the stretch of it that shows (CORNICE-FITS):
-where another cornice crosses an end, the strip fits what is left."
+whole number of *FIT-PERIOD*s fits, and 1 plus where its foot is (*FIT-FOOT-SCALE* of its height mod 8 m,
+so the strip is laid up from its foot, not from the world's whole metres: a 1 m cornice from 8.5 m cut
+every crown in two); or 0 and -1 for a wedge (CUT not 0), which is laid in world space as ever. FIT,
+(AXIS LOW HIGH) in world space, is the stretch of it that shows (CORNICE-FITS): where another cornice
+crosses an end, the strip fits what is left."
   (let* ((n (floor (length data) stride))
          (out (make-array (* n (+ stride 2)) :element-type 'single-float))
          (lo-x most-positive-single-float) (hi-x most-negative-single-float)
+         (lo-y most-positive-single-float)
          (lo-z most-positive-single-float) (hi-z most-negative-single-float))
     (dotimes (k n)
       (let ((x (aref data (+ (* k stride) location))) (z (aref data (+ (* k stride) location 2))))
-        (setf lo-x (min lo-x x) hi-x (max hi-x x) lo-z (min lo-z z) hi-z (max hi-z z))))
-    (let* ((diagonal (and fit (eq (first fit) :diagonal)))
+        (setf lo-x (min lo-x x) hi-x (max hi-x x) lo-z (min lo-z z) hi-z (max hi-z z)
+              lo-y (min lo-y (aref data (+ (* k stride) location 1))))))
+    (let* ((foot (float (+ 1 (* *fit-foot-scale* (mod lo-y 8.0))) 0f0))
+           (diagonal (and fit (eq (first fit) :diagonal)))
            ;; (:DIAGONAL DX DZ LOW HIGH): a wedge of a cornice along a 45° wall, its place along the
            ;; whole diagonal (DX DZ) from where that meets the straight cornice.
            (dx (if diagonal (second fit) 0f0)) (dz (if diagonal (third fit) 0f0))
@@ -497,12 +502,12 @@ where another cornice crosses an end, the strip fits what is left."
               (z (aref data (+ (* k stride) location 2))))
           (cond (diagonal
                  (setf (aref out o) (* scale (- (+ (* dx x) (* dz z)) start))
-                       (aref out (1+ o)) 1f0))
+                       (aref out (1+ o)) foot))
                 ((/= 0 cut)
                  (setf (aref out o) 0f0 (aref out (1+ o)) -1f0))
                 (T
                  (setf (aref out o) (* scale (- (if along-x x z) start))
-                       (aref out (1+ o)) 1f0))))))))
+                       (aref out (1+ o)) foot))))))))
 
 (defclass connector ()
   ((name :initarg :name :reader connector-name)
@@ -670,7 +675,14 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
           ("stone" . "maw-dark") ("stair" . "maw-stair") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
           ("marble-white" . "maw-pillar") ("marble-black" . "maw-dark") ("spiral" . "maw-floor")
           ;; No reliefs: their pictures are carved in the plain wall's stone.
-          ("relief" . "maw-wall")))
+          ("relief" . "maw-wall")
+          ;; The facades built inside the dungeon, of its wall; the rest of the dungeon's own in its stone.
+          ("ashlar" . "maw-wall") ("sarcophagus" . "maw-sarcophagus")
+          ;; The chapel's nave, cut into the rock: bare rock stood beside the maw's wall.
+          ("rock" . "maw-wall") ("medallion" . "maw-medallion")
+          ("medallion-corner" . "maw-medallion-corner") ("relief-door" . "maw-relief-door")
+          ;; Landings and floors paved in a stair's material (PIECE-MATERIAL).
+          ("stair-floor" . "maw-floor")))
   "Each theme's name and the (FROM . TO) materials it draws in a block placed in it. :CRYPT, the
 dungeon as its blueprints draw it, changes nothing; :TEMPLE is ashlar, marble and coffers; :MINE banded
 rock shored with timber over a rough floor; :OSSUARY a catacomb hewn out of tufa over grave earth, burial niches in its walls (*THEME-DECALS*);
@@ -771,6 +783,15 @@ wall more than half the time; and its rock is banded rock (`rock-strata`) while 
                     (or (cdr (assoc m *block-theme* :test #'string-equal)) m))))
     (when (and *block-strata* (string-equal material "rock"))
       (setf material "rock-strata"))
+    ;; A stair's material on a box deeper than a tread both ways (a landing, an aisle paved in it, the
+    ;; crypt's) takes the theme's "stair-floor" if it has one: the treads' courses, laid flat on it, read as
+    ;; a wall on the floor.
+    (let ((floor (cdr (assoc "stair-floor" *block-theme* :test #'string-equal))))
+      (when (and floor (string-equal (getf piece :material) "stair"))
+        (destructuring-bind (lo hi) (getf piece :bounds)
+          (let ((a (funcall world lo)) (b (funcall world hi)))
+            (when (< *tread-most* (min (abs (- (vx b) (vx a))) (abs (- (vz b) (vz a)))))
+              (setf material floor))))))
     (if (string-equal material "relief")
         (let ((at (funcall world (tlocation (getf piece :transform)))))
           (if (and (eq *level* :generated) (<= *relief-chance* (point-roll at 0)))
@@ -839,13 +860,14 @@ where the cornice's foot stays *CORNICE-CLEARANCE* over its storey's floor.")
 (defparameter *cornice-clearance* 2.95 "How high over its storey's floor a taller cornice must keep its foot.")
 
 (defun taller-cornice-piece (piece material)
-  "PIECE, a 0.5 m cornice drawn in MATERIAL, reaching down to *CORNICE-HEIGHTS*' height for it, or NIL:
-its :MESH and :BOUNDS changed, as SIZED-LIP-PIECE's are."
+  "PIECE, a 0.5 or 0.6 m cornice (a tall room's, under its roof or a gallery) drawn in MATERIAL,
+reaching down to *CORNICE-HEIGHTS*' height for it, or NIL: its :MESH and :BOUNDS changed, as
+SIZED-LIP-PIECE's are. A 0.6 m one left as it was showed a strip a metre tall cut short."
   (let ((height (second (assoc material *cornice-heights* :test #'string-equal))))
     (when (and height (string-equal (getf piece :material) "frieze"))
       (destructuring-bind (lo hi) (getf piece :bounds)
         (let ((foot (- (vy hi) height)))
-          (when (and (< 0.45 (- (vy hi) (vy lo)) 0.55)
+          (when (and (< 0.45 (- (vy hi) (vy lo)) 0.65)
                      (<= *cornice-clearance* (mod foot hexmaw.blueprint:*storey-height*)))
             (let* ((tf (getf piece :transform))
                    (centre (tlocation tf))
@@ -1000,8 +1022,10 @@ each free end's face drawn in plain stone, this material, instead of a slice of 
 (defun cornice-ends (def world material)
   "Cover each free end of block DEF's cornices (pieces of `frieze`, as tall as their theme's MATERIAL
 makes them, TALLER-CORNICE-PIECE), placed by WORLD, in its plain stone (*CORNICE-ENDS*): a skin a
-centimetre thick over the end's face alone, where the cornice stops in the open (no wall, no other
-cornice past it, and none crossing its end: an outer corner keeps its carving)."
+centimetre thick over the end's face alone, wherever any of that face shows: past it, a point at any
+height and depth across it with no wall and no other cornice. An outer corner, where another cornice of
+its height crosses its end, keeps its carving; where cornices of different heights meet (a gallery's
+and a room's, a bridge's), the part of an end the other leaves showing was a slice of the carving."
   (let ((stone (cdr (assoc material *cornice-ends* :test #'string-equal)))
         (boxes (loop for piece in (getf def :pieces)
                      when (string-equal (getf piece :material) "frieze")
@@ -1021,21 +1045,17 @@ cornice past it, and none crossing its end: an outer corner keeps its carving)."
         (destructuring-bind (lo hi wedge) box
           (unless wedge
           (let* ((along-x (< (- (vz hi) (vz lo)) (- (vx hi) (vx lo))))
-                 (y (* 0.5 (+ (vy lo) (vy hi))))
-                 (mid (if along-x (* 0.5 (+ (vz lo) (vz hi))) (* 0.5 (+ (vx lo) (vx hi))))))
+                 (d0 (if along-x (vz lo) (vx lo)))
+                 (d1 (if along-x (vz hi) (vx hi))))
             (dolist (end (if along-x (list (vx lo) (vx hi)) (list (vz lo) (vz hi))))
               (let* ((out (if (= end (if along-x (vx lo) (vz lo))) -1 1))
                      (beyond (+ end (* out 0.02))))
-                ;; Not where another cornice crosses this one's end (an outer corner, left as it is).
-                (when (and (if along-x (open-p beyond y mid) (open-p mid y beyond))
-                           (let ((inside (- end (* out 0.02))))
-                             (notany (lambda (other)
-                                       (and (not (eq other box))
-                                            (destructuring-bind (lo2 hi2 &rest rest) other
-                                              (declare (ignore rest))
-                                              (let ((x (if along-x inside mid)) (z (if along-x mid inside)))
-                                                (and (< (vx lo2) x (vx hi2)) (< (vy lo2) y (vy hi2)) (< (vz lo2) z (vz hi2)))))))
-                                     boxes)))
+                ;; Any of its face showing: a point past it, at any height and depth across it, open.
+                (when (loop for i from 0 to 4
+                            for yy = (+ (vy lo) 0.05 (* i 0.25 (- (vy hi) (vy lo) 0.1)))
+                            thereis (loop for j from 0 to 2
+                                          for dd = (+ d0 0.02 (* j 0.5 (- d1 d0 0.04)))
+                                          thereis (if along-x (open-p beyond yy dd) (open-p dd yy beyond))))
                   (let ((a0 (min end (+ end (* out 0.01)))) (a1 (max end (+ end (* out 0.01)))))
                     (if along-x
                         (frame-box (vec a0 (+ (vy lo) 0.002) (+ (vz lo) 0.002)) (vec a1 (- (vy hi) 0.002) (- (vz hi) 0.002)) stone)

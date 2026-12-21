@@ -11,7 +11,7 @@ material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, splitting the tall walls
-dress cornice frieze 0.6 0.3          ; and a heavier cornice under the high roof
+dress cornice frieze 0.6 0.3 roof          ; and a heavier cornice under the high roof
 dress columns column 0.75 0.75 0.25 0.6               ; a base and a capital on each free-standing pillar (dress-columns)
 material column 0.6 0.58 0.55
 material column-base 0.6 0.58 0.55

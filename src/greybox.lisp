@@ -170,6 +170,16 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw maw-tread) image #p"textures/maw-tread.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-medallion) image #p"textures/maw-medallion.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-medallion-corner) image #p"textures/maw-medallion-corner.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-sarcophagus-side) image #p"textures/maw-sarcophagus-side.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-sarcophagus-lid) image #p"textures/maw-sarcophagus-lid.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw relief-door-maw) image #p"textures/relief-door-maw.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw maw-pillar) image #p"textures/maw-pillar.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw wyrm-pillar) image #p"textures/wyrm-pillar.png"
@@ -292,7 +302,9 @@ toward the whiteout's in one."
     ;; The wyrm theme's: plum slate in long courses, a few blocks carved with worn scales.
     (:wyrm-wall wyrm-wall wyrm-wall wyrm-wall)
     ;; The maw theme's: the game's stone, its joints dark with the blood it drank.
-    (:maw-wall maw-wall maw-wall maw-wall)
+    ;; Its underside (a lintel's, over a window or a doorway) the dark stone of its ceilings: in the wall's
+    ;; bloodied stone, lit by a brazier under it, it shone over the facade.
+    (:maw-wall maw-wall maw-floor-dark maw-floor-dark)
     ;; Its cornice, 1 m: crowns of fangs in panels a half metre apart under a band of runes that glow
     ;; (*EMBER-TEXTURES*).
     (:maw-frieze maw-frieze maw-wall maw-wall)
@@ -308,6 +320,12 @@ toward the whiteout's in one."
     ;; Its stairs: treads of dark slabs a half metre square, so a joint runs along every step's edge
     ;; (on the flags, a metre across, the flight read as one slope).
     (:maw-stair maw-pillar maw-tread maw-floor-dark)
+    ;; What the maw keeps of the dungeon, in its stone: the hall's old mosaic of the Maw on its bloodied
+    ;; flags, the crypt's sarcophagi recoloured, carving and all, the shrine's false door on its wall.
+    (:maw-medallion maw-wall maw-medallion ceiling-stone)
+    (:maw-medallion-corner maw-wall maw-medallion-corner ceiling-stone)
+    (:maw-sarcophagus maw-sarcophagus-side maw-sarcophagus-lid maw-sarcophagus-side)
+    (:maw-relief-door relief-door-maw maw-wall maw-wall)
     ;; Its pillars and pilasters: the same slate darker, in courses half as tall, so a pilaster's face
     ;; doesn't run on as the wall behind it.
     (:wyrm-pillar wyrm-pillar wyrm-pillar wyrm-pillar)
@@ -642,6 +660,10 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
 ;; each point's place along its box as a third vertex attribute (blocks.lisp's BATCH-PIECE).
 (defparameter *fitted-textures* '(maw-frieze maw-tread))
 (defparameter *fit-period* 1.0 "Metres of a fitted strip's motif.")
+(defparameter *fit-foot-scale* 0.06
+  "How a fitted strip's foot (its height mod 8 m) is packed into its vertices' second place along it,
+after the 1 that marks it fitted: under 1.5, where a tread's begin (*TREAD-TEXTURES*). The greybox
+shader's FIT_FOOT_SCALE.")
 (defparameter *fitted-assets* NIL "*FITTED-TEXTURES*' assets, found the first time they are asked for.")
 
 (defun fitted-textures-p (textures)
@@ -745,8 +767,8 @@ vec3 face_texel(sampler2D tex, vec3 p, vec3 n){
     vec2 h = vec2(cos(a), sin(a));
     vec2 t = vec2(h.y, -h.x);
     if(fit_walls != 0 && v_fit.y > 0.0 && v_fit.y < 1.5){
-      // Along its own box from its end, a whole number of motifs (*FITTED-TEXTURES*).
-      st = vec2(v_fit.x, p.y);
+      // Along its own box from its end, a whole number of motifs, and up from its foot (*FITTED-TEXTURES*).
+      st = vec2(v_fit.x, p.y - (v_fit.y - 1.0) / 0.06);
     }else if(loop_walls != 0){
       // Left to right as seen from the room (N is turned toward the camera), each wall LOOP_STEP on
       // from the one to its left (*LOOPED-TEXTURES*).
