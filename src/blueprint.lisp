@@ -990,6 +990,69 @@ its wall, floor slab, boxes and door lintel together. A diagonal doesn't count."
           (setf reach (max reach (cdr span)))))
       (<= (- y1 1e-3) reach))))
 
+(defun diagonal-cut (blueprint k r c)
+  "The corner MAKE-SOLID cuts from the diagonal pair whose west column is C on row R of storey K (1
+north-east, 2 north-west, 3 south-west, 4 south-east): the side away from its solid half, its SIDE or
+the side whose neighbours are solid over its heights; NIL if they can't tell."
+  (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
+         (nr (length rows)) (nc (length (aref rows 0)))
+         (actions (char-actions blueprint (char (aref rows r) c)))
+         (diagonal (action :diagonal actions)))
+    (multiple-value-bind (y0 y1) (diagonal-extent blueprint k actions)
+      (flet ((solid-at (rr cc)
+               (if (and (< -1 rr nr) (< -1 cc nc))
+                   (if (cell-covers-p blueprint k rr cc y0 y1) 1 0)
+                   1)))
+        (let* ((dir (third diagonal))
+               (north (+ (solid-at (1- r) c) (solid-at (1- r) (1+ c))))
+               (south (+ (solid-at (1+ r) c) (solid-at (1+ r) (1+ c))))
+               (west (solid-at r (1- c)))
+               (east (solid-at r (+ c 2)))
+               ;; / runs south-west to north-east, \ north-west to south-east.
+               (a (if (char= dir #\/) (+ north west) (+ north east)))
+               (b (if (char= dir #\/) (+ south east) (+ south west))))
+          (case (sixth diagonal)
+            (:ne 3) (:nw 4) (:se 2) (:sw 1)
+            (T (cond ((= a b) NIL)
+                     ((char= dir #\/) (if (< b a) 4 2))
+                     (T (if (< b a) 3 1))))))))))
+
+(defun shore-faces (blueprint k r c)
+  "If cell R C of storey K is half of a sunk cell's diagonal shore (a pit's or lava's, its floor half no
+higher than the floor) with nothing else in it, the sides of the cell its floor half lies along (:NORTH
+:SOUTH :WEST :EAST), and T as a second value; else NIL. Trim runs along a wall there as over a sunk
+cell (LOW-BOX-TOP's *SUNK-TRIM-CLEAR*, SUNK-FLOOR-DEPTH)."
+  (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
+         (row (aref rows r))
+         (char (char row c))
+         (actions (char-actions blueprint char)))
+    (when (and (< 0 r (1- (length rows))) (< 0 c (1- (length row)))
+               (action :diagonal actions) (slab-cell-p blueprint k r c)
+               (some (lambda (kind) (action kind actions)) '(:pit :lava :shallow))
+               (notany (lambda (kind) (action kind actions)) '(:box :deco :water :stairs :glass :falls :door :hang :wall))
+               (<= (nth-value 1 (diagonal-extent blueprint k actions)) 1e-3))
+      ;; The pair's west column: runs of the character pair up from the west.
+      (let* ((start (loop for cc downfrom c while (and (<= 0 cc) (char= (char row cc) char)) finally (return (1+ cc))))
+             (west (if (evenp (- c start)) c (1- c)))
+             (cut (diagonal-cut blueprint k r west))
+             ;; The solid half lies along the two sides away from the cut corner.
+             (sides (case cut (1 '(:south :west)) (2 '(:south :east)) (3 '(:north :east)) (4 '(:north :west)))))
+        (values (remove-if (lambda (side) (or (and (eq side :west) (/= c west)) (and (eq side :east) (= c west))))
+                           sides)
+                T)))))
+
+(defun sunk-floor-depth (blueprint k r c)
+  "If cell R C of storey K is sunk (a pit, lava or a ford, or such a cell's diagonal shore) with
+nothing else in it, how far below the floor its floor lies; else NIL. The plinth runs along a wall
+behind it down to that floor, rising out of the lava."
+  (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
+         (actions (char-actions blueprint (char (aref rows r) c)))
+         (pit (or (action :lava actions) (action :pit actions) (action :shallow actions))))
+    (when (and pit (< 0 r (1- (length rows))) (< 0 c (1- (length (aref rows 0)))) (slab-cell-p blueprint k r c)
+               (notany (lambda (kind) (action kind actions)) '(:box :deco :water :stairs :glass :falls :door :hang :wall))
+               (or (not (action :diagonal actions)) (nth-value 1 (shore-faces blueprint k r c))))
+      (second pit))))
+
 (defun dress-floor-p (blueprint k r c)
   "True if cell R C of storey K is plain floor the dressing pass runs trim along: an interior
 cell with a slab and nothing standing in it or sunk into it."
@@ -1032,9 +1095,11 @@ walls behind it: the cornice over a dais, the band over a trench of lava, the co
              (loop for a in actions
                    when (eq (first a) :box)
                      maximize (let ((h (third a))) (if (eq h :top) top h))))
-            ((and (some (lambda (kind) (action kind actions)) '(:pit :lava :shallow))
-                  (notany (lambda (kind) (action kind actions))
-                          '(:box :deco :water :stairs :diagonal :glass :falls :door :hang)))
+            ((or (and (some (lambda (kind) (action kind actions)) '(:pit :lava :shallow))
+                      (notany (lambda (kind) (action kind actions))
+                              '(:box :deco :water :stairs :diagonal :glass :falls :door :hang)))
+                 ;; A pit's or lava's shore at 45°: sunk on its other half.
+                 (nth-value 1 (shore-faces blueprint k r c)))
              *sunk-trim-clear*)))))
 
 (defun edge-door-p (blueprint k r c)
@@ -1265,9 +1330,13 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                         (:band (if (and ceiling (< (+ (first numbers) (second numbers) 0.5) ceiling))
                                                    (values (first numbers) (+ (first numbers) (second numbers)))
                                                    (values NIL NIL))))
+                                    ;; Over lava, a pit or a ford, the plinth stands on the sunk floor (SUNK-FLOOR-DEPTH).
+                                    (when (and y0 (eq name :plinth) (sunk-floor-depth blueprint k r c))
+                                      (setf y0 (- (sunk-floor-depth blueprint k r c))))
                                     (cond ((null y0))
                                           ;; Over a dais or an altar, only what clears it: the cornice.
-                                          ((and standing (or (< y0 (+ standing 0.05)) (member name '(:pilasters :coping)))))
+                                          ((and standing (or (< y0 (+ standing 0.05)) (member name '(:pilasters :coping)))
+                                                (not (and (eq name :plinth) (sunk-floor-depth blueprint k r c)))))
                                           ((eq name :coping)
                                            (when (open-p rr cc)
                                              (let ((depth (second numbers)) (lo a0) (hi a1))
@@ -2118,25 +2187,9 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                  (unless (and (< (1+ c) nc) (char= char (char (aref rows r) (1+ c))))
                                    (fail line (1+ c) "~s draws a 1 m square, two columns wide: write it as a pair." (string char)))
                                  (multiple-value-bind (y0 y1) (diagonal-extent blueprint k actions)
-                                   (flet ((solid-at (rr cc)
-                                            (if (and (< -1 rr nr) (< -1 cc nc))
-                                                (if (cell-covers-p blueprint k rr cc y0 y1) 1 0)
-                                                1)))
-                                     (let* ((dir (third diagonal))
-                                            (north (+ (solid-at (1- r) c) (solid-at (1- r) (1+ c))))
-                                            (south (+ (solid-at (1+ r) c) (solid-at (1+ r) (1+ c))))
-                                            (west (solid-at r (1- c)))
-                                            (east (solid-at r (+ c 2)))
-                                            ;; / runs south-west to north-east, \ north-west to south-east.
-                                            (a (if (char= dir #\/) (+ north west) (+ north east)))
-                                            (b (if (char= dir #\/) (+ south east) (+ south west)))
-                                            ;; The cut corner is on the side away from the solid half.
-                                            (cut (case (sixth diagonal)
-                                                   (:ne 3) (:nw 4) (:se 2) (:sw 1)
-                                                   (T (cond ((= a b)
-                                                             (fail line (1+ c) "Can't tell which side of ~s is solid: put solid beside one side only, or give it a side." (string char)))
-                                                            ((char= dir #\/) (if (< b a) 4 2))
-                                                            (T (if (< b a) 3 1)))))))
+                                   (progn
+                                     (let* ((cut (or (diagonal-cut blueprint k r c)
+                                                     (fail line (1+ c) "Can't tell which side of ~s is solid: put solid beside one side only, or give it a side." (string char)))))
                                        (multiple-value-bind (x0) (col-span blueprint c)
                                          (multiple-value-bind (z0 z1) (row-span blueprint r)
                                            (let ((x1 (nth-value 1 (col-span blueprint (1+ c))))

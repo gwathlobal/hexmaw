@@ -1,4 +1,4 @@
-; A high gallery cut by 4 m of lava. The player crosses on a 1.5 m ledge along the east
+; A high gallery cut by 3.5 to 5 m of lava, its floor broken off at 45 degrees. The player crosses on a 1.5 m ledge along the east
 ; wall; the ogre leaps it.
 cells 2 3
 storeys 2
@@ -12,6 +12,8 @@ dress cornice frieze 0.6 0.3 roof          ; and a heavier cornice under the hig
 legend
   H door high
   ~ lava
+  ( diagonal / floor -0.4 0, lava    ; a broken shore at 45 degrees: floor on one half, lava on the other
+  ) diagonal \ floor -0.4 0, lava
   $ pickup floor
   & pickup reward
   Q wall, cresset 1.4 35 2               ; an iron fire bowl on a corbel over the band, its fire rolled, a third of the time none (props.lisp)
@@ -22,12 +24,12 @@ plan 0
 #..............#
 #..............#
 #.$$...........#
-#..............#
-#~~~~~~~~~~~...#
+#~~))....((~...#
+#~~~~))((~~~...#
 #~~~~~~~~~~~&&.#
 #~~~~~~~~~~~...#
-#~~~~~~~~~~~...#
-#..............#
+#))~~~~~~~~~...#
+#..))~~~~((....#
 #..............#
 #...........$$.#
 #HHHHHHHHHHHHHH#
