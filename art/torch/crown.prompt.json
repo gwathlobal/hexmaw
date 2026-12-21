@@ -1,0 +1,30 @@
+{
+  "prompt": "Pixel-art sprite for a Doom/Hexen-style first-person dark-fantasy dungeon game: an UNLIT WALL SCONCE of the Maw's depths, the dungeon's last level, seen from the front, in place of a wall torch. It is drawn as a camera-facing sprite that floats just in front of a dungeon wall, so it has NO backplate, NO mounting plate and NO wall behind it.\n\nREFERENCE IMAGES, in the order attached:\n1. A monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, outline weight, shading, palette mood. Do not draw the monster.\n2. The game's wall torch, unlit: draw the sconce the same size, as tall and as slender, standing the same way, so it can take the torch's place.\n3. The Crown of Fangs' burning crown on its iron stand: the sconce's cup is a small version of that crown.\n\nTHE SCONCE\n- A slender upright shaft of old dark iron, about five times as tall as it is wide, plain but for two riveted bands, its foot tapering to a point.\n- On top, a cup that is a small crown of fangs, as in the third reference: an iron band with bone-pale fangs rising round its rim, the middle front fang the tallest, its rim the widest part. It is UNLIT: no flame, no smoke, no glow; the crown holds only dark coals. A flame will be added on top of it separately.\n- A few dark runs of old dried blood down the shaft from the crown.\n- Nothing behind or beside it: no plate, no bracket arm, no wall, no chain.\n- A muted, grimy palette: dark iron, the fangs a dull bone colour, the blood nearly black; no bright colour.\n\nLAYOUT\n- One single sprite, centred and upright, filling most of the image height, with a clear magenta margin all round. Nothing touches the image edge, and nothing is cropped.\n- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, wall, vignette, glow or cast shadow.\n- No text, labels, numbers, frame borders or effects.\n- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.\n",
+  "prompt_file": "art/prompts/torch-crown.txt",
+  "refs": [
+    "art/imp/turnaround.png",
+    "art/torch/unlit-2.png",
+    "art/pantheon/idol-crown-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797830808,
+  "size_request": "1024x1536",
+  "background": "auto",
+  "codex_prompt": "Pixel-art sprite for a Doom/Hexen-style first-person dark-fantasy dungeon game: an UNLIT WALL SCONCE of the Maw's depths, the dungeon's last level, seen from the front, in place of a wall torch. It is drawn as a camera-facing sprite that floats just in front of a dungeon wall, so it has NO backplate, NO mounting plate and NO wall behind it.\n\nREFERENCE IMAGES, in the order attached:\n1. A monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, outline weight, shading, palette mood. Do not draw the monster.\n2. The game's wall torch, unlit: draw the sconce the same size, as tall and as slender, standing the same way, so it can take the torch's place.\n3. The Crown of Fangs' burning crown on its iron stand: the sconce's cup is a small version of that crown.\n\nTHE SCONCE\n- A slender upright shaft of old dark iron, about five times as tall as it is wide, plain but for two riveted bands, its foot tapering to a point.\n- On top, a cup that is a small crown of fangs, as in the third reference: an iron band with bone-pale fangs rising round its rim, the middle front fang the tallest, its rim the widest part. It is UNLIT: no flame, no smoke, no glow; the crown holds only dark coals. A flame will be added on top of it separately.\n- A few dark runs of old dried blood down the shaft from the crown.\n- Nothing behind or beside it: no plate, no bracket arm, no wall, no chain.\n- A muted, grimy palette: dark iron, the fangs a dull bone colour, the blood nearly black; no bright colour.\n\nLAYOUT\n- One single sprite, centred and upright, filling most of the image height, with a clear magenta margin all round. Nothing touches the image edge, and nothing is cropped.\n- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, wall, vignette, glow or cast shadow.\n- No text, labels, numbers, frame borders or effects.\n- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.\nImage size: 1024x1536 pixels (portrait).",
+  "codex_threads": [
+    "01a2970f-d4d3-79c2-90cf-8ce9647cd28b",
+    "01a29710-7efb-7ba3-b917-457c5a193d94"
+  ],
+  "sizes": [
+    [
+      1024,
+      1536
+    ],
+    [
+      1024,
+      1536
+    ]
+  ]
+}

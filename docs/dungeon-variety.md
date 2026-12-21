@@ -502,6 +502,16 @@ flagstones: patterned floors are for edges and accents, not fills.
     shrines have. Over run seeds 1 to 30 every first level had all seven on its first seed (16 to 20 rooms), a
     third of the later levels one, every settlement its three. The gods' fire burns (the idols' and braziers' fire
     was painted still). The rooms take no theme.
+36. ✅ **The maw theme, the boss level's.** The Maw taken metaphorically, as the Wyrm was: the hunger at the bottom
+    of the world that magic comes from, fed by blood, crowning its champions with the crown of fangs and eating the
+    world from its edges. From four concepts, the fourth's stone and the third's bites: walls whose joints run with
+    old blood (boosted, or the warm light lost it), bloodied flags, gutters where the blueprints lay inlaid bands,
+    dark stone for ceilings, stairs and pillars, crown sconces, and a cornice of crowns of fangs under glowing runes.
+    The crowns are fitted: whole on every face, breaking at the corners, the 45° ones too (laid in world space they
+    were cut at every corner). The Maw's bites go through the wall into a void, stones drifting off its far face
+    and red motes drawn in; sealed doorways are eaten too, over a sill, so none reads as a way through. Their shape
+    is star-shaped from its middle (lobes left islands of wall) and kept under the cornice. Found on the way: the
+    cornice skipped every stair's side walls, and three rooms' 45° walls stopped short of the walls they meet.
 
 ## What's left
 

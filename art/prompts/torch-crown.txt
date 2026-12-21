@@ -1,0 +1,19 @@
+Pixel-art sprite for a Doom/Hexen-style first-person dark-fantasy dungeon game: an UNLIT WALL SCONCE of the Maw's depths, the dungeon's last level, seen from the front, in place of a wall torch. It is drawn as a camera-facing sprite that floats just in front of a dungeon wall, so it has NO backplate, NO mounting plate and NO wall behind it.
+
+REFERENCE IMAGES, in the order attached:
+1. A monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, outline weight, shading, palette mood. Do not draw the monster.
+2. The game's wall torch, unlit: draw the sconce the same size, as tall and as slender, standing the same way, so it can take the torch's place.
+3. The Crown of Fangs' burning crown on its iron stand: the sconce's cup is a small version of that crown.
+
+THE SCONCE
+- A slender upright shaft of old dark iron, about five times as tall as it is wide, plain but for two riveted bands, its foot tapering to a point.
+- On top, a cup that is a small crown of fangs, as in the third reference: an iron band with bone-pale fangs rising round its rim, the middle front fang the tallest, its rim the widest part. It is UNLIT: no flame, no smoke, no glow; the crown holds only dark coals. A flame will be added on top of it separately.
+- A few dark runs of old dried blood down the shaft from the crown.
+- Nothing behind or beside it: no plate, no bracket arm, no wall, no chain.
+- A muted, grimy palette: dark iron, the fangs a dull bone colour, the blood nearly black; no bright colour.
+
+LAYOUT
+- One single sprite, centred and upright, filling most of the image height, with a clear magenta margin all round. Nothing touches the image edge, and nothing is cropped.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, wall, vignette, glow or cast shadow.
+- No text, labels, numbers, frame borders or effects.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.

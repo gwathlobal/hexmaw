@@ -92,9 +92,13 @@ the sprite, which turns to face the camera, doesn't sink into the wall seen from
 ;; cells as the torch's, tools/overlay_strip.py over the torch's flame turned green).
 (define-fx-animation serpent-sconce "sprites/torch/serpent" :fps 10 :loop T :size *torch-size*)
 
+;; The maw theme's: an iron sconce under a crown of fangs, the torch's own flame in the crown.
+(define-fx-animation crown-sconce "sprites/torch/crown" :fps 10 :loop T :size *torch-size*)
+
 (defparameter *torch-looks*
   '((:torch torch *torch-color* :fire)
-    (:serpent serpent-sconce *serpent-color* :wildfire))
+    (:serpent serpent-sconce *serpent-color* :wildfire)
+    (:crown crown-sconce *torch-color* :fire))
   "Each look a torch may have (ADD-TORCH's LOOK): its animation, the variable holding its lamp's colour,
 and its embers' spark ramp.")
 (defparameter *serpent-color* (vec 0.55 1.45 0.45) "A serpent sconce's lamp: the Wyrm's venom green.")

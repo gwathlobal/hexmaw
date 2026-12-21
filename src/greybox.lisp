@@ -158,6 +158,18 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw wyrm-wall) image #p"textures/wyrm-wall.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-wall) image #p"textures/maw-wall.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-frieze) image #p"textures/maw-frieze.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-floor) image #p"textures/maw-floor.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-gutter) image #p"textures/maw-gutter.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-floor-dark) image #p"textures/maw-floor-dark.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-pillar) image #p"textures/maw-pillar.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw wyrm-pillar) image #p"textures/wyrm-pillar.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw wyrm-floor) image #p"textures/wyrm-floor.png"
@@ -277,6 +289,20 @@ toward the whiteout's in one."
     (:bone-band bone-band dressed-stone dressed-stone)
     ;; The wyrm theme's: plum slate in long courses, a few blocks carved with worn scales.
     (:wyrm-wall wyrm-wall wyrm-wall wyrm-wall)
+    ;; The maw theme's: the game's stone, its joints dark with the blood it drank.
+    (:maw-wall maw-wall maw-wall maw-wall)
+    ;; Its cornice, 1 m: crowns of fangs in panels a half metre apart under a band of runes that glow
+    ;; (*EMBER-TEXTURES*).
+    (:maw-frieze maw-frieze maw-wall maw-wall)
+    ;; Its floor, the flags' joints dark with blood, and its gutters, where the blueprints lay their
+    ;; inlaid bands: slabs a half metre square with a channel round each, crusted with blood, so the
+    ;; channels run on along a band both ways.
+    (:maw-floor maw-wall maw-floor ceiling-stone)
+    (:maw-gutter maw-wall maw-gutter ceiling-stone)
+    ;; Its pillars, the wall's blocks smaller and darker, and its dark stone for ceilings, daises,
+    ;; altars and what was marble: the floor's flags darker.
+    (:maw-pillar maw-pillar maw-floor-dark maw-floor-dark)
+    (:maw-dark maw-pillar maw-floor-dark maw-floor-dark)
     ;; Its pillars and pilasters: the same slate darker, in courses half as tall, so a pilaster's face
     ;; doesn't run on as the wall behind it.
     (:wyrm-pillar wyrm-pillar wyrm-pillar wyrm-pillar)
@@ -583,8 +609,8 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
   "True while the world pass draws the level's batches for depth alone (GAME-PASS's RENDER-FRAME).")
 
 ;; Textures whose bright reds and oranges glow on their own, throbbing: the wyrm theme's relief, its
-;; eye. EMBER_GLOW in the shader; *EMBER-GLOW* how brightly at the top of their throb.
-(defparameter *ember-textures* '(relief-eye-wyrm))
+;; eye, and the maw's cornice, its runes. EMBER_GLOW in the shader; *EMBER-GLOW* how brightly at the top of their throb.
+(defparameter *ember-textures* '(relief-eye-wyrm maw-frieze))
 (defparameter *ember-glow* 0.65)
 
 ;; Strips that run round a room unbroken (the wyrm's frieze, a 2 m strip): on a box drawn in one of
@@ -603,6 +629,25 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
                     (setf *looped-assets* (mapcar (lambda (name) (// 'hexmaw name)) *looped-textures*)))))
     (loop for texture in (face-textures box) thereis (member texture assets :test #'eq))))
 (defparameter *ember-assets* NIL "*EMBER-TEXTURES*' assets, found the first time they are asked for.")
+
+;; Strips of whole motifs (the maw's cornice, a crown every metre): a box drawn in one of
+;; *FITTED-TEXTURES* has the strip laid along its length from its own end, stretched or squeezed a
+;; little so a whole number of *FIT-PERIOD*s fits it, so no run of the cornice starts or stops halfway
+;; through a crown. Laid in world space, a run's ends fell anywhere in the pattern. Its batch carries
+;; each point's place along its box as a third vertex attribute (blocks.lisp's BATCH-PIECE).
+(defparameter *fitted-textures* '(maw-frieze))
+(defparameter *fit-period* 1.0 "Metres of a fitted strip's motif.")
+(defparameter *fitted-assets* NIL "*FITTED-TEXTURES*' assets, found the first time they are asked for.")
+
+(defun fitted-textures-p (textures)
+  "True if TEXTURES (a box's face textures) include one of *FITTED-TEXTURES*."
+  (let ((assets (or *fitted-assets*
+                    (setf *fitted-assets* (mapcar (lambda (name) (// 'hexmaw name)) *fitted-textures*)))))
+    (loop for texture in textures thereis (member texture assets :test #'eq))))
+
+(defgeneric fitted-p (box)
+  (:documentation "True if BOX's vertices carry where they lie along their box (*FITTED-TEXTURES*).")
+  (:method ((box T)) NIL))
 
 (defun ember-box-p (box)
   "True if any of BOX's face textures is one of *EMBER-TEXTURES*."
@@ -629,10 +674,22 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
   (setf (uniform program "textured") (if (face-textures box) 1 0)
         (uniform program "ember") (if (ember-box-p box) (float *ember-glow* 0f0) 0f0)
         (uniform program "loop_walls") (if (looped-box-p box) 1 0)
+        (uniform program "fit_walls") (if (fitted-p box) 1 0)
         (uniform program "depth_only") (if *depth-prepass* 1 0)))
+
+(define-class-shader (greybox :vertex-shader)
+  "layout (location = TRIAL_V_UV) in vec2 in_fit;
+out vec2 v_fit;
+
+void main(){
+  maybe_call_next_method();
+  v_fit = in_fit;
+}")
 
 (define-class-shader (greybox :fragment-shader)
   "in vec3 v_world_position;
+in vec2 v_fit;
+uniform int fit_walls;
 in vec3 v_view_position;
 uniform float grid_strength;
 uniform int depth_only;
@@ -663,7 +720,10 @@ vec3 face_texel(sampler2D tex, vec3 p, vec3 n){
     float a = round(atan(n.z, n.x) / eighth) * eighth;
     vec2 h = vec2(cos(a), sin(a));
     vec2 t = vec2(h.y, -h.x);
-    if(loop_walls != 0){
+    if(fit_walls != 0 && v_fit.y > 0.0){
+      // Along its own box from its end, a whole number of motifs (*FITTED-TEXTURES*).
+      st = vec2(v_fit.x, p.y);
+    }else if(loop_walls != 0){
       // Left to right as seen from the room (N is turned toward the camera), each wall LOOP_STEP on
       // from the one to its left (*LOOPED-TEXTURES*).
       st = vec2(dot(p.xz, t) - (a / 1.5707963 - 1.0) * loop_step, p.y);

@@ -481,7 +481,7 @@ real time instead.
   `light-torch` sets its lamp's share of its light (an arena's, entrance.lisp). A torch has a look
   (`add-torch`'s LOOK, `*torch-looks*`: its strip, lamp colour and embers' ramp): `:torch`, or the wyrm
   theme's `:serpent`, a bronze serpent sconce burning venom green (`serpent-sconce`, `*serpent-color*`,
-  `:wildfire` embers; `*theme-torches*`, blocks.lisp). `attach-glow` gives an entity a
+  `:wildfire` embers; `*theme-torches*`, blocks.lisp), or the maw theme's `:crown`, a crown of fangs on a bracket burning as a torch does (`crown-sconce`). `attach-glow` gives an entity a
   lamp that follows it and goes out when it leaves the scene (the bolt and its burst).
   Each frame `gather-lights` (from `main`'s render) drops the lamps that could only light
   fogged-out surfaces (further than `*lamp-fog-end*` plus their radius) and those whose
@@ -1015,7 +1015,20 @@ real time instead.
   wall (rings of the same stone at `*wyrm-hole-layers*`' depths, interior mapping), red motes drifting in it
   (`*wyrm-mote-color*`). They keep `*wyrm-hole-spacing*` (5 m) apart, off relief walls, and fit as a decal
   must (`decal-fits-p`); an opened window takes one down. A picture pasted on the wall looked like a decal
-  over it, not a hole in it. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
+  over it, not a hole in it. **The Maw's bites** (`add-maw-bite`, `*maw-bites*`, the maw theme's decal): the Maw
+  eating the world from its edges, holes bitten through the wall into a void. A `maw-bite-pool` quad each,
+  `*maw-bite-size*` (2.4 m) times its scale, whose shader cuts its shape a texel at a time: a middle disc and 4
+  to 6 lobes (`*maw-bite-lobes*`) from its seed, star-shaped from its middle (`reach`: everything nearer than a
+  lobe's far side is cut, or two overlapping lobes left an island of wall), lobes whose sides all but meet
+  grown to overlap (`make_lobes`: the sliver between them showed as a dotted crack); a broken lip a texel wide;
+  the cut sides ray-marched `*maw-bite-depth*` through the wall in its own stone; stones torn off the wall's
+  far face drifting into the void, and red motes drawn in from the rim, on the light clock's whole trips
+  (`*maw-bite-trips*`, or they jumped as it wrapped). A bite keeps under the cornice or ceiling
+  (`wall-headroom`: whatever first stands out over the wall in front of it), shrinking to fit, and isn't made
+  under `*maw-bite-least*` (0.7) of its size. **Eaten doorways** (`eat-doorway`, from `seal-connector` in a
+  maw block): `*eaten-doorway-chance*` (60) of its sealed doors and narrow doorways get one bite over a
+  `*eaten-doorway-sill*` (0.75 m) of wall, within the doorway's width (`maw-bite-reach`), so none reads as a
+  way through to jump into. Measured staring into one, GPU 4.3 ms a frame against 3.9 looking away. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
   and 10.7 props (`tools/levelcheck --json`'s `decals`, `tapestries`, `reliefs`, `props`). The caves
   have none: their plans are `tools/cave_plans.py`'s. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
 - `src/windows.lisp` (after phantoms.lisp): windows between blocks. A blueprint's `door window` on a border wall
@@ -4847,6 +4860,44 @@ im=Image.open('art/textures/wyrm-frieze-wave4-2.png').convert('RGB').resize((128
 quantize_to_palette(adjust_tone(im,1.2,None,1.0), read_palette('art/style/palette.txt')).convert('RGB').save('data/textures/wyrm-frieze.png')"
 ```
 
+The maw's (`texture-maw-wall.txt`, `-floor`, `-gutter`, each with `texture-common.txt` and the imp's turnaround;
+the frieze `texture-maw-frieze-2.txt`, with the anchor, `art/themes/maw-concept-d-1.png`, the Crown's altar, the
+wall and the first frieze, `art/textures/maw-frieze-1.png`, as references). The wall's blood is boosted before the palette
+(`red`, below), or the warm light lost it; the floor's isn't (it read as fresh gore). The gutter is made from the
+take's four inner slabs, which have no joint on their outer edges (the take's edges doubled the line where the
+texture repeats), in a 4 × 4 grid. The frieze's gold is boosted:
+
+```bash
+S=/tmp; P="--palette art/style/palette.txt"
+red () { python3 -c "
+import sys; from PIL import Image; import numpy as np
+im=Image.open(sys.argv[1]).convert('RGB'); hsv=np.array(im.convert('HSV')).astype(float); h,s,v=hsv[...,0],hsv[...,1],hsv[...,2]
+m=((h<14)|(h>240))&(s>70); s[m]=np.clip(s[m]*1.7,0,255); v[m]=np.clip(v[m]*1.25,0,255)
+Image.fromarray(np.dstack([h,s,v]).astype('uint8'),'HSV').convert('RGB').save(sys.argv[2])" "$1" "$2"; }
+red art/textures/maw-wall-2.png $S/maw-wall-red.png
+tools/make_texture.py $S/maw-wall-red.png data/textures/maw-wall --metres 4 --contrast 1.6 $P
+tools/make_texture.py $S/maw-wall-red.png data/textures/maw-pillar --metres 2 --brightness 0.8 --contrast 1.6 $P
+tools/make_texture.py art/textures/maw-floor-1.png data/textures/maw-floor --metres 4 --contrast 1.6 $P
+tools/make_texture.py art/textures/maw-floor-1.png data/textures/maw-floor-dark --metres 4 --brightness 0.65 --contrast 1.6 $P
+python3 -c "
+from PIL import Image
+src=Image.open('art/textures/maw-gutter-2.png').convert('RGB'); J=[313,627,940]
+cells=[src.crop((J[c],J[r],J[c+1],J[r+1])).resize((314,314),Image.BOX) for r in range(2) for c in range(2)]
+order=[[0,1,2,3],[2,3,1,0],[1,0,3,2],[3,2,0,1]]; out=Image.new('RGB',(1256,1256))
+for r in range(4):
+  for c in range(4): out.paste(cells[order[r][c]],(c*314,r*314))
+out.save('$S/maw-gutter-src.png')"
+red $S/maw-gutter-src.png $S/maw-gutter-src.png
+tools/make_texture.py $S/maw-gutter-src.png data/textures/maw-gutter --metres 2 --contrast 1.3 $P
+python3 -c "
+import sys; sys.path.insert(0,'tools'); import numpy as np; from PIL import Image
+from pixelart import adjust_tone, quantize_to_palette, read_palette
+src=Image.open('art/textures/maw-frieze-big-1.png').convert('RGB'); hsv=np.array(src.convert('HSV')).astype(float); h,s,v=hsv[...,0],hsv[...,1],hsv[...,2]
+g=(h>14)&(h<34)&(s>90)&(v>90); v[g]=np.clip(v[g]*1.25,0,255); s[g]=np.clip(s[g]*1.1,0,255)
+im=Image.fromarray(np.dstack([h,s,v]).astype('uint8'),'HSV').convert('RGB').resize((128,64),Image.BOX)
+quantize_to_palette(adjust_tone(im,1.2,None,1.0), read_palette('art/style/palette.txt')).convert('RGB').save('data/textures/maw-frieze.png')"
+```
+
 The augury shrines' altar is `cult-altar` (`art/prompts/texture-cult-altar.txt`, the style anchor, the
 augury imp's lancet and `stone-2` as references): a 0.7 m strip of four fanged horned skulls a 2 m width
 under a bloodied black slab, its margins cropped, lifted 0.4 m (`--lift`, the strip's bottom row
@@ -6168,6 +6219,22 @@ tools/recolor_hue.py art/torch/strips/flame /tmp/flame-green --from 30 --reach 6
 tools/overlay_strip.py art/torch/strips/serpent /tmp/flame-green data/sprites/torch/serpent --at 0.24 --behind && tools/restyle.py --house data/sprites/torch/serpent.png
 ```
 
+The maw theme's crown sconce (`art/prompts/torch-crown.txt`, the imp's turnaround, the unlit torch and the
+Crown's crown stand as references): an iron crown of fangs on a bracket, the torch's flame burning in it. Its
+bone fangs are lightened before slicing, or the palette took them into the iron:
+
+```bash
+tools/gen_image.py art/torch/crown.png --prompt-file art/prompts/torch-crown.txt --ref art/imp/turnaround.png --ref art/torch/unlit-2.png --ref art/pantheon/idol-crown-1.png --size 1024x1536 -n 2
+python3 -c "
+from PIL import Image; import numpy as np
+im=Image.open('art/torch/crown-1.png').convert('RGB'); hsv=np.array(im.convert('HSV')).astype(float); h,s,v=hsv[...,0],hsv[...,1],hsv[...,2]
+a=np.array(im).astype(int); mag=(a[...,0]>200)&(a[...,2]>200)&(a[...,1]<80)
+b=(~mag)&(v>120)&(s<120)&(h>10)&(h<45); v[b]=np.clip(v[b]*1.3,0,255); s[b]=s[b]*0.7
+Image.fromarray(np.dstack([h,s,v]).astype('uint8'),'HSV').convert('RGB').save('/tmp/crown-bone.png')"
+python3 tools/slice_frames.py /tmp/crown-bone.png art/torch/strips --pixel 14 --filter box --colors 32 --anchor bottom crown:1
+tools/overlay_strip.py art/torch/strips/crown art/torch/strips/flame data/sprites/torch/crown --at 0.08 --behind && tools/restyle.py --house data/sprites/torch/crown.png
+```
+
 ## Level blocks
 
 Blocks are pieces of dungeon, one `.glb` each in `data/blocks/`, drawn with the greybox
@@ -6761,8 +6828,10 @@ A generated level's wings are drawn in **themes**, the same built blocks in anot
 materials as each block is placed (`*themes*`, blocks.lisp, after the block's own look, `piece-material`):
 `:crypt`, the dungeon as its blueprints draw it; `:temple`, ashlar, white marble, coffers and black
 marble; `:mine`, banded rock shored with timber over a rough floor; `:ossuary`, a catacomb hewn out of tufa
-over grave earth under a cornice of bones; and `:wyrm`, the cult of the god of descent, plum slate, its
-torches serpent sconces burning green. A run's level gives its themes and weights (`:themes` in
+over grave earth under a cornice of bones; `:wyrm`, the cult of the god of descent, plum slate, its
+torches serpent sconces burning green; and `:maw`, the boss level's alone, where the Maw, the hunger at the
+bottom of the world that magic comes from, has drunk the offerings' blood into the stone and is eating the
+world from its edges. A run's level gives its themes and weights (`:themes` in
 `*run-levels*`, `*level-themes*`, a generator setting a save keeps); off a run it is the crypt alone.
 
 - **Wings.** The first block's theme is drawn from the seed; every doorway carries its block's on
@@ -6786,11 +6855,23 @@ torches serpent sconces burning green. A run's level gives its themes and weight
   theme's torches their look (lights.lisp's `*torch-looks*`).
 - **The wyrm's frieze** runs on round a room: `*looped-textures*` (greybox.lisp) lays its 2 m strip along
   each wall as read from inside the room, each wall moved by its facing (`loop_walls`, `*loop-step*` 1.5 m)
-  so the coil meets itself at every inside corner off the 4 m grid. Its cornice is 1 m tall where its foot
+  so the coil meets itself at every inside corner off the 4 m grid. Its cornice (and the maw's) is 1 m tall where its foot
   stays `*cornice-clearance*` (2.95 m) over the floor (`*cornice-heights*`, `taller-cornice-piece`, in
   place of the blueprints' 0.5 m), and a cornice that stops in the open has its end skinned in plain stone
   (`*cornice-ends*`, `cornice-ends`), while an outer corner keeps its carving. The chamber's floor inside
   its mosaic frame is `spiral`, plain flags but in the wyrm's spiral stair seen from above.
+- **The maw** (`art/themes/maw-concept-d-1.png`'s stone, `maw-concept-c-2.png`'s bites): grey-brown blocks
+  whose joints run with old blood, darker stone for ceilings, stairs, daises and pillars, flags with bloodied
+  joints and gutters where the blueprints lay their inlaid bands; no reliefs (their pictures are carved in the
+  plain wall's stone, and a relief wall rolled plain takes the theme's wall, `piece-material`); crown sconces
+  (`*theme-torches*`); the Maw's bites in 20% of its theme spots and its eaten doorways (src/decals.lisp). Its
+  cornice is crowns of fangs in panels under a band of runes that glow (`*ember-textures*`), 1 m tall, a
+  **fitted texture** (`*fitted-textures*`, greybox.lisp): each piece carries its place along itself (a `uv`
+  vertex attribute, `fit-along`, `batch-piece`), stretched to a whole number of `*fit-period*`s over the
+  stretch of its front that shows (`cornice-fits`: from another cornice's face at an inside corner, its end at
+  an outer one), and along a 45° wall the chain of wedges is one stretch along the diagonal, from where it meets
+  the straight cornice on either side, so the crowns are whole on every face and break at every corner. Its
+  free ends' skins (`cornice-ends`) leave the wedges alone. On run levels 4 (`:themes ((:maw 1))`).
 
 To see one: `(setf *level-themes* (list (list :wyrm 1)))`, then `(setf *level* :generated)` and
 `tools/hd reset` (a run's level takes its own from `*run-levels*`).

@@ -24,11 +24,11 @@ legend
 
 plan 0
 ########################
-##########//\\##########
-########//DDDD\\########
-######//DDAAAADD\\######
-####//DDDDDEEDDDDD\\####
-##//DDDDDDDDDDDDDDDD\\##
+#########//DD\\#########
+#######//DDDDDD\\#######
+#####//DDDAAAADDD\\#####
+###//DDDDDDEEDDDDDD\\###
+#//DDDDDDDDDDDDDDDDDD\\#
 #....b............b....#
 T......................T
 #..pppppp......pppppp..#

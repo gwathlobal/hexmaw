@@ -1,0 +1,20 @@
+Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the carved trim bands of Heretic or Hexen: the CORNICE of the Maw's depths, the band that runs along the top of a wall under the ceiling on the dungeon's last level. The Maw is the hunger at the bottom of the world that all magic comes from; it crowns its champions with the crown of fangs.
+
+REFERENCE IMAGES
+1. The style anchor of the same game. Use it ONLY for the art style: pixel size, palette, shading with a few hard-edged tones. Do not draw anything from it.
+2. The concept painting of this level: copy its cornice, a row of crowns of fangs in square stone panels with a band of red runes above them. Draw only that cornice, flat.
+3. The Crown of Fangs' altar: the crown of fangs to carve, its shape and its bone-pale fangs.
+4. The level's wall stone: the cornice's stone is the same warm grey-brown, a little darker.
+
+THE IMAGE
+- The strip fills the WHOLE image, edge to edge: no margin, no magenta, no border round it. The image is exactly twice as wide as it is tall.
+- The face seen dead-on and perfectly flat: no perspective, no top or underside visible.
+- From bottom to top:
+  - The bottom tenth: a plain stone moulding with a dark shadow line along its lower edge.
+  - The next half: FOUR square stone panels side by side, each exactly a quarter of the width, the joints between them straight and upright, the outer joints of the first and last panel ON the image's left and right edges, so strips placed side by side continue seamlessly. In each panel, ONE crown of fangs carved in relief and picked out in dull old gold: a band with tall curved fangs rising from it, the middle fang the tallest. All four crowns the same, centred in their panels.
+  - The next quarter: a plain stone band, and cut into it a row of angular runes like the spellforge's script, evenly spaced, glowing a saturated blood red, like embers; the band continues across the edges.
+  - The top tenth: a thin plain stone lip.
+- Weathered: a few chips, dark old blood in the recesses and dribbled down from the panels' joints, dry and dark.
+- Even, flat lighting: no light source, no gradient across the strip. Only the local shading of the carving: lighter upper-left edges, darker recesses. The runes are the only bright colour.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- No text or letters, no skulls, no faces, no mouths or teeth but the crowns' fangs.

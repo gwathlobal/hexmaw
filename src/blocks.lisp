@@ -434,8 +434,47 @@ its origin and its quarter turns."
 
 ;;; Placing blocks.
 
-(define-shader-entity block-piece (greybox) ()
+(define-shader-entity block-piece (greybox)
+  ((fitted :initarg :fitted :initform NIL :reader fitted-p
+           :documentation "True if its vertices carry their place along their box (*FITTED-TEXTURES*)."))
   (:documentation "A mesh from a block, drawn like the greybox geometry."))
+
+(defun fit-along (data stride location cut &optional fit)
+  "DATA's vertices, STRIDE floats apart with their place at LOCATION, with two floats more each: its
+place along its box's longer side, from that side's lower end, in metres of a strip stretched so a
+whole number of *FIT-PERIOD*s fits, and 1; or 0 and -1 for a wedge (CUT not 0), which is laid in world
+space as ever. FIT, (AXIS LOW HIGH) in world space, is the stretch of it that shows (CORNICE-FITS):
+where another cornice crosses an end, the strip fits what is left."
+  (let* ((n (floor (length data) stride))
+         (out (make-array (* n (+ stride 2)) :element-type 'single-float))
+         (lo-x most-positive-single-float) (hi-x most-negative-single-float)
+         (lo-z most-positive-single-float) (hi-z most-negative-single-float))
+    (dotimes (k n)
+      (let ((x (aref data (+ (* k stride) location))) (z (aref data (+ (* k stride) location 2))))
+        (setf lo-x (min lo-x x) hi-x (max hi-x x) lo-z (min lo-z z) hi-z (max hi-z z))))
+    (let* ((diagonal (and fit (eq (first fit) :diagonal)))
+           ;; (:DIAGONAL DX DZ LOW HIGH): a wedge of a cornice along a 45° wall, its place along the
+           ;; whole diagonal (DX DZ) from where that meets the straight cornice.
+           (dx (if diagonal (second fit) 0f0)) (dz (if diagonal (third fit) 0f0))
+           (fit (if diagonal (cdddr fit) fit))
+           (along-x (if fit (eq (first fit) :x) (>= (- hi-x lo-x) (- hi-z lo-z))))
+           (start (if fit (second fit) (if along-x lo-x lo-z)))
+           (length (max 0.01 (if fit (- (third fit) (second fit)) (if along-x (- hi-x lo-x) (- hi-z lo-z)))))
+           (period (float *fit-period* 0f0))
+           (scale (/ (* period (max 1 (round length period))) length)))
+      (dotimes (k n out)
+        (replace out data :start1 (* k (+ stride 2)) :start2 (* k stride) :end2 (* (1+ k) stride))
+        (let ((o (+ (* k (+ stride 2)) stride))
+              (x (aref data (+ (* k stride) location)))
+              (z (aref data (+ (* k stride) location 2))))
+          (cond (diagonal
+                 (setf (aref out o) (* scale (- (+ (* dx x) (* dz z)) start))
+                       (aref out (1+ o)) 1f0))
+                ((/= 0 cut)
+                 (setf (aref out o) 0f0 (aref out (1+ o)) -1f0))
+                (T
+                 (setf (aref out o) (* scale (- (if along-x x z) start))
+                       (aref out (1+ o)) 1f0))))))))
 
 (defclass connector ()
   ((name :initarg :name :reader connector-name)
@@ -500,6 +539,10 @@ of (vertex-data faces), newest first. NIL enters each piece on its own.")
                               (aref data (+ i offset 2)) (vz p)))))
                (turn location T)
                (when normal (turn normal NIL))))
+    ;; A fitted strip's box carries its place along itself (greybox.lisp's *FITTED-TEXTURES*).
+    (when (fitted-textures-p textures)
+      (setf data (fit-along data stride location (or (getf piece :cut) 0) (getf piece :fit))
+            attributes (append attributes (list 'uv))))
     (push (list data (faces mesh) attributes)
           (gethash (list textures (list (vx color) (vy color) (vz color) (vw color))) *block-batches*))))
 
@@ -528,7 +571,8 @@ of (vertex-data faces), newest first. NIL enters each piece on its own.")
                                                                                 :vertex-attributes attributes)
                                                       NIL)
                                        :color (vec4 r g b a)
-                                       :face-textures textures)
+                                       :face-textures textures
+                                       :fitted (and (member 'uv attributes) T))
                         container))))
            *block-batches*)
   (clrhash *block-batches*))
@@ -590,21 +634,32 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
            ("coffers" . "wyrm-dark") ("frieze" . "wyrm-frieze") ("beam" . "wyrm-pillar") ("stone" . "wyrm-dark")
            ("dais" . "wyrm-dark") ("platform" . "wyrm-dark") ("marble" . "wyrm-dark") ("marble-white" . "wyrm-pillar")
            ("marble-black" . "wyrm-dark") ("mosaic" . "wyrm-band") ("medallion" . "wyrm-spiral")
-           ("medallion-corner" . "wyrm-spiral-corner") ("spiral" . "wyrm-spiral") ("relief" . "relief-eye-wyrm")))
+           ("medallion-corner" . "wyrm-spiral-corner") ("spiral" . "wyrm-spiral") ("relief" . "relief-eye-wyrm"))
+    (:maw ("wall" . "maw-wall") ("frieze" . "maw-frieze") ("floor" . "maw-floor") ("mosaic" . "maw-gutter")
+          ("ceiling" . "maw-dark") ("coffers" . "maw-dark") ("pillar" . "maw-pillar") ("beam" . "maw-pillar")
+          ("stone" . "maw-dark") ("stair" . "maw-dark") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
+          ("marble-white" . "maw-pillar") ("marble-black" . "maw-dark") ("spiral" . "maw-floor")
+          ;; No reliefs: their pictures are carved in the plain wall's stone.
+          ("relief" . "maw-wall")))
   "Each theme's name and the (FROM . TO) materials it draws in a block placed in it. :CRYPT, the
 dungeon as its blueprints draw it, changes nothing; :TEMPLE is ashlar, marble and coffers; :MINE banded
 rock shored with timber over a rough floor; :OSSUARY a catacomb hewn out of tufa over grave earth, burial niches in its walls (*THEME-DECALS*);
-:WYRM the cult of the Wyrm, the god of descent: plum slate, its relief walls the Wyrm's eye.")
+:WYRM the cult of the Wyrm, the god of descent: plum slate, its relief walls the Wyrm's eye; :MAW the
+boss level's, where the Maw, the hunger at the bottom of the world that magic comes from, has drunk the
+offerings' blood into the stone and is eating the world from its edges.")
 
-(defparameter *theme-torches* '((:wyrm :serpent))
-  "Per theme, the look its blocks' torches have (lights.lisp's *TORCH-LOOKS*): the wyrm's serpent sconces.")
+(defparameter *theme-torches* '((:wyrm :serpent) (:maw :crown))
+  "Per theme, the look its blocks' torches have (lights.lisp's *TORCH-LOOKS*): the wyrm's serpent sconces,
+the maw's crowns of fangs.")
 
 (defparameter *theme-decals*
   '((:ossuary 45 ("loculus" 0.9) ("skull-niche" 0.5) ("bone-niche" 0.45) ("skull-shelf" 1.4))
-    (:wyrm 30 (:hole 0.0)))
+    (:wyrm 30 (:hole 0.0))
+    (:maw 20 (:bite 0.0)))
   "Per theme, the percent of a block's theme spots (along its plain walls) that get a decal, and the
 decals it picks from evenly, each with the height of its bottom over the floor: :HOLE is the wyrm's wrung
-hole (decals.lisp's ADD-WYRM-HOLE), which stands at its own height.")
+hole (decals.lisp's ADD-WYRM-HOLE) and :BITE the maw's bite into the void (ADD-MAW-BITE), which stand at
+their own height.")
 
 (defparameter *theme-props*
   '((:ossuary 30 "bones" "skulls" "bones" "skulls" "rubble"))
@@ -613,6 +668,9 @@ a decal (*THEME-DECALS* comes first), and the props it picks from evenly.")
 
 (defparameter *theme-decal-clearance* 2.25
   "Square of the metres across a theme's decal keeps from its block's torches.")
+
+(defparameter *theme-banner-clearance* 6.25
+  "Square of the metres across a theme's decal keeps from its block's banners and tapestries.")
 
 (defparameter *theme-prop-clearance* 1.0
   "Square of the metres a theme's prop keeps from its block's pickup spots and props.")
@@ -686,7 +744,8 @@ wall more than half the time; and its rock is banded rock (`rock-strata`) while 
     (if (string-equal material "relief")
         (let ((at (funcall world (tlocation (getf piece :transform)))))
           (if (and (eq *level* :generated) (<= *relief-chance* (point-roll at 0)))
-              "wall"
+              ;; Plain wall, in the theme's wall: it was plain wall-stone in every theme.
+              (or (cdr (assoc "wall" *block-theme* :test #'string-equal)) "wall")
               (nth (mod (point-roll at 7) (length *reliefs*)) *reliefs*)))
         material)))
 
@@ -743,7 +802,7 @@ in a step all down the join. Its :MESH changes, for its batch, and its :BOUNDS, 
              :bounds (list lo hi)
              piece))))
 
-(defparameter *cornice-heights* '(("wyrm-frieze" 1.0))
+(defparameter *cornice-heights* '(("wyrm-frieze" 1.0) ("maw-frieze" 1.0))
   "Cornices drawn in these materials (a theme's for `frieze`) stand this tall, metres, reaching further
 down the wall than the blueprints' 0.5 m: the wyrm's carved stair and pilgrims need the room. Only
 where the cornice's foot stays *CORNICE-CLEARANCE* over its storey's floor.")
@@ -774,7 +833,137 @@ its :MESH and :BOUNDS changed, as SIZED-LIP-PIECE's are."
                      :bounds (list lo (vcopy hi))
                      piece))))))))
 
-(defparameter *cornice-ends* '(("wyrm-frieze" . "wyrm-wall"))
+(defun wedge-front (piece bounds world)
+  "The ends of cornice wedge PIECE's diagonal face, its BOUNDS placed by WORLD: the two corners of its
+box beside the corner cut away (MAKE-SOLID's CUT, as the block lies), in world space, at its middle height."
+  (destructuring-bind (lo hi) bounds
+    (let ((y (* 0.5 (+ (vy lo) (vy hi)))))
+      (flet ((corner (x z) (let ((p (funcall world (vec x y z)))) (vec (vx p) (vz p)))))
+        (ecase (getf piece :cut)
+          ((1 3) (list (corner (vx lo) (vz lo)) (corner (vx hi) (vz hi))))
+          ((2 4) (list (corner (vx hi) (vz lo)) (corner (vx lo) (vz hi)))))))))
+
+(defun cornice-fits (def world material)
+  "For block DEF placed by WORLD, its cornices drawn in a fitted MATERIAL (greybox.lisp's
+*FITTED-TEXTURES*): a table of each cornice piece to the stretch of its front face that shows, (AXIS
+LOW HIGH) in world space. At an inside corner the other wall's cornice covers the end of this one's
+front, so its strip starts where that one's face is, not inside it; at an outside corner the two only
+overlap behind their fronts, and the end shows whole. Along a 45° wall the cornice is a chain of wedges,
+one a step: each wedge of a chain gets (:DIAGONAL DX DZ LOW HIGH), the whole diagonal's stretch along
+its way (DX DZ), from where it meets the straight cornice on either side, and the straight cornice's
+stretch ends there too, so the motif runs on round the 135° corners, whole on each face."
+  (let ((fits (make-hash-table :test 'eq))
+        (boxes ()) (wedges ()) (walls ()))
+    (when (fitted-textures-p (surface-textures material))
+      (dolist (piece (getf def :pieces))
+        (let ((bounds (getf (or (and (string-equal (getf piece :material) "frieze")
+                                     (taller-cornice-piece piece material))
+                                piece)
+                            :bounds)))
+          (destructuring-bind (lo hi) bounds
+            (let* ((a (funcall world lo)) (b (funcall world hi))
+                   (box (list (vmin a b) (vmax a b))))
+              (cond ((and (string-equal (getf piece :material) "frieze") (/= 0 (or (getf piece :cut) 0)))
+                     ;; (piece front-a front-b y0 y1)
+                     (push (list* piece (append (wedge-front piece bounds world)
+                                                (list (vy (first box)) (vy (second box)))))
+                           wedges))
+                    ((string-equal (getf piece :material) "frieze") (push (cons piece box) boxes))
+                    ((getf piece :solid) (push box walls)))))))
+      (flet ((inside (x y z box)
+               (destructuring-bind (lo hi) box
+                 (and (< (vx lo) x (vx hi)) (< (vy lo) y (vy hi)) (< (vz lo) z (vz hi)))))
+             ;; Where the line through wedge front A-B meets the line ALONG-X (or along z) at depth D,
+             ;; as the coordinate along that axis; NIL unless it lies on A-B (within a few cm).
+             (meet (a b along-x d)
+               (let* ((a-across (if along-x (vy a) (vx a))) (b-across (if along-x (vy b) (vx b)))
+                      (a-along (if along-x (vx a) (vy a))) (b-along (if along-x (vx b) (vy b))))
+                 (unless (< (abs (- b-across a-across)) 1e-4)
+                   (let ((u (/ (- d a-across) (- b-across a-across))))
+                     (when (<= -0.05 u 1.05)
+                       (+ a-along (* u (- b-along a-along)))))))))
+        ;; The straight runs.
+        (let ((fronts ()))   ; (along-x d y lo hi) each straight front, for the diagonals' ends
+          (loop for (piece lo hi) in boxes
+                for along-x = (>= (- (vx hi) (vx lo)) (- (vz hi) (vz lo)))
+                for y = (* 0.5 (+ (vy lo) (vy hi)))
+                for (a0 a1) = (if along-x (list (vx lo) (vx hi)) (list (vz lo) (vz hi)))
+                for (d0 d1) = (if along-x (list (vz lo) (vz hi)) (list (vx lo) (vx hi)))
+                for mid = (* 0.5 (+ a0 a1))
+                ;; Its front: the long face with no wall just beyond it.
+                for front = (flet ((walled (d) (some (lambda (w) (if along-x (inside mid y d w) (inside d y mid w))) walls)))
+                              (cond ((and (walled (- d0 0.05)) (not (walled (+ d1 0.05)))) d1)
+                                    ((and (walled (+ d1 0.05)) (not (walled (- d0 0.05)))) d0)))
+                when front
+                  do (let ((in-front (if (= front d1) (- d1 0.01) (+ d0 0.01)))
+                           (start a0) (end a1))
+                       (dolist (other boxes)
+                         (unless (eq (first other) piece)
+                           (let ((box (rest other)))
+                             (flet ((covers (a) (if along-x (inside a y in-front box) (inside in-front y a box))))
+                               (destructuring-bind (lo2 hi2) box
+                                 (when (covers (+ a0 0.02)) (setf start (max start (if along-x (vx hi2) (vz hi2)))))
+                                 (when (covers (- a1 0.02)) (setf end (min end (if along-x (vx lo2) (vz lo2))))))))))
+                       ;; A diagonal's wedge at an end: the front stops where the diagonal's face meets it.
+                       (loop for (nil fa fb wy0 wy1) in wedges
+                             when (< wy0 y wy1)
+                               do (let ((m (meet fa fb along-x front)))
+                                    (when m
+                                      ;; At whichever end it is nearer: a short run between two
+                                      ;; diagonals (an apse's back) meets one at each end.
+                                      (cond ((< 1.5 (min (abs (- m a0)) (abs (- m a1)))))
+                                            ((< (abs (- m a0)) (abs (- m a1))) (setf start (max start m)))
+                                            (T (setf end (min end m)))))))
+                       (push (list along-x front y start end) fronts)
+                       (when (< start end)
+                         (setf (gethash piece fits) (list (if along-x :x :z) start end)))))
+          ;; The diagonals: chains of wedges on one line, at one height.
+          (let ((chains ()))
+            (dolist (wedge wedges)
+              (destructuring-bind (piece fa fb y0 y1) wedge
+                (declare (ignore piece))
+                (let* ((d (v- fb fa))
+                       (d (if (< (vx d) 0) (v- d) d))
+                       (d (v/ d (vlength d)))
+                       (offset (- (* (vx d) (vy fa)) (* (vy d) (vx fa))))
+                       (chain (find-if (lambda (c) (destructuring-bind (cd coff cy0 &rest rest) c
+                                                     (declare (ignore rest))
+                                                     (and (< (vlength (v- cd d)) 0.01) (< (abs (- coff offset)) 0.05)
+                                                          (< (abs (- cy0 y0)) 0.05) (<= y1 (+ (fourth c) 0.05)))))
+                                       chains)))
+                  (if chain
+                      (setf (cdr (nthcdr 3 chain)) (cons wedge (nthcdr 4 chain)))
+                      (push (list d offset y0 y1 wedge) chains)))))
+            (dolist (chain chains)
+              (destructuring-bind (d offset y0 y1 &rest members) chain
+                (declare (ignore offset))
+                ;; Split the line's wedges into runs that touch, end to end along D.
+                (let ((spans (sort (loop for (piece fa fb) in members
+                                         for pa = (v. fa d) for pb = (v. fb d)
+                                         collect (list (min pa pb) (max pa pb) piece fa))
+                                   #'< :key #'first))
+                      (runs ()))
+                  (dolist (span spans)
+                    (if (and runs (<= (first span) (+ (second (first runs)) 0.05)))
+                        (setf (second (first runs)) (max (second (first runs)) (second span))
+                              (third (first runs)) (cons span (third (first runs))))
+                        (push (list (first span) (second span) (list span)) runs)))
+                  (dolist (run runs)
+                    (destructuring-bind (low high spans) run
+                      ;; Its ends: where the straight cornice's front meets the diagonal, if one does.
+                      (let ((point (fourth (first spans))) (y (* 0.5 (+ y0 y1))))
+                        (loop for (along-x front fy) in fronts
+                              for across = (if along-x (vy d) (vx d))
+                              when (and (< (abs (- fy y)) 0.05) (< 1e-4 (abs across)))
+                                do (let ((along (+ (v. point d) (/ (- front (if along-x (vy point) (vx point))) across))))
+                                     (cond ((< (abs (- along low)) 0.6) (setf low along))
+                                           ((< (abs (- along high)) 0.6) (setf high along))))))
+                      (when (< low high)
+                        (dolist (span spans)
+                          (setf (gethash (third span) fits) (list :diagonal (vx d) (vy d) :d low high)))))))))))))
+    fits))
+
+(defparameter *cornice-ends* '(("wyrm-frieze" . "wyrm-wall") ("maw-frieze" . "maw-wall"))
   "Cornices drawn in these materials, whose carving runs on and can't just stop (the wyrm's coil), have
 each free end's face drawn in plain stone, this material, instead of a slice of the carving.")
 
@@ -788,14 +977,19 @@ cornice past it, and none crossing its end: an outer corner keeps its carving)."
                      when (string-equal (getf piece :material) "frieze")
                        collect (destructuring-bind (lo hi) (getf (or (taller-cornice-piece piece material) piece) :bounds)
                                  (let ((a (funcall world lo)) (b (funcall world hi)))
-                                   (list (vmin a b) (vmax a b)))))))
+                                   ;; A wedge (along a 45° wall) only stops others' ends being skinned:
+                                   ;; its box is no run, and skinning both its ends drew a staircase
+                                   ;; of slabs along every 45° wall.
+                                   (list (vmin a b) (vmax a b) (/= 0 (or (getf piece :cut) 0))))))))
     (flet ((open-p (x y z)
              (and (not (solid-at (float x 0f0) (float y 0f0) (float z 0f0)))
-                  (notany (lambda (box) (destructuring-bind (lo hi) box
+                  (notany (lambda (box) (destructuring-bind (lo hi &rest rest) box
+                                          (declare (ignore rest))
                                           (and (< (vx lo) x (vx hi)) (< (vy lo) y (vy hi)) (< (vz lo) z (vz hi)))))
                           boxes))))
       (dolist (box boxes)
-        (destructuring-bind (lo hi) box
+        (destructuring-bind (lo hi wedge) box
+          (unless wedge
           (let* ((along-x (< (- (vz hi) (vz lo)) (- (vx hi) (vx lo))))
                  (y (* 0.5 (+ (vy lo) (vy hi))))
                  (mid (if along-x (* 0.5 (+ (vz lo) (vz hi))) (* 0.5 (+ (vx lo) (vx hi))))))
@@ -807,14 +1001,15 @@ cornice past it, and none crossing its end: an outer corner keeps its carving)."
                            (let ((inside (- end (* out 0.02))))
                              (notany (lambda (other)
                                        (and (not (eq other box))
-                                            (destructuring-bind (lo2 hi2) other
+                                            (destructuring-bind (lo2 hi2 &rest rest) other
+                                              (declare (ignore rest))
                                               (let ((x (if along-x inside mid)) (z (if along-x mid inside)))
                                                 (and (< (vx lo2) x (vx hi2)) (< (vy lo2) y (vy hi2)) (< (vz lo2) z (vz hi2)))))))
                                      boxes)))
                   (let ((a0 (min end (+ end (* out 0.01)))) (a1 (max end (+ end (* out 0.01)))))
                     (if along-x
                         (frame-box (vec a0 (+ (vy lo) 0.002) (+ (vz lo) 0.002)) (vec a1 (- (vy hi) 0.002) (- (vz hi) 0.002)) stone)
-                        (frame-box (vec (+ (vx lo) 0.002) (+ (vy lo) 0.002) a0) (vec (- (vx hi) 0.002) (- (vy hi) 0.002) a1) stone))))))))))))
+                        (frame-box (vec (+ (vx lo) 0.002) (+ (vy lo) 0.002) a0) (vec (- (vx hi) 0.002) (- (vy hi) 0.002) a1) stone)))))))))))))
 
 (defvar *reliefs-shown* 0 "Reliefs the level built shows (CLEAR-LEVEL resets it), for its report.")
 
@@ -1035,8 +1230,11 @@ carry it on either way."
                            collect (add-doorway-portal (world (getf c :position))
                                                        (turn-direction (getf c :direction) turns)
                                                        (getf c :kind)))))
-        (dolist (piece (getf def :pieces))
-          (enter-piece piece container #'world rotation))
+        (let ((fits (let ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal))))
+                      (if cornice (cornice-fits def #'world cornice) (make-hash-table)))))
+          (dolist (piece (getf def :pieces))
+            (let ((fit (gethash piece fits)))
+              (enter-piece (if fit (list* :fit fit piece) piece) container #'world rotation))))
         ;; Its carved cornices' free ends in plain stone, after its solids (CORNICE-ENDS).
         (let ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal))))
           (when (assoc cornice *cornice-ends* :test #'string-equal)
@@ -1112,13 +1310,25 @@ carry it on either way."
                                                                  (expt (- (vz (first torch)) (vz p)) 2))
                                                               *theme-decal-clearance*)))
                                       (getf def :torches))
-                              (notany (lambda (decal) (near-p (second decal) p)) (getf def :decals)))
+                              (notany (lambda (decal) (near-p (second decal) p)) (getf def :decals))
+                              ;; Nor behind a prop, a banner or a tapestry.
+                              (notany (lambda (prop) (let ((q (second prop)))
+                                                       (and (< (abs (- (vy q) (vy p))) 1.0)
+                                                            (< (+ (expt (- (vx q) (vx p)) 2) (expt (- (vz q) (vz p)) 2))
+                                                               *theme-banner-clearance*))))
+                                      (getf def :props))
+                              (notany (lambda (banner) (let ((q (second banner)))
+                                                         (< (+ (expt (- (vx q) (vx p)) 2) (expt (- (vz q) (vz p)) 2))
+                                                            *theme-banner-clearance*)))
+                                      (getf def :banners)))
                          (destructuring-bind (name y)
                              (nth (mod (hexmaw.blueprint::cell-hash (round (* 2 (vx at))) (round (* 2 (vz at))) 29)
                                        (length (rest decals)))
                                   (rest decals))
                            ;; Where the spot is, the middle of its bay, or not at all.
-                           (cond ((not (eq name :hole))
+                           (cond ((eq name :bite)
+                                  (add-maw-bite at))
+                                 ((not (eq name :hole))
                                   (add-decal name (v+ at (vec 0 y 0)) 0 0.0))
                                  ;; Not on a relief wall, whose picture the theme may draw (the
                                  ;; wyrm's eye).
@@ -1261,6 +1471,9 @@ portal already fills it."
 goes through. A block without a plug gets a wall outside it instead, which sticks into
 the next grid cell."
   (drop-portal connector)
+  ;; In the maw's blocks a sealed doorway may be bitten away onto the void (decals.lisp's EAT-DOORWAY).
+  (when (and (eq (connector-theme connector) :maw) (themed-block-p (connector-block connector)))
+    (eat-doorway connector))
   (if (connector-plug connector)
       (funcall (connector-plug connector) container)
       (multiple-value-bind (width height) (connector-size (connector-kind connector))

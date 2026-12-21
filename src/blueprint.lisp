@@ -1000,16 +1000,30 @@ cell with a slab and nothing standing in it or sunk into it."
   "How high over a sunk cell (a pit, lava, a ford) trim along the wall behind it starts (LOW-BOX-TOP):
 the band and the cornice run on over a trench of fire, the plinth and pilasters don't.")
 
+(defparameter *stair-trim-headroom* 2.0
+  "How far over a flight's top trim along the wall beside it must start (LOW-BOX-TOP): the cornice
+is solid, so it runs over a stair only where no head on the stair meets it.")
+
 (defun low-box-top (blueprint k r c)
   "If cell R C of storey K is an interior floor cell with only boxes standing on it (a dais, an
 altar, a sarcophagus), how high above the floor the highest reaches; if it is sunk (a pit, lava,
-a ford) with nothing else in it, *SUNK-TRIM-CLEAR*; else NIL. Trim above that height still runs
-along the walls behind it: the cornice over a dais, the band over a trench of lava."
+a ford) with nothing else in it, *SUNK-TRIM-CLEAR*; if it holds a flight of stairs (boxes beside it
+allowed), its top and *STAIR-TRIM-HEADROOM*; else NIL. Trim above that height still runs along the
+walls behind it: the cornice over a dais, the band over a trench of lava, the cornice over a stair
+(it stopped over every flight, leaving the corners' returns alone)."
   (let* ((rows (rows (find k (plans blueprint) :key #'storey)))
          (actions (char-actions blueprint (char (aref rows r) c)))
          (top (- (storey-top blueprint k) (storey-base k))))
     (when (and (< 0 r (1- (length rows))) (< 0 c (1- (length (aref rows 0)))) (slab-cell-p blueprint k r c))
-      (cond ((and (action :box actions)
+      (cond ((and (action :stairs actions)
+                  (notany (lambda (kind) (action kind actions))
+                          '(:deco :pit :lava :shallow :water :diagonal :glass :falls :door :hang)))
+             (+ *stair-trim-headroom*
+                (reduce #'max (loop for a in actions
+                                    when (eq (first a) :box)
+                                      collect (let ((h (third a))) (if (eq h :top) top h)))
+                        :initial-value (fourth (action :stairs actions)))))
+            ((and (action :box actions)
                   (notany (lambda (kind) (action kind actions))
                           '(:deco :pit :lava :shallow :water :stairs :diagonal :glass :falls :door :hang)))
              (loop for a in actions
