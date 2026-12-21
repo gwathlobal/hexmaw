@@ -1,0 +1,13 @@
+Concept painting for a level theme in a retro first-person dungeon game (Heretic, Hexen), in crisp pixel art. Draw one first-person view down a stone chamber, the same framing, size and room shape as the first reference (a screenshot of the game: keep its walls, the doorway in the middle, the beam overhead, the torch on the right wall, the floor, the HUD and the gauntleted hands at the bottom).
+
+The theme is THE WYRM, the god of descent itself. The Wyrm is not a beast waiting at the bottom: it is the going-down, a coil that is also an endless stair, and its cult carves the way down into everything. Match the second reference exactly (the Wyrm's carved altar: a stair descending into coils round an amber eye): the same dull plum-violet slate, cracked, with pale ochre edges, the same amber slit-pupilled eyes. Replace every surface of the screenshot's room:
+- Walls: that plum-violet slate in long low courses, plain dressed blocks, a few faintly carved with scales, worn and cracked.
+- A frieze band under the ceiling: carved coils running along the wall, and on the coils, small carved stairs winding down with them, tiny robed pilgrims walking down; every few metres an amber slit eye half-open between the coils.
+- The beam: plum slate carved as one long coil.
+- Floor: worn slate flagstones, and in the middle of the floor a large inlaid spiral of paler stone winding inward, like a stair seen from above.
+- On the left wall: a round hole in the stone about a metre across, its rim twisted aside in a spiral as if the stone were wrung downward and inward, perfectly black inside, with two or three tiny red points of light far down inside it.
+- In place of the torch on the right wall: a bronze serpent sconce like the third reference's brazier, a small wall cup burning with venom-green flame.
+- Through the doorway: steps going down into the dark.
+Mood: vertigo, endless descent, alien rather than demonic: no skulls, no demon faces, no bones, no lava, no dragon's body, no orange fire but the hands'.
+
+The fourth reference (art/style/anchor.png) is the house style sheet.

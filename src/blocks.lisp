@@ -197,7 +197,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :CONDITIONS :POSITION and :YAW), :ZONES (each :NAME and :BOUNDS), :LIQUIDS (each :KIND and
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
-  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (obelisks ()) (phantoms ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (liquids ()) (tags ()) (weight 1.0)
+  (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (obelisks ()) (phantoms ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (theme-spots ()) (liquids ()) (tags ()) (weight 1.0)
         (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ()) (band-gaps ()) (cresset-pieces ()) (cressets ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
@@ -299,6 +299,8 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                              (rest (if skip (subseq rest (1+ (position #\_ rest))) rest))
                              (entry (list (subseq rest 0 (position #\_ rest :from-end T)) (vcopy (tlocation transform)) (or skip 0))))
                         (if decal (push entry decals) (push entry props))))
+                     ((prefixp "theme_" name)
+                      (push (vcopy (tlocation transform)) theme-spots))
                      ((prefixp "captive_" name)
                       (push (vcopy (tlocation transform)) captives))
                      ((prefixp "captor_" name)
@@ -352,7 +354,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
     (list :pieces (nreverse pieces) :connectors (nreverse connectors) :spawns (nreverse spawns)
           :torches (nreverse torches) :pickups (nreverse pickups) :exits (nreverse exits)
           :altars (nreverse altars) :obelisks (nreverse obelisks) :phantoms (nreverse phantoms) :caches (nreverse caches)
-          :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :props (nreverse props) :decals (nreverse decals) :liquids (nreverse liquids)
+          :captives (nreverse captives) :captors (nreverse captors) :banners (nreverse banners) :props (nreverse props) :decals (nreverse decals) :theme-spots (nreverse theme-spots) :liquids (nreverse liquids)
           :arrivals (nreverse arrivals) :npcs (nreverse npcs) :band-gaps (nreverse band-gaps) :cressets (nreverse cressets) :cresset-pieces (nreverse cresset-pieces)
           :falls (loop for (n corner lo) in falls-corners
                        when (string= corner "lo")
@@ -447,7 +449,9 @@ its origin and its quarter turns."
    (portal :initarg :portal :initform NIL :reader connector-portal
            :documentation "The portal in its doorway, which sealing it removes.")
    (strata :initarg :strata :initform NIL :reader connector-strata
-           :documentation "True if its block's rock is banded, for a cave block attached here to take."))
+           :documentation "True if its block's rock is banded, for a cave block attached here to take.")
+   (theme :initarg :theme :initform NIL :reader connector-theme
+          :documentation "The theme its block was placed in (*THEMES*), for the block attached here to carry on."))
   (:documentation "A placed block's doorway, as PLACE-BLOCK returns them."))
 
 (defmethod print-object ((c connector) stream)
@@ -567,6 +571,103 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
                       (1+ (length looks)))
                  (cons NIL looks))))))
 
+;;; Themes: the same built blocks in another dress, by wing. A theme remaps materials as a block is
+;;; placed, after its own look; caves, rivers and the set pieces keep theirs, but carry the theme on.
+
+(defparameter *themes*
+  '((:crypt)
+    (:temple ("wall" . "ashlar") ("pillar" . "marble-white") ("ceiling" . "coffers") ("beam" . "marble-white")
+             ("stone" . "marble-black") ("dais" . "marble-black") ("platform" . "marble-black"))
+    (:mine ("wall" . "rock-strata") ("ceiling" . "rock") ("floor" . "cave-floor") ("pillar" . "beam")
+           ("stone" . "rock") ("frieze" . "beam") ("dais" . "platform") ("marble" . "rock") ("marble-white" . "beam")
+           ("marble-black" . "rock") ("mosaic" . "cave-floor") ("medallion" . "cave-floor")
+           ("medallion-corner" . "cave-floor") ("spiral" . "cave-floor") ("coffers" . "platform") ("relief" . "rock-strata"))
+    (:ossuary ("wall" . "rockcut") ("pillar" . "rockcut") ("ceiling" . "rockcut") ("coffers" . "rockcut")
+              ("floor" . "ossuary-floor") ("frieze" . "bone-band") ("marble" . "rockcut")
+              ("marble-white" . "rockcut") ("marble-black" . "stone") ("mosaic" . "ossuary-floor")
+              ("medallion" . "ossuary-floor") ("medallion-corner" . "ossuary-floor") ("spiral" . "ossuary-floor") ("relief" . "rockcut"))
+    (:wyrm ("wall" . "wyrm-wall") ("pillar" . "wyrm-pillar") ("floor" . "wyrm-floor") ("ceiling" . "wyrm-dark")
+           ("coffers" . "wyrm-dark") ("frieze" . "wyrm-frieze") ("beam" . "wyrm-pillar") ("stone" . "wyrm-dark")
+           ("dais" . "wyrm-dark") ("platform" . "wyrm-dark") ("marble" . "wyrm-dark") ("marble-white" . "wyrm-pillar")
+           ("marble-black" . "wyrm-dark") ("mosaic" . "wyrm-band") ("medallion" . "wyrm-spiral")
+           ("medallion-corner" . "wyrm-spiral-corner") ("spiral" . "wyrm-spiral") ("relief" . "relief-eye-wyrm")))
+  "Each theme's name and the (FROM . TO) materials it draws in a block placed in it. :CRYPT, the
+dungeon as its blueprints draw it, changes nothing; :TEMPLE is ashlar, marble and coffers; :MINE banded
+rock shored with timber over a rough floor; :OSSUARY a catacomb hewn out of tufa over grave earth, burial niches in its walls (*THEME-DECALS*);
+:WYRM the cult of the Wyrm, the god of descent: plum slate, its relief walls the Wyrm's eye.")
+
+(defparameter *theme-torches* '((:wyrm :serpent))
+  "Per theme, the look its blocks' torches have (lights.lisp's *TORCH-LOOKS*): the wyrm's serpent sconces.")
+
+(defparameter *theme-decals*
+  '((:ossuary 45 ("loculus" 0.9) ("skull-niche" 0.5) ("bone-niche" 0.45) ("skull-shelf" 1.4))
+    (:wyrm 30 (:hole 0.0)))
+  "Per theme, the percent of a block's theme spots (along its plain walls) that get a decal, and the
+decals it picks from evenly, each with the height of its bottom over the floor: :HOLE is the wyrm's wrung
+hole (decals.lisp's ADD-WYRM-HOLE), which stands at its own height.")
+
+(defparameter *theme-props*
+  '((:ossuary 30 "bones" "skulls" "bones" "skulls" "rubble"))
+  "Per theme, the percent of a block's theme spots that get a prop on the floor by the wall instead of
+a decal (*THEME-DECALS* comes first), and the props it picks from evenly.")
+
+(defparameter *theme-decal-clearance* 2.25
+  "Square of the metres across a theme's decal keeps from its block's torches.")
+
+(defparameter *theme-prop-clearance* 1.0
+  "Square of the metres a theme's prop keeps from its block's pickup spots and props.")
+
+(defparameter *level-themes* '((:crypt 1))
+  "The themes a generated level's wings are drawn in, with their weights (*RUN-LEVELS*' :THEMES).")
+
+(defparameter *unthemed-tags*
+  '(:cave :lava :river :river-end :creek :creek-end :ice :ice-gate :frozen-river :frozen-end :town :arena :augury :cache-room :prison :camp :pantheon)
+  "Blocks with any of these tags keep their own materials whatever the theme (they carry it on).")
+
+(defparameter *theme-switch-chance* 15
+  "Percent of rooms entered from a corridor that start a wing of another theme.")
+
+(defparameter *theme-cave-switch-chance* 30
+  "Percent of themed blocks entered from an unthemed one (a cave) that start a wing of another theme.")
+
+(defvar *block-theme* NIL
+  "While PLACE-BLOCK enters a block: the (FROM . TO) materials of its theme, or NIL.")
+
+(defun themed-block-p (name)
+  "True if block NAME takes its wing's theme."
+  (not (intersection *unthemed-tags* (getf (find-block name) :tags))))
+
+(defun theme-roll (at salt)
+  "A percent, 0 to 99, from where AT is and SALT, so a seed keeps its themes and no random state is drawn."
+  (hexmaw.blueprint::cell-hash (round (vx at)) (round (vz at)) (+ salt (round (vy at)))))
+
+(defun pick-theme (at salt &optional except)
+  "One of *LEVEL-THEMES* by weight, but EXCEPT, rolled from AT and SALT. EXCEPT itself if it is the only one."
+  (let* ((choices (or (remove except *level-themes* :key #'first) *level-themes*))
+         (total (reduce #'+ choices :key #'second))
+         (roll (* total (/ (theme-roll at salt) 100.0))))
+    (loop for (theme weight) in choices
+          do (decf roll weight)
+          when (< roll 0) return theme
+          finally (return (first (car (last choices)))))))
+
+(defun next-theme (name at joined seed)
+  "The theme block NAME placed at AT, attached by JOINED (a connector or NIL), is drawn in: JOINED's,
+or a new one where a wing may start: a room entered from a corridor (*THEME-SWITCH-CHANCE*), a themed
+block entered from an unthemed one (*THEME-CAVE-SWITCH-CHANCE*). The first block's is drawn from SEED."
+  (let ((from (and joined (connector-theme joined)))
+        (salt (mod (or seed 0) 9973)))
+    (cond ((null from) (pick-theme at (+ 31 salt)))
+          ((null (rest *level-themes*)) from)
+          ((not (themed-block-p name)) from)
+          ((let ((before (connector-block joined)))
+             (< (theme-roll at (+ 37 salt))
+                (cond ((not (themed-block-p before)) *theme-cave-switch-chance*)
+                      ((and (room-block-p name) (not (room-block-p before))) *theme-switch-chance*)
+                      (T 0))))
+           (pick-theme at (+ 41 salt) from))
+          (T from))))
+
 (defun look-design (design)
   "The glass design a pane of DESIGN shows in its block's look (*BLOCK-LOOK*): a look's pair may name
 a design as well as a material, so `look storm lancet-flame lancet-storm` hangs the storm lancet where
@@ -577,8 +678,9 @@ the flame's would be."
   "The material PIECE is drawn in: its own, or what its block's look (*BLOCK-LOOK*) draws for it; but a
 `relief` wall's is rolled from where it is placed, a relief (*RELIEFS*) or, on a generated level, plain
 wall more than half the time; and its rock is banded rock (`rock-strata`) while *BLOCK-STRATA* is true."
-  (let ((material (let ((m (getf piece :material)))
-                    (or (cdr (assoc m *block-look* :test #'string-equal)) m))))
+  (let ((material (let* ((m (getf piece :material))
+                         (m (or (cdr (assoc m *block-look* :test #'string-equal)) m)))
+                    (or (cdr (assoc m *block-theme* :test #'string-equal)) m))))
     (when (and *block-strata* (string-equal material "rock"))
       (setf material "rock-strata"))
     (if (string-equal material "relief")
@@ -641,14 +743,89 @@ in a step all down the join. Its :MESH changes, for its batch, and its :BOUNDS, 
              :bounds (list lo hi)
              piece))))
 
+(defparameter *cornice-heights* '(("wyrm-frieze" 1.0))
+  "Cornices drawn in these materials (a theme's for `frieze`) stand this tall, metres, reaching further
+down the wall than the blueprints' 0.5 m: the wyrm's carved stair and pilgrims need the room. Only
+where the cornice's foot stays *CORNICE-CLEARANCE* over its storey's floor.")
+(defparameter *cornice-clearance* 2.95 "How high over its storey's floor a taller cornice must keep its foot.")
+
+(defun taller-cornice-piece (piece material)
+  "PIECE, a 0.5 m cornice drawn in MATERIAL, reaching down to *CORNICE-HEIGHTS*' height for it, or NIL:
+its :MESH and :BOUNDS changed, as SIZED-LIP-PIECE's are."
+  (let ((height (second (assoc material *cornice-heights* :test #'string-equal))))
+    (when (and height (string-equal (getf piece :material) "frieze"))
+      (destructuring-bind (lo hi) (getf piece :bounds)
+        (let ((foot (- (vy hi) height)))
+          (when (and (< 0.45 (- (vy hi) (vy lo)) 0.55)
+                     (<= *cornice-clearance* (mod foot hexmaw.blueprint:*storey-height*)))
+            (let* ((tf (getf piece :transform))
+                   (centre (tlocation tf))
+                   (mesh (getf piece :mesh))
+                   (stride (vertex-attribute-stride mesh))
+                   (offset (+ (vertex-attribute-offset 'location mesh) 1))
+                   (data (copy-seq (vertex-data mesh)))
+                   (lo (vcopy lo)))
+              (loop for i from offset below (length data) by stride
+                    when (< (aref data i) 0)
+                      do (setf (aref data i) (- foot (vy centre))))
+              (setf (vy lo) foot)
+              (list* :mesh (make-instance 'mesh-data :vertex-data data :faces (faces mesh) :vertex-form :triangles
+                                                     :vertex-attributes (vertex-attributes mesh))
+                     :bounds (list lo (vcopy hi))
+                     piece))))))))
+
+(defparameter *cornice-ends* '(("wyrm-frieze" . "wyrm-wall"))
+  "Cornices drawn in these materials, whose carving runs on and can't just stop (the wyrm's coil), have
+each free end's face drawn in plain stone, this material, instead of a slice of the carving.")
+
+(defun cornice-ends (def world material)
+  "Cover each free end of block DEF's cornices (pieces of `frieze`, as tall as their theme's MATERIAL
+makes them, TALLER-CORNICE-PIECE), placed by WORLD, in its plain stone (*CORNICE-ENDS*): a skin a
+centimetre thick over the end's face alone, where the cornice stops in the open (no wall, no other
+cornice past it, and none crossing its end: an outer corner keeps its carving)."
+  (let ((stone (cdr (assoc material *cornice-ends* :test #'string-equal)))
+        (boxes (loop for piece in (getf def :pieces)
+                     when (string-equal (getf piece :material) "frieze")
+                       collect (destructuring-bind (lo hi) (getf (or (taller-cornice-piece piece material) piece) :bounds)
+                                 (let ((a (funcall world lo)) (b (funcall world hi)))
+                                   (list (vmin a b) (vmax a b)))))))
+    (flet ((open-p (x y z)
+             (and (not (solid-at (float x 0f0) (float y 0f0) (float z 0f0)))
+                  (notany (lambda (box) (destructuring-bind (lo hi) box
+                                          (and (< (vx lo) x (vx hi)) (< (vy lo) y (vy hi)) (< (vz lo) z (vz hi)))))
+                          boxes))))
+      (dolist (box boxes)
+        (destructuring-bind (lo hi) box
+          (let* ((along-x (< (- (vz hi) (vz lo)) (- (vx hi) (vx lo))))
+                 (y (* 0.5 (+ (vy lo) (vy hi))))
+                 (mid (if along-x (* 0.5 (+ (vz lo) (vz hi))) (* 0.5 (+ (vx lo) (vx hi))))))
+            (dolist (end (if along-x (list (vx lo) (vx hi)) (list (vz lo) (vz hi))))
+              (let* ((out (if (= end (if along-x (vx lo) (vz lo))) -1 1))
+                     (beyond (+ end (* out 0.02))))
+                ;; Not where another cornice crosses this one's end (an outer corner, left as it is).
+                (when (and (if along-x (open-p beyond y mid) (open-p mid y beyond))
+                           (let ((inside (- end (* out 0.02))))
+                             (notany (lambda (other)
+                                       (and (not (eq other box))
+                                            (destructuring-bind (lo2 hi2) other
+                                              (let ((x (if along-x inside mid)) (z (if along-x mid inside)))
+                                                (and (< (vx lo2) x (vx hi2)) (< (vy lo2) y (vy hi2)) (< (vz lo2) z (vz hi2)))))))
+                                     boxes)))
+                  (let ((a0 (min end (+ end (* out 0.01)))) (a1 (max end (+ end (* out 0.01)))))
+                    (if along-x
+                        (frame-box (vec a0 (+ (vy lo) 0.002) (+ (vz lo) 0.002)) (vec a1 (- (vy hi) 0.002) (- (vz hi) 0.002)) stone)
+                        (frame-box (vec (+ (vx lo) 0.002) (+ (vy lo) 0.002) a0) (vec (- (vx hi) 0.002) (- (vy hi) 0.002) a1) stone))))))))))))
+
 (defvar *reliefs-shown* 0 "Reliefs the level built shows (CLEAR-LEVEL resets it), for its report.")
 
 (defun enter-piece (piece container world rotation)
   "Enter PIECE of a block, its points placed by WORLD and turned by ROTATION, into
 CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*."
   (let* ((tf (getf piece :transform))
-         (sized (when (prefixp "deco_lip_" (getf piece :name)) (sized-lip-piece piece world rotation)))
          (material (piece-material piece world))
+         (sized (if (prefixp "deco_lip_" (getf piece :name))
+                    (sized-lip-piece piece world rotation)
+                    (and (getf piece :mesh) (taller-cornice-piece piece material))))
          (textures (surface-textures material))
          (color (if textures (vec4 1 1 1 1) (getf piece :color)))
          (cut (or (getf piece :cut) 0)))
@@ -678,7 +855,7 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
           (add-debris-solid (vmin a b) (vmax a b)
                             (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf))))))))
     (when (getf piece :solid)
-      (destructuring-bind (lo hi) (getf piece :bounds)
+      (destructuring-bind (lo hi) (getf (or sized piece) :bounds)
         (let* ((a (funcall world lo)) (b (funcall world hi))
                (min (vmin a b)) (max (vmax a b))
                (cut (or (getf piece :cut) 0)))
@@ -830,14 +1007,18 @@ a checked block, which look over every spawn, always place it."
              (:test T)
              (T NIL))))))
 
-(defun place-block (name container &key (at (vec 0 0 0)) (turns 0) (spawns T) (strata :roll))
+(defun place-block (name container &key (at (vec 0 0 0)) (turns 0) (spawns T) (strata :roll) theme)
   "Place block NAME with its origin at AT, turned TURNS quarter turns counter-clockwise
 seen from above. Enters its pieces into CONTAINER, adds its solids to *SOLIDS*, its room
 and doorway portals, its torches, and spawns its monsters unless SPAWNS is NIL. Its
 doorways stay open: returns them as CONNECTORs, for the next block or SEAL-CONNECTOR.
 STRATA says whether its rock is banded: :ROLL rolls it from AT (*STRATA-CHANCE*), as for the
-first cave of a system; the generator passes on the choice of the cave block it attaches to."
+first cave of a system; the generator passes on the choice of the cave block it attaches to.
+THEME (*THEMES*) remaps its materials, unless its tags keep its own (THEMED-BLOCK-P); its doorways
+carry it on either way."
   (let* ((def (find-block name))
+         (*block-theme* (when (themed-block-p name) (rest (assoc theme *themes*))))
+         (themes *block-theme*)
          (*block-strata* (if (eq strata :roll) (< (point-roll at 11) *strata-chance*) strata))
          (strata *block-strata*)
          (*block-look* (block-look def at))
@@ -845,6 +1026,7 @@ first cave of a system; the generator passes on the choice of the cave block it 
          (rotation (qfrom-angle +vy+ (* turns (float (/ pi 2) 0f0))))
          (*map-block* (multiple-value-call #'add-map-block name (block-world-bounds name at turns)))
          (map-block *map-block*))
+    (setf (map-block-theme map-block) theme)
     (flet ((world (point) (nv+ (turn-point point turns) at)))
       ;; The whole block is one room, walls and all, and its doorways are portals.
       (multiple-value-bind (low high) (block-world-bounds name at turns)
@@ -855,6 +1037,10 @@ first cave of a system; the generator passes on the choice of the cave block it 
                                                        (getf c :kind)))))
         (dolist (piece (getf def :pieces))
           (enter-piece piece container #'world rotation))
+        ;; Its carved cornices' free ends in plain stone, after its solids (CORNICE-ENDS).
+        (let ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal))))
+          (when (assoc cornice *cornice-ends* :test #'string-equal)
+            (cornice-ends def #'world cornice)))
         (dolist (liquid (getf def :liquids))
           (destructuring-bind (lo hi) (getf liquid :bounds)
             (let ((a (world lo)) (b (world hi)))
@@ -877,7 +1063,8 @@ first cave of a system; the generator passes on the choice of the cave block it 
                   do (if (and glows (null (getf def :liquids)) (not (member :ice-gate (getf def :tags)))
                               (cave-glow-p w))
                          (add-cave-glow w glows)
-                         (add-torch container (vx w) (vy w) (vz w)))))
+                         (add-torch container (vx w) (vy w) (vz w)
+                                    :look (or (and themes (second (assoc theme *theme-torches*))) :torch)))))
         ;; Each cresset's corbel, unless its bowl is left out by the same roll (props.lisp).
         (loop for (i p skip) in (getf def :cressets)
               unless (prop-skipped-p (world p) skip)
@@ -905,6 +1092,48 @@ first cave of a system; the generator passes on the choice of the cave block it 
         ;; Decals, after the solids too: each lies on the wall nearest it (decals.lisp).
         (loop for (decal p skip) in (getf def :decals)
               do (add-decal decal (world p) skip))
+        ;; And what its theme lays by its plain walls: at each spot, rolled from where it is, a decal on
+        ;; the wall, or else a prop on the floor before it, or nothing; never both, which looked wrong
+        ;; and fought for the same pixels.
+        (when *block-theme*
+          (let ((decals (rest (assoc theme *theme-decals*)))
+                (props (rest (assoc theme *theme-props*))))
+            (flet ((near-p (q p) (and (< (abs (- (vy q) (vy p))) 1.0)
+                                      (< (+ (expt (- (vx q) (vx p)) 2) (expt (- (vz q) (vz p)) 2))
+                                         *theme-prop-clearance*))))
+              (dolist (p (getf def :theme-spots))
+                (let* ((at (world p))
+                       (roll (point-roll at 23))
+                       (decal-share (or (first decals) 0)))
+                  (cond ((and (< roll decal-share)
+                              ;; Not under or beside a torch, nor over a decal the block lays itself.
+                              (notany (lambda (torch) (and (< (abs (- (vy (first torch)) (vy p))) 3.0)
+                                                           (< (+ (expt (- (vx (first torch)) (vx p)) 2)
+                                                                 (expt (- (vz (first torch)) (vz p)) 2))
+                                                              *theme-decal-clearance*)))
+                                      (getf def :torches))
+                              (notany (lambda (decal) (near-p (second decal) p)) (getf def :decals)))
+                         (destructuring-bind (name y)
+                             (nth (mod (hexmaw.blueprint::cell-hash (round (* 2 (vx at))) (round (* 2 (vz at))) 29)
+                                       (length (rest decals)))
+                                  (rest decals))
+                           ;; Where the spot is, the middle of its bay, or not at all.
+                           (cond ((not (eq name :hole))
+                                  (add-decal name (v+ at (vec 0 y 0)) 0 0.0))
+                                 ;; Not on a relief wall, whose picture the theme may draw (the
+                                 ;; wyrm's eye).
+                                 ((notany (lambda (piece)
+                                            (and (string-equal (getf piece :material) "relief")
+                                                 (destructuring-bind (lo hi) (getf piece :bounds)
+                                                   (and (< (- (vx lo) 0.8) (vx p) (+ (vx hi) 0.8))
+                                                        (< (- (vz lo) 0.8) (vz p) (+ (vz hi) 0.8))))))
+                                          (getf def :pieces))
+                                  (add-wyrm-hole at)))))
+                        ;; Not on a pickup's spot (a pickup there later drew in the same place) nor a prop's.
+                        ((and props (< roll (+ decal-share (first props)))
+                              (notany (lambda (spot) (near-p (getf spot :position) p)) (getf def :pickups))
+                              (notany (lambda (prop) (near-p (second prop) p)) (getf def :props)))
+                         (add-prop (nth (mod (point-roll at 43) (length (rest props))) (rest props)) at))))))))
         ;; After the torches: no torch stands off glass, and a pane's lamp knows where they are.
         ;; An augury shrine's slots are given their designs here (augury.lisp).
         (loop for pane in (getf def :panes)
@@ -984,13 +1213,14 @@ first cave of a system; the generator passes on the choice of the cave block it 
                                                       :location (world (getf c :position))
                                                       :direction (turn-direction (getf c :direction) turns)
                                                       :kind (getf c :kind) :storey (getf c :storey) :portal portal
-                                                      :strata strata
+                                                      :strata strata :theme theme
                                                       :plug (when plugs
                                                               (lambda (container)
                                                                 ;; Sealed later, but still part of this block's map,
                                                                 ;; in its rock.
                                                                 (let ((*map-block* map-block)
-                                                                      (*block-strata* strata) (*block-look* look))
+                                                                      (*block-strata* strata) (*block-look* look)
+                                                                      (*block-theme* themes))
                                                                   (dolist (piece plugs)
                                                                     (enter-piece piece container #'world rotation))))))
                                        *level-doorways*))))))

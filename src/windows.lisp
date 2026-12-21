@@ -59,15 +59,27 @@ were placed with the blocks, before it opened."
                            *decal-spots*)))
       (shrink-vector *decal-spots*)
       (map NIL (lambda (spot) (vector-push-extend spot *decal-spots*)) kept))
+    ;; And the wyrm's wrung holes, by their picture's bottom middle.
+    (let ((kept (remove-if (lambda (hole) (destructuring-bind (x y z &rest rest) hole
+                                            (declare (ignore rest))
+                                            (over-p x (+ y 0.8) z 0.8)))
+                           *wyrm-holes*)))
+      (shrink-vector *wyrm-holes*)
+      (map NIL (lambda (hole) (vector-push-extend hole *wyrm-holes*)) kept))
     (loop for banner across *banners*
           for l = (location banner)
           when (and (over-p (vx l) (+ (vy l) (sprite-height banner)) (vz l) 0.8)
                     (< (vy l) (+ (vy at) (nth-value 1 (connector-size "window")))))
             do (leave banner (container banner)))))
 
+(defun window-wall (connector)
+  "The surface of the wall round the window at CONNECTOR, on its block's side: its theme's wall
+(blocks.lisp's *THEMES*, generate.lisp's DRAWN-THEME), else plain wall."
+  (intern (string-upcase (or (cdr (assoc "wall" (drawn-theme connector) :test #'string-equal)) "wall")) :keyword))
+
 (defun open-window (container a b)
-  "Open the window where connectors A and B met, the generator's pair: fill it (WINDOW-FILL)."
-  (declare (ignore b))
+  "Open the window where connectors A and B met, the generator's pair: fill it (WINDOW-FILL). The wall
+round the opening is each block's own wall on its half of the wall's thickness (WINDOW-WALL)."
   (let* ((at (connector-location a))
          (x (vx at)) (y (vy at)) (z (vz at))
          (across (member (connector-direction a) '(:north :south)))
@@ -78,11 +90,16 @@ were placed with the blocks, before it opened."
          (fill (window-fill at)))
     (clear-window-wall at across half)
     (vector-push-extend (list (vcopy at) fill) *windows*)
-    (labels ((span (a0 a1 y0 y1 &optional (d0 (- depth)) (d1 depth))
-               ;; A box from A0 to A1 along the wall, D0 to D1 through it.
+    (labels ((half-box (a0 a1 y0 y1 d0 d1 surface)
                (if across
-                   (add-box container (+ x a0) y0 (+ z d0) (+ x a1) y1 (+ z d1) :surface :wall)
-                   (add-box container (+ x d0) y0 (+ z a0) (+ x d1) y1 (+ z a1) :surface :wall)))
+                   (add-box container (+ x a0) y0 (+ z d0) (+ x a1) y1 (+ z d1) :surface surface)
+                   (add-box container (+ x d0) y0 (+ z a0) (+ x d1) y1 (+ z a1) :surface surface)))
+             (span (a0 a1 y0 y1)
+               ;; A box from A0 to A1 along the wall, through it: A's block's half and B's. A faces
+               ;; out of its block, so its block lies on the side against its direction.
+               (let ((a-minus (member (connector-direction a) '(:south :east))))
+                 (half-box a0 a1 y0 y1 (- depth) 0.0 (window-wall (if a-minus a b)))
+                 (half-box a0 a1 y0 y1 0.0 depth (window-wall (if a-minus b a)))))
              (sides (open)
                ;; Wall either side of an opening OPEN wide, in the middle.
                (span (- half) (- (/ open 2)) sill top)

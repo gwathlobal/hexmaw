@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: the FLOOR of an ossuary crypt: dark packed earth and grave dust, worn smooth by feet, with broken flat paving stones sunk into it here and there and small fragments of bone pressed into the dirt (a finger bone, a broken rib, a chip of skull, a few teeth), scattered evenly, none large.\n- Dark umber earth with grey dust, the stones grey-brown and worn, the bone fragments dull yellowed ivory.\n- No whole skulls, no skeletons, nothing taller than the floor.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/textures/floor-flags-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797782150,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: the FLOOR of an ossuary crypt: dark packed earth and grave dust, worn smooth by feet, with broken flat paving stones sunk into it here and there and small fragments of bone pressed into the dirt (a finger bone, a broken rib, a chip of skull, a few teeth), scattered evenly, none large.\n- Dark umber earth with grey dust, the stones grey-brown and worn, the bone fragments dull yellowed ivory.\n- No whole skulls, no skeletons, nothing taller than the floor.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a29428-d020-7570-b301-2e2f53fb0b51",
+    "01a29429-afb5-71f3-8a18-bd8e42202137"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

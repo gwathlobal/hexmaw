@@ -16,6 +16,13 @@ head). Both are drawn at their own pixel size, so slice them at matching --pixel
 Writes <out>.png, a strip in slice_frames' format, and <out>.lisp, its index, with
 :overlay-bottom, the row (from the top of a cell) the overlay's bottom sits on.
 
+--at FRACTION stands the overlay's bottom that far down the base, from its top, centred on the base
+there, rather than on the base's top (the serpent sconce's cup, under the serpent's raised head), and
+--behind draws the overlay behind the base, so the base's rim and anything in front of it cover it:
+
+  tools/overlay_strip.py art/torch/strips/serpent /tmp/flame-green data/sprites/torch/serpent \
+      --at 0.25 --behind
+
 --base-only writes the base alone, one frame, in cells laid out as with the overlay: the unlit
 torch an arena's torches show until its boss wakes (src/entrance.lisp), drawn where the lit one is:
 
@@ -72,14 +79,17 @@ def main():
     parser.add_argument("out")
     parser.add_argument("--sink", type=float, default=0.0,
                         help="how far the overlay's bottom goes into the base, as a fraction of the base's height")
+    parser.add_argument("--at", type=float, default=None,
+                        help="stand the overlay's bottom this far down the base, as a fraction of its height")
+    parser.add_argument("--behind", action="store_true", help="draw the overlay behind the base")
     parser.add_argument("--base-only", action="store_true",
                         help="one frame of the base alone, in the cell the overlay would make")
     args = parser.parse_args()
 
     base = frames(args.base)[0]
     overlays = frames(args.overlay)
-    top = solid_top(base)
-    # Centre the overlay's base on the top of the base sprite (the torch head).
+    top = solid_top(base) if args.at is None else round(args.at * base.height)
+    # Centre the overlay's base on the top of the base sprite (the torch head), or at --at.
     head = solid_columns(base, range(top, top + max(1, base.height // 10)))
     bottom = max(solid_bottom(o) for o in overlays)
     foot = sum(solid_columns(o, range(bottom - 2, bottom + 1)) for o in overlays) / len(overlays)
@@ -94,8 +104,10 @@ def main():
     strip = Image.new("RGBA", (len(drawn) * (width + GAP) - GAP, height), (0, 0, 0, 0))
     for i, overlay in enumerate(drawn):
         cell = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        if overlay and args.behind:
+            cell.alpha_composite(overlay, (ox - left, oy - up))
         cell.alpha_composite(base, (-left, -up))
-        if overlay:
+        if overlay and not args.behind:
             cell.alpha_composite(overlay, (ox - left, oy - up))
         strip.paste(cell, (i * (width + GAP), 0))
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

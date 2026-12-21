@@ -524,7 +524,8 @@ void main(){
   v_texel = vec2((across + 0.5) * cell.x, in_corner.y * cell.y);
   // Each prop its own phase from where it stands, so braziers don't flicker in step.
   float phase = floor(fract(sin(dot(position.xz, vec2(12.9898, 78.233))) * 43758.5453) * 16.0);
-  v_frame = in_frames.x + mod(floor(frame_clock) + phase, in_frames.y);
+  // Clamped: MOD by a count that isn't a power of two can round up to the count itself.
+  v_frame = in_frames.x + min(mod(floor(frame_clock) + phase, in_frames.y), in_frames.y - 1.0);
   v_world_position = world;
   v_view_position = view_position.xyz;
   // Rooms decide the light at the middle of its body, so the whole prop is lit alike.

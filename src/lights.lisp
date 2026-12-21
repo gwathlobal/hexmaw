@@ -88,10 +88,22 @@ the sprite, which turns to face the camera, doesn't sink into the wall seen from
 ;; arena's torches until its boss wakes (entrance.lisp).
 (define-fx-animation torch-unlit "sprites/torch/unlit" :fps 1 :loop T :size *torch-size*)
 
+;; The wyrm theme's torch: a bronze serpent sconce burning venom green, as the Wyrm's braziers do (its
+;; cells as the torch's, tools/overlay_strip.py over the torch's flame turned green).
+(define-fx-animation serpent-sconce "sprites/torch/serpent" :fps 10 :loop T :size *torch-size*)
+
+(defparameter *torch-looks*
+  '((:torch torch *torch-color* :fire)
+    (:serpent serpent-sconce *serpent-color* :wildfire))
+  "Each look a torch may have (ADD-TORCH's LOOK): its animation, the variable holding its lamp's colour,
+and its embers' spark ramp.")
+(defparameter *serpent-color* (vec 0.55 1.45 0.45) "A serpent sconce's lamp: the Wyrm's venom green.")
+
 (define-shader-entity torch (fx-sprite)
   ((lamp :initform NIL :accessor torch-lamp :documentation "The lamp in its flame.")
    (embers :initform NIL :accessor torch-embers :documentation "Its ember source (*EMBER-SOURCES*).")
-   (lit :initform T :accessor torch-lit :documentation "Burning; NIL put out (SET-TORCH-LIT)."))
+   (lit :initform T :accessor torch-lit :documentation "Burning; NIL put out (SET-TORCH-LIT).")
+   (hue :initform *torch-color* :initarg :hue :accessor torch-hue :documentation "Its lamp's colour, lit full."))
   (:documentation "A wall torch. Unlike other effects, it stays through RESET-RUN."))
 
 (defvar *torches* (make-array 0 :adjustable T :fill-pointer T)
@@ -118,9 +130,9 @@ the sprite, which turns to face the camera, doesn't sink into the wall seen from
 (defun light-torch (torch k)
   "TORCH's lamp at K of a torch's light."
   (let ((color (color (torch-lamp torch))))
-    (setf (vx color) (* k (vx *torch-color*))
-          (vy color) (* k (vy *torch-color*))
-          (vz color) (* k (vz *torch-color*)))))
+    (setf (vx color) (* k (vx (torch-hue torch)))
+          (vy color) (* k (vy (torch-hue torch)))
+          (vz color) (* k (vz (torch-hue torch))))))
 
 ;; Turned only about +Y, as a billboard is, so it stands upright when the view tilts.
 (define-handler (torch tick :after) ()
@@ -144,37 +156,36 @@ X and Z of its outward normal, or NIL. Wedges don't count: a torch hangs on a sq
                    (when (< 0 south best) (setf best south nx 0.0 nz -1.0))))))
     (when nx (values best nx nz))))
 
-(defun add-torch (container x y z)
+(defun add-torch (container x y z &key (look :torch))
   "A torch whose flame stands on X Y Z, moved to *TORCH-STAND-OFF* from the nearest wall
-within *TORCH-WALL-REACH*, if there is one."
+within *TORCH-WALL-REACH*, if there is one, in LOOK (*TORCH-LOOKS*)."
   (multiple-value-bind (distance nx nz) (wall-near x y z *torch-wall-reach*)
     (when distance
       (setf x (+ x (* nx (- *torch-stand-off* distance)))
             z (+ z (* nz (- *torch-stand-off* distance)))))
     ;; The sprite is centred on its location; the flame's base is :OVERLAY-BOTTOM rows
     ;; down from its top (tools/overlay_strip.py), and the lamp halfway up the flame.
-    (let* ((animation (find-fx-animation 'torch))
+    (destructuring-bind (name hue ramp) (rest (assoc look *torch-looks*))
+     (let* ((animation (find-fx-animation name))
+           (hue (symbol-value hue))
            (atlas (animation-atlas animation))
            (base (/ (getf atlas :overlay-bottom) (getf atlas :cell-height)))
-           (torch (make-instance 'torch :animation animation
+           (torch (make-instance 'torch :animation animation :hue hue
                                         :location (vec x (+ y (* (- base 0.5) *torch-size*)) z))))
-      (add-torch-embers x y z (* base *torch-size*))
+      (add-torch-embers x y z (* base *torch-size*) ramp)
       (setf (torch-embers torch) (aref *ember-sources* (1- (fill-pointer *ember-sources*)))
-            (torch-lamp torch) (add-lamp (vec x (+ y (* 0.5 base *torch-size*)) z) *torch-color* *torch-radius*
+            (torch-lamp torch) (add-lamp (vec x (+ y (* 0.5 base *torch-size*)) z) hue *torch-radius*
                                          :flicker *torch-flicker*))
       (vector-push-extend (location (torch-lamp torch)) *torch-points*)
       (vector-push-extend torch *torches*)
       (enter torch container)
-      torch)))
+      torch))))
 
 (defun attach-glow (source color radius)
   "Light SOURCE, an entity, with a lamp that follows it until it leaves the scene."
   (add-lamp (location source) color radius :source source))
 
-;;; Flicker runs on its own clock, wrapped at 2 pi: the flicker's frequencies are whole
-;;; numbers, so the wrap doesn't show, and the clock stays a small single-float.
-
-(defvar *light-clock* 0.0)
+;;; Flicker runs on its own clock, *LIGHT-CLOCK* (greybox.lisp, which the level's embers read).
 
 (defun advance-light-clock (dt)
   (incf *light-clock* (float dt 0f0))

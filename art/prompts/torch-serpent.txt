@@ -1,0 +1,19 @@
+Pixel-art sprite for a Doom/Hexen-style first-person dark-fantasy dungeon game: an UNLIT WALL SCONCE of the Wyrm's cult, seen from the front, in place of a wall torch. It is drawn as a camera-facing sprite that floats just in front of a dungeon wall, so it has NO backplate, NO mounting plate and NO wall behind it.
+
+REFERENCE IMAGES, in the order attached:
+1. A monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, outline weight, shading, palette mood. Do not draw the monster.
+2. The game's wall torch, unlit: draw the sconce the same size, as tall and as slender, standing the same way, so it can take the torch's place.
+3. The Wyrm's bronze serpent brazier: the sconce is a small wall version of it, its bronze, its serpent and its winged cup.
+
+THE SCONCE
+- A slender upright shaft of old dark bronze, about five times as tall as it is wide, with a serpent coiled round it from bottom to top, its scales picked out, its head rising at the top under the cup, jaws open.
+- On top, a small bronze cup with two short swept wings either side, its rim the widest part. It is UNLIT: no flame, no smoke, no glow; the cup holds only dark embers. A flame will be added on top of it separately.
+- Below, the shaft ends in the serpent's tail curled into a small point.
+- Nothing behind or beside it: no plate, no bracket arm, no wall, no chain.
+- A muted, grimy palette: dark bronze with dull gold highlights and green-black verdigris in the recesses; no bright colour.
+
+LAYOUT
+- One single sprite, centred and upright, filling most of the image height, with a clear magenta margin all round. Nothing touches the image edge, and nothing is cropped.
+- Background: flat pure magenta (#FF00FF) everywhere, with no gradient, texture, wall, vignette, glow or cast shadow.
+- No text, labels, numbers, frame borders or effects.
+- Crisp pixel art with hard edges and no anti-aliasing against the magenta. No semi-transparent pixels, and no pink or purple glow bleeding into the background.

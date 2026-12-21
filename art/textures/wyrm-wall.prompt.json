@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: the WALL OF THE WYRM'S CULT, the god of descent: masonry of dull plum-violet slate, the same stone as the second reference (the Wyrm's carved altar: its plum-violet slate with pale ochre edges).\n- Long low blocks of dressed slate in level courses: four courses from top to bottom of the image, each the same height, blocks about twice to three times as long as tall, joints staggered between courses, so it tiles.\n- The stone is a muted dusty plum-violet, a little desaturated, of medium brightness, with layered slate grain running along each block; the top and left edges of each block catch a thin pale ochre-tan highlight, the bottom and right edges a darker aubergine.\n- Thin, dark mortar joints, straight and even.\n- Two or three blocks, no more, have their faces carved shallow with small overlapping scales, worn nearly smooth; the rest are plain.\n- A few hairline cracks and chipped corners; here and there a slightly darker, weathered block.",
+  "prompt_file": null,
+  "refs": [
+    "art/imp/turnaround.png",
+    "art/pantheon/altar-wyrm-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797811925,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: the WALL OF THE WYRM'S CULT, the god of descent: masonry of dull plum-violet slate, the same stone as the second reference (the Wyrm's carved altar: its plum-violet slate with pale ochre edges).\n- Long low blocks of dressed slate in level courses: four courses from top to bottom of the image, each the same height, blocks about twice to three times as long as tall, joints staggered between courses, so it tiles.\n- The stone is a muted dusty plum-violet, a little desaturated, of medium brightness, with layered slate grain running along each block; the top and left edges of each block catch a thin pale ochre-tan highlight, the bottom and right edges a darker aubergine.\n- Thin, dark mortar joints, straight and even.\n- Two or three blocks, no more, have their faces carved shallow with small overlapping scales, worn nearly smooth; the rest are plain.\n- A few hairline cracks and chipped corners; here and there a slightly darker, weathered block.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a295ef-1301-7e52-be9a-e698b86f1ec2",
+    "01a295ef-dd35-7191-9b1f-c1b5307c0df0"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}

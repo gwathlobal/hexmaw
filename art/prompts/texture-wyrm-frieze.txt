@@ -1,0 +1,17 @@
+Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the carved trim bands of Heretic or Hexen: a CARVED FRIEZE of the Wyrm's cult (the god of descent), the band that runs along the top of a wall under the ceiling.
+
+REFERENCE IMAGES
+1. The style anchor of the same game (art/style/anchor.png). Use it ONLY for the art style: pixel size, palette, shading with a few hard-edged tones. Do not draw anything from it.
+2. The Wyrm's carved altar: match its stone (dull plum-violet slate with pale ochre edges), its carved coils and scales, and its amber slit-pupilled eye exactly. Do not copy its layout.
+
+THE IMAGE
+- One wide horizontal strip, exactly 4 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.
+- The strip is the face seen dead-on and perfectly flat: no perspective, no top or underside visible.
+- From bottom to top:
+  - The bottom sixth: a thin plain moulding with a dark shadow line along its lower edge.
+  - The middle: ONE thick scaled coil carved in relief, running the whole width in a slow wave, over and under itself once; it enters at the left edge and leaves at the right edge at exactly the same height and thickness, so strips placed side by side continue seamlessly. Along the top of the coil runs a small carved stair, stepping down from left to right, with two tiny hooded pilgrims walking down it. In the middle of the strip, between two turns of the coil, ONE amber slit-pupilled eye, half-open, as on the altar.
+  - The top sixth: a thin plain lip.
+- The stone a little darker than the altar's, weathered: a few chips, dark grime in the recesses. The eye the only bright colour.
+- Even, flat lighting: no light source, no gradient across the strip, no glow. Only the local shading of the carving: lighter upper-left edges, darker recesses.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- No text, runes, letters, numbers, skulls or other objects.

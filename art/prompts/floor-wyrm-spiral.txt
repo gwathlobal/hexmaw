@@ -1,0 +1,15 @@
+Pixel-art FLOOR INLAY for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the textures of Hexen or Heretic: a great spiral inlaid in the floor of the Wyrm's cult (the god of descent), seen from DIRECTLY ABOVE, perfectly flat, no perspective.
+
+THE IMAGE
+- A single round inlay, as large as the square image allows, centred, filling it from edge to edge. Outside the circle, the image is pure flat magenta (#FF00FF), nothing else.
+- Inside: a band of pale ochre-tan stone winding inward in a spiral, three and a half turns, from the rim to a small round black well at the very middle. The band is cut across by short lines at even intervals all along it, like the treads of a spiral stair going down, seen from above. Between the turns of the band, dark plum-violet slate (the second reference's).
+- The whole spiral turns one way, clockwise inward.
+- It is OLD AND WORN: the inlay chipped and missing in places showing dark mortar, a few long cracks across it, grime darkening the outer turns, the colours muted, nothing bright.
+- Even, flat lighting: no light source, no gradient, no glow, no shadow.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no dithering gradients.
+- No text, runes, letters or numbers, no figures.
+
+REFERENCE IMAGES
+1. The game's style anchor: use it ONLY for the art style: pixel size, palette mood, shading. Do not draw anything from it.
+2. The floor border this inlay belongs with (slate tiles each inlaid with a small spiral): match its slate, its inlay's stone and colours.
+3. The game's slate floor the inlay is set into: its colour and grime.

@@ -1,0 +1,15 @@
+Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game: a CARVED FRIEZE of the Wyrm's cult (the god of descent), the band along the top of a wall under the ceiling.
+
+REFERENCE IMAGES
+1. THE LAYOUT, a flat-coloured template. Paint over it EXACTLY: keep every shape where it is, at its size. The grey wave is the scaled coil: its upper and lower edges must follow the template's wave exactly, pixel for pixel, a smooth even wave with no kinks, entering at the left edge and leaving at the right edge at the same height and angle. The light steps are a small carved stair descending into the coil. The light figure is one tiny hooded pilgrim walking down the stair with a staff. The orange ellipse is an amber slit-pupilled eye, half-open, set in the coil's scales. The bands at the top and bottom are a thin plain lip and a thin plain moulding. The dark brown is the recessed background, with small stalactites hanging from under the top lip.
+2. The style and material: paint the coil's scales, the stone, the stair, the pilgrim and the eye exactly as on this earlier frieze, at the same pixel size.
+3. The style anchor of the same game (art/style/anchor.png): pixel size and shading only.
+
+THE IMAGE
+- Exactly the template's size and proportions (2 times as wide as tall), filled edge to edge: no magenta, no border, no margin.
+- Seen dead-on and perfectly flat: no perspective.
+- The left and right edges must continue into each other: the coil, lip, moulding and background meet themselves.
+- Weathered stone: a few chips, dark grime in the recesses. The eye the only bright colour.
+- Even, flat lighting; only the local shading of the carving: lighter upper-left edges, darker recesses.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- No text, runes, letters, numbers, skulls or other objects.

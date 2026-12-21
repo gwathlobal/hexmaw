@@ -126,7 +126,7 @@ grudge. Returns them."
         *nova-sweep-trail* 0.0)
   ;; SHRINK-VECTOR, not just the fill pointer: the slots given up would keep the old level alive.
   (dolist (vector (list *augury-shrines* *solids* *creatures* *lamps* *skin-patches* *torch-points*
-                        *prop-spots* *decal-spots* *phantoms* *windows* *window-bars* *banners* *drip-sources* *torches* *ember-sources* *vortices*
+                        *prop-spots* *decal-spots* *wyrm-holes* *phantoms* *windows* *window-bars* *banners* *drip-sources* *torches* *ember-sources* *vortices*
                         *winds* *rooms* *portals* *liquids* *falls-points* *map-blocks* *pickup-spots*
                         *pickups* *pack-leaders* *level-exits* *level-zones* *level-altars*
                         *forges* *cache-spots* *captive-spots* *grooves* *panes*))
@@ -182,7 +182,8 @@ read letter told of (LETTER-CACHES, encounters.lisp)."
   "Why the level just built won't do, or NIL: it must have a way off it, or the boss's arena,
 and the player can't get to one; it is the settlement's and its wing came out too small; or it
 must have an altar (:ALTAR-CHANCE 1) and has none the player can get to; or it must have an augury
-shrine (:AUGURY, augury.lisp) and has none the player can get to."
+shrine (:AUGURY, augury.lisp) and has none the player can get to; or it should have gods' rooms
+(pantheon.lisp's RUN-PANTHEON) and lacks one."
   (when (and (eq *level* :generated) (not *pending-load*))
     (let* ((entry (current-level-entry))
            (wing (getf entry :min-wing))
@@ -194,7 +195,9 @@ shrine (:AUGURY, augury.lisp) and has none the player can get to."
             ((and altar (<= 1 altar) (not (altar-reached-p)))
              "has no altar the player can reach")
             ((and (getf entry :augury) (or (zerop (length *augury-shrines*)) (not (augury-reached-p))))
-             "has no augury shrine the player can reach")))))
+             "has no augury shrine the player can reach")
+            ((pantheon-missing)
+             (format NIL "has no room for ~{~a~^, ~}" (pantheon-missing)))))))
 
 (defvar *last-level-checks* ()
   "What BUILD-LEVEL found about the level it built last, as a plist: :ATTEMPTS (seeds tried),
@@ -212,7 +215,9 @@ creatures (CHECK-REACHABLE), :ICE-JOINS (CHECK-ICE-JOINS). Level sweeps read it 
                               (:test (build-test-level container))
                               (:gallery (build-kit-gallery container))
                               (:block (build-check-block container))
-                              (:generated (build-generated-level container attempt))))
+                              (:generated (build-generated-level container attempt)
+                               ;; Where two themes meet, a sill (generate.lisp).
+                               (frame-theme-seams))))
                           (index-solids)
                           ;; Last, once every solid, room and portal is in.
                           (link-rooms)

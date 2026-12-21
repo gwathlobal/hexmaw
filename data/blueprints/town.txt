@@ -5,6 +5,10 @@
 ; the hall; the market's counter; the training yard; and the barracks, a roofed building with leaded
 ; windows onto the plaza and the market, two of them the watch's. Each quarter hangs its faction's
 ; banners, and the watch its own over the gates and on the barracks. Gates west and east, which the level's wing grows from.
+; Three doorways open on the quarters' gods, the town's tame gods (pantheon.lisp's *TOWN-SHRINES*): off
+; the temple's west aisle the Cinder Sun's sanctum, off the yard's south wall the Chained King's vigil
+; hall, off the market's the Halved Coin's counting-house, each the god's room from the dungeon, put
+; there with the town.
 ; Who is here depends on the settlement's condition (npc and spawn conditions). No tag the generator grows from: the run
 ; places it itself, first (*SETTLEMENT-LEVEL*).
 cells 8 6
@@ -74,12 +78,13 @@ legend
   u glass quarry 1.2              ; the barracks' windows onto the plaza and the market
   r glass watch-window 1.2        ; the watch's, whoever holds the town (banner.lisp)
   z box 3 top                     ; a building's doorway, under its lintel
+  % door shrine                   ; a tame god's shrine: its room, the god's in the dungeon, is put here with the town (generate.lisp)
 
 plan 0
 #########################AAAAAA###########T#############T#######
-#qOO|II[[[[[[[[II|qqq####XXXXXX####............................#
-#qOO|qq[]]aa]][qq|qqqyiyyXXXXXX####........QQ...............$$.#
-#qqq|qq[]]aa]][qq|qqq####T....T####T.....tttttt....tttttt......#
+%qqq|II[[[[[[[[II|OOq####XXXXXX####............................#
+%qqq|qq[]]aa]][qq|OOqyiyyXXXXXX####........QQ...............$$.#
+%qqq|qq[]]aa]][qq|qqq####T....T####T.....tttttt....tttttt......#
 #qqq|II[[[[[[[[II|ppqyjyy......####............................#
 #qqq|||||qqqq|||||qqT####......####............................#
 TqqqqDDqqqqqqqqDDqqqq####.......MM................xx...........T
@@ -99,8 +104,8 @@ T...............................................55......55.....T
 #YYYYYYYYYYYYYYEEYYfmmmmmmkkmmmSSmmmkkmmmmm#BBBBBBBBNNBBBBBB$$B#
 #YYYYYYYYddYxxYYYYYfmmmmmmkkmmmmmmmmkkmmmmmrBBBBBBBBBBBBBBBBBBB#
 #Y$$YYYYYYYYYYYYYYYfmm$$mmmmmmmmmmmmmmmmmmm#BBBBBBBBBBBBBBBBBBB#
-#YY22YYYYY22YYYYYYYfmmmmmmmm33mmmm33mmmmmmm#BBbbbbBBbbbbBBbbbbB#
-######T#######T#########T##############T############T###########
+#YY22YYYYYYYYYYY22Yfmmmmmmmm33mmmmmmmmmm33m#BBbbbbBBbbbbBBbbbbB#
+######T##%%%%%%#########T########%%%%%%T############T###########
 
 plan 1
 ################################################################

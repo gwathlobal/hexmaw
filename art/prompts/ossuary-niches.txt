@@ -1,0 +1,16 @@
+Pixel-art WALL DECALS for a Doom/Hexen-style first-person dark-fantasy dungeon game: BURIAL NICHES cut into the rock wall of a catacomb, laid over the game's walls one by one.
+
+REFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette and shading. The second is the rock-cut wall these are cut into: their rims are that rock, but do NOT draw the wall around them. The third shows the colour and drawing of the bones.
+
+THE IMAGE: a sheet of 4 separate decals in a 2 wide by 2 tall grid, each in its own cell, on a solid flat magenta (#FF00FF) background, thin cyan (#00FFFF) lines between the cells. Every decal seen dead-on and flat, as it lies on a wall: a dark opening cut into the rock with a narrow worn rim of the same rock around it, and nothing outside the rim but magenta.
+1. A LOCULUS: a long, low rectangular niche, about three times as wide as it is tall, with a skeleton lying in it on its back, its skull at the left end, ribs and long bones in a row; dust on the niche's floor.
+2. A round-arched niche, a little taller than wide, filled to two thirds of its height with a heap of skulls stacked on each other, the arch's top dark and empty.
+3. A tall narrow round-arched niche, twice as tall as wide, packed with long bones stacked crosswise like firewood, a single skull on top.
+4. Three small square niches side by side in a row, wider than tall all together, each holding one skull looking out.
+
+STYLE
+- The inside of every niche deep and shadowed, near-black at the back, so it reads as a hole in the wall; the bones lit from the front, old yellowed ivory and dirty brown.
+- The rim lighter at its upper-left edges, darker at the lower-right, a few chips; no border or frame beyond the rim.
+- Even, flat lighting: no light source, no cast shadows outside the niche, no glow.
+- Crisp pixel art with hard edges, about 64 pixels per metre: a limited palette, no anti-aliasing, no blur, no semi-transparent pixels, no dithering gradients.
+- Muted, grimy dungeon colours, a little desaturated. No text or letters.

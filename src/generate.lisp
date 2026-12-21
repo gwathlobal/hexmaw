@@ -150,10 +150,12 @@ seed, so the generator's own draws are those it would make without it."
   (:documentation "A network being grown: its blocks, joined by its own kind of doorway."))
 
 (defun facing-p (a b)
-  "True if doorways A and B meet face to face: one place, opposite ways, one kind."
-  (and (< (vdistance (connector-location a) (connector-location b)) 0.1)
-       (eq (connector-direction a) (opposite-direction (connector-direction b)))
-       (string-equal (connector-kind a) (connector-kind b))))
+  "True if doorways A and B meet face to face: one place, opposite ways, one kind (a town's shrine
+doorway is a door to the god's room that meets it)."
+  (flet ((kind (c) (let ((k (connector-kind c))) (if (string-equal k "shrine") "door" k))))
+    (and (< (vdistance (connector-location a) (connector-location b)) 0.1)
+         (eq (connector-direction a) (opposite-direction (connector-direction b)))
+         (string-equal (kind a) (kind b)))))
 
 (defun gate-allowed-p (a b kind)
   "True if blocks A and B may join through a doorway of KIND: an ice gate's ordinary,
@@ -271,7 +273,8 @@ Returns the seed and whether EXIT went in."
                                               ;; system is banded or plain throughout.
                                               :strata (if (and joined (block-has-rock-p (connector-block joined)))
                                                           (connector-strata joined)
-                                                          :roll))))
+                                                          :roll)
+                                              :theme (next-theme name at joined seed))))
                  ;; A network's block joins the network it was reached by, or starts one, for
                  ;; each family its doorways belong to.
                  (let ((here ()))
@@ -317,6 +320,34 @@ Returns the seed and whether EXIT went in."
                    (when (some (lambda (cell) (gethash cell cells)) (outside-cells c))
                      (setf frontier (remove d frontier))
                      (shut d)))))
+             (attach-shrines ()
+               ;; The town's tame gods: each of its shrine doorways gets its quarter's god's room
+               ;; (pantheon.lisp's TOWN-SHRINE), by the room's own south doorway, with no monsters,
+               ;; its other doorways shut, and the quarter's zone laid over it; none fits, the
+               ;; doorway is shut. Not counted among the wing's rooms.
+               (dolist (door (copy-list frontier))
+                 (let ((c (door-connector door)))
+                   (when (string-equal (connector-kind c) "shrine")
+                     (setf frontier (remove door frontier))
+                     (let* ((out (ecase (connector-direction c)
+                                   (:north (vec 0 0 -1)) (:south (vec 0 0 1)) (:west (vec -1 0 0)) (:east (vec 1 0 0))))
+                            (zone (zone-at (v+ (v- (connector-location c) out) (vec 0 1 0))))
+                            (name (town-shrine zone)))
+                       (multiple-value-bind (at turns)
+                           (when name
+                             (attach-placement name "connector_south" (connector-location c)
+                                               (opposite-direction (connector-direction c))))
+                         (cond ((and at (free-p (block-cells name at turns)))
+                                (let ((before frontier))
+                                  (place name at turns 0 :joined c :spawns NIL)
+                                  (decf placed-rooms)
+                                  (dolist (d frontier)
+                                    (unless (member d before)
+                                      (setf frontier (remove d frontier))
+                                      (shut d)))
+                                  (multiple-value-bind (low high) (block-world-bounds name at turns)
+                                    (vector-push-extend (list zone low high) *level-zones*))))
+                               (T (shut door)))))))))
              (attach (door names)
                ;; Place the first of NAMES that fits DOOR, by any doorway of its kind.
                (let ((c (door-connector door)))
@@ -424,6 +455,7 @@ Returns the seed and whether EXIT went in."
              (arrival (if core (block-arrival start at 0) (vcopy at))))
         (setf *spawn-clearance* (cons (vcopy arrival) *start-clearance*))
         (place start at 0 0 :spawns (and core T))
+        (when core (attach-shrines))
         (v<- *spawn-point* arrival)
         (when *player* (v<- (feet *player*) arrival)))
       ;; Grow, then finish what is open. A corridor that no room fits leaves the level short
@@ -510,3 +542,68 @@ quarter's, = for a flooded run's, - for a canal's, % for a creek's and * for a f
                                                    (T (char-downcase (char name 0))))
                                              stream))
                         (terpri stream))))))
+
+;;; Seams between themes. Two blocks drawn in different themes (blocks.lisp's *THEMES*) meet in their
+;;; doorway's reveal, each block's floor and walls stopping halfway through the wall. A sill of grey
+;;; slabs across the doorway hides where the floors change; the walls are left as they are.
+
+(defparameter *seam-kinds* '("door" "narrow" "high")
+  "The kinds of doorway a seam between themes gets a sill in.")
+(defparameter *seam-sill* 0.03 "How far a seam's sill stands over the floor.")
+(defparameter *seam-sill-material* "stair" "What a seam's sill is drawn in.")
+
+(defvar *box-mesh* NIL "A box piece's mesh from the kit, the template FRAME-BOX scales.")
+
+(defun box-template ()
+  "A plain box's mesh and its half extents, taken from the corridor's first piece."
+  (or *box-mesh*
+      (setf *box-mesh*
+            (let ((piece (find-if (lambda (p) (and (= 0 (or (getf p :cut) 0)) (= 144 (length (vertex-data (getf p :mesh))))))
+                                  (getf (find-block "corridor") :pieces))))
+              (destructuring-bind (lo hi) (getf piece :bounds)
+                (list (getf piece :mesh) (v* (v- hi lo) 0.5)))))))
+
+(defun frame-box (lo hi material)
+  "Add a drawn-only box from LO to HI, in world space, in MATERIAL, to the level's batches."
+  (destructuring-bind (mesh half) (box-template)
+    (let* ((size (v* (v- hi lo) 0.5))
+           (stride (vertex-attribute-stride mesh))
+           (offset (vertex-attribute-offset 'location mesh))
+           (data (copy-seq (vertex-data mesh))))
+      (loop for i from offset below (length data) by stride
+            do (loop for k below 3
+                     do (setf (aref data (+ i k)) (* (aref data (+ i k)) (/ (vaxis size k) (vaxis half k))))))
+      (batch-piece (list :mesh (make-instance 'mesh-data :vertex-data data :faces (faces mesh) :vertex-form :triangles
+                                                         :vertex-attributes (vertex-attributes mesh))
+                         :transform (transform (vlerp lo hi 0.5) (vec 1 1 1) (quat)))
+                   (surface-textures material) (vec4 1 1 1 1) #'identity (quat))
+      (add-debris-solid lo hi 0))))
+
+(defun drawn-theme (connector)
+  "The material pairs the block of CONNECTOR is drawn with: its theme's, or none for an unthemed block."
+  (when (themed-block-p (connector-block connector))
+    (rest (assoc (connector-theme connector) *themes*))))
+
+(defun lay-seam-sill (c)
+  "Lay a sill across doorway C, the wall's whole thickness and the doorway's width."
+  (destructuring-bind (w &rest _) (rest (assoc (connector-kind c) hexmaw.blueprint:*connector-kinds* :test #'string-equal))
+    (declare (ignore _))
+    (let* ((at (connector-location c))
+           (across-x (member (connector-direction c) '(:north :south)))
+           (hw (/ w 2)) (d 0.52))
+      (frame-box (v+ at (if across-x (vec (- hw) -0.05 (- d)) (vec (- d) -0.05 (- hw))))
+                 (v+ at (if across-x (vec hw *seam-sill* d) (vec d *seam-sill* hw)))
+                 *seam-sill-material*))))
+
+(defun frame-theme-seams ()
+  "Lay a sill (LAY-SEAM-SILL) in every doorway two blocks drawn in different themes share. Returns
+how many."
+  (let ((n 0))
+    (loop for (a . rest) on *level-doorways*
+          do (dolist (b rest)
+               (when (and (member (connector-kind a) *seam-kinds* :test #'string-equal)
+                          (joined-p a b)
+                          (not (equal (drawn-theme a) (drawn-theme b))))
+                 (lay-seam-sill a)
+                 (incf n))))
+    n))

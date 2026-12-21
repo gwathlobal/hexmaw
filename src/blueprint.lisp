@@ -32,7 +32,7 @@
 (defparameter *storey-height* 5.0 "Storey K's floor is K times this many metres up.")
 (defparameter *border* 0.5 "How thick the border walls and the floor and ceiling slabs are.")
 (defparameter *max-riser* 0.45 "The most a stair step rises: the player's *STEP-HEIGHT*.")
-(defparameter *connector-kinds* '(("door" 3.0 3.0) ("narrow" 2.0 2.5) ("river" 7.0 3.5 3.0 :lava)
+(defparameter *connector-kinds* '(("door" 3.0 3.0) ("shrine" 3.0 3.0) ("narrow" 2.0 2.5) ("river" 7.0 3.5 3.0 :lava)
                                    ("stream" 3.0 3.5 3.0 :lava) ("high" 7.0 9.0) ("ice" 3.0 3.0)
                                    ("underwater" 3.0 3.0) ("canal" 7.0 3.5 3.0 :water)
                                    ("creek" 7.0 3.5 3.0 :water) ("rill" 3.0 3.5 3.0 :water)
@@ -52,7 +52,8 @@ place of lava. A creek's is the same doorway in the caves, a network of its own,
 its narrow kind. A frozen river's is a river's with a channel of ice sunk in place of the lava,
 and a slide is its narrow kind: the ice caves' river. A window is no doorway: its sixth value is
 its sill, the wall standing under it, and it opens only between two blocks whose windows meet face to
-face, never growing the level (windows.lisp), filled with bars, a pane of glass or a slit.")
+face, never growing the level (windows.lisp), filled with bars, a pane of glass or a slit. A shrine is a door
+the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which joins it by its own door.")
 
 (defun connector-sill (name)
   "Metres of wall under a doorway of kind NAME: a window's sill, else 0."
@@ -1111,6 +1112,9 @@ the base where the pillar starts, the capital under the roof where it ends, in t
                              for d = (- out step-out)
                              do (funcall box "deco_" material NIL (+ x0 d) y0 (+ z0 d) (- x1 d) y1 (- z1 d)))))))))))
 
+(defparameter *pilaster-base-rise* 0.04
+  "Metres a pilaster's base stands over the plinth it wraps (DRESS-PLAN).")
+
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
 (BLUEPRINT-GEOMETRY's). Each face of a wall, pillar or lintel that a plain floor cell
@@ -1156,6 +1160,15 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                        (push (cons (car p) (cdr p)) merged)))))
              (spec-of (name)
                (find name (dress blueprint) :key (lambda (f) (intern (string-upcase (first f)) :keyword))))
+             (pilaster-base (box dir face p width depth)
+               ;; The plinth wrapped round a pilaster's foot, a little taller than the plinth beside
+               ;; it so no two tops share a plane: without it the pilaster came down in front of the
+               ;; plinth to the floor.
+               (let ((plinth (spec-of :plinth)))
+                 (when plinth
+                   (destructuring-bind (height out) (cddr plinth)
+                     (dress-box box dir face (+ depth out) (- p (/ width 2) out) (+ p (/ width 2) out)
+                                base (+ base height *pilaster-base-rise*) (second plinth) NIL)))))
              (pilaster-spots (merged dir face)
                ;; Where pilasters stand along the runs MERGED of the face at FACE.
                (destructuring-bind (spacing width depth offset) (cddr (spec-of :pilasters))
@@ -1182,10 +1195,14 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                     ;; Along the face: the cells before and after this one, on each side.
                     for (sr sc) = (if (zerop dr) '(1 0) '(0 1))
                     ;; A doorway's cell dresses only the side wall it runs up against at the
-                    ;; block's corner, never its jambs: so a doorway wall to wall (a canal's)
+                    ;; block's corner, and its jambs only with the plinth, which wraps round
+                    ;; them (else it stopped at the corner and the jamb came down to the floor): so a doorway wall to wall (a canal's)
                     ;; carries the trim on to the block's edge, to meet the next block's.
                     for corner = (and (member rr (list 0 (1- nr))) (member cc (list 0 (1- nc))))
-                    when (or (not edge) corner (open-p rr cc))
+                    ;; A doorway's jamb takes the plinth only (EDGE below), turned round its corner.
+                    when (and (< -1 rr nr) (< -1 cc nc)
+                              (or (not edge) corner (open-p rr cc)
+                                  (find "plinth" (dress blueprint) :key #'first :test #'string-equal)))
                     do (multiple-value-bind (a0 a1 face) (along dir r c)
                          ;; A tall hanging or a relief on this face breaks the band behind it.
                          (let ((banner (action :banner (char-actions blueprint (char (aref rows r) c)))))
@@ -1222,7 +1239,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                  (if (open-p (+ r 1) c) (decf hi depth)
                                                      (when (floor-p (+ r 1) c) (unless (or (open-p (+ rr 1) cc) (not (floor-p (+ rr 1) cc))) (incf hi depth)))))
                                                (note name dir face y0 y1 lo hi))))
-                                          ((and edge (not corner)))
+                                          ((and edge (not corner) (not (eq name :plinth))))
                                           ((covers rr cc y0 y1)
                                            (let ((depth (if (eq name :band) (third numbers) (second numbers))) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)
@@ -1294,7 +1311,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
           (loop for pilaster in pilasters
                 for (dir face p width depth y1 material) = pilaster
                 do (dress-box box dir face depth (- p (/ width 2)) (+ p (/ width 2))
-                              base (+ base (or (cdr (assoc pilaster rested)) y1)) material T))
+                              base (+ base (or (cdr (assoc pilaster rested)) y1)) material T)
+                   (pilaster-base box dir face p width depth))
           (loop for (dir face depth y0 y1 material runs) in cornices
                 for cuts = (sort (loop for (d f a0 a1 under) in breaks
                                        when (and (eq d dir) (near f face) (< under y1))
@@ -1334,7 +1352,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                    (some (lambda (r) (and (< (car r) (+ p (/ width 2))) (> (cdr r) (- p (/ width 2)))))
                                          merged))
                           (dress-box plug dir face (third numbers) (- p (/ width 2)) (+ p (/ width 2))
-                                     (+ base y0) (+ base y1) material T)))))))))
+                                     (+ base y0) (+ base y1) material T)
+                          (pilaster-base plug dir face p width (third numbers))))))))))
            plug-runs))))))
 
 (defparameter *hanging-half-width* 2.0
@@ -1530,6 +1549,42 @@ of them, each a decal of the set's, its bottom Y up."
                    (pick (loop for d in decals when (< roll (second d)) return d do (decf roll (second d)))))
               (setf (gethash (list r c) chosen) T)
               (push (list r c (first pick) (third pick)) spots))))))
+    (nreverse spots)))
+
+(defun theme-spots (blueprint plan)
+  "The points of PLAN where a theme may lay something on a wall (blocks.lisp's *THEME-DECALS*), as
+(X Z) in the block: the middle of each 4 m bay of plain wall (the cell's middle along it, where a
+relief or the descent's arch is, between the pilasters), on the floor in front of it (a pickup or a prop may be there too), when the wall is
+plain a metre either side of it (wall, a relief or a window's spot: no torch, doorway or glass) and the floor
+before it is plain. Every built block has them; a theme rolls each as the block is placed."
+  (let* ((k (storey plan)) (rows (rows plan))
+         (nr (length rows)) (nc (length (aref rows 0)))
+         (spots ()))
+    (labels ((ch (r c) (and (< -1 r nr) (< -1 c nc) (char (aref rows r) c)))
+             (plain (r c) (and (ch r c) (dress-floor-p blueprint k r c)))
+             ;; Wall, a relief's too (a theme with niches draws it plain), or a window's spot, which
+             ;; is wall unless a neighbour's window meets it (and opening one takes down what lies on it).
+             (wall (r c) (let ((a (and (ch r c) (char-actions blueprint (ch r c)))))
+                           (or (eql #\# (ch r c))
+                               (and (action :wall a) (not (action :glass a)) (not (action :torch a))
+                                    (not (action :decal a)) (not (action :banner a)))
+                               (equal (second (action :door a)) "window"))))
+             (mid-col (c) (/ (+ (col-span blueprint c) (nth-value 1 (col-span blueprint c))) 2))
+             (mid-row (r) (/ (+ (row-span blueprint r) (nth-value 1 (row-span blueprint r))) 2)))
+      ;; Walls running west to east: a bay's middle is the edge between columns 8i+3 and 8i+4.
+      (loop for c from 3 below (1- nc) by 8
+            do (dotimes (r nr)
+                 (loop for dr in '(-1 1)
+                       when (and (plain r c) (plain r (1+ c))
+                                 (loop for cc from (- c 1) to (+ c 2) always (wall (+ r dr) cc)))
+                         do (push (list (nth-value 1 (col-span blueprint c)) (mid-row r)) spots))))
+      ;; Walls running north to south: a bay's middle is the middle of row 4j+2.
+      (loop for r from 2 below nr by 4
+            do (dotimes (c nc)
+                 (loop for dc in '(-1 1)
+                       when (and (plain r c)
+                                 (loop for rr from (- r 1) to (+ r 1) always (wall rr (+ c dc))))
+                         do (push (list (mid-col c) (mid-row r)) spots)))))
     (nreverse spots)))
 
 (defun cell-hash (r c salt)
@@ -2079,6 +2134,12 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                      (destructuring-bind (material ch depth) (rest cornice)
                                                        (trim material depth (- cap ch) cap "deco_"))))))))))))
                                  (incf c 2)))))))
+            ;; Spots on the walls a block's theme may dress (blocks.lisp's *THEME-DECALS*); a cave has
+            ;; its own scatter and takes no theme.
+            (unless (scatter blueprint)
+              (loop for (x z) in (theme-spots blueprint plan)
+                    do (push (list (format NIL "theme_~d" (incf (gethash "theme" counts 0))) (list x base z) NIL)
+                             empties)))
             ;; Props along the walls, by rule (scatter).
             (when (scatter blueprint)
               ;; Decals on the walls beside the floor (decals.lisp places each on the wall nearest).

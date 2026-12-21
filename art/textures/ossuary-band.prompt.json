@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the carved trim bands of Heretic or Hexen: a BAND OF SKULLS set into a crypt wall, the cornice that runs along the top of an ossuary's walls under the ceiling.\n\nREFERENCE IMAGES\n1. The style anchor of the same game (art/style/anchor.png): the imp, knight, wall, floor, flask and sword together. Use it ONLY for the art style: pixel size, palette, shading with a few hard-edged tones. Do not draw anything from it.\n2. The stone of the dungeon's walls: its colour. Do not copy its layout.\n\nTHE IMAGE\n- One wide horizontal strip, exactly 4 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.\n- The strip is the face seen dead-on and perfectly flat: no perspective, no top or underside visible.\n- From bottom to top:\n  - The bottom sixth: a thin plain stone moulding with a dark shadow line along its lower edge.\n  - The middle: a row of exactly FOUR IDENTICAL HUMAN SKULLS seen from the front, evenly spaced, each set in a shallow round-arched niche cut into the stone, crossed thigh bones behind each skull. The left and right edges of the strip cut exactly through the middle of the stone between two niches, so strips placed side by side continue seamlessly.\n  - The top quarter: a row of long bones laid end to end along a thin overhanging stone lip.\n- Yellowed ivory bone, grey-brown weathered stone, deep black in the niches and eye sockets.\n- Even, flat lighting: no light source, no gradient across the strip, no glow. Only local shading: lighter upper-left edges, darker recesses.\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.\n- No text, runes, letters, numbers, figures or other objects.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/textures/stone-2.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797782243,
+  "size_request": "1536x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art TEXTURE STRIP for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the carved trim bands of Heretic or Hexen: a BAND OF SKULLS set into a crypt wall, the cornice that runs along the top of an ossuary's walls under the ceiling.\n\nREFERENCE IMAGES\n1. The style anchor of the same game (art/style/anchor.png): the imp, knight, wall, floor, flask and sword together. Use it ONLY for the art style: pixel size, palette, shading with a few hard-edged tones. Do not draw anything from it.\n2. The stone of the dungeon's walls: its colour. Do not copy its layout.\n\nTHE IMAGE\n- One wide horizontal strip, exactly 4 times as wide as it is tall, filling the image's full width from the left edge to the right edge and centred vertically. Above and below the strip, the image is pure flat magenta (#FF00FF), nothing else.\n- The strip is the face seen dead-on and perfectly flat: no perspective, no top or underside visible.\n- From bottom to top:\n  - The bottom sixth: a thin plain stone moulding with a dark shadow line along its lower edge.\n  - The middle: a row of exactly FOUR IDENTICAL HUMAN SKULLS seen from the front, evenly spaced, each set in a shallow round-arched niche cut into the stone, crossed thigh bones behind each skull. The left and right edges of the strip cut exactly through the middle of the stone between two niches, so strips placed side by side continue seamlessly.\n  - The top quarter: a row of long bones laid end to end along a thin overhanging stone lip.\n- Yellowed ivory bone, grey-brown weathered stone, deep black in the niches and eye sockets.\n- Even, flat lighting: no light source, no gradient across the strip, no glow. Only local shading: lighter upper-left edges, darker recesses.\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.\n- No text, runes, letters, numbers, figures or other objects.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1536x1024 pixels (landscape).",
+  "codex_threads": [
+    "01a2942a-9e20-7682-819e-7547968974d4",
+    "01a2942b-5daf-7c70-80cf-f3176476372a"
+  ],
+  "sizes": [
+    [
+      2172,
+      724
+    ],
+    [
+      2172,
+      724
+    ]
+  ]
+}

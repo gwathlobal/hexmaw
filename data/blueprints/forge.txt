@@ -1,31 +1,44 @@
-; A room cut across by a lava channel, 3 m wide (a running jump clears it), with a
-; bridge in the middle and banks along the east and west walls, so every doorway still
-; reaches every other dry-shod. A sword blow near the edge knocks a monster in.
+; A room cut across by a lava channel, 3 m wide (a running jump clears it), spanned in the middle by
+; a stone bridge with parapets, and banks along the east and west walls, so every doorway still
+; reaches every other dry-shod. The channel is kerbed in slabs and each pool has a stone hood over it,
+; as over a smelting trough; braziers by the doorways, crates and rubble along the walls.
+; A sword blow near the edge knocks a monster in.
 cells 3 3
 tags room
 weight 1
 material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material void 0 0 0                  ; flat black: the shaft up out of each hood
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress cornice frieze
+dress pilasters pillar
 legend
   ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
-  ~ lava
+  ~ lava, hang 3.6 void                                ; under the hood, a black shaft going up
+  H floor stair, hang 3.0 pillar                       ; the kerb of slabs, under the hood's rim
+  P box 0 0.9 wall, deco 0.9 1.0 stair, hang 3.0 pillar; the bridge's parapet, the hood over it
+  = floor stair                                        ; the bridge's deck
+  B prop brazier
+  C prop crate|barrel 40
+  R prop rubble 50
+  c decal chain 1.2 40
+  x decal scorch 1.0 40
   i spawn any-rime-hag south
   m spawn any-rime-hag south 30
   $ pickup floor
 
 plan 0
 #!!!!!!##nnnnnn##!!!!!!#
-!..$$..............$$..!
-!..........ii..........!
-!..................mm..!
-#......................#
-w...~~~~~~....~~~~~~...e
-w...~~~~~~....~~~~~~...e
-w...~~~~~~....~~~~~~...e
-#......................#
-!....mm................!
-!......................!
-!..$$..............$$..!
+#..$$..BB......BB..$$..#
+#c.........ii........RR#
+#..................mm..#
+#..HHHHHP......PHHHHH..#
+w..H~~~~P======P~~~~H..e
+w..H~~~~P======P~~~~H..e
+w..H~~~~P======P~~~~H..e
+#..HHHHHP......PHHHHH..#
+#....mm..............CC#
+#CC..................x.#
+#..$$..BB......BB..$$..#
 #!!!!!!##ssssss##!!!!!!#

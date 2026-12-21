@@ -150,6 +150,30 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw rockcut) image #p"textures/rockcut.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw ossuary-floor) image #p"textures/ossuary-floor.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw bone-band) image #p"textures/bone-band.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw wyrm-wall) image #p"textures/wyrm-wall.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw wyrm-pillar) image #p"textures/wyrm-pillar.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw wyrm-floor) image #p"textures/wyrm-floor.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw wyrm-floor-dark) image #p"textures/wyrm-floor-dark.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw relief-eye-wyrm) image #p"textures/relief-eye-wyrm.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw wyrm-band) image #p"textures/wyrm-band.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw wyrm-frieze) image #p"textures/wyrm-frieze.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw wyrm-spiral) image #p"textures/wyrm-spiral.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw wyrm-spiral-corner) image #p"textures/wyrm-spiral-corner.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 
 ;; A surface is the textures of a box's sides, its top and its underside, as floors and
 ;; ceilings are flats in Doom. A block's material picks the surface of its name, so
@@ -157,6 +181,8 @@ toward the whiteout's in one."
 (defparameter *surfaces*
   '((:wall wall-stone wall-stone wall-stone)
     (:floor wall-stone floor-flags ceiling-stone)
+    ;; A floor a theme may draw something in (the chamber's middle: the wyrm's spiral), plain floor else.
+    (:spiral wall-stone floor-flags ceiling-stone)
     (:ceiling wall-stone floor-flags ceiling-stone)
     (:pillar pillar-stone pillar-stone pillar-stone)
     (:platform planks planks planks)
@@ -242,7 +268,34 @@ toward the whiteout's in one."
     ;; (the Rift Lord's arena's plaza).
     (:medallion-corner wall-stone floor-medallion-corner ceiling-stone)
     (:coffers timber coffers coffers)
-    (:mosaic wall-stone mosaic ceiling-stone)))
+    (:mosaic wall-stone mosaic ceiling-stone)
+    ;; The ossuary theme's (blocks.lisp's *THEMES*): walls, pillars and roofs hewn out of dark tufa,
+    ;; burial niches laid on them (*THEME-DECALS*); earth and grave dust with bone in it; and a
+    ;; cornice of skulls in niches, a 0.5 m strip repeating every 0.5 m up, as the frieze.
+    (:rockcut rockcut stair-tread rockcut)
+    (:ossuary-floor wall-stone ossuary-floor ceiling-stone)
+    (:bone-band bone-band dressed-stone dressed-stone)
+    ;; The wyrm theme's: plum slate in long courses, a few blocks carved with worn scales.
+    (:wyrm-wall wyrm-wall wyrm-wall wyrm-wall)
+    ;; Its pillars and pilasters: the same slate darker, in courses half as tall, so a pilaster's face
+    ;; doesn't run on as the wall behind it.
+    (:wyrm-pillar wyrm-pillar wyrm-pillar wyrm-pillar)
+    ;; Its floor: worn flags of the same slate.
+    (:wyrm-floor wyrm-wall wyrm-floor ceiling-stone)
+    ;; Its trim, daises and ceilings: the flags darker over the pillars' slate.
+    (:wyrm-dark wyrm-pillar wyrm-floor-dark wyrm-floor-dark)
+    ;; The Wyrm's eye in its coils, on its slate, the eye left amber.
+    (:relief-eye-wyrm relief-eye-wyrm wyrm-wall wyrm-wall)
+    ;; Its inlaid border, for the mosaic: slate tiles 0.5 m square, each inlaid with a spiral.
+    (:wyrm-band wyrm-pillar wyrm-band wyrm-floor-dark)
+    ;; Its cornice: a coil carrying a stair down, two pilgrims on it, an amber eye every 4 m (a 1 m
+    ;; strip repeating every 1 m up, for the theme's taller cornice, blocks.lisp's *CORNICE-HEIGHTS*).
+    (:wyrm-frieze wyrm-frieze wyrm-floor-dark wyrm-floor-dark)
+    ;; Its floors' great inlay: a spiral of pale stone winding in to a black well, like a stair going
+    ;; down seen from above, 3 m across in the middle of a 4 m tile of its flags (no more: the chamber's middle is 5 m) (the medallion's
+    ;; place, and the chamber's middle, `spiral`); and the same moved 2 m both ways.
+    (:wyrm-spiral wyrm-wall wyrm-spiral ceiling-stone)
+    (:wyrm-spiral-corner wyrm-wall wyrm-spiral-corner ceiling-stone)))
 
 ;; A footing is how a surface holds what stands on it. A solid drawn with a surface named
 ;; here carries its footing (MAKE-SOLID), and whatever stands on it moves as Hexen's ice
@@ -529,8 +582,41 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
 (defvar *depth-prepass* NIL
   "True while the world pass draws the level's batches for depth alone (GAME-PASS's RENDER-FRAME).")
 
+;; Textures whose bright reds and oranges glow on their own, throbbing: the wyrm theme's relief, its
+;; eye. EMBER_GLOW in the shader; *EMBER-GLOW* how brightly at the top of their throb.
+(defparameter *ember-textures* '(relief-eye-wyrm))
+(defparameter *ember-glow* 0.65)
+
+;; Strips that run round a room unbroken (the wyrm's frieze, a 2 m strip): on a box drawn in one of
+;; *LOOPED-TEXTURES* a wall's texture runs left to right as it is seen from the room, every wall the
+;; same way round, and each wall's starts *LOOP-STEP* further on than the wall to its left. A room's
+;; inner corners stand 0.75 m off the 4 m grid (its 0.5 m walls and the 0.25 m cornice), so at each
+;; one the wall ending and the wall beginning are at one point of a 2 m strip: the step is twice
+;; that 0.75, and the strip's length must go into both 4 m and four steps (6 m).
+(defparameter *looped-textures* '(wyrm-frieze))
+(defparameter *loop-step* 1.5)
+(defparameter *looped-assets* NIL "*LOOPED-TEXTURES*' assets, found the first time they are asked for.")
+
+(defun looped-box-p (box)
+  "True if any of BOX's face textures is one of *LOOPED-TEXTURES*."
+  (let ((assets (or *looped-assets*
+                    (setf *looped-assets* (mapcar (lambda (name) (// 'hexmaw name)) *looped-textures*)))))
+    (loop for texture in (face-textures box) thereis (member texture assets :test #'eq))))
+(defparameter *ember-assets* NIL "*EMBER-TEXTURES*' assets, found the first time they are asked for.")
+
+(defun ember-box-p (box)
+  "True if any of BOX's face textures is one of *EMBER-TEXTURES*."
+  (let ((assets (or *ember-assets*
+                    (setf *ember-assets* (mapcar (lambda (name) (// 'hexmaw name)) *ember-textures*)))))
+    (loop for texture in (face-textures box) thereis (member texture assets :test #'eq))))
+
+;; Flicker runs on its own clock, wrapped at 2 pi (ADVANCE-LIGHT-CLOCK, lights.lisp): the flicker's
+;; frequencies are whole numbers, so the wrap doesn't show, and the clock stays a small single-float.
+(defvar *light-clock* 0.0)
+
 (defmethod render :before ((box greybox) (program shader-program))
   (when (first-this-frame-p program)
+    (setf (uniform program "clock") (float *light-clock* 0f0))
     (set-fog-uniforms program)
     (setf (uniform program "light_snap") (float *wall-light-snap* 0f0))
     (setf (uniform program "light_bands") (float *wall-light-bands* 0f0))
@@ -538,8 +624,11 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
     (setf (uniform program "side_texture") 0)
     (setf (uniform program "top_texture") 1)
     (setf (uniform program "bottom_texture") 2)
-    (setf (uniform program "texels_per_metre") (float *texels-per-metre* 0f0)))
+    (setf (uniform program "texels_per_metre") (float *texels-per-metre* 0f0))
+    (setf (uniform program "loop_step") (float *loop-step* 0f0)))
   (setf (uniform program "textured") (if (face-textures box) 1 0)
+        (uniform program "ember") (if (ember-box-p box) (float *ember-glow* 0f0) 0f0)
+        (uniform program "loop_walls") (if (looped-box-p box) 1 0)
         (uniform program "depth_only") (if *depth-prepass* 1 0)))
 
 (define-class-shader (greybox :fragment-shader)
@@ -552,6 +641,10 @@ uniform sampler2D side_texture;
 uniform sampler2D top_texture;
 uniform sampler2D bottom_texture;
 uniform float texels_per_metre;
+uniform float ember;
+uniform float clock;
+uniform int loop_walls;
+uniform float loop_step;
 out vec4 color;
 
 // TEX laid flat on a face with normal N at world position P: floors and ceilings by
@@ -570,9 +663,15 @@ vec3 face_texel(sampler2D tex, vec3 p, vec3 n){
     float a = round(atan(n.z, n.x) / eighth) * eighth;
     vec2 h = vec2(cos(a), sin(a));
     vec2 t = vec2(h.y, -h.x);
-    float lean = t.x + t.y;
-    if(lean < -0.5 || (abs(lean) <= 0.5 && t.x < 0.0)) t = -t;
-    st = vec2(dot(p.xz, t), p.y);
+    if(loop_walls != 0){
+      // Left to right as seen from the room (N is turned toward the camera), each wall LOOP_STEP on
+      // from the one to its left (*LOOPED-TEXTURES*).
+      st = vec2(dot(p.xz, t) - (a / 1.5707963 - 1.0) * loop_step, p.y);
+    }else{
+      float lean = t.x + t.y;
+      if(lean < -0.5 || (abs(lean) <= 0.5 && t.x < 0.0)) t = -t;
+      st = vec2(dot(p.xz, t), p.y);
+    }
   }
   return texture(tex, st * texels_per_metre / vec2(textureSize(tex, 0))).rgb;
 }
@@ -593,16 +692,26 @@ void main(){
   vec3 tangent = step(n, vec3(0.5));
   float d = min(min(mix(1.0, g.x, tangent.x), mix(1.0, g.y, tangent.y)), mix(1.0, g.z, tangent.z));
   float line = 1.0 - smoothstep(0.0, 0.02, d);
+  vec3 own = vec3(0.0);
   if(textured != 0){
-    color.rgb *= (n.y <= 0.5) ? face_texel(side_texture, v_world_position, face)
-               : (face.y > 0.0) ? face_texel(top_texture, v_world_position, face)
-               : face_texel(bottom_texture, v_world_position, face);
+    vec3 tex = (n.y <= 0.5) ? face_texel(side_texture, v_world_position, face)
+             : (face.y > 0.0) ? face_texel(top_texture, v_world_position, face)
+             : face_texel(bottom_texture, v_world_position, face);
+    color.rgb *= tex;
     line = 0.0;
+    // Embers (an *EMBER-TEXTURES* texture's bright reds and oranges) glow on their own, fogged as lamp light,
+    // throbbing slowly, each block of 4 texels on its own beat, stepped in quarters as the aurora is.
+    if(ember > 0.0 && tex.r > 0.5 && tex.r > 1.6 * tex.g && tex.r > 2.5 * tex.b){
+      vec3 block = floor(v_world_position * texels_per_metre / 4.0);
+      float phase = fract(sin(dot(block, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.2831853;
+      float throb = 0.6 + 0.4 * sin(clock * 2.0 + phase);
+      own = tex * floor(ember * throb * 4.0 + 0.5) / 4.0;
+    }
   }
   vec3 surface = color.rgb * shade * (1.0 - grid_strength * line);
   vec3 light = band_light(light_at(snap_position(v_world_position), face, 1.0, v_world_position + face * 0.05));
   vec3 lamp = lamp_part(light);
-  color.rgb = fog_lit(surface * (light - lamp), surface * lamp, length(v_view_position));
+  color.rgb = fog_lit(surface * (light - lamp), surface * lamp + own, length(v_view_position));
   color.rgb = nova_sweep(color.rgb, v_world_position, true);
 }")
 

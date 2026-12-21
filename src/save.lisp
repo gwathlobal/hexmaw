@@ -31,12 +31,13 @@ checkout's; in a release version saves/ in the user directory."
 (defparameter *saved-generator-settings*
   '(*generator-rooms* *generator-attempts* *corridor-run* *generator-storeys* *generator-blocks* *spawn-pool*
     *river-length* *max-rivers* *high-length* *max-high-networks* *flooded-length* *max-flooded-networks*
-    *canal-length* *max-canals* *frozen-length* *max-frozen-rivers* *start-clearance* *spawn-skip-scale* *elite-chance*)
+    *canal-length* *max-canals* *frozen-length* *max-frozen-rivers* *start-clearance* *spawn-skip-scale* *elite-chance*
+    *level-themes*)
   "The variables besides the seed that decide a generated level.")
 
 (defparameter *level-setting-keys*
   '((:rooms . *generator-rooms*) (:pool . *spawn-pool*) (:skip-scale . *spawn-skip-scale*)
-    (:elite-chance . *elite-chance*))
+    (:elite-chance . *elite-chance*) (:themes . *level-themes*))
   "Which of *SAVED-GENERATOR-SETTINGS* a level of *RUN-LEVELS* sets, by its key.")
 
 (defun level-settings (entry)

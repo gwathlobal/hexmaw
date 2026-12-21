@@ -6,6 +6,7 @@ material marble 0.20 0.33 0.33
 material frieze 0.60 0.58 0.55
 material pillar 0.62 0.36 0.30
 material mosaic 0.55 0.50 0.45
+material spiral 0.45 0.40 0.36
 material coffers 0.35 0.25 0.18
 material relief 0.60 0.58 0.55
 remap ceiling coffers
@@ -18,7 +19,8 @@ legend
   A prop amphora 50             ; props (props.lisp)
   U prop urn 50
   | floor mosaic                ; an inlaid frame round the middle
-  i spawn any south
+  o floor spiral                ; its middle: plain floor, but a theme's inlay (the wyrm's spiral)
+  i floor spiral, spawn any south
   m floor mosaic, spawn any south 30
   $ pickup floor
 
@@ -27,11 +29,11 @@ plan 0
 #.$$.AA..........AA.$$.#
 T......................T
 #....mm||||||||||||....#
-#....||..........||....#
-w....||..........||....e
-w....||....ii....||....e
-w....||..........||....e
-#....||..........||....#
+#....||oooooooooo||....#
+w....||oooooooooo||....e
+w....||ooooiioooo||....e
+w....||oooooooooo||....e
+#....||oooooooooo||....#
 #....||||||||||||mm....#
 T......................T
 #.$$.UU..........UU.$$.#

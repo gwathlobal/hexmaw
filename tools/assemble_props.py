@@ -12,7 +12,7 @@ times --flame-scale, laid on its top (or, NAME@FRAC, with its foot FRAC of its h
 bottom: a hanging fire basket's coals), as many frames as the flame has (the torch's way,
 tools/overlay_strip.py). The strip has one row of cells, all the props' size, no gaps, each prop
 centred and standing on its cell's bottom; the .lisp index names each prop's first frame, how
-many it has, and how far its picture reaches either side of its middle, in metres. Several sliced strips joined by commas are read one after another (the cave props'
+many it has, how far its picture reaches either side of its middle, and how tall it is, in metres. Several sliced strips joined by commas are read one after another (the cave props'
 sheet after the dungeon's). --flip NAME stores a prop upside down (one that hangs from a ceiling,
 src/props.lisp draws it from its point down). Run tools/restyle.py --house on the PNG after.
 """
@@ -177,20 +177,21 @@ def main():
             box = img.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox()
             if box:
                 half = max(half, img.width / 2 - box[0], box[2] - img.width / 2)
-        index.append((name, k, len(imgs), round(half / 64.0, 3)))
+        tall = max(img.height for img in imgs)
+        index.append((name, k, len(imgs), round(half / 64.0, 3), round(tall / 64.0, 3)))
         for img in imgs:
             sheet.alpha_composite(img, (k * cw + (cw - img.width) // 2, ch - img.height))
             k += 1
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out.with_suffix(".png"))
-    props = "\n          ".join(f'("{n}" {first} {count} {half})' for n, first, count, half in index)
+    props = "\n          ".join(f'("{n}" {first} {count} {half} {tall})' for n, first, count, half, tall in index)
     out.with_suffix(".lisp").write_text(
         f";;; Written by tools/assemble_props.py from {Path(args.strip).name}; do not edit.\n"
         f'(:image "{out.name}.png"\n :cell-width {cw} :cell-height {ch} :gap 0\n :frames {total}\n'
         f" :props ({props}))\n")
-    for name, first, count, half in index:
-        print(f"{name}: frame {first}, {count} frame(s), {half} m either side")
+    for name, first, count, half, tall in index:
+        print(f"{name}: frame {first}, {count} frame(s), {half} m either side, {tall} m tall")
     print(f"{out.with_suffix('.png')}: {cw} x {ch} cells, {total} frames")
 
 

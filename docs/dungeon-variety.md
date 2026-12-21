@@ -472,10 +472,42 @@ flagstones: patterned floors are for edges and accents, not fills.
 
 ![The seven gods' rooms](dungeon-variety/pantheon.jpg)
 
+33. ✅ **Themes by wing** (`*themes*`, blocks.lisp). The same built blocks in another dress, their materials
+    remapped as each is placed, a wing at a time: the crypt (the blueprints as drawn), a temple (ashlar, white
+    marble pillars, coffers, black marble), a mine (banded rock, timber, a rough floor), an ossuary (walls hewn out
+    of tufa, grave earth, a cornice of stacked bones, burial niches and bones along the walls) and the Wyrm's (plum
+    slate, green serpent sconces, its eye on the relief walls). A room entered from a corridor starts another theme
+    15% of the time, the first room past a cave 30%; caves, rivers and set pieces keep their own and carry the
+    theme on. Every roll is a hash of where the block stands, so a seed's layout doesn't change. Where two themes
+    meet, a sill of grey slabs across the doorway (a frame round it looked like a door to nowhere). A theme lays
+    things by rule at the middle of each bay of plain wall: the ossuary's niches and bones, the Wyrm's holes.
+    An infernal theme (basalt with embers in its joints, an iron cornice of skulls) was made and dropped for the
+    Wyrm, who stands for the descent itself, not a dragon at the bottom.
+34. ✅ **The Wyrm's theme, piece by piece.** Walls, pillars (their own texture: the walls' looked flat on them),
+    floor, tiles inlaid with spirals (a dark stone band looked cheap), and a frieze of the Wyrm's body coiling
+    along a 1 m cornice, a stair cut into its back and pilgrims walking down it. It runs on round a room's inside
+    corners (each wall's strip moved by its facing), and a cornice that stops in the open ends in plain stone while
+    an outer corner keeps its carving. Asked for a strip that loops, the generator drew a coil that kinked where it
+    met itself (a mirrored strip, a cross-fade and a seam cut only moved the kink), so it painted over a template
+    that loops by construction, a sine wave with the treads and pilgrims blocked in. Eyes following the player
+    were tried and taken out. Serpent sconces burn venom green. The chamber's middle has its spiral stair seen
+    from above. And holes wrung into the wall (`add-wyrm-hole`): the wall's own stone twisted into a swirl by the
+    shader, its seams running on into it, and through it a tunnel narrowing into the dark with red motes; a
+    picture pasted on the wall read as a decal, and a checked spiral inside it as a pattern.
+35. ✅ **Every god on the first level, the tame three in the town.** A run's first level has all seven gods'
+    rooms, spread from 10% to 80% of its rooms; later levels roll for one each as before. The town's three
+    quarters each have their faction's god's room off them (the Temple's Cinder Sun, the Wardens' Chained King,
+    the Company's Halved Coin), attached to a doorway the town leaves for it, at full size: a chapel squeezed into
+    the temple behind the forge had no clear way to it, and an oath to a god wants the architecture the dungeon's
+    shrines have. Over run seeds 1 to 30 every first level had all seven on its first seed (16 to 20 rooms), a
+    third of the later levels one, every settlement its three. The gods' fire burns (the idols' and braziers' fire
+    was painted still). The rooms take no theme.
+
 ## What's left
 
 - ⏸ **Light level by area**: per-block brightness and a colour cast, put off after the demo.
-- **Themes by level or wing**: the same blocks remapped at placement (a temple wing, a mine), variety between levels.
+- **More themes**, and themes with more of their own than materials and wall dressing (the mine's carts and
+  props, the temple's statues); the ossuary and the Wyrm are the only ones that lay anything.
 - **A sky and courtyards**: the biggest change in kind, about five days together.
 - More tall rooms like the galleried hall, the shaft and the deep cavern; a three-storey hall. The tall rooms want
   more light up their height: the shaft's pool and the cavern's roof are still dark.

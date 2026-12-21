@@ -52,6 +52,9 @@ pool is made (tools/hd reset).")
 (defparameter *splat-lift* 0.004
   "Metres a splat stands off its surface. Splats alternate between up to 3 times that,
 so overlapping ones don't flicker.")
+(defparameter *wall-splat-lift* 0.014
+  "Metres more a splat on a wall stands off it: past the decals (decals.lisp's *DECAL-STAND-OFF*), so
+blood lands on a niche or a moss patch rather than under it.")
 (defparameter *max-splats* 400 "Splats a level keeps; past that the oldest dissolve.")
 (defparameter *splat-lifetime* NIL "Seconds before a splat dissolves of its own accord; NIL to keep it.")
 (defparameter *splat-dissolve-time* 1.0 "Seconds a splat takes to dissolve.")
@@ -899,6 +902,7 @@ bounces off what it hits, leaving a splat, and rests on the floor once slow enou
          (du (/ cell width))
          (h (/ (* 0.5 cell) (float *blood-pixels-per-metre* 0f0)))
          (lift (float *splat-lift* 0f0))
+         (wall-lift (float *wall-splat-lift* 0f0))
          (ages (pool-ages pool))
          (dissolve-time (float *splat-dissolve-time* 0f0))
          (stride *blood-vertex-floats*)
@@ -913,7 +917,7 @@ bounces off what it hits, leaving a splat, and rests on the floor once slow enou
     (declare (type (simple-array (unsigned-byte 8) (*)) state frames sides corners)
              (type (simple-array single-float (*)) p scales data axes ages)
              (type (simple-array fixnum (*)) bottoms)
-             (type single-float du h lift dissolve-time ppm tumble rx rz)
+             (type single-float du h lift wall-lift dissolve-time ppm tumble rx rz)
              (type fixnum k stride))
     (flet ((put (x y z u v cx cy nx ny nz fade)
              (let ((o (* k stride)))
@@ -980,7 +984,7 @@ bounces off what it hits, leaving a splat, and rests on the floor once slow enou
                          (ny (if (= axis 1) sign 0f0))
                          (nz (if (= axis 2) sign 0f0))
                          ;; Off the surface, a different height for neighbours in the pool.
-                         (off (* lift (+ 1 (mod i 3))))
+                         (off (+ (* lift (+ 1 (mod i 3))) (if (= axis 1) 0f0 wall-lift)))
                          (cx (+ x (* nx off))) (cy (+ y (* ny off))) (cz (+ z (* nz off)))
                          (fade (+ (if (= 3 s) (min 1f0 (/ (aref ages i) dissolve-time)) 0f0)
                                   ;; Glowing: the shader reads 2 over its fade.

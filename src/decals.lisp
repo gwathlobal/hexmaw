@@ -48,13 +48,17 @@ Laid on the nearest wall alone, one hung past a pillar's corner into the air."
                        always (and (solid-at (float (- px (* nx 0.03)) 0f0) (float py 0f0) (float (- pz (* nz 0.03)) 0f0))
                                    (not (solid-at (float (+ px (* nx 0.03)) 0f0) (float py 0f0) (float (+ pz (* nz 0.03)) 0f0))))))))
 
-(defun add-decal (name point &optional (skip 0))
+(defun add-decal (name point &optional (skip 0) (slide *decal-slide*))
   "A decal NAME on the wall nearest POINT (PLACE-BLOCK, from a block's decal_ empty), its bottom at
 POINT's height, unless left out by chance; none without a wall within *DECAL-WALL-REACH*. It moves
-along the wall, up to *DECAL-SLIDE*, to lie wholly on it (DECAL-FITS-P), and is left out if it can't."
+along the wall, up to SLIDE (*DECAL-SLIDE*), to lie wholly on it (DECAL-FITS-P), and is left out if it can't."
   (unless (prop-skipped-p point skip)
     (let* ((atlas (decal-atlas))
-           (w (/ (getf atlas :cell-width) 64.0)) (h (/ (getf atlas :cell-height) 64.0))
+           ;; Its own picture's width where the index has it (its half-width), else the cell's.
+           (entry (assoc name (getf atlas :props) :test #'string-equal))
+           (half (fourth entry)) (tall (fifth entry))
+           (w (if half (* 2 half) (/ (getf atlas :cell-width) 64.0)))
+           (h (or tall (/ (getf atlas :cell-height) 64.0)))
            (middle (+ (vy point) (* 0.5 h))))
       (multiple-value-bind (distance nx nz) (wall-near (vx point) middle (vz point) *decal-wall-reach*)
         (when distance
@@ -62,7 +66,7 @@ along the wall, up to *DECAL-SLIDE*, to lie wholly on it (DECAL-FITS-P), and is 
                  (x (+ (vx point) (* nx off))) (z (+ (vz point) (* nz off)))
                  ;; The face itself, where the fit is tested from.
                  (fx (- x (* nx *decal-stand-off*))) (fz (- z (* nz *decal-stand-off*)))
-                 (slide (loop for k from 0 to (round *decal-slide* 0.1)
+                 (slide (loop for k from 0 to (round slide 0.1)
                               thereis (loop for d in (if (= k 0) '(0.0) (list (* 0.1 k) (* -0.1 k)))
                                             when (decal-fits-p (+ fx (* nz d)) (vy point) (- fz (* nx d)) nx nz w h)
                                               return d))))
@@ -175,4 +179,229 @@ void main(){
   vec3 lamp = lamp_part(light);
   color = vec4(fog_lit(c.rgb * (light - lamp), c.rgb * lamp, length(v_view_position)), 1.0);
   color.rgb = nova_sweep(color.rgb, v_world_position, false);
+}")
+
+;;; Wrung holes: the wyrm theme's black holes in its walls, the wall round each twisted down into it,
+;;; and behind the mouth a tunnel narrowing away into the wall, red motes drifting far down it. The
+;;; twist is the wall's own texture (*WYRM-HOLE-WALL*), read where the shader turns and drags each texel
+;;; toward the mouth, the more the nearer, and not at all at *WYRM-HOLE-REACH*: so its courses, joints and
+;;; cracks run on into the spiral, with no edge. The wall is solid behind: the tunnel is drawn by the
+;;; shader alone, the view's ray stepped through planes behind the wall (*WYRM-HOLE-LAYERS*), so it
+;;; shifts as one moves, as a hole would. One pool draws them all, as the decals' does.
+
+(defparameter *wyrm-hole-size* 1.6 "Metres across the hole's picture, rim and all.")
+(defparameter *wyrm-hole-radius* 0.33 "Metres from the hole's middle to its mouth: the tunnel's width there.")
+(defparameter *wyrm-hole-rise* 0.7 "How high over its floor the hole's picture starts.")
+(defparameter *wyrm-hole-reach* 0.78 "Metres from the hole's middle at which the wall is no longer twisted.")
+(defparameter *wyrm-hole-twist* 2.6 "Radians the wall is turned at the mouth, falling to none at the reach.")
+(defparameter *wyrm-hole-pull* 0.45 "Metres the wall is dragged in at the mouth: it is read that much further out.")
+(defparameter *wyrm-hole-wall* 'wyrm-wall "The texture of the walls the holes are in, which the twist is made of.")
+(defparameter *wyrm-hole-layers* '(10 0.15 0.33)
+  "The planes the tunnel is drawn through: how many, the first's depth behind the wall, and the step.")
+(defparameter *wyrm-hole-narrowing* 0.6 "How much of its width the tunnel has lost at its deepest plane.")
+(defparameter *wyrm-mote-color* (vec 1.0 0.16 0.08) "The motes' red, as bright as they burn.")
+
+(defvar *wyrm-holes* (make-array 0 :adjustable T :fill-pointer T)
+  "The level's wrung holes, each (X Y Z NX NZ): its picture's bottom middle, on its wall, and the wall's
+outward normal. CLEAR-LEVEL empties it.")
+
+(defparameter *wyrm-hole-spacing* 5.0 "Metres a wrung hole keeps from another: two in a room's corner stared.")
+
+(defun add-wyrm-hole (point)
+  "A wrung hole on the wall nearest POINT, its picture *WYRM-HOLE-RISE* over POINT's height, if it lies
+wholly on that wall there (DECAL-FITS-P), moving along it as a decal does, and no other is within
+*WYRM-HOLE-SPACING*."
+  (let* ((size *wyrm-hole-size*)
+         (y (+ (vy point) *wyrm-hole-rise*)))
+    (multiple-value-bind (distance nx nz) (wall-near (vx point) (+ y (* 0.5 size)) (vz point) *decal-wall-reach*)
+      (when (and distance
+                 (notany (lambda (hole) (destructuring-bind (x hy z &rest rest) hole
+                                          (declare (ignore rest))
+                                          (< (+ (expt (- x (vx point)) 2) (expt (- hy y) 2) (expt (- z (vz point)) 2))
+                                             (expt *wyrm-hole-spacing* 2))))
+                         *wyrm-holes*))
+        (let* ((off (- *decal-stand-off* distance))
+               (x (+ (vx point) (* nx off))) (z (+ (vz point) (* nz off)))
+               (fx (- x (* nx *decal-stand-off*))) (fz (- z (* nz *decal-stand-off*)))
+               (slide (loop for k from 0 to (round *decal-slide* 0.1)
+                            thereis (loop for d in (if (= k 0) '(0.0) (list (* 0.1 k) (* -0.1 k)))
+                                          when (decal-fits-p (+ fx (* nz d)) y (- fz (* nx d)) nx nz size size)
+                                            return d))))
+          (when slide
+            (vector-push-extend (list (+ x (* nz slide)) y (- z (* nx slide)) nx nz) *wyrm-holes*)))))))
+
+(define-shader-entity wyrm-hole-pool (lit-entity renderable listener)
+  ((count :initform 0 :reader pool-count :documentation "Vertices.")
+   (vao :reader pool-vao)))
+
+(defmethod initialize-instance :after ((pool wyrm-hole-pool) &key)
+  (let* ((size *wyrm-hole-size*)
+         (n (max 1 (length *wyrm-holes*)))
+         (data (make-array (* n 6 7) :element-type 'single-float :initial-element 0f0))
+         (k 0))
+    (loop for (x y z nx nz) across *wyrm-holes*
+          for rx = nz for rz = (- nx)
+          do (loop for (u v) in '((0 0) (1 0) (1 1) (0 0) (1 1) (0 1))
+                   for o = (* k 7)
+                   for across = (* (- u 0.5) size)
+                   do (setf (aref data o) (float (+ x (* rx across)) 0f0)
+                            (aref data (+ o 1)) (float (+ y (* v size)) 0f0)
+                            (aref data (+ o 2)) (float (+ z (* rz across)) 0f0)
+                            (aref data (+ o 3)) (float (* u size) 0f0)
+                            (aref data (+ o 4)) (float (* v size) 0f0)
+                            (aref data (+ o 5)) (float nx 0f0)
+                            (aref data (+ o 6)) (float nz 0f0))
+                      (incf k)))
+    (let ((vbo (make-instance 'vertex-buffer :buffer-data data :data-usage :static-draw)))
+      (setf (slot-value pool 'count) k
+            (slot-value pool 'vao) (make-instance 'vertex-array
+                                                  :vertex-form :triangles
+                                                  :bindings `((,vbo :size 3 :offset 0 :stride 28 :index 0)
+                                                              (,vbo :size 2 :offset 12 :stride 28 :index 1)
+                                                              (,vbo :size 2 :offset 20 :stride 28 :index 2)))))))
+
+(defmethod stage :after ((pool wyrm-hole-pool) (area staging-area))
+  (stage (pool-vao pool) area)
+  (stage (// 'hexmaw *wyrm-hole-wall*) area))
+
+(defmethod bind-textures :after ((pool wyrm-hole-pool))
+  (bind (// 'hexmaw *wyrm-hole-wall*) :texture0))
+
+(defun add-wyrm-hole-pool (scene)
+  "Enter the level's wrung holes, *WYRM-HOLES*, into SCENE as one pool (SETUP-SCENE), if it has any."
+  (when (< 0 (length *wyrm-holes*))
+    (enter (make-instance 'wyrm-hole-pool) scene)))
+
+(defmethod render ((pool wyrm-hole-pool) (program shader-program))
+  (when (< 0 (pool-count pool))
+    (setf (uniform program "view_matrix") (view-matrix))
+    (setf (uniform program "projection_matrix") (projection-matrix))
+    (set-fog-uniforms program)
+    (setf (uniform program "light_snap") (float *wall-light-snap* 0f0))
+    (setf (uniform program "light_bands") (float *wall-light-bands* 0f0))
+    (destructuring-bind (layers first step) *wyrm-hole-layers*
+      (setf (uniform program "wall") 0
+            (uniform program "hole_size") (float *wyrm-hole-size* 0f0)
+            (uniform program "reach") (float *wyrm-hole-reach* 0f0)
+            (uniform program "twist") (float *wyrm-hole-twist* 0f0)
+            (uniform program "pull") (float *wyrm-hole-pull* 0f0)
+            (uniform program "hole_radius") (float *wyrm-hole-radius* 0f0)
+            (uniform program "layers") layers
+            (uniform program "first_layer") (float first 0f0)
+            (uniform program "layer_step") (float step 0f0)
+            (uniform program "narrowing") (float *wyrm-hole-narrowing* 0f0)
+            (uniform program "mote_color") *wyrm-mote-color*
+            (uniform program "clock") (float *light-clock* 0f0)
+            (uniform program "texels_per_metre") (float *texels-per-metre* 0f0)))
+    (render-array (pool-vao pool) :vertex-count (pool-count pool))))
+
+(define-class-shader (wyrm-hole-pool :vertex-shader)
+  "layout (location = 0) in vec3 position;
+layout (location = 1) in vec2 in_local;
+layout (location = 2) in vec2 in_normal;
+uniform mat4 view_matrix;
+uniform mat4 projection_matrix;
+out vec2 v_local;
+flat out vec3 v_normal;
+out vec3 v_world_position;
+out vec3 v_view_position;
+
+void main(){
+  vec4 view_position = view_matrix * vec4(position, 1.0);
+  gl_Position = projection_matrix * view_position;
+  v_local = in_local;
+  v_normal = vec3(in_normal.x, 0.0, in_normal.y);
+  v_world_position = position;
+  v_view_position = view_position.xyz;
+}")
+
+(define-class-shader (wyrm-hole-pool :fragment-shader)
+  "in vec2 v_local;
+flat in vec3 v_normal;
+in vec3 v_world_position;
+in vec3 v_view_position;
+uniform sampler2D wall;
+uniform float hole_size;
+uniform float reach;
+uniform float twist;
+uniform float pull;
+uniform float hole_radius;
+uniform int layers;
+uniform float first_layer;
+uniform float layer_step;
+uniform float narrowing;
+uniform vec3 mote_color;
+uniform float clock;
+uniform float texels_per_metre;
+out vec4 color;
+
+float hash(float n){ return fract(sin(n) * 43758.5453); }
+
+void main(){
+  float dist = length(v_view_position);
+  // Where it is on the wall as greybox.lisp's FACE_TEXEL lays the wall's texture (along, up), the
+  // hole's middle there, and its texel's middle's offset from it, in the quad's (right, up).
+  vec2 tangent = vec2(v_normal.z, -v_normal.x);
+  if(tangent.x + tangent.y < -0.5 || (abs(tangent.x + tangent.y) <= 0.5 && tangent.x < 0.0)) tangent = -tangent;
+  float sign_along = dot(vec2(v_normal.z, -v_normal.x), tangent);
+  vec2 st_frag = vec2(dot(v_world_position.xz, tangent), v_world_position.y);
+  vec2 q = v_local - vec2(0.5 * hole_size);
+  vec2 middle = st_frag - vec2(sign_along * q.x, q.y);
+  vec2 st_texel = (floor(st_frag * texels_per_metre) + 0.5) / texels_per_metre;
+  vec2 qs = vec2(sign_along * (st_texel.x - middle.x), st_texel.y - middle.y);
+  float rho = length(qs);
+  if(reach < rho) discard;
+  if(hole_radius < length(q)){
+    // The wall, read turned and dragged toward the mouth: none of it at REACH, all at the mouth; so
+    // beyond the twist it is the wall itself, texel for texel.
+    float k = clamp(1.0 - (rho - hole_radius) / (reach - hole_radius), 0.0, 1.0);
+    float a = atan(qs.y, qs.x) + twist * k * k;
+    float r = rho + pull * k * k;
+    vec2 turned = r * vec2(cos(a), sin(a));
+    vec2 st = middle + vec2(sign_along * turned.x, turned.y);
+    vec2 size = vec2(textureSize(wall, 0));
+    vec3 c = texelFetch(wall, ivec2(mod(floor(st * texels_per_metre), size)), 0).rgb;
+    // Shaded as the wall is by its facing, and darker in steps toward the mouth.
+    c *= v_normal.x * v_normal.x * 0.75 + v_normal.z * v_normal.z * 0.6;
+    c *= 1.0 - 0.6 * floor(k * k * k * 4.0) / 4.0;
+    vec3 light = band_light(light_at(snap_position(v_world_position), v_normal, 1.0, v_world_position + v_normal * 0.05));
+    vec3 lamp = lamp_part(light);
+    color = vec4(fog_lit(c * (light - lamp), c * lamp, dist), 1.0);
+    color.rgb = nova_sweep(color.rgb, v_world_position, false);
+    return;
+  }
+  // The hole: the view's ray, stepped through planes behind the wall, meets the tunnel's twisted side
+  // or a mote, in whole texels of each plane; else nothing, black.
+  vec3 right = vec3(v_normal.z, 0.0, -v_normal.x);
+  vec3 d = normalize(v_world_position - camera_position);
+  float s = max(dot(d, -v_normal), 0.05);
+  vec2 slope = vec2(dot(d, right), d.y) / s;
+  float deepest = first_layer + layer_step * float(layers - 1);
+  vec3 own = vec3(0.0);
+  for(int k = 0; k < layers; k++){
+    float z = first_layer + layer_step * float(k);
+    float fade = 1.0 - z / (deepest + layer_step);
+    vec2 p = floor((q + slope * z) * texels_per_metre) / texels_per_metre;
+    float r = hole_radius * (1.0 - narrowing * z / deepest);
+    if(r < length(p)){
+      // The tunnel's side, dimmer the deeper: a ring a plane.
+      own = vec3(0.10, 0.06, 0.10) * fade * fade;
+      break;
+    }
+    bool hit = false;
+    for(int i = 0; i < 2; i++){
+      float n = float(k) * 7.31 + float(i) * 3.17;
+      float a = hash(n) * 6.2831853 + 0.7 * sin(clock + hash(n + 1.0) * 6.2831853);
+      float rad = r * (0.2 + 0.6 * hash(n + 2.0)) * (1.0 + 0.15 * sin(clock * 2.0 + hash(n + 3.0) * 6.2831853));
+      float on = sin(clock + hash(n + 4.0) * 6.2831853);
+      vec2 m = floor(rad * vec2(cos(a), sin(a)) * texels_per_metre);
+      vec2 t = abs(floor(p * texels_per_metre) - m);
+      if(0.2 < on && t.x + t.y <= 1.0){
+        own = mote_color * (0.4 + 0.6 * on) * (0.3 + 0.7 * fade);
+        hit = true;
+      }
+    }
+    if(hit) break;
+  }
+  color = vec4(fog_lit(vec3(0.0), own, dist), 1.0);
 }")

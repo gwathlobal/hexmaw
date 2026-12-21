@@ -478,7 +478,10 @@ real time instead.
   camera like a billboard but fullbright like an effect. The stand-off is more than half
   its width, so it never sinks into the wall. Every torch is in `*torches*`; `set-torch-lit` puts one out
   (its unlit strip, `torch-unlit`, no lamp, embers or crackle: `*unlit-torch-points*`) or lights it, and
-  `light-torch` sets its lamp's share of its light (an arena's, entrance.lisp). `attach-glow` gives an entity a
+  `light-torch` sets its lamp's share of its light (an arena's, entrance.lisp). A torch has a look
+  (`add-torch`'s LOOK, `*torch-looks*`: its strip, lamp colour and embers' ramp): `:torch`, or the wyrm
+  theme's `:serpent`, a bronze serpent sconce burning venom green (`serpent-sconce`, `*serpent-color*`,
+  `:wildfire` embers; `*theme-torches*`, blocks.lisp). `attach-glow` gives an entity a
   lamp that follows it and goes out when it leaves the scene (the bolt and its burst).
   Each frame `gather-lights` (from `main`'s render) drops the lamps that could only light
   fogged-out surfaces (further than `*lamp-fog-end*` plus their radius) and those whose
@@ -676,7 +679,8 @@ real time instead.
   comes in packs. See "The imp" under "Creature
   movement" below.
 - `src/blocks.lisp`: level blocks from glTF (`find-block`, `place-block`, `attach-block`,
-  `seal-connector`); see "Level blocks" below.
+  `seal-connector`); see "Level blocks" below. Also the themes a generated level's wings are drawn in
+  (`*themes*`); see "Themes" under "Generated levels".
 - `src/blueprint.lisp`: builds blocks from text blueprints (`data/blueprints/*.txt`), in its own
   system `hexmaw-blueprints` (no Trial) so `tools/blueprint` starts in a second; see
   "Blueprints" below.
@@ -1003,7 +1007,15 @@ real time instead.
   written once into one static buffer, one draw, each lit as the wall it lies on (`light_at` with the
   wall's normal), fogged and swept by a nova. Nothing is saved. In the corridor, cell, corner, long
   corridor, tee, vestry and crypt, each left out a third to two thirds of the time, so no room has the
-  same every time. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
+  same every time. **The wyrm's wrung holes** (`add-wyrm-hole`, `*wyrm-holes*`, a theme decal, see "Themes"):
+  no picture, but a `wyrm-hole-pool` drawing each as a quad `*wyrm-hole-size*` (1.6 m) on the wall whose
+  shader twists the wall's own texture (`*wyrm-hole-wall*`, laid as `face_texel` lays it, a texel at a time)
+  round a mouth `*wyrm-hole-radius*` across, `*wyrm-hole-twist*` turns and `*wyrm-hole-pull*` inward, so its
+  seams and cracks run on into the swirl, and through the mouth a tunnel narrowing into the dark behind the
+  wall (rings of the same stone at `*wyrm-hole-layers*`' depths, interior mapping), red motes drifting in it
+  (`*wyrm-mote-color*`). They keep `*wyrm-hole-spacing*` (5 m) apart, off relief walls, and fit as a decal
+  must (`decal-fits-p`); an opened window takes one down. A picture pasted on the wall looked like a decal
+  over it, not a hole in it. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
   and 10.7 props (`tools/levelcheck --json`'s `decals`, `tapestries`, `reliefs`, `props`). The caves
   have none: their plans are `tools/cave_plans.py`'s. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
 - `src/windows.lisp` (after phantoms.lisp): windows between blocks. A blueprint's `door window` on a border wall
@@ -1022,7 +1034,9 @@ real time instead.
   shrine, reliquary, vestry, forge, balcony, the altar room, corridors, corners, tees, the narrow passages); caves,
   rivers and set pieces have none, nor the hall, where pilasters, pillars, braziers or tapestries stand in front of
   every stretch: a window must not open behind anything standing against its wall. Most spots back onto rock, so about one window opens every two levels (32 in 60
-  levels of run seeds 1 to 15). `*windows*` lists a level's opened windows and their fills.
+  levels of run seeds 1 to 15). `*windows*` lists a level's opened windows and their fills. The wall round an
+  opened window is two half walls, each block's own on its side of the wall's thickness (`window-wall`: its
+  theme's wall, see "Themes" under "Generated levels"); one plain wall in both looked wrong in any theme.
 - `src/phantoms.lisp` (after decals.lisp): invisible platforms, and the starbridge, the jumping puzzle built round them
   (`data/blueprints/starbridge.txt`, 4 × 4 cells, three storeys: a walkway with four doorways round deep water, a stair up
   the west wall to a landing and one doorway high in the north wall, and from the landing five platforms rising 0.4 m a jump
@@ -1794,13 +1808,17 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
 - `src/pantheon.lisp` (after augury.lisp): the gods' rooms, an altar to each of the dungeon's gods in
   a room of its own (the "Hexmaw: pantheon" design document; for now they only stand there, nothing to
   press). Each god in `*pantheon-blocks*` has its rooms, blocks tagged `pantheon`, a set piece
-  (generate.lisp's `*set-piece-tags*`). `run-pantheon` rolls `*pantheon-chance*` (0.4) for every level
-  of `run-levels` but the settlement's, from the run's seed on a random state of its own (`#xA17A2`),
-  and each that comes up takes the next of the gods shuffled by it, so no god stands twice in a run;
-  `pantheon-pieces` hands the level's god to `generate-level` from 30% of its rooms on and 4 blocks in.
-  `*pantheon-everywhere*` gives every level one and `*pantheon-override*` (a god's name) picks the god,
-  for testing. Over run seeds 1 to 30, 38 rooms on the 90 levels that aren't the settlement's, in 26 of the
-  runs, every one the roll called for placed, 5 to 11 blocks in (`tools/levelcheck --json`'s `gods`). A
+  (generate.lisp's `*set-piece-tags*`). **Every god stands on a run's first level** (`*pantheon-depth*`),
+  in an order shuffled by the run's seed on a random state of its own (`#xA17A2`), and
+  `level-needs-rebuilding-p` tries the next seed when one of them is missing (`pantheon-missing`). Each
+  later level but the settlement's rolls `*pantheon-chance*` (0.4), and each that comes up takes the next
+  god of a second shuffle, so no god stands twice on the levels after the first. `pantheon-pieces` hands
+  the level's gods to `generate-level` as set pieces spread from 10% to 80% of its rooms
+  (`*pantheon-from*`), 4 blocks in at least. The tame three also stand in the town, off their factions'
+  quarters (`*town-shrines*`, see "The settlement"). `*pantheon-everywhere*` gives every later level one
+  and `*pantheon-override*` (a god's name) picks it, for testing. Over run seeds 1 to 30 every first level
+  had all seven on its first seed (16 to 20 rooms, 25 to 44 blocks), 20 of the 60 later levels that aren't
+  the settlement's had one, and every settlement its three (`tools/levelcheck --json`'s `gods`). A
   god's room is built round three new pictures (see "The pantheon's art" under "Monster
   sprites"): a carved altar front, a 0.7 m strip of four 0.5 m panels on a 0.4 m dais as the cult's
   altar is (`altar-<god>`, a surface); an idol or censer, a prop (`*prop-kinds*`); and a colossal
@@ -4752,6 +4770,83 @@ python3 -c "from PIL import Image; Image.open('art/textures/mosaic-band-1.png').
 tools/make_texture.py /tmp/mosaic.png data/textures/mosaic --metres 2 --contrast 1.3 --palette art/style/palette.txt
 ```
 
+The themes' textures (see "Themes" under "Generated levels"). The ossuary's: walls and pillars hewn
+out of tufa (`rockcut`), grave earth (`ossuary-floor`) and a cornice of stacked bones (`bone-band`, a 0.5
+m strip as the frieze), from `texture-rockcut.txt`, `texture-ossuary-floor.txt` and
+`texture-ossuary-band.txt` with `texture-common.txt`, the anchor and the stone each recolours as
+references; its niches are decals (`art/prompts/ossuary-niches.txt`, the rock and its wall as
+references; sliced with the other decals, below "Monster sprites"):
+
+```bash
+tools/make_texture.py art/textures/rockcut-2.png data/textures/rockcut --metres 4 --brightness 0.85 --contrast 1.8 --tone 1 3 --chroma 0.4 --palette art/style/palette.txt
+tools/make_texture.py art/textures/ossuary-floor-1.png data/textures/ossuary-floor --metres 4 --contrast 1.3 --palette art/style/palette.txt
+tools/make_texture.py art/textures/ossuary-band-2.png data/textures/bone-band --metres 2 --strip 0.5 --period 0.5 --palette art/style/palette.txt
+```
+
+The wyrm's, the god of descent's plum slate (`texture-wyrm-wall.txt`, `-floor`, `-band`, each with
+`texture-common.txt`, the imp's turnaround and the Wyrm's altar as references; the theme's look was set
+by `art/themes/wyrm-concept-c-2.png`, `theme-wyrm-concept-3.txt`): its walls, its pillars (the same,
+smaller and darker, or they read flat beside the walls), its floor, a darker floor for its ceilings and
+raised stone, its trim, tiles inlaid with spirals, and its relief walls the Wyrm's eye in its coils
+recoloured into the slate, the eye's amber glowing (`*ember-textures*`, greybox.lisp):
+
+```bash
+P="--palette art/style/palette.txt"
+tools/make_texture.py art/textures/wyrm-wall-1.png data/textures/wyrm-wall --metres 4 --contrast 1.3 $P
+tools/make_texture.py art/textures/wyrm-wall-1.png data/textures/wyrm-pillar --metres 2 --brightness 0.8 --contrast 1.3 $P
+tools/make_texture.py art/textures/wyrm-floor-1.png data/textures/wyrm-floor --metres 4 --contrast 1.3 $P
+tools/make_texture.py art/textures/wyrm-floor-1.png data/textures/wyrm-floor-dark --metres 4 --brightness 0.7 --contrast 1.3 $P
+tools/make_texture.py art/textures/wyrm-band-1.png data/textures/wyrm-band --metres 2 --contrast 1.2 $P
+python3 -c "
+from PIL import Image; import numpy as np
+w=np.array(Image.open('data/textures/wyrm-wall.png').convert('RGB').convert('HSV')).astype(float); H,Sat=np.median(w[...,0]),np.median(w[...,1])
+im=Image.open('art/relief/eye-1.png').convert('RGB'); a=np.array(im); hsv=np.array(im.convert('HSV')).astype(float); h,s,v=hsv[...,0],hsv[...,1],hsv[...,2]
+mag=(a[...,0]>200)&(a[...,2]>200)&(a[...,1]<80); amber=(h>8)&(h<32)&(s>90)&(v>60)&~mag; stone=~amber&~mag
+h[stone]=H; s[stone]=np.clip(s[stone]*0.4+Sat*0.6,0,255); v[stone]*=0.85
+Image.fromarray(np.dstack([h,s,v]).clip(0,255).astype('uint8'),'HSV').convert('RGB').save('/tmp/eye-wyrm.png')"
+tools/make_texture.py /tmp/eye-wyrm.png data/textures/relief-eye-wyrm --metres 4 --panel 2.4 --lift 0.4 --on data/textures/wyrm-wall.png --period 5 --colors 0 $P
+```
+
+Its floor spiral (`floor-wyrm-spiral.txt`, the anchor, its band and floor as references), a spiral stair
+seen from above, 3 m across in a 4 m tile of its floor (the medallion's way; no more, or it overran the
+chamber's 5 m middle), and the same moved 2 m both ways for an even block's middle:
+
+```bash
+python3 - <<'EOF'
+import sys; sys.path.insert(0,'tools')
+import numpy as np
+from PIL import Image, ImageChops
+from pixelart import quantize_to_palette, read_palette
+a=np.array(Image.open('art/textures/wyrm-spiral-1.png').convert('RGBA')).astype(int); r,g,b=a[...,0],a[...,1],a[...,2]
+a[(r>150)&(b>120)&(g<r-60)&(g<b-40),3]=0
+im=Image.fromarray(a.astype('uint8'),'RGBA'); im=im.crop(im.getbbox()).convert('RGBa').resize((190,190),Image.BOX).convert('RGBA')
+c=np.array(im).astype(float); c[...,3]=np.where(c[...,3]>=160,255,0)
+c[(c[...,0]>120)&(c[...,2]>90)&(c[...,1]<c[...,0]-50)&(c[...,1]<c[...,2]-25),3]=0
+f=Image.open('data/textures/wyrm-floor.png').convert('RGBA'); f.alpha_composite(Image.fromarray(c.clip(0,255).astype('uint8'),'RGBA'),(33,33))
+out=quantize_to_palette(f.convert('RGB'), read_palette('art/style/palette.txt')).convert('RGB')
+out.save('data/textures/wyrm-spiral.png'); ImageChops.offset(out,128,128).save('data/textures/wyrm-spiral-corner.png')
+EOF
+```
+
+Its frieze (`wyrm-frieze`) is the Wyrm's body coiling along the cornice, a stair cut into its back and
+pilgrims walking down it, its eye: a 2 m strip 1 m tall that loops, laid to run on round a room's inside
+corners (`*looped-textures*`, see "Themes"). Asked for a strip that loops, the generator drew a coil that
+kinked where the strip met itself, and a seam cut or a cross-fade only moved the kink. So it painted over
+a flat template that loops by construction, a sine wave across the whole strip with the treads, pilgrims
+and eye blocked in (`tools/draw_frieze_template.py`), each take the reference of the next as the prompt was
+put right (`texture-wyrm-frieze-template-4.txt`: pilgrims the template's size, facing down the stair):
+
+```bash
+tools/draw_frieze_template.py art/textures/wyrm-frieze-template/template-4.png
+P=art/prompts; tools/gen_image.py art/textures/wyrm-frieze-wave4.png --prompt "$(cat $P/texture-wyrm-frieze-template-4.txt $P/style-common.txt)" --ref art/textures/wyrm-frieze-template/template-4.png --ref art/textures/wyrm-frieze-wave3-2.png --ref art/style/anchor.png --size 1536x768 -n 2
+python3 -c "
+import sys; sys.path.insert(0,'tools')
+from PIL import Image
+from pixelart import adjust_tone, quantize_to_palette, read_palette
+im=Image.open('art/textures/wyrm-frieze-wave4-2.png').convert('RGB').resize((128,64),Image.BOX).point(lambda v: min(255, round(v*1.35)))
+quantize_to_palette(adjust_tone(im,1.2,None,1.0), read_palette('art/style/palette.txt')).convert('RGB').save('data/textures/wyrm-frieze.png')"
+```
+
 The augury shrines' altar is `cult-altar` (`art/prompts/texture-cult-altar.txt`, the style anchor, the
 augury imp's lancet and `stone-2` as references): a 0.7 m strip of four fanged horned skulls a 2 m width
 under a bloodied black slab, its margins cropped, lifted 0.4 m (`--lift`, the strip's bottom row
@@ -5820,14 +5915,17 @@ came out a violet bush on the palette; the scorch is its own picture, a flat bur
 (`art/decals/scorch-2.png`, `art/prompts/decal-scorch.txt`), and the caves' mineral veins and lichen
 are `art/decals/cave-1.png` (`art/prompts/cave-decals.txt`, the cave rock as reference), and the ice caves'
 hoarfrost, frozen seep, cracks and a skull and a hand frozen in the ice `art/decals/ice-1.png`
-(`art/prompts/ice-decals.txt`, the ice-rock as reference):
+(`art/prompts/ice-decals.txt`, the ice-rock as reference), and the ossuary theme's burial niches (a loculus, a
+skull in a niche, a niche of stacked bones, a shelf of skulls) `art/decals/niches-2.png`
+(`art/prompts/ossuary-niches.txt`, the rock and its wall as references):
 
 ```bash
 python3 tools/slice_frames.py art/decals/sheet-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom all:8
 python3 tools/slice_frames.py art/decals/scorch-2.png /tmp/decals --pixel 1 --filter box --anchor bottom scorch:1
 python3 tools/slice_frames.py art/decals/cave-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom cave:2
 python3 tools/slice_frames.py art/decals/ice-1.png /tmp/decals --pixel 1 --filter box --cold --anchor bottom ice:5
-tools/assemble_props.py /tmp/decals/all,/tmp/decals/scorch,/tmp/decals/cave,/tmp/decals/ice data/sprites/decals/decals moss=0.9 crack=1.1 - chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9 scorch=1.1 veins=0.9 lichen=0.5 hoarfrost=0.6 frozen-seep=1.4 ice-cracks=0.9 skull-in-ice=0.7 hand-in-ice=1.0
+python3 tools/slice_frames.py art/decals/niches-2.png /tmp/decals --pixel 1 --filter box --anchor bottom niches:4
+tools/assemble_props.py /tmp/decals/all,/tmp/decals/scorch,/tmp/decals/cave,/tmp/decals/ice,/tmp/decals/niches data/sprites/decals/decals moss=0.9 crack=1.1 - chain=1.4 plaque=0.45 seep=1.0 handprint=0.75 roots=0.9 scorch=1.1 veins=0.9 lichen=0.5 hoarfrost=0.6 frozen-seep=1.4 ice-cracks=0.9 skull-in-ice=0.7 hand-in-ice=1.0 loculus=0.55 skull-niche=1.1 bone-niche=1.5 skull-shelf=0.55
 tools/restyle.py --house data/sprites/decals/decals.png
 ```
 
@@ -5875,7 +5973,14 @@ tools/restyle.py --house data/sprites/banner/tapestry-tall-{offering,schism}.png
 
 The Wyrm's pair, in the descent tapestry's violet and stars (`tall-shadow`, a pilgrim going down whose shadow alone
 is a winged serpent, shed skins on the steps behind him; `tall-tarry`, pilgrims withered where they stopped on the
-upper landings while the living walk on down to the eye), the same way, `shadow-1` and `tarry-2`, faded alike.
+upper landings while the living walk on down to the eye), the same way, faded alike:
+
+```bash
+python3 tools/slice_frames.py art/tapestry/tall-shadow-1.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-shadow:1
+python3 tools/slice_frames.py art/tapestry/tall-tarry-2.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom tapestry-tall-tarry:1
+tools/fade_cloth.py --saturation 100 --value 70 data/sprites/banner/tapestry-tall-{shadow,tarry}.png
+tools/restyle.py --house data/sprites/banner/tapestry-tall-{shadow,tarry}.png
+```
 
 The tall hall's colossal relief (`relief-colossus`, 3.7 × 5.6 m, a banner sprite that never turns, the
 band broken behind it) is one picture from `relief-common.txt` and `relief-colossus.txt`, darkened and greyed
@@ -6004,6 +6109,16 @@ tools/gen_image.py art/pantheon/idol-crown.png --prompt "$(cat $P/idol-common.tx
 python3 tools/slice_frames.py art/pantheon/idol-crown-1.png /tmp/props --pixel 1 --filter box --anchor bottom idol-crown:1   # crown-stand=1.95 after serpent-brazier, appended
 ```
 
+The gods' fire burns: `tools/animate_fire.py` gives a prop whose fire is painted into its picture frames in
+which its fire alone (its texels of `fire`, `green` or `blue`, from ROW of its cell down if given, so the
+serpent's venom-green chin stays still) gutters and shimmers, appending them to the props' strip and its
+index, after `assemble_props.py` and the idols' frames. The strip must stay under 16384 px wide, the GPU's
+limit (8 frames a prop went over, and the game froze), so 6:
+
+```bash
+tools/animate_fire.py data/sprites/props/props serpent-brazier=green:25 crown-stand=fire censer=fire lantern=blue lamp-stand=fire sun-stand=fire --frames 6
+```
+
 The arena's gate is one generated picture, an ornate iron portcullis flat-on with magenta in its
 gaps (`art/prompts/gate-portcullis.txt`, the imp's turnaround and the stone wall as references),
 filling the square edge to edge so the sprite is the doorway's width; `--pixel 6.3` gives the
@@ -6039,6 +6154,18 @@ cells, so it stands where the burning one does:
 ```bash
 tools/overlay_strip.py art/torch/strips/unlit art/torch/strips/flame data/sprites/torch/unlit --sink 0.11 --base-only
 tools/restyle.py --house data/sprites/torch/unlit.png
+```
+
+The wyrm theme's serpent sconce (`art/prompts/torch-serpent.txt`, the imp's turnaround, the unlit torch
+and the serpent brazier as references) is a bronze serpent coiled up a shaft under a winged cup, the
+torch's flame turned venom green standing in the cup behind its rim (`--at`, a share of the sconce's
+height down from its top, and `--behind`):
+
+```bash
+tools/gen_image.py art/torch/serpent.png --prompt-file art/prompts/torch-serpent.txt --ref art/imp/turnaround.png --ref art/torch/unlit-2.png --ref art/pantheon/idol-wyrm-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/torch/serpent-1.png art/torch/strips --pixel 14 --filter box --colors 32 --anchor bottom serpent:1
+tools/recolor_hue.py art/torch/strips/flame /tmp/flame-green --from 30 --reach 60 --hue 105 --spread 0.5
+tools/overlay_strip.py art/torch/strips/serpent /tmp/flame-green data/sprites/torch/serpent --at 0.24 --behind && tools/restyle.py --house data/sprites/torch/serpent.png
 ```
 
 ## Level blocks
@@ -6077,7 +6204,8 @@ Blender export that keeps the conventions works the same. Conventions:
   creek's narrow kind, swum), `connector_frozen_north` a `frozen` (a river's with a channel of
   ice sunk 0.4 m, `pit 0.4, floor ice`, in place of its lava: the ice caves' river) and
   `connector_slide_north` a `slide` (3 × 3.5 m, that ice wall to wall: the frozen river's narrow
-  kind), `connector_window_north` a `window` (no doorway: 3 m on a 1.2 m sill up to 2.7 m, wall under it; it
+  kind), `connector_shrine_north` a `shrine` (a door the town leaves for a tame god's room, which meets it
+  as a door: `facing-p`, `attach-shrines`, see "The settlement"), `connector_window_north` a `window` (no doorway: 3 m on a 1.2 m sill up to 2.7 m, wall under it; it
   opens only onto another window met face to face, never growing the level: src/windows.lisp), and each kind joins only itself. A doorway two cells
   wide is centred on the boundary between them. Light
   passes between blocks only through connectors: a block is one room for lighting, so its
@@ -6196,7 +6324,8 @@ it; walking and the nav grid still ignore it. `dress pilasters
 MATERIAL [SPACING WIDTH DEPTH OFFSET]` (4, 0.5, 0.2, 0) stand floor to ceiling at OFFSET plus whole
 SPACINGs from the block's corner along each wall, solid, never within `*pilaster-torch-reach*`
 (1 m) of a torch (which would stand off the pilaster) nor on a wall shorter than the pilaster and
-a metre; `dress band MATERIAL [Y HEIGHT DEPTH]` (4.5, 0.5, 0.2) runs a drawn-only band round the walls from Y up, only where the ceiling is well above it (the high blocks' string course at the storey line; trim there reaches up through an open storey to the roof, `cell-covers-up`); `dress coping MATERIAL [HEIGHT DEPTH]` (0.06, 0.5) lays a strip of slabs, drawn only, along every edge of floor over an open cell (a canal's channel), DEPTH into the floor whichever way the edge runs, round the channel's corners and on through a doorway to the block's edge (the canals' grey `stair`); `dress ribs MATERIAL [HEIGHT SPAN CORBEL]` (0.25, 8, 0: with a CORBEL, each end springs from a prism that deep and tall under the rib against its pilaster, cut off at 45°, drawn only: the canals' 0.5; under a 3 m ceiling that leaves the ogre its 2.7 m, which 0.3 didn't) join two pilasters facing each other across
+a metre, the plinth wrapped round its foot `*pilaster-base-rise*` (4 cm) taller (it came down in front of
+the plinth to the floor), as round a doorway's jambs; `dress band MATERIAL [Y HEIGHT DEPTH]` (4.5, 0.5, 0.2) runs a drawn-only band round the walls from Y up, only where the ceiling is well above it (the high blocks' string course at the storey line; trim there reaches up through an open storey to the roof, `cell-covers-up`); `dress coping MATERIAL [HEIGHT DEPTH]` (0.06, 0.5) lays a strip of slabs, drawn only, along every edge of floor over an open cell (a canal's channel), DEPTH into the floor whichever way the edge runs, round the channel's corners and on through a doorway to the block's edge (the canals' grey `stair`); `dress ribs MATERIAL [HEIGHT SPAN CORBEL]` (0.25, 8, 0: with a CORBEL, each end springs from a prism that deep and tall under the rib against its pilaster, cut off at 45°, drawn only: the canals' 0.5; under a 3 m ceiling that leaves the ogre its 2.7 m, which 0.3 didn't) join two pilasters facing each other across
 at most SPAN metres of plain floor (or a canal's open channel, which it arches over) under one ceiling with a beam HEIGHT deep, resting on both pilasters (which stop under it) and running on into the walls, the cornice broken round it: ended against the pilasters, a timber rib ran into the carved cornice with nothing under it. A doorway's plug carries what its wall would have shut (`dress-plan`'s PLUG-BOX): the plinth (drawn only), the cornice where the lintel doesn't reach it, and a pilaster where one would stand, with no rib; sealed, a doorway reads as the wall round it. Keep a cornice out of
 3 m rooms with torches: their flames, from 2.4 m, reach into one at 2.5. Pilasters take 0.2 m of a
 passage each side, so check the block (`tools/levelcheck --kit NAME`). The corridors are
@@ -6309,7 +6438,7 @@ rooms `cell`, `chamber` and its shapes `chamber-octagon` (its corners cut at 45�
 end behind an altar on a dais, benches, no doorway at the apse), `vestry` (2 × 2, narrow doorways only, in opposite cells, between two
 stone benches), `reliquary` (a front room with full doorways, a stone screen with two 2 m gaps,
 a sanctum behind it with a narrow doorway out: an ogre stops at the screen), `shrine` (dais), `hall` (an arcade of pillars under a marble architrave, timber-ceiled aisles, a coffered, flagged nave sunk a step in its middle inside an inlaid rim, raised north corners; a knight, acolyte, harpy, necromancer or ogre), `crypt`
-(sarcophagi), `forge` (a lava channel across it, 3 m: a running jump clears it, with a
+(sarcophagi), `forge` (a lava channel across it, 3 m: a running jump clears it, kerbed in slabs under stone hoods, with a
 bridge and banks to every doorway), `ice-hall` (a sheet of ice ringed by a stone rim, pillars on
 the ice), `balcony` (two storeys, a ledge all round over an open floor, and a stair
 up to it) and `galleried-hall` (4 × 4, two storeys: a 9 m nave, a gallery 2 m deep with a parapet along each long wall
@@ -6625,6 +6754,46 @@ own size and step from a cell its body fits where it lives (`stranded-creatures`
 too, as a chase does when there's no dry way, and through deep water: no creature swims,
 but one beyond a flooded run or across a canal waits there for the player, who does). Each
 doorway or creature that fails logs a warning.
+
+### Themes
+
+A generated level's wings are drawn in **themes**, the same built blocks in another dress, remapping
+materials as each block is placed (`*themes*`, blocks.lisp, after the block's own look, `piece-material`):
+`:crypt`, the dungeon as its blueprints draw it; `:temple`, ashlar, white marble, coffers and black
+marble; `:mine`, banded rock shored with timber over a rough floor; `:ossuary`, a catacomb hewn out of tufa
+over grave earth under a cornice of bones; and `:wyrm`, the cult of the god of descent, plum slate, its
+torches serpent sconces burning green. A run's level gives its themes and weights (`:themes` in
+`*run-levels*`, `*level-themes*`, a generator setting a save keeps); off a run it is the crypt alone.
+
+- **Wings.** The first block's theme is drawn from the seed; every doorway carries its block's on
+  (`connector-theme`), and the block attached there takes it, except where a wing may start: a room
+  entered from a corridor starts another theme `*theme-switch-chance*` (15) percent of the time, a themed
+  block entered from an unthemed one `*theme-cave-switch-chance*` (30) (`next-theme`). Every roll is a hash
+  of where the block stands (`theme-roll`), so no random state is drawn and a seed builds the same layout
+  whatever the themes. Caves, rivers, the ice, the town, the arenas and the set pieces, the gods' rooms
+  among them, keep their own materials (`*unthemed-tags*`) but carry the theme on. A plug sealed later is
+  drawn in its block's theme. `map-block-theme` (automap.lisp) keeps each block's.
+- **Seams.** Where two blocks of different themes meet in a doorway each draws its half of the wall's
+  thickness; `frame-theme-seams` (generate.lisp) lays a sill of grey slabs (`*seam-sill*`, 3 cm) across the
+  doorway's floor (doors, narrow and high doorways), which hides where the floors change. A frame round the
+  doorway was tried and dropped.
+- **What a theme lays.** Every built block (not a cave, which has its scatter) has theme spots: the middle
+  of each 4 m bay of plain wall, on the floor before it (`theme-spots`, blueprint.lisp, empties
+  `theme_<n>`). A theme rolls each from where it is: `*theme-decals*`' share gets a decal (the ossuary's
+  burial niches, 45%; the wyrm's wrung holes, 30%, src/decals.lisp), else `*theme-props*`' share a prop on
+  the floor (the ossuary's bones, skulls and rubble, 30%); never by a torch (`*theme-decal-clearance*`), the
+  block's own decals, props or pickup spots, and a hole never on a relief wall. `*theme-torches*` gives a
+  theme's torches their look (lights.lisp's `*torch-looks*`).
+- **The wyrm's frieze** runs on round a room: `*looped-textures*` (greybox.lisp) lays its 2 m strip along
+  each wall as read from inside the room, each wall moved by its facing (`loop_walls`, `*loop-step*` 1.5 m)
+  so the coil meets itself at every inside corner off the 4 m grid. Its cornice is 1 m tall where its foot
+  stays `*cornice-clearance*` (2.95 m) over the floor (`*cornice-heights*`, `taller-cornice-piece`, in
+  place of the blueprints' 0.5 m), and a cornice that stops in the open has its end skinned in plain stone
+  (`*cornice-ends*`, `cornice-ends`), while an outer corner keeps its carving. The chamber's floor inside
+  its mosaic frame is `spiral`, plain flags but in the wyrm's spiral stair seen from above.
+
+To see one: `(setf *level-themes* (list (list :wyrm 1)))`, then `(setf *level* :generated)` and
+`tools/hd reset` (a run's level takes its own from `*run-levels*`).
 
 ### Level sweeps
 
@@ -7098,6 +7267,19 @@ Temple's ward (`I`, see `src/forge-altar.lisp`), a temple guard either side of t
 no torches, lit by the forge alone. E at it opens the forge; using it
 is never a crime, the Ashen Temple's rule hooking `player-cast` only. The settlement's level has no
 altar room (`:altar-chance` NIL in `*settlement-level*`).
+
+**The tame gods' shrines.** Each quarter's faction keeps its god's room off its quarter (`*town-shrines*`,
+pantheon.lisp: the temple the Cinder Sun's sanctum, the yard the Chained King's vigil hall, the market the
+Halved Coin's counting-house). The town's blueprint leaves a `door shrine` doorway for each (`%`: the
+temple's west aisle, the yard's and the market's south walls), and `generate-level`, as it places the town
+and before the level grows, attaches each quarter's room there by the room's own south doorway
+(`attach-shrines`, `town-shrine`), so its statue stands at the far end: no monsters, its other doorways
+shut, the room counted as its quarter's zone (`*level-zones*`: walking in says whose it is, and the watch's
+rule holds there), not among the wing's rooms; where it won't fit the doorway is shut. They are the
+dungeon's rooms, full size, which take no theme (`*unthemed-tags*`' `:pantheon`). Over run seeds 1 to 10
+every settlement had all three. A chapel built into the temple behind the forge was tried first: it left
+no clear way past the priest, the forge and the guards, and an oath to a god wants the room the dungeon's
+shrines have.
 
 The townsfolk are one generated lineup, `art/townsfolk/lineup-1.png` (`art/prompts/townsfolk-lineup.txt`,
 the imp's and acolyte's turnarounds as references), sliced at the monsters' 64 px per metre (each

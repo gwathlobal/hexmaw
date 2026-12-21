@@ -1,0 +1,29 @@
+{
+  "prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: A BORDER OF INLAID FLOOR TILES for the Wyrm's cult, the god of descent: square slabs of dark plum-violet slate (the second reference's stone), each inlaid with a spiral.\n- A straight grid of exactly FOUR square tiles across and FOUR down, every one the same design: a slab of dark plum-violet slate, and inlaid in it a spiral of pale ochre-tan stone that winds inward three turns to the tile's middle, like a stair spiralling down seen from above; a thin pale ochre line just inside the tile's edges.\n- Every tile's spiral turns the same way. Thin dark joints between the tiles, all the same width; the image's edges cut exactly through the middle of joints, so it tiles. The design is the same along both axes: nothing runs in one direction.\n- Worn and grimy: the inlay worn down and chipped in places, scuffs, dirt in the joints, one or two tiles cracked.\n- Muted: the inlay a little lighter than the slate, not bright, so it reads as an old inlaid border, not a bright pattern.",
+  "prompt_file": null,
+  "refs": [
+    "art/imp/turnaround.png",
+    "art/pantheon/altar-wyrm-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797813366,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "Pixel-art SURFACE TEXTURE for a Doom/Hexen-style first-person dark-fantasy dungeon game, like the wall and floor textures of Hexen or Daggerfall.\n\nREFERENCE IMAGE: a monster turnaround sheet from the same game. Use it ONLY for the art style: pixel size, palette mood, how shading is done with a few hard-edged tones. Do not draw the monster or anything from the sheet.\n\nTHE IMAGE\n- One square image, filled edge to edge with the surface, seen dead-on and perfectly flat: no perspective, no vanishing point, no curvature, no frame, no border, no vignette.\n- It must TILE SEAMLESSLY: the left edge continues into the right edge and the top into the bottom. Nothing big crosses an edge in a way that would not continue; no feature sits only at the centre.\n- Even, flat lighting across the whole image: no light source, no gradient from one side to the other, no cast shadows from outside, no glow. Lighting comes from the game. Only small local shading inside each stone or plank (a lighter top edge, darker cracks and gaps).\n- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no photographic texture, no dithering gradients.\n- Muted, grimy dungeon colours, a little desaturated, of medium brightness, so it can be lit darker or brighter in game.\n- No text, symbols, runes, labels, numbers, characters, torches, doors, windows, moss clumps or other objects. Just the surface.\nTHE SURFACE: A BORDER OF INLAID FLOOR TILES for the Wyrm's cult, the god of descent: square slabs of dark plum-violet slate (the second reference's stone), each inlaid with a spiral.\n- A straight grid of exactly FOUR square tiles across and FOUR down, every one the same design: a slab of dark plum-violet slate, and inlaid in it a spiral of pale ochre-tan stone that winds inward three turns to the tile's middle, like a stair spiralling down seen from above; a thin pale ochre line just inside the tile's edges.\n- Every tile's spiral turns the same way. Thin dark joints between the tiles, all the same width; the image's edges cut exactly through the middle of joints, so it tiles. The design is the same along both axes: nothing runs in one direction.\n- Worn and grimy: the inlay worn down and chipped in places, scuffs, dirt in the joints, one or two tiles cracked.\n- Muted: the inlay a little lighter than the slate, not bright, so it reads as an old inlaid border, not a bright pattern.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a29605-7f95-7a43-b7ab-02cfd59d9bb5",
+    "01a29606-320f-76d2-a227-06bdbb121c2a"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ],
+    [
+      1254,
+      1254
+    ]
+  ]
+}
