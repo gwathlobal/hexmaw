@@ -168,6 +168,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw maw-floor-dark) image #p"textures/maw-floor-dark.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-tread) image #p"textures/maw-tread.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw maw-pillar) image #p"textures/maw-pillar.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw wyrm-pillar) image #p"textures/wyrm-pillar.png"
@@ -303,6 +305,9 @@ toward the whiteout's in one."
     ;; altars and what was marble: the floor's flags darker.
     (:maw-pillar maw-pillar maw-floor-dark maw-floor-dark)
     (:maw-dark maw-pillar maw-floor-dark maw-floor-dark)
+    ;; Its stairs: treads of dark slabs a half metre square, so a joint runs along every step's edge
+    ;; (on the flags, a metre across, the flight read as one slope).
+    (:maw-stair maw-pillar maw-tread maw-floor-dark)
     ;; Its pillars and pilasters: the same slate darker, in courses half as tall, so a pilaster's face
     ;; doesn't run on as the wall behind it.
     (:wyrm-pillar wyrm-pillar wyrm-pillar wyrm-pillar)
@@ -635,7 +640,7 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
 ;; little so a whole number of *FIT-PERIOD*s fits it, so no run of the cornice starts or stops halfway
 ;; through a crown. Laid in world space, a run's ends fell anywhere in the pattern. Its batch carries
 ;; each point's place along its box as a third vertex attribute (blocks.lisp's BATCH-PIECE).
-(defparameter *fitted-textures* '(maw-frieze))
+(defparameter *fitted-textures* '(maw-frieze maw-tread))
 (defparameter *fit-period* 1.0 "Metres of a fitted strip's motif.")
 (defparameter *fitted-assets* NIL "*FITTED-TEXTURES*' assets, found the first time they are asked for.")
 
@@ -644,6 +649,21 @@ vec3 nova_sweep(vec3 color, vec3 p, bool surface){
   (let ((assets (or *fitted-assets*
                     (setf *fitted-assets* (mapcar (lambda (name) (// 'hexmaw name)) *fitted-textures*)))))
     (loop for texture in textures thereis (member texture assets :test #'eq))))
+
+;; Treads: a step's top drawn in one of *TREAD-TEXTURES* (bands half a metre tall, each a course of
+;; blocks with a joint along both its edges, stacked) lays one band across its own box, from its front
+;; edge to its back, the band and how far along it rolled from where the step stands: on the world's grid
+;; the steps' edges, 0.5 or 0.67 m apart, fell anywhere in the courses. A box wider than *TREAD-MOST* (a
+;; landing) keeps the world's grid, its courses stacked and staggered as a wall's.
+(defparameter *tread-textures* '(maw-tread))
+(defparameter *tread-most* 0.9 "Metres across a step's top past which it is laid as a floor.")
+(defparameter *tread-assets* NIL "*TREAD-TEXTURES*' assets, found the first time they are asked for.")
+
+(defun tread-textures-p (textures)
+  "True if TEXTURES' top (a box's face textures, sides, top, underside) is one of *TREAD-TEXTURES*."
+  (let ((assets (or *tread-assets*
+                    (setf *tread-assets* (mapcar (lambda (name) (// 'hexmaw name)) *tread-textures*)))))
+    (and (second textures) (member (second textures) assets :test #'eq))))
 
 (defgeneric fitted-p (box)
   (:documentation "True if BOX's vertices carry where they lie along their box (*FITTED-TEXTURES*).")
@@ -715,12 +735,16 @@ vec3 face_texel(sampler2D tex, vec3 p, vec3 n){
   vec2 st;
   if(abs(n.y) > 0.5){
     st = p.xz;
+    // A step's top: one band of its courses laid across it (*TREAD-TEXTURES*), V_FIT.Y 2 + the band at
+    // one long edge, a band more at the other.
+    if(fit_walls != 0 && v_fit.y >= 1.5 && n.y > 0.0)
+      st = vec2(v_fit.x, (v_fit.y - 2.0) * 0.5);
   }else{
     float eighth = 0.78539816;
     float a = round(atan(n.z, n.x) / eighth) * eighth;
     vec2 h = vec2(cos(a), sin(a));
     vec2 t = vec2(h.y, -h.x);
-    if(fit_walls != 0 && v_fit.y > 0.0){
+    if(fit_walls != 0 && v_fit.y > 0.0 && v_fit.y < 1.5){
       // Along its own box from its end, a whole number of motifs (*FITTED-TEXTURES*).
       st = vec2(v_fit.x, p.y);
     }else if(loop_walls != 0){

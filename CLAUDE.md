@@ -4865,7 +4865,9 @@ the frieze `texture-maw-frieze-2.txt`, with the anchor, `art/themes/maw-concept-
 wall and the first frieze, `art/textures/maw-frieze-1.png`, as references). The wall's blood is boosted before the palette
 (`red`, below), or the warm light lost it; the floor's isn't (it read as fresh gore). The gutter is made from the
 take's four inner slabs, which have no joint on their outer edges (the take's edges doubled the line where the
-texture repeats), in a 4 × 4 grid. The frieze's gold is boosted:
+texture repeats), in a 4 × 4 grid. The stairs' treads are the wall take's six courses, unboosted and darker, each
+a band half a metre tall (`tools/make_maw_tread.py`, which knows the take's joint rows). The frieze's gold is
+boosted:
 
 ```bash
 S=/tmp; P="--palette art/style/palette.txt"
@@ -4889,6 +4891,7 @@ for r in range(4):
 out.save('$S/maw-gutter-src.png')"
 red $S/maw-gutter-src.png $S/maw-gutter-src.png
 tools/make_texture.py $S/maw-gutter-src.png data/textures/maw-gutter --metres 2 --contrast 1.3 $P
+tools/make_maw_tread.py
 python3 -c "
 import sys; sys.path.insert(0,'tools'); import numpy as np; from PIL import Image
 from pixelart import adjust_tone, quantize_to_palette, read_palette
@@ -6861,7 +6864,12 @@ world from its edges. A run's level gives its themes and weights (`:themes` in
   (`*cornice-ends*`, `cornice-ends`), while an outer corner keeps its carving. The chamber's floor inside
   its mosaic frame is `spiral`, plain flags but in the wyrm's spiral stair seen from above.
 - **The maw** (`art/themes/maw-concept-d-1.png`'s stone, `maw-concept-c-2.png`'s bites): grey-brown blocks
-  whose joints run with old blood, darker stone for ceilings, stairs, daises and pillars, flags with bloodied
+  whose joints run with old blood, darker stone for ceilings, daises and pillars, stairs whose treads are
+  the wall's courses (`maw-tread`, a band a course: a step's top takes one, rolled from where it stands, from its
+  front edge to its back, `tread-along` and `*tread-textures*`, greybox.lisp; a landing, a box over `*tread-most*`
+  (0.9 m) deep, shows them stacked in world space, staggered as a wall's; the floor's flags ran across the
+  treads, and a flight read as one slope; half-metre slabs on the world grid looked like tiles and missed the
+  edges of steps 0.67 m deep), flags with bloodied
   joints and gutters where the blueprints lay their inlaid bands; no reliefs (their pictures are carved in the
   plain wall's stone, and a relief wall rolled plain takes the theme's wall, `piece-material`); crown sconces
   (`*theme-torches*`); the Maw's bites in 20% of its theme spots and its eaten doorways (src/decals.lisp). Its

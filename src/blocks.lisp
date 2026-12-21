@@ -439,6 +439,34 @@ its origin and its quarter turns."
            :documentation "True if its vertices carry their place along their box (*FITTED-TEXTURES*)."))
   (:documentation "A mesh from a block, drawn like the greybox geometry."))
 
+(defun tread-along (data stride location)
+  "DATA's vertices, STRIDE floats apart with their place at LOCATION, with two floats more each for a
+step's top (greybox.lisp's *TREAD-TEXTURES*): its place along the box's longer side, shifted by a roll
+from where the box stands so no two steps show the same blocks, and 2 plus a band rolled from there plus
+its place across the shorter side from 0 to 1; or 0 and 0 (laid in world space) for a box wider than
+*TREAD-MOST*."
+  (let* ((n (floor (length data) stride))
+         (out (make-array (* n (+ stride 2)) :element-type 'single-float))
+         (lo-x most-positive-single-float) (hi-x most-negative-single-float)
+         (lo-z most-positive-single-float) (hi-z most-negative-single-float))
+    (dotimes (k n)
+      (let ((x (aref data (+ (* k stride) location))) (z (aref data (+ (* k stride) location 2))))
+        (setf lo-x (min lo-x x) hi-x (max hi-x x) lo-z (min lo-z z) hi-z (max hi-z z))))
+    (let* ((along-x (>= (- hi-x lo-x) (- hi-z lo-z)))
+           (depth (if along-x (- hi-z lo-z) (- hi-x lo-x)))
+           (middle (vec (* 0.5 (+ lo-x hi-x)) 0 (* 0.5 (+ lo-z hi-z))))
+           (shift (* 4.0 (/ (point-roll middle 29) 100.0)))
+           (band (point-roll middle 31)))
+      (dotimes (k n out)
+        (replace out data :start1 (* k (+ stride 2)) :start2 (* k stride) :end2 (* (1+ k) stride))
+        (let ((o (+ (* k (+ stride 2)) stride))
+              (x (aref data (+ (* k stride) location)))
+              (z (aref data (+ (* k stride) location 2))))
+          (if (< *tread-most* depth)
+              (setf (aref out o) 0f0 (aref out (1+ o)) 0f0)
+              (setf (aref out o) (float (+ shift (if along-x x z)) 0f0)
+                    (aref out (1+ o)) (float (+ 2 band (/ (if along-x (- z lo-z) (- x lo-x)) (max depth 0.01))) 0f0))))))))
+
 (defun fit-along (data stride location cut &optional fit)
   "DATA's vertices, STRIDE floats apart with their place at LOCATION, with two floats more each: its
 place along its box's longer side, from that side's lower end, in metres of a strip stretched so a
@@ -541,7 +569,9 @@ of (vertex-data faces), newest first. NIL enters each piece on its own.")
                (when normal (turn normal NIL))))
     ;; A fitted strip's box carries its place along itself (greybox.lisp's *FITTED-TEXTURES*).
     (when (fitted-textures-p textures)
-      (setf data (fit-along data stride location (or (getf piece :cut) 0) (getf piece :fit))
+      (setf data (if (tread-textures-p textures)
+                     (tread-along data stride location)
+                     (fit-along data stride location (or (getf piece :cut) 0) (getf piece :fit)))
             attributes (append attributes (list 'uv))))
     (push (list data (faces mesh) attributes)
           (gethash (list textures (list (vx color) (vy color) (vz color) (vw color))) *block-batches*))))
@@ -637,7 +667,7 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
            ("medallion-corner" . "wyrm-spiral-corner") ("spiral" . "wyrm-spiral") ("relief" . "relief-eye-wyrm"))
     (:maw ("wall" . "maw-wall") ("frieze" . "maw-frieze") ("floor" . "maw-floor") ("mosaic" . "maw-gutter")
           ("ceiling" . "maw-dark") ("coffers" . "maw-dark") ("pillar" . "maw-pillar") ("beam" . "maw-pillar")
-          ("stone" . "maw-dark") ("stair" . "maw-dark") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
+          ("stone" . "maw-dark") ("stair" . "maw-stair") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
           ("marble-white" . "maw-pillar") ("marble-black" . "maw-dark") ("spiral" . "maw-floor")
           ;; No reliefs: their pictures are carved in the plain wall's stone.
           ("relief" . "maw-wall")))
