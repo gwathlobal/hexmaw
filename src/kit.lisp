@@ -280,12 +280,15 @@ to the player, and every doorway a rooted creature cuts off. Returns all three."
 
 (defparameter *show-theme* NIL "The theme SHOW-BLOCK places its block in (blocks.lisp's *THEMES*), or NIL.")
 
-(defun show-block (name &optional theme)
+(defparameter *show-open* NIL "True when SHOW-BLOCK leaves its block's doorways open, as a level joins them.")
+
+(defun show-block (name &optional theme open)
   "Build block NAME alone as the level (*LEVEL* :BLOCK, as CHECK-KIT does), every doorway sealed and
 the player just inside its south doorway (or its first), to walk round it (a god's room,
 pantheon.lisp): (show-block \"pantheon-cinder-sun\"). THEME places it in a theme, to see one on a block
-its level doesn't have: (show-block \"crypt\" :maw). From the REPL, not in GAME."
-  (setf *check-block* name *level* :block *showing-block* T *new-run* T *show-theme* theme)
+its level doesn't have: (show-block \"crypt\" :maw). OPEN leaves the doorways open, to see them as a
+level has them (onto nothing here): (show-block \"gallery\" :maw T). From the REPL, not in GAME."
+  (setf *check-block* name *level* :block *showing-block* T *new-run* T *show-theme* theme *show-open* open)
   (reload-scene))
 
 (defparameter *high-body* '(1.0 2.7 0.45)
@@ -307,7 +310,7 @@ without its leaps.")
                                  doors)
                     (first doors))))
         (v<- *spawn-point* (doorway-inside in))
-        (when *showing-block*
+        (when (and *showing-block* (not *show-open*))
           (dolist (c doors) (seal-connector container c)))))))
 
 (defparameter *torch-lava-reach* 4.5

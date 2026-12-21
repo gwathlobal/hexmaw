@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- A fitted cornice wrapped round a pilaster is carved whole on every face: its strip ran from where the other piece of the corner's face lay flush (`cornice-fits` tested inside the front, where the outer corner's other piece reaches), cutting a 0.3 m sliver of the next crown onto each corner; an end lying in the plane of another cornice's carved face is neither skinned in stone (`cornice-ends`) nor drawn (`flush-cornice-ends`, `batch-piece`'s `:hide`, `hide-faces`), where the two fought. `(show-block NAME THEME T)` leaves its doorways open.
 - The plinth runs on along a parapet's foot on its side over a drop (`dress-plan`), from the end it wraps round: it stopped at the corner (the galleried hall's galleries, the Black Sun's pit gallery, the Chained King's and the Crown's high walks).
 - A string course runs on along a thick floor's front, a hang going on behind its face (`dress-plan`; not a doorway's lintel), and along a pillar's face between two stretches of such a front: in the galleried hall it turns from the walls onto the thick galleries' fronts, past their pillars, and along the bridge's sides, one line round the room; no cornice runs under the galleries.
 - The galleried hall's galleries are a metre thick (`hang 4 wall` under them), their undersides level with the maw's string course's foot, so the course meets the galleries' fronts flush instead of hanging below a thin slab's edge.

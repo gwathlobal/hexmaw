@@ -1892,7 +1892,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   augury-fire-volley 1.5` and the rest) lit from sealed galleries behind: four west, three east, whose
   fourth bay is its doorway, an unreached walk over each gallery. To walk
   one: `(show-block
-  "pantheon-cinder-sun")` (kit.lisp; `(show-block "crypt" :maw)` places it in a theme) builds a block alone as the level, on the 4 m grid as a generated
+  "pantheon-cinder-sun")` (kit.lisp; `(show-block "crypt" :maw)` places it in a theme, `(show-block "gallery" :maw T)` leaves its doorways open) builds a block alone as the level, on the 4 m grid as a generated
   level places it (so a floor picture on a cell's middle shows whole), its doorways sealed, the player
   at its south doorway.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
@@ -6866,7 +6866,7 @@ world from its edges. A run's level gives its themes and weights (`:themes` in
   so the coil meets itself at every inside corner off the 4 m grid. Its cornice (and the maw's) is 1 m tall where its foot
   stays `*cornice-clearance*` (2.95 m) over the floor (`*cornice-heights*`, `taller-cornice-piece`, in
   place of the blueprints' 0.5 m), and a cornice that stops in the open has its end skinned in plain stone
-  (`*cornice-ends*`, `cornice-ends`), while an outer corner keeps its carving. The chamber's floor inside
+  (`*cornice-ends*`, `cornice-ends`), while an outer corner keeps its carving (an end in the plane of the other piece's carved face is left undrawn, `flush-cornice-ends`, or the two fought). The chamber's floor inside
   its mosaic frame is `spiral`, plain flags but in the wyrm's spiral stair seen from above.
 - **The maw** (`art/themes/maw-concept-d-1.png`'s stone, `maw-concept-c-2.png`'s bites): grey-brown blocks
   whose joints run with old blood, darker stone for ceilings, daises and pillars, stairs whose treads are

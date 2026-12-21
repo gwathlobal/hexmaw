@@ -550,6 +550,20 @@ of (vertex-data faces), newest first. NIL enters each piece on its own.")
      (multiple-value-prog1 (progn ,@body)
        (flush-block-batches ,container))))
 
+(defun hide-faces (faces data stride location hide)
+  "FACES without the triangles lying wholly in a plane of HIDE, (AXIS VALUE) each (:X or :Z, world
+space), DATA's points STRIDE floats apart at LOCATION. FACES itself when HIDE is NIL."
+  (if (null hide)
+      faces
+      (flet ((on-plane-p (index axis value)
+               (< (abs (- (aref data (+ (* index stride) location (if (eq axis :x) 0 2))) value)) 0.003)))
+        (let ((kept (loop for k from 0 below (length faces) by 3
+                          for a = (aref faces k) for b = (aref faces (+ k 1)) for c = (aref faces (+ k 2))
+                          unless (loop for (axis value) in hide
+                                       thereis (and (on-plane-p a axis value) (on-plane-p b axis value) (on-plane-p c axis value)))
+                            append (list a b c))))
+          (make-array (length kept) :element-type '(unsigned-byte 32) :initial-contents kept)))))
+
 (defun batch-piece (piece textures color world rotation)
   "Add PIECE's triangles, placed by WORLD and turned by ROTATION, to their batch."
   (let* ((tf (getf piece :transform))
@@ -560,6 +574,7 @@ of (vertex-data faces), newest first. NIL enters each piece on its own.")
          (location (vertex-attribute-offset 'location mesh))
          (normal (and (member 'normal attributes) (vertex-attribute-offset 'normal mesh)))
          (data (copy-seq (vertex-data mesh)))
+         (faces (faces mesh))
          (point (vec3)))
     (loop for i from 0 below (length data) by stride
           do (flet ((turn (offset place)
@@ -572,13 +587,15 @@ of (vertex-data faces), newest first. NIL enters each piece on its own.")
                               (aref data (+ i offset 2)) (vz p)))))
                (turn location T)
                (when normal (turn normal NIL))))
+    ;; Before the fit widens each vertex by two floats.
+    (setf faces (hide-faces faces data stride location (getf piece :hide)))
     ;; A fitted strip's box carries its place along itself (greybox.lisp's *FITTED-TEXTURES*).
     (when (fitted-textures-p textures)
       (setf data (if (tread-textures-p textures)
                      (tread-along data stride location)
                      (fit-along data stride location (or (getf piece :cut) 0) (getf piece :fit)))
             attributes (append attributes (list 'uv))))
-    (push (list data (faces mesh) attributes)
+    (push (list data faces attributes)
           (gethash (list textures (list (vx color) (vy color) (vz color) (vw color))) *block-batches*))))
 
 (defun flush-block-batches (container)
@@ -947,7 +964,11 @@ stretch ends there too, so the motif runs on round the 135° corners, whole on e
                               (cond ((and (walled (- d0 0.05)) (not (walled (+ d1 0.05)))) d1)
                                     ((and (walled (+ d1 0.05)) (not (walled (- d0 0.05)))) d0)))
                 when front
-                  do (let ((in-front (if (= front d1) (- d1 0.01) (+ d0 0.01)))
+                  ;; Just out from its front: another cornice there crosses the end of this one's face (an
+                  ;; inside corner). At an outer corner the other's face is flush with this one's, and the
+                  ;; end shows whole (tested just inside, a pilaster's return cut a 0.3 m sliver of the next
+                  ;; motif onto each corner).
+                  do (let ((in-front (if (= front d1) (+ d1 0.01) (- d0 0.01)))
                            (start a0) (end a1))
                        (dolist (other boxes)
                          (unless (eq (first other) piece)
@@ -1019,6 +1040,43 @@ stretch ends there too, so the motif runs on round the 135° corners, whole on e
   "Cornices drawn in these materials, whose carving runs on and can't just stop (the wyrm's coil), have
 each free end's face drawn in plain stone, this material, instead of a slice of the carving.")
 
+;; An L of two cornice boxes at an outer corner (a pilaster's wrap) puts one's end face in the plane of
+;; the other's carved front, over the square where they overlap: the two fought there. So that end face
+;; is left out of the drawn mesh (BATCH-PIECE's :HIDE), and the carving shows.
+(defun flush-cornice-ends (def world material)
+  "For block DEF placed by WORLD, with its cornices drawn in a fitted MATERIAL: a table of each cornice
+piece (not a wedge) to the ends of it, (AXIS VALUE) in world space, whose face lies wholly on another
+cornice's face in the same plane."
+  (let ((ends (make-hash-table :test 'eq))
+        (boxes ()))
+    (when (fitted-textures-p (surface-textures material))
+      (dolist (piece (getf def :pieces))
+        (when (and (string-equal (getf piece :material) "frieze") (= 0 (or (getf piece :cut) 0)))
+          (destructuring-bind (lo hi) (getf (or (taller-cornice-piece piece material) piece) :bounds)
+            (let ((a (funcall world lo)) (b (funcall world hi)))
+              (push (list piece (vmin a b) (vmax a b)) boxes)))))
+      (flet ((covered-p (self along-x end yy dd)
+               (some (lambda (other)
+                       (destructuring-bind (piece lo hi) other
+                         (and (not (eq piece self))
+                              (< (- (vy lo) 0.001) yy (+ (vy hi) 0.001))
+                              (if along-x
+                                  (and (< (vz lo) dd (vz hi)) (or (< (abs (- (vx lo) end)) 0.005) (< (abs (- (vx hi) end)) 0.005)))
+                                  (and (< (vx lo) dd (vx hi)) (or (< (abs (- (vz lo) end)) 0.005) (< (abs (- (vz hi) end)) 0.005)))))))
+                     boxes)))
+        (loop for (piece lo hi) in boxes
+              for along-x = (< (- (vz hi) (vz lo)) (- (vx hi) (vx lo)))
+              for d0 = (if along-x (vz lo) (vx lo))
+              for d1 = (if along-x (vz hi) (vx hi))
+              do (dolist (end (if along-x (list (vx lo) (vx hi)) (list (vz lo) (vz hi))))
+                   (when (loop for i from 0 to 4
+                               for yy = (+ (vy lo) 0.02 (* i 0.25 (- (vy hi) (vy lo) 0.04)))
+                               always (loop for j from 0 to 2
+                                            for dd = (+ d0 0.02 (* j 0.5 (- d1 d0 0.04)))
+                                            always (covered-p piece along-x end yy dd)))
+                     (push (list (if along-x :x :z) end) (gethash piece ends)))))))
+    ends))
+
 (defun cornice-ends (def world material)
   "Cover each free end of block DEF's cornices (pieces of `frieze`, as tall as their theme's MATERIAL
 makes them, TALLER-CORNICE-PIECE), placed by WORLD, in its plain stone (*CORNICE-ENDS*): a skin a
@@ -1040,7 +1098,17 @@ and a room's, a bridge's), the part of an end the other leaves showing was a sli
                   (notany (lambda (box) (destructuring-bind (lo hi &rest rest) box
                                           (declare (ignore rest))
                                           (and (< (vx lo) x (vx hi)) (< (vy lo) y (vy hi)) (< (vz lo) z (vz hi)))))
-                          boxes))))
+                          boxes)))
+           ;; Another cornice's face lies in the plane of BOX's END and covers (YY DD) on it.
+           (flush-p (box along-x end yy dd)
+             (some (lambda (other)
+                     (destructuring-bind (lo hi wedge) other
+                       (and (not (eq other box)) (not wedge)
+                            (< (vy lo) yy (vy hi))
+                            (if along-x
+                                (and (< (vz lo) dd (vz hi)) (or (< (abs (- (vx lo) end)) 0.005) (< (abs (- (vx hi) end)) 0.005)))
+                                (and (< (vx lo) dd (vx hi)) (or (< (abs (- (vz lo) end)) 0.005) (< (abs (- (vz hi) end)) 0.005)))))))
+                   boxes)))
       (dolist (box boxes)
         (destructuring-bind (lo hi wedge) box
           (unless wedge
@@ -1050,12 +1118,15 @@ and a room's, a bridge's), the part of an end the other leaves showing was a sli
             (dolist (end (if along-x (list (vx lo) (vx hi)) (list (vz lo) (vz hi))))
               (let* ((out (if (= end (if along-x (vx lo) (vz lo))) -1 1))
                      (beyond (+ end (* out 0.02))))
-                ;; Any of its face showing: a point past it, at any height and depth across it, open.
+                ;; Any of its face showing: a point past it, at any height and depth across it, open,
+                ;; and not on another cornice's front lying in the same plane (a pilaster's outer corner,
+                ;; where the return's carved front runs on over this end: skinned, the corner was plain stone).
                 (when (loop for i from 0 to 4
                             for yy = (+ (vy lo) 0.05 (* i 0.25 (- (vy hi) (vy lo) 0.1)))
                             thereis (loop for j from 0 to 2
                                           for dd = (+ d0 0.02 (* j 0.5 (- d1 d0 0.04)))
-                                          thereis (if along-x (open-p beyond yy dd) (open-p dd yy beyond))))
+                                          thereis (and (if along-x (open-p beyond yy dd) (open-p dd yy beyond))
+                                                       (not (flush-p box along-x end yy dd)))))
                   (let ((a0 (min end (+ end (* out 0.01)))) (a1 (max end (+ end (* out 0.01)))))
                     (if along-x
                         (frame-box (vec a0 (+ (vy lo) 0.002) (+ (vz lo) 0.002)) (vec a1 (- (vy hi) 0.002) (- (vz hi) 0.002)) stone)
@@ -1280,10 +1351,12 @@ carry it on either way."
                            collect (add-doorway-portal (world (getf c :position))
                                                        (turn-direction (getf c :direction) turns)
                                                        (getf c :kind)))))
-        (let ((fits (let ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal))))
-                      (if cornice (cornice-fits def #'world cornice) (make-hash-table)))))
+        (let* ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal)))
+               (fits (if cornice (cornice-fits def #'world cornice) (make-hash-table)))
+               (hidden (if cornice (flush-cornice-ends def #'world cornice) (make-hash-table))))
           (dolist (piece (getf def :pieces))
-            (let ((fit (gethash piece fits)))
+            (let ((fit (gethash piece fits)) (hide (gethash piece hidden)))
+              (when hide (setf piece (list* :hide hide piece)))
               (enter-piece (if fit (list* :fit fit piece) piece) container #'world rotation))))
         ;; Its carved cornices' free ends in plain stone, after its solids (CORNICE-ENDS).
         (let ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal))))
