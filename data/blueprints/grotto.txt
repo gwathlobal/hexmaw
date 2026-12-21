@@ -16,8 +16,8 @@ legend
   2 diagonal \ sw
   3 diagonal \ ne
   4 diagonal / nw
-  i spawn any south
-  m spawn any south 30
+  i spawn any-ogre south
+  m spawn any-ogre south 30
   $ pickup floor
 
 plan 0
