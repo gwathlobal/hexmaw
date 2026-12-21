@@ -1335,7 +1335,9 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                       (setf y0 (- (sunk-floor-depth blueprint k r c))))
                                     (cond ((null y0))
                                           ;; Over a dais or an altar, only what clears it: the cornice.
-                                          ((and standing (or (< y0 (+ standing 0.05)) (member name '(:pilasters :coping)))
+                                          ;; The band is drawn only, so it may lie on the line itself (a flight's
+                                          ;; headroom: at 2 m over a 2.5 m flight's top it was left out by a hair).
+                                          ((and standing (or (< y0 (+ standing (if (eq name :band) -0.05 0.05))) (member name '(:pilasters :coping)))
                                                 (not (and (eq name :plinth) (sunk-floor-depth blueprint k r c)))))
                                           ((eq name :coping)
                                            (when (open-p rr cc)
