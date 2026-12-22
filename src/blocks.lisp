@@ -633,6 +633,23 @@ edges, or NIL if no other step of its flight touches it to tell which is which."
   "The longest a landing (LANDING-OF) is, along its flight, of its width: a gallery a stair climbs to (the
 flyers' arena's) keeps its floor's own edge.")
 
+(defun kerbed-p (def piece)
+  "True if PIECE of block DEF is a paved ledge of masonry (greybox.lisp's *KERB-LEAST*) or a floor's slab
+lying on one: its top is edged with a kerb, not its paving carried over."
+  (flet ((ledge-p (piece)
+           (destructuring-bind (lo hi) (getf piece :bounds)
+             (and (getf piece :solid) (member (getf piece :material) '("floor" "dais") :test #'string-equal)
+                  (<= *kerb-least* (- (vy hi) (vy lo)))))))
+    (or (ledge-p piece)
+        (and (getf piece :solid) (string-equal (getf piece :material) "floor")
+             (destructuring-bind (lo hi) (getf piece :bounds)
+               (loop for other in (getf def :pieces)
+                     for (a b) = (getf other :bounds)
+                     thereis (and (< (abs (- (vy b) (vy lo))) 0.01)
+                                  (< (+ (vx a) 0.01) (vx hi)) (< (+ (vx lo) 0.01) (vx b))
+                                  (< (+ (vz a) 0.01) (vz hi)) (< (+ (vz lo) 0.01) (vz b))
+                                  (ledge-p other))))))))
+
 (defun landing-of (def piece)
   "If PIECE of block DEF is a landing a flight arrives at, as wide as it (the tower's), or a platform one
 rise over its last step (the Chained King's throne's): the front of the flight's top step (the
@@ -843,15 +860,19 @@ textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), th
                   (push (list points sides '(location normal uv))
                         (gethash (list edge (list (vx color) (vy color) (vz color) (vw color)) T) *block-batches*))))))
           (flet ((carried (data)
-                   (if courses
+                   (cond
+                     ;; A tall ledge's kerb (KERBED-P), its paving stopping at its edge.
+                     ((getf piece :kerb-textures)
+                      (add data attributes (list (first (getf piece :kerb-textures)) (second textures) (third textures)) NIL))
+                     (courses
                        (flet ((least (axis) (loop for i from (+ location axis) below (length data) by stride minimize (aref data i)))
                               (most (axis) (loop for i from (+ location axis) below (length data) by stride maximize (aref data i))))
                          (multiple-value-bind (points sides)
                              (tread-courses (least 0) (most 0) (least 2) (most 2) (most 1) (least 1)
                                             courses *tread-period* (null joints))
                            (push (list points sides '(location normal uv))
-                                 (gethash (list edge (list (vx color) (vy color) (vz color) (vw color)) T) *block-batches*))))
-                       (add (edge-along data stride location normal) (append attributes (list 'uv)) edge T))))
+                                 (gethash (list edge (list (vx color) (vy color) (vz color) (vw color)) T) *block-batches*)))))
+                     (T (add (edge-along data stride location normal) (append attributes (list 'uv)) edge T)))))
             (if (< (- cut bottom) (if (getf piece :rise) 0.02 *edge-least*))
                 (carried data)
                 (flet ((part (from to)
@@ -1447,11 +1468,16 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                    :cut (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf)))))
     ;; A block read before batching existed (*BLOCKS* outlives reloads) has no :MESH.
     (if (and *block-batches* (getf piece :mesh))
-        (batch-piece (if (getf piece :landing)
+        (batch-piece (flet ((dressed (from)
+                              (flet ((drawn (from to) (or (cdr (assoc from to :test #'string-equal)) from)))
+                                (surface-textures (drawn (drawn from *block-look*) *block-theme*)))))
+                       (let ((piece (if (getf piece :kerb)
+                                        (list* :kerb-textures (dressed "stone") (or sized piece))
+                                        (or sized piece))))
                          ;; The stair's own look, not a landing's floor.
-                         (flet ((drawn (from to) (or (cdr (assoc from to :test #'string-equal)) from)))
-                           (list* :landing-textures (surface-textures (drawn (drawn "stair" *block-look*) *block-theme*)) piece))
-                         (or sized piece))
+                         (if (getf piece :landing)
+                             (list* :landing-textures (dressed "stair") piece)
+                             piece)))
                      textures color world rotation edge)
         (enter (make-instance 'block-piece :vertex-array (getf piece :vertex-array)
                                            :color color
@@ -1662,6 +1688,7 @@ carry it on either way."
                          (member (getf piece :material) '("floor" "wall") :test #'string-equal))
                 (let ((landing (landing-of def piece)))
                   (when landing (setf piece (list* :landing landing piece)))))
+              (when (kerbed-p def piece) (setf piece (list* :kerb T piece)))
               (enter-piece (if fit (list* :fit fit piece) piece) container #'world rotation))))
         ;; Its carved cornices' free ends in plain stone, after its solids (CORNICE-ENDS).
         (let ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal))))

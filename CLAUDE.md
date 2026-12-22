@@ -4555,7 +4555,9 @@ sides, the top and the underside, as floors and ceilings are flats in Doom; `add
 blueprint material is one of these (`floor`, `dais`, `platform`, `cave-floor`, `snow`, `ice`, the mosaics, whatever a
 theme draws them in) shows its top's texture on down its sides, `*edge-depth*` (0.5 m) of them, a side's point showing
 what the floor would have that far past the edge, so a ledge's joints run on down its front; a taller block is its own
-side's texture under that, a slab on masonry. Laid in world space no joint met another. A flight's step (`step-rise`:
+side's texture under that, a slab on masonry. A paved ledge of masonry `*kerb-least*` (1.7 m) or more tall (`floor` or `dais`), and an upper floor's slab lying on one,
+has a kerb of the theme's `stone` for that half metre instead (`kerbed-p`: the high hall's dais, the vault, the terrace, the stepped gallery):
+paving folded over the top of a wall of courses looked laid on it. Laid in world space no joint met another. A flight's step (`step-rise`:
 it stands a riser over a solid it touches) is carried down exactly to the step below, and in the maw folds its tread's
 course over its edges (`tread-courses`), so each block is a tread and a riser, the course fitted to the step (or kerb)
 so it starts and ends at a joint (`fitted-course`, stretched by a tenth at most where a stretch comes that near); its metre-deep treads (the high

@@ -741,6 +741,10 @@ shader's FIT_FOOT_SCALE.")
     "cave-floor" "snow" "ice" "stair"))
 (defparameter *edge-depth* 0.5)
 (defparameter *edge-least* 0.25)
+;; A ledge at least so tall, and a floor's slab lying on one, has a kerb of dressed stone for its top
+;; *EDGE-DEPTH* instead: paving folded over the top of a wall of masonry looked laid on it, not built
+;; into it (blocks.lisp's KERBED-P).
+(defparameter *kerb-least* 1.7)
 
 (defgeneric fitted-p (box)
   (:documentation "True if BOX's vertices carry where they lie along their box (*FITTED-TEXTURES*); :EDGE
