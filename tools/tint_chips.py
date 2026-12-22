@@ -4,6 +4,7 @@
     tools/tint_chips.py art/lair/rift-2.png /tmp/lair/rift-tinted.png
     tools/tint_chips.py art/lair/pit-1.png /tmp/lair/pit-tinted.png
     tools/tint_chips.py art/lair/post-2.png /tmp/lair/post-tinted.png
+    tools/tint_chips.py art/lair/pyre-1.png /tmp/lair/pyre-tinted.png
 
 The generator drew pale grey chips round each, which stood out from the dark red pillars and grey
 walls. Each piece's figure is outlined by hand below, in the sheet's pixels (none for a piece that is
@@ -49,6 +50,10 @@ PIECES = {'rift-2': [
 # not dark, or right beside dark, goes to the background.
 MARKS = {'post-2': [((4, 4, 380, 508), [(64, 114, 326, 205), (62, 208, 328, 306), (54, 312, 333, 388)])]}
 
+# Shadows burnt into a wall: (cell, brightness under which a texel is the stain). Made one flat soot, its
+# lighter clumps a shade up, and the brown fringe the generator blended into the background taken away.
+SOOT = {'pyre-1': [((4, 4, 380, 508), 75), ((390, 4, 762, 508), 75)]}
+
 
 def main():
     src, out = sys.argv[1:3]
@@ -69,11 +74,18 @@ def main():
         cell[y0:y1, x0:x1] = True
         a[cell & ~lip] = (255, 0, 255)
         a[cell & lip & ~dark] = np.clip(a[cell & lip & ~dark] * 1.25, 0, 255)
+    for (x0, y0, x1, y1), most in SOOT.get(Path(src).stem, []):
+        cell = a[y0:y1, x0:x1]
+        value = cell.max(axis=2)
+        stain, clump = value < most, value > 48
+        cell[~stain] = (255, 0, 255)
+        cell[stain] = (12, 10, 10)
+        cell[stain & clump] = (26, 22, 21)
     im = Image.fromarray(a.astype("uint8"), "RGB")
     hsv = np.array(im.convert("HSV")).astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     ground = (r > 150) & (b > 150) & (g < 110)
-    for texture, (x0, y0, x1, y1), outline in PIECES[Path(src).stem]:
+    for texture, (x0, y0, x1, y1), outline in PIECES.get(Path(src).stem, []):
         t = np.array(Image.open(texture).convert("HSV")).reshape(-1, 3).astype(float)
         t = t[t[:, 2] > 40]                       # the stone, not its joints
         hue, sat, val = np.median(t[:, 0]), np.median(t[:, 1]), np.median(t[:, 2])

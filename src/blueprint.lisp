@@ -142,7 +142,12 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("grave-marker" :height 1.25)
     ("broken-lantern" :height 0.7)
     ("open-lock" :height 0.6)
-    ("folded-cloak" :height 1.0))
+    ("folded-cloak" :height 1.0)
+    ;; The High Acolyte's: the red robes' burning hall, what they burnt captives on and what is left.
+    ("burnt-stake" :height 1.95)
+    ("ash-heap" :height 0.5)
+    ("grey-robes" :height 0.6)
+    ("firewood" :height 0.8))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
@@ -169,14 +174,16 @@ crackle) from that share of its height up from its foot.")
                                "hoarfrost" "frozen-seep" "ice-cracks" "skull-in-ice" "hand-in-ice"
                                "knight-in-wall" "arm-in-wall" "face-in-wall" "brass-masks"
                                "carcass" "trophies" "crater" "claw-marks"
-                               "beaten-shield" "hung-helms" "watch-tally" "hung-keys" "broken-crown" "broken-chain")
+                               "beaten-shield" "hung-helms" "watch-tally" "hung-keys" "broken-crown" "broken-chain"
+    "burnt-shadow" "burnt-shadow-kneeling" "cold-censer" "shackles")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
 ice caves' hoarfrost, frozen seep, cracks in the ice, and a skull and a hand frozen in it; and the Rift Lord's lair's
 dead set in the stone and hung brass masks, and the pit's hung carcass, nailed trophies, crater and
 claw marks, and the fallen Warden's: shields and helms he took, his tally of the watch, keys, the
-chained king's crown broken, a snapped chain.")
+chained king's crown broken, a snapped chain; and the High Acolyte's: shadows burnt into the wall, a cold
+censer, shackles.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))

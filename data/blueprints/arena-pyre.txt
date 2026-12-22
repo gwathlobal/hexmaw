@@ -5,7 +5,10 @@
 ; half health (turn.lisp, :channels) every groove fills with lava: four burning islands and a ring of
 ; fire, about 45 m2. Between the moats and the ring 1.8 m at least. As arena.txt: 4 x 4 cells, 9 m
 ; tall, one doorway from the south, the boss at the north end and a pickup on a block in each corner
-; by the door.
+; by the door. Dressed as the red robes' burning hall, where the black sun is his god and not something
+; carved over another's: charred stakes, the shadows of those burnt on the walls behind them, ash, the grey
+; robes of the penitents they caught (the Ashen Temple's, who left with their chains), wood for the next.
+; None of it is solid, and none in the grooves or the middle, his fire's.
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -27,24 +30,34 @@ legend
   b diagonal / floor -0.25 0 se, pit 0.25, groove
   c diagonal \ floor -0.25 0 ne, pit 0.25, groove
   d diagonal \ floor -0.25 0 sw, pit 0.25, groove
+  H banner relief-black-sun 8.1     ; the old cult's emblem, on the floor before its wall so the band breaks behind it
+  t torch 3.7, pit 0.25, groove     ; a pair on each of the far pillars' backs, square on to the emblem's wall
+  y wall, decal burnt-shadow 0.45
+  z wall, decal burnt-shadow-kneeling 0.45
+  k decal shackles 1.3, pit 0.25, groove     ; on the pillars' south faces
+  q decal cold-censer 1.3, pit 0.25, groove
+  V prop burnt-stake
+  A prop ash-heap
+  G prop grey-robes
+  F prop firewood
 
 plan 0
-################################
-#..............................#
-#.aaggggcc.....BB.....aaggggcc.#
-#.ggoooogg............ggoooogg.#
-T.ggoooogg............ggoooogg.T
-#.ddggggbb............ddggggbb.#
-#..........aag....gcc..........#
-#..........gg......gg..........#
-T..............................T
+###########y########z###########
+#..............HH..........F...#
+#.aatggtcc..V..BB..V..aatggtcc.#
+#.ggoooogg..........G.ggoooogg.#
+T.ggoooogg.A..........ggoooogg.T
+#.ddgkkgbb............ddgqqgbb.#
+#..V.......aag....gcc..........#
+z..........gg......gg..........y
+T.G..........................A.T
 #..........ddg....gbb..........#
 #.aaggggcc............aaggggcc.#
 #.ggoooogg............ggoooogg.#
 T.ggoooogg............ggoooogg.T
-#.ddggggbb............ddggggbb.#
+#.ddgqqgbb............ddgkkgbb.#
 #RR..........................RR#
-#..............................#
+#....F..............A..........#
 #########ssssss#################
 
 plan 1

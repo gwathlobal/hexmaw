@@ -6059,6 +6059,21 @@ tools/assemble_props.py $L/lists,$L/post $L/props/new - - - - - grave-marker=1.2
 tools/put_out.py data/sprites/props/props lantern $L/props/out   # already on the palette: append it as it is
 ```
 
+The High Acolyte's (`arena-pyre`, the red robes' burning hall: they stayed with the black sun when the penitents left with
+their chains, `tall-schism`): on the walls `burnt-shadow` and `burnt-shadow-kneeling`, people burnt into the stone, on the
+pillars `cold-censer` and `shackles`, on the floor `burnt-stake`, `ash-heap`, `grey-robes` (the penitents they caught) and
+`firewood`, none in a groove or near the sun wheel. `tint_chips.py` makes the shadows one flat soot (`SOOT`): as generated they were brown with a
+red fringe and hardly showed. The standing one is 2.2 m, so the decals' cells grew (`append_strip.py` grows them upward):
+
+```bash
+P=art/prompts; L=/tmp/pyre; mkdir -p $L/props $L/decals
+tools/gen_image.py art/lair/pyre.png --prompt "$(cat $P/lair-pyre.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/acolyte/turnaround-2.png --ref art/textures/pillar-stone-1.png --ref art/lair/post-2.png --size 1536x1024 -n 2
+tools/tint_chips.py art/lair/pyre-1.png $L/pyre-tinted.png
+python3 tools/slice_frames.py $L/pyre-tinted.png $L --pixel 1 --filter box --anchor bottom pyre:8
+tools/assemble_props.py $L/pyre $L/decals/new burnt-shadow=2.2 burnt-shadow-kneeling=1.45 cold-censer=1.5 shackles=0.95 - - - - --mute cold-censer=0.8,0.8
+tools/assemble_props.py $L/pyre $L/props/new - - - - burnt-stake=1.95 ash-heap=0.5 grey-robes=0.6 firewood=0.8 --mute burnt-stake=0.5,0.62 --mute firewood=0.7,0.75 --mute ash-heap=0.6,0.8 --mute grey-robes=0.6,0.8
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 
@@ -6710,7 +6725,7 @@ round a plaza in the middle, gaps of 3 m at least between them: west and east a 
 with `groove`); some bosses fill them with lava at half health; see `src/boss.lisp` and `src/turn.lisp`),
 and three **lairs by trait**, the same size with the same doorway, also tagged `arena`: `arena-pit` (the
 leapers' and chargers': open floor, four pillars pushed into the corners, a broken ring of grooves),
-`arena-sanctum` (the casters': eight pillars in three rows, one in front of the door, the middle one in a
+`arena-sanctum` (the casters', which no boss uses now, each caster having a lair of its own: undressed; eight pillars in three rows, one in front of the door, the middle one in a
 moat of grooves) and `arena-aerie` (the flyers': a gallery 1.8 m up along the west and east walls with a
 stair down from each, and four blocks 1.35 m high, cover from a volley; no grooves). `boss-arena` picks one for a boss's kind:
 its kit's `:arena`, a lair of its own where its fight needs one (the Arc Hierophant's `arena-shallows`: four

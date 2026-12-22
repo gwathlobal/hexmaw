@@ -8,7 +8,7 @@ NEW is a strip tools/assemble_props.py wrote and tools/restyle.py --house has be
 folder named as the strip's own, since the house rule goes by path): making the whole strip again from
 its sheets shifts the old frames by a pixel here and there, and restyling them twice darkens their
 outlines. Each new picture is centred in one of the strip's cells, standing on its bottom; one the
-strip already has is replaced in place (with as many frames). With --columns the strip is laid out in
+strip already has is replaced in place (with as many frames), and taller ones grow every cell upward. With --columns the strip is laid out in
 rows of that many cells, read left to right from the top (the index's :columns, which the prop pool's
 shader reads): one row of the props would be wider than the 16384 pixels a graphics card takes.
 """
@@ -52,6 +52,11 @@ def main():
     columns = args.columns or columns
     for stem in args.new:
         _, nw, nh, _, ncells, nprops = read(stem)
+        if nh > ch:                     # taller than the strip's cells: they grow upward
+            grown = [Image.new("RGBA", (cw, nh)) for _ in cells]
+            for new, old in zip(grown, cells):
+                new.paste(old, (0, nh - ch))
+            cells, ch = grown, nh
         for name, first, count, rest in nprops:
             frames = []
             for img in ncells[first:first + count]:
