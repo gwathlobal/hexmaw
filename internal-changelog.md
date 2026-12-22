@@ -2,6 +2,9 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The landing at the head of the tower's stair has its sides in the steps' courses, carried on (`landing-of`): it was a block of the wall's bigger stones, a seam down the stair's side. Its floor slab too, and the landing of the Wyrm's grand stair with the wall under it.
+- A plinth ends flush at an outer corner with a stair or a drop round it (`plinth-ends-p`): it was wrapped 10 cm past the wall with nothing to meet, by the doorways of the Black Sun's gallery and the starbridge, and in the tower, the flyers' arena and the Wyrm's room.
+- A string course runs on along a stair till its steps reach it (`flight-clip`): it stopped at the stair's foot, a scrap in mid-wall, in the Black Sun's pit, the shaft and `gallery-steps`.
 - The ribs and pilasters the window spots had taken are back: a timber rib in the corridor, long corridor, narrowing and cell, the crypt's four stone ribs and twelve pilasters, the chamber's two and the forge's four (`dress-plan` counts a window spot as wall, `standing-spots`, and lets a rib rest over one).
 - The maw's ribs and their corbels have plain dressed undersides, not slices of the ceiling's flags, which hid them against the roof (`rib_` pieces, a theme's `"rib"` material).
 - A cornice runs on over open water (`dress-plan`'s `over-water-p`): a canal's stopped on the lintel at each bank, and the pool's columns had none. The maw's plinths and plain cornices (`stone`, now `maw-stone`) have plain dressed tops and undersides, not slices of the flags.

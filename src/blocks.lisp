@@ -626,6 +626,33 @@ edges, or NIL if no other step of its flight touches it to tell which is which."
                                 (if (eq (minusp up) before) ends (reverse ends)))))))))
     NIL))
 
+(defparameter *landing-most* 1.6
+  "The longest a landing (LANDING-OF) is, along its flight, of its width: a gallery a stair climbs to (the
+flyers' arena's) keeps its floor's own edge.")
+
+(defun landing-of (def piece)
+  "If PIECE of block DEF is a landing a flight arrives at, as wide as it (the tower's): the front of the
+flight's top step, PIECE's far edge, where the two meet (their middles, at the top step's height) and the
+flight's rise. Its sides carry the steps' courses on (STAIR-SIDES); else NIL."
+  (destructuring-bind (lo hi) (getf piece :bounds)
+    (dolist (step (getf def :pieces))
+      (destructuring-bind (a b) (getf step :bounds)
+        (when (and (not (eq step piece)) (getf step :solid) (string-equal (getf step :material) "stair")
+                   ;; Level with it, or under the slab of the floor it is level with.
+                   (< -0.01 (- (vy b) (vy hi)) 0.51))
+          (let* ((rise (step-rise def step)) (ends (and rise (step-front def step rise))))
+            (when ends
+              (destructuring-bind (front back) ends
+                (let* ((along (if (< (abs (- (vx front) (vx back))) 0.01) 2 0)) (across (- 2 along))
+                       (forward (< (vaxis front along) (vaxis back along)))
+                       (far (vcopy back)))
+                  (when (and (< (abs (- (vaxis a across) (vaxis lo across))) 0.01)
+                             (< (abs (- (vaxis b across) (vaxis hi across))) 0.01)
+                             (<= (- (vaxis hi along) (vaxis lo along)) (* *landing-most* (- (vaxis hi across) (vaxis lo across))))
+                             (< (abs (- (vaxis back along) (vaxis (if forward lo hi) along))) 0.01))
+                    (setf (vaxis far along) (vaxis (if forward hi lo) along))
+                    (return (list front far back rise))))))))))))
+
 (defun faces-but (faces data stride normal axis)
   "FACES without the triangles facing along AXIS (0 or 2, x or z), DATA's points STRIDE floats apart with
 their normals at NORMAL."
@@ -634,12 +661,14 @@ their normals at NORMAL."
                       append (list (aref faces k) (aref faces (+ k 1)) (aref faces (+ k 2))))))
     (make-array (length kept) :element-type '(unsigned-byte 32) :initial-contents kept)))
 
-(defun stair-sides (front back lo hi bottom rise joints)
+(defun stair-sides (front back lo hi bottom rise joints &optional (from front) (ceiling (vy front)))
   "The two sides of a step's box, LO to HI across its flight and down to BOTTOM, as points (place, normal,
 place in its treads' texture) and faces: courses RISE tall from its tread down, each the course of the
 step at its height, so it starts at that step's front, at a joint (JOINTS, *COURSE-JOINTS*), and runs on
-under this one with no break. FRONT and BACK are its tread's edges' middles, in world space."
-  (let* ((way (v- front back)) (depth (vlength way)) (way (nv/ way depth))
+under this one with no break. FRONT and BACK are its tread's edges' middles, in world space. A landing's
+(LANDING-OF) are drawn as its flight's top step's, from FROM to BACK and up to CEILING."
+  (let* ((way (v- front from)) (way (if (< (vlength way) 0.01) (v- front back) way))
+         (depth (vlength way)) (way (nv/ way depth))
          (across (if (< 0.5 (abs (vx way))) 2 0)) (along (- 2 across))
          (top (vy front))
          (points ()) (faces ()) (count 0))
@@ -660,20 +689,22 @@ under this one with no break. FRONT and BACK are its tread's edges' middles, in 
                                      starts)
                                 *texels-per-metre*))
                       (normal (if (= side lo) -1 1))
-                      (quad (loop for (end y) in (list (list front high) (list front low) (list back low) (list back high))
+                      (over (min high ceiling))
+                      (quad (loop for (end y) in (list (list from over) (list from low) (list back low) (list back over))
                                   collect (let ((p (vec 0 y 0)))
                                             (setf (vaxis p across) side (vaxis p along) (vaxis end along))
                                             p))))
-                 (dolist (p quad)
+                 (dolist (p (and (< (+ low 0.005) over) quad))
                    (dolist (v (list (vx p) (vy p) (vz p)
                                     (if (= across 0) normal 0) 0 (if (= across 2) normal 0)
                                     (+ start (abs (- nose (vaxis p along))))
                                     (* 0.5 (+ band (- 1 (/ (- high (vy p)) rise))))))
                      (push (float v 0f0) points)))
-                 (let ((out (vaxis (vc (v- (second quad) (first quad)) (v- (third quad) (first quad))) across)))
-                   (dolist (k (if (plusp (* out normal)) '(0 1 2 0 2 3) '(0 2 1 0 3 2)))
-                     (push (+ count k) faces)))
-                 (incf count 4))))
+                 (when (< (+ low 0.005) over)
+                   (let ((out (vaxis (vc (v- (second quad) (first quad)) (v- (third quad) (first quad))) across)))
+                     (dolist (k (if (plusp (* out normal)) '(0 1 2 0 2 3) '(0 2 1 0 3 2)))
+                       (push (+ count k) faces)))
+                   (incf count 4)))))
     (values (coerce (nreverse points) '(simple-array single-float (*)))
             (coerce (nreverse faces) '(simple-array (unsigned-byte 32) (*))))))
 
@@ -765,6 +796,21 @@ textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), th
                (when normal (turn normal NIL))))
     ;; Before the fit widens each vertex by two floats.
     (setf faces (hide-faces faces data stride location (getf piece :hide)))
+    ;; A landing's sides are its flight's courses, carried on (LANDING-OF).
+    (let ((joints (and (getf piece :landing) (equal attributes '(location normal))
+                       (course-joints (second (getf piece :landing-textures))))))
+      (when joints
+        (destructuring-bind (front far from rise) (getf piece :landing)
+          (let* ((front (funcall world front)) (far (funcall world far)) (from (funcall world from))
+                 (axis (if (< (abs (- (vx front) (vx far))) 0.01) 0 2))
+                 (across (loop for i from (+ location axis) below (length data) by stride collect (aref data i)))
+                 (ys (loop for i from (1+ location) below (length data) by stride collect (aref data i)))
+                 (tread (second (getf piece :landing-textures))))
+            (setf faces (faces-but faces data stride normal axis))
+            (multiple-value-bind (points sides)
+                (stair-sides front far (reduce #'min across) (reduce #'max across) (reduce #'min ys) rise joints from (reduce #'max ys))
+              (push (list points sides '(location normal uv))
+                    (gethash (list (list tread tread (third (getf piece :landing-textures))) (list 1.0 1.0 1.0 1.0) T) *block-batches*)))))))
     ;; A fitted strip's box carries its place along itself (greybox.lisp's *FITTED-TEXTURES*).
     (flet ((add (data attributes textures edge)
              (push (list data faces attributes)
@@ -1392,7 +1438,12 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                    :cut (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf)))))
     ;; A block read before batching existed (*BLOCKS* outlives reloads) has no :MESH.
     (if (and *block-batches* (getf piece :mesh))
-        (batch-piece (or sized piece) textures color world rotation edge)
+        (batch-piece (if (getf piece :landing)
+                         ;; The stair's own look, not a landing's floor.
+                         (flet ((drawn (from to) (or (cdr (assoc from to :test #'string-equal)) from)))
+                           (list* :landing-textures (surface-textures (drawn (drawn "stair" *block-look*) *block-theme*)) piece))
+                         (or sized piece))
+                     textures color world rotation edge)
         (enter (make-instance 'block-piece :vertex-array (getf piece :vertex-array)
                                            :color color
                                            :face-textures textures
@@ -1595,7 +1646,13 @@ carry it on either way."
               (when hide (setf piece (list* :hide hide piece)))
               (when (and (getf piece :solid) (string-equal (getf piece :material) "stair"))
                 (let ((rise (step-rise def piece)))
-                  (setf piece (list* :rise rise :front (and rise (step-front def piece rise)) piece))))
+                  (setf piece (list* :rise rise :front (and rise (step-front def piece rise))
+                                     :landing (and (null rise) (landing-of def piece)) piece))))
+              ;; The floor over a landing, and a wall's block under one, as wide as the flight, too.
+              (when (and (getf piece :solid) (= 0 (or (getf piece :cut) 0))
+                         (member (getf piece :material) '("floor" "wall") :test #'string-equal))
+                (let ((landing (landing-of def piece)))
+                  (when landing (setf piece (list* :landing landing piece)))))
               (enter-piece (if fit (list* :fit fit piece) piece) container #'world rotation))))
         ;; Its carved cornices' free ends in plain stone, after its solids (CORNICE-ENDS).
         (let ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal))))

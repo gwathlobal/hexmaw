@@ -1236,6 +1236,39 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                ;; runs on along its walls. It stopped in mid-wall where the upper floor did (the
                ;; terrace), and broke over the head of a stair.
                (and (plusp k) (< 0 rr (1- nr)) (< 0 cc (1- nc)) (open-p rr cc)))
+             (flight-p (rr cc)
+               ;; A stair: the band runs on along it till its steps climb past, though its top is higher.
+               ;; It stopped at the stair's foot, a scrap of carving in mid-wall (the Black Sun's pit).
+               (and (< 0 rr (1- nr)) (< 0 cc (1- nc)) (action :stairs (char-actions blueprint (char (aref rows rr) cc)))))
+             (plinth-ends-p (ra ca rr cc)
+               ;; Round the corner of wall cell RR CC, cell RA CA has no plinth to meet: a stair, or a drop
+               ;; (but a parapet's face, whose plinth runs on over it). Wrapped round it all the same, a
+               ;; doorway's stuck out past the wall over the stair (the Black Sun's gallery).
+               (or (flight-p ra ca)
+                   (and (open-p ra ca)
+                        (not (and (< 0 rr (1- nr)) (< 0 cc (1- nc))
+                                  (action :box (char-actions blueprint (char (aref rows rr) cc))))))))
+             (flight-clip (dir r c y lo hi)
+               ;; LO to HI along DIR's face of stair cell R C, as far as its steps are lower than Y: a step
+               ;; level with the band's top would lie in one plane with it. NIL NIL where none is.
+               (destructuring-bind (climb from to &rest rest) (rest (flight-p r c))
+                 (declare (ignore rest))
+                 (if (or (<= to from) (< to (- y 1e-3)))
+                     (values lo hi)
+                     (multiple-value-bind (r0 c0 r1 c1) (region-bounds (region rows r c))
+                       (let* ((n (max 1 (ceiling (- (- to from) 1e-4) *max-riser*)))
+                              (low (/ (loop for i from 1 to n count (< (+ from (* (- to from) (/ i n))) (- y 1e-3))) n))
+                              (x0 (col-span blueprint c0)) (x1 (nth-value 1 (col-span blueprint c1)))
+                              (z0 (row-span blueprint r0)) (z1 (nth-value 1 (row-span blueprint r1))))
+                         ;; The face it climbs to, or its foot's: buried behind the top step.
+                         (unless (eq (null (member climb '(:north :south))) (null (member dir '(:west :east))))
+                           (return-from flight-clip (values NIL NIL)))
+                         (ecase climb
+                           (:north (setf lo (max lo (- z1 (* low (- z1 z0))))))
+                           (:south (setf hi (min hi (+ z0 (* low (- z1 z0))))))
+                           (:east (setf hi (min hi (+ x0 (* low (- x1 x0))))))
+                           (:west (setf lo (max lo (- x1 (* low (- x1 x0)))))))
+                         (if (< (+ lo 1e-3) hi) (values lo hi) (values NIL NIL)))))))
              (over-water-p (rr cc)
                ;; An open cell right over one the trim doesn't run along (a canal's water): the cornice
                ;; over it is this storey's to lay. Over a floor below, that floor's cell lays it.
@@ -1369,7 +1402,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                           ;; The band is drawn only, so it may lie on the line itself (a flight's
                                           ;; headroom: at 2 m over a 2.5 m flight's top it was left out by a hair).
                                           ((and standing (or (< y0 (+ standing (if (eq name :band) -0.05 0.05))) (member name '(:pilasters :coping)))
-                                                (not (and (eq name :plinth) (sunk-floor-depth blueprint k r c)))))
+                                                (not (and (eq name :plinth) (sunk-floor-depth blueprint k r c)))
+                                                (not (and (eq name :band) (flight-p r c)))))
                                           ((eq name :coping)
                                            (when (open-p rr cc)
                                              (let ((depth (second numbers)) (lo a0) (hi a1))
@@ -1411,9 +1445,15 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                           ((covers rr cc y0 y1)
                                            (let ((depth (if (eq name :band) (third numbers) (second numbers))) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)
-                                               (when (convex-p (- rr sr) (- cc sc) (- r sr) (- c sc) y0 y1) (decf lo depth))
-                                               (when (convex-p (+ rr sr) (+ cc sc) (+ r sr) (+ c sc) y0 y1) (incf hi depth)))
-                                             (note name dir face y0 y1 lo hi)))
+                                               (when (and (convex-p (- rr sr) (- cc sc) (- r sr) (- c sc) y0 y1)
+                                                          (not (and (eq name :plinth) (plinth-ends-p (- rr sr) (- cc sc) rr cc))))
+                                                 (decf lo depth))
+                                               (when (and (convex-p (+ rr sr) (+ cc sc) (+ r sr) (+ c sc) y0 y1)
+                                                          (not (and (eq name :plinth) (plinth-ends-p (+ rr sr) (+ cc sc) rr cc))))
+                                                 (incf hi depth)))
+                                             (when (and (eq name :band) (flight-p r c))
+                                               (multiple-value-setq (lo hi) (flight-clip dir r c y1 lo hi)))
+                                             (when lo (note name dir face y0 y1 lo hi))))
                                           ;; A doorway: what its plug's face would have.
                                           ((and plug-box (action :door (char-actions blueprint (char (aref rows rr) cc))))
                                            (push (cons a0 a1) (gethash (list name dir face y0 y1) plug-runs))
