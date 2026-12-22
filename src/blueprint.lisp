@@ -1285,6 +1285,10 @@ before the floor's.")
   "How long a landing may be, of its flight's width, for its sides to run on in the flight's courses with no
 plinth (DRESS-PLAN; as blocks.lisp's *LANDING-MOST*).")
 
+(defparameter *unskirted* '("beam" "platform")
+  "The materials a box may be of that no plinth runs round (DRESS-PLAN): timber. Skirted in stone the town's beds
+stood in stone tubs and its counters on a stone base.")
+
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
 (BLUEPRINT-GEOMETRY's). Each face of a wall, pillar or lintel that a plain floor cell
@@ -1330,6 +1334,12 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                     (let ((box (action :box (char-actions blueprint (char (aref rows rr) cc)))))
                       (and box (fourth box) (string-equal (fourth box) "stair")
                            (eql 0.0 (float (second box) 0f0)) (realp (third box)) (< (third box) (- (* 2 *max-riser*) 0.01))))))
+             (wooden-p (rr cc)
+               ;; A box of timber standing on the floor: a bed, a counter, a crate, a palisade.
+               (and (< -1 rr nr) (< -1 cc nc)
+                    (let ((box (action :box (char-actions blueprint (char (aref rows rr) cc)))))
+                      (and box (eql 0.0 (float (second box) 0f0)) (fourth box)
+                           (find (fourth box) *unskirted* :test #'string-equal)))))
              (step-side-p (rr cc sr sc)
                ;; A step (STEP-BOX-P), or the side of the platform its flight climbs to, along the same face:
                ;; the plinth stopped half way along it.
@@ -1559,7 +1569,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                            (loop for k from 1 to 4
                                                                  thereis (and (hang-p (+ rr (* k sr)) (+ cc (* k sc)))
                                                                               (hang-p (- rr (* k sr)) (- cc (* k sc))))))))))
-                                          ((and (eq name :plinth) (or (step-side-p rr cc sr sc) (landing-side-p rr cc r c sr sc))))
+                                          ((and (eq name :plinth) (or (wooden-p rr cc) (step-side-p rr cc sr sc) (landing-side-p rr cc r c sr sc))))
                                           ((covers rr cc y0 y1)
                                            (let ((depth (if (eq name :band) (third numbers) (second numbers))) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)
