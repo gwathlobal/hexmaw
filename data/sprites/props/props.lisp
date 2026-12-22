@@ -1,7 +1,7 @@
 ;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 127 :gap 0
- :frames 217
+ :frames 224
  :columns 64 :rows 4
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
@@ -113,4 +113,11 @@
           ("food" 213 1 0.234 0.359)
           ("blades" 214 1 0.281 0.5)
           ("strongbox" 215 1 0.258 0.422)
-          ("veg-basket" 216 1 0.273 0.5)))
+          ("veg-basket" 216 1 0.273 0.5)
+          ("training-dummy" 217 1 0.516 1.844)
+          ("hacked-dummy" 218 1 0.531 1.75)
+          ("practice-rack" 219 1 0.5 1.547)
+          ("pell" 220 1 0.375 1.797)
+          ("water-stool" 221 1 0.328 0.953)
+          ("training-bench" 222 1 0.492 0.797)
+          ("straw-bales" 223 1 0.406 0.906)))

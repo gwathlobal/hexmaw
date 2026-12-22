@@ -148,6 +148,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw floor-ring) image #p"textures/floor-ring.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw awning) image #p"textures/awning.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw awning-edge) image #p"textures/awning-edge.png"
@@ -306,6 +308,8 @@ toward the whiteout's in one."
     ;; (the Rift Lord's arena's plaza).
     (:medallion-corner wall-stone floor-medallion-corner ceiling-stone)
     (:coffers timber coffers coffers)
+    ;; The town's training yard's: the ring they spar in, worn into the flags of a 4 m cell's middle (tools/make_worn_ring.py).
+    (:worn-ring wall-stone floor-ring ceiling-stone)
     ;; The market stall's, in the town: striped canvas, its edge hanging with a hem 2.4 m up (tools/make_valance.py).
     (:awning awning-edge awning awning)
     (:mosaic wall-stone mosaic ceiling-stone)

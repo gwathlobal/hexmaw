@@ -1,0 +1,25 @@
+A sprite sheet of ten things from a training yard in an underground town, for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen. The yard is kept by the Deepwardens, the old guards of the deep, who teach anyone who pays to fight with wooden swords. Used hard every day, mended, plain. No people, no blood, no skulls, no magic, nothing evil.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. A Deepwarden: his muted blue and dark iron are the colours of any dyed cloth and metal here. Do NOT draw him.
+3. The yard's trainer, for size: everything is his size. Do NOT draw him.
+4. An earlier sheet of the same kind: the same scale of detail and layout. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: FIVE columns and TWO rows, ten cells, every cell the same size (tall and narrow). Nothing crosses a cyan line, clear magenta all round each piece. No text, no letters, no cast shadows, no glow.
+
+Row 1, all standing on the bottom of the cell, seen from eye height, from the front.
+1. TRAINING DUMMY: man-high, a sack body stuffed with straw tied to a wooden post with a crossbar for arms, a plain round sack head with NO face, an old dented iron pot helmet on it, straw poking from its seams, the post standing in two crossed wooden feet.
+2. HACKED DUMMY: the same kind of dummy nearly finished: one arm of the crossbar lopped off, the sack body split open across the chest with straw spilling out and hanging down, the head knocked crooked, no helmet, straw heaped round its foot.
+3. WEAPON RACK: a sturdy wooden rack as high as a man's chest with practice weapons standing in it: four WOODEN swords, two blunt wooden spears taller than the rack, a wooden axe.
+4. PELL: a thick upright wooden stake as high as a man, set in a stone foot, its middle hacked and chipped deep all round from years of sword cuts, a band of rope wound below.
+5. WATER: a wooden bucket on a small three-legged stool, a ladle hung on its rim, a grey rag over the side.
+
+Row 2.
+6. TARGET, hangs flat on a wall, seen perfectly flat-on, no wall drawn: a round straw target with three plain painted rings, muted BLUE, grey-white and blue, frayed at the edge, full of small holes, FOUR short crossbow bolts stuck in it.
+7. TARGET, a second one in the same way, older: a big piece torn out of its lower edge, only holes and one broken bolt.
+8. ARMS ON PEGS, hang flat on a wall, seen perfectly flat-on, no wall drawn: a long plank with pegs, on them two round wooden practice shields with muted blue paint worn off, two dented iron helmets and a pair of padded gloves. Wider than tall.
+9. BENCH, stands on the bottom of the cell: a low rough wooden bench, a folded padded blue-grey jacket and a coil of bandage on it. Wide and low.
+10. STRAW BALES, stand on the bottom of the cell: two bound bales of straw, one on the other, loose straw round them.
+
+Muted colours: straw, old wood, dull iron, faded blue. Each piece must read clearly by its silhouette.

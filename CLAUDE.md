@@ -6183,11 +6183,26 @@ needs it made again), its tie beams on `awning-post`s, billboards standing on th
 P=art/prompts; L=/tmp/market; mkdir -p $L/props $L/decals
 tools/gen_image.py art/town/market.png --prompt "$(cat $P/town-market.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/townsfolk/lineup-1.png --ref art/banner/free-company-1.png --ref art/props/sheet-1.png --size 1536x1024 -n 2
 tools/gen_image.py art/textures/awning.png --prompt "$(cat $P/texture-awning.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/free-company-1.png --size 1024x1024 -n 1
-tools/make_texture.py art/textures/awning.png data/textures/awning --metres 4 --palette art/style/palette.txt
+tools/make_texture.py art/textures/awning-1.png data/textures/awning --metres 4 --palette art/style/palette.txt
 tools/make_valance.py data/textures/awning.png data/textures/awning-edge.png 2.4 && tools/restyle.py --palette art/style/palette.txt data/textures/awning-edge.png
 python3 tools/slice_frames.py art/town/market-1.png $L --pixel 1 --filter box --anchor bottom market:10
 tools/assemble_props.py $L/market $L/decals/new price-board=0.8 jar-shelf=1.4 - - - - - - - - --mute jar-shelf=0.7,0.9
 tools/assemble_props.py $L/market $L/props/new - - awning-post=1.76 scales=0.65 cloth-bolts=0.45 bottles=0.42 food=0.36 blades=0.5 strongbox=0.42 veg-basket=0.5 --mute cloth-bolts=0.75,0.9 --mute bottles=0.75,0.9 --mute food=0.8,0.9 --mute veg-basket=0.8,0.9
+```
+
+**The town's training yard** (the Deepwardens'): two `training-dummy`s, a `hacked-dummy` and a `pell`, solid and of `beam`, so a blow
+on one throws splinters, `practice-rack`, `water-stool`, `training-bench` and `straw-bales`; on the walls `target`, `target-torn`, `practice-arms`;
+two of the Wardens' `lantern`s, apart (side by side at the fence they bleached whoever stood between). The trainer stands in the ring they spar
+in, the surface `worn-ring`: `floor-flags` with a chalk ring and the worn, sandy band inside it (`tools/make_worn_ring.py`), a 4 m tile, so its
+cells go round a grid cell's middle, as the medallion's do:
+
+```bash
+P=art/prompts; L=/tmp/yard; mkdir -p $L/props $L/decals
+tools/gen_image.py art/town/yard.png --prompt "$(cat $P/town-yard.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/guard/deepwardens-ref.png --ref art/trainer/design.png --ref art/town/market-1.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/town/yard-2.png $L --pixel 1 --filter box --cold --anchor bottom yard:10
+tools/assemble_props.py $L/yard $L/decals/new - - - - - target=1.15 target-torn=1.15 practice-arms=1.0 - - --mute target=0.85,0.95 --mute target-torn=0.85,0.9 --mute practice-arms=0.8,0.95
+tools/assemble_props.py $L/yard $L/props/new training-dummy=1.85 hacked-dummy=1.75 practice-rack=1.55 pell=1.8 water-stool=0.95 - - - training-bench=0.8 straw-bales=0.9 --mute training-dummy=0.8,0.95 --mute hacked-dummy=0.8,0.95 --mute practice-rack=0.8,0.95 --mute straw-bales=0.75,0.85
+tools/make_worn_ring.py data/textures/floor-flags.png data/textures/floor-ring.png && tools/restyle.py --palette art/style/palette.txt data/textures/floor-ring.png
 ```
 
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
@@ -6251,7 +6266,7 @@ tools/restyle.py --house data/sprites/banner/tapestry-{maw,hunt,war,descent}.png
 
 The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, about 3.4 × 6.5 m, hung from
 8.2 m nearly to the floor, the band broken behind them (`tall-hanging-p`, `cut-runs`, blueprint.lisp, the cut kept as
-`deco_bandgap_` pieces that `place-block` puts back where nothing hangs); a banner may name a choice, `a|b|c`,
+`deco_bandgap_` pieces that `place-block` puts back where nothing hangs; a plain banner hung from above the band's foot, as over the town's gates, breaks it `*banner-half-width*` either side); a banner may name a choice, `a|b|c`,
 rolled from where it hangs (`banner-choice`), passing over what its block has hung already (`*room-hangings*`), so a
 room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|tall-offering|tall-schism|tall-shadow|tall-tarry|tall-rift|relief-colossus|relief-king|relief-wyrm`, 25% none;
 `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)

@@ -20,6 +20,7 @@ material dais 0.58 0.47 0.30
 material beam 0.35 0.25 0.18
 material platform 0.45 0.35 0.25
 material awning 0.5 0.25 0.12
+material worn-ring 0.45 0.42 0.38
 material descent-arch 0.62 0.6 0.56
 material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
@@ -39,9 +40,20 @@ legend
   A wall descent-arch
   t box 0 0.8 beam
   f box 0 1.1 beam
-  d box 0 1.8 pillar
   m zone market
   Y zone yard                       ; the Deepwardens' training yard
+  { floor worn-ring, zone yard      ; the ring they spar in, on a 4 m cell's middle
+  } prop training-dummy, zone yard  ; solid, so a blow lands on it
+  : prop hacked-dummy, zone yard
+  ? prop pell, zone yard
+  * prop practice-rack, zone yard
+  - prop lantern, zone yard         ; the Wardens' own, by the gap in the fence and in the far corner (two at the gap bleached whoever stood between)
+  ~ prop water-stool, zone yard
+  , prop training-bench, zone yard
+  ' prop straw-bales, zone yard
+  < wall, decal target 1.0
+  > wall, decal target-torn 1.0
+  " wall, decal practice-arms 1.1
   B zone barracks                   ; the watch's barracks: its label on the automap
   1 banner temple 4.2, zone temple  ; the quarters' banners, each its faction's (banner.lisp)
   2 banner yard 4.2, zone yard
@@ -69,7 +81,7 @@ legend
   @ arrive
   p npc priest south thriving besieged sacked:50
   S npc shopkeeper north thriving besieged sacked:50, awning 2.7 3.6, zone market
-  R npc trainer north thriving besieged sacked:50
+  R npc trainer north thriving besieged sacked:50, floor worn-ring, zone yard   ; in the middle of his ring
   Q npc quest-giver south thriving besieged sacked:50
   G npc guard east thriving besieged
   H npc guard east thriving besieged
@@ -114,15 +126,15 @@ w...............................................xx.............e
 #..............................@@...........cc.................#
 T...............................................55......55.....T
 #fffffff....ffffffffmmmmmmmmmmmmmmmmmmmmmmm##rr####zzzz####uu###
-#YYYYYYYYYYYYYYYYYYfmmmmmmmmmmvvmmmmmmmmmmm#BBBBBBBBBBBBBBBBBBB#
-#YYYYYYYYRRYYYYYYYYfmmFFmmmmmmmmmmmmmmccmmm#BBBBBBBBBBBBBBBBBBB#
-#YYYYYYYYYYYYYYYYYYfmmmmmlll+lll==lllllmmmmuBBbbbbBBBBBBbbbbBBB#
-#YYYYddYYYYYYddYYYYfmmmmm&67k8VVkk9k(6&mmmm#BBBBBBBBBBBBBBBBBBB#
-#YYYYYYYYYYYYYYEEYYfmmmmmlk)CCCSSCCC0klmmZm#BBBBBBBBNNBBBBBB$$B#
-#YYYYYYYYddYxxYYYYYfmmmmml6kCCCCCCCCk6lmmmmrBBBBBBBBBBBBBBBBBBB#
-#Y$$YYYYYYYYYYYYYYYfmm$$mmmmmmmmmmmmmmmmmWm#BBBBBBBBBBBBBBBBBBB#
+#YYYYYYYYYYY-YYY*YYfmmmmmmmmmmvvmmmmmmmmmmm#BBBBBBBBBBBBBBBBBBB#
+#Y'YYYYY{{{{{{{{YYYfmmFFmmmmmmmmmmmmmmccmmm#BBBBBBBBBBBBBBBBBBB#
+<YYYYYYY{{{RR{{{Y}Yfmmmmmlll+lll==lllllmmmmuBBbbbbBBBBBBbbbbBBB#
+#YYY}YYY{{{{{{{{YYYfmmmmm&67k8VVkk9k(6&mmmm#BBBBBBBBBBBBBBBBBBB#
+>YYYYYYYYYYYYYYEEYYfmmmmmlk)CCCSSCCC0klmmZm#BBBBBBBBNNBBBBBB$$B#
+#Y~YYY:YYYYYxxYYYYYfmmmmml6kCCCCCCCCk6lmmmmrBBBBBBBBBBBBBBBBBBB#
+#-$$YYYY,YYYYYYY?YYfmm$$mmmmmmmmmmmmmmmmmWm#BBBBBBBBBBBBBBBBBBB#
 #YY22YYYYYYYYYYY22YfmUmZmmmm33mmmmmmmmmU33m#BBbbbbBBbbbbBBbbbbB#
-######T##%%%%%%#########T#!####!#%%%%%%T############T###########
+###"##T##%%%%%%##"######T#!####!#%%%%%%T############T###########
 
 plan 1
 ################################################################

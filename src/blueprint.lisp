@@ -192,6 +192,14 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("blades" :height 0.5)
     ("strongbox" :height 0.42)
     ("veg-basket" :height 0.5)
+    ;; And its training yard, the Deepwardens': what is there to be struck stands in the way, and can be.
+    ("training-dummy" :height 1.85 :solid 0.3 :material "beam")
+    ("hacked-dummy" :height 1.75 :solid 0.3 :material "beam")
+    ("pell" :height 1.8 :solid 0.25 :material "beam")
+    ("practice-rack" :height 1.55)
+    ("water-stool" :height 0.95)
+    ("training-bench" :height 0.8)
+    ("straw-bales" :height 0.9)
     ("seed-pods" :height 1.9 :hangs T :glow (1.5 0.9 0.35 8.0 -3.6))
     ;; ICE-CRYSTALS again, their light reaching further and from higher (radius and lift, ADD-PROP), up to the black sun.
     ("sun-crystals" :height 1.0 :glow (0.7 1.2 1.5 9.5 2.0)))
@@ -229,7 +237,7 @@ crackle) from that share of its height up from its foot.")
     "copper-wire" "sewn-face" "sewn-face-old"
     "guest-in-ice" "guest-in-ice-2" "guest-in-ice-3" "frozen-coats"
     "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door"
-    "price-board" "jar-shelf")
+    "price-board" "jar-shelf" "target" "target-torn" "practice-arms")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -242,7 +250,8 @@ name plates scraped bare; and the Harpy Queen's: droppings under her perches; an
 Storm Wraith's: prayer strips still streaming in a wind long gone (-LEFT, the other way), lightning burnt
 into the stone; and the Arc Hierophant's: copper wire down its pillars, faces with their eyes sewn shut; and the Winter Crone's: her guests, standing in the ice, and their coats; and the Mother Root's:
 her old dead roots, and what they carried up the walls;
-and the town's: the market's price board and shelves.")
+and the town's: the market's price board and shelves, the yard's
+targets and practice arms.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))
@@ -1510,9 +1519,12 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                               (or (not edge) corner (open-p rr cc)
                                   (find "plinth" (dress blueprint) :key #'first :test #'string-equal)))
                     do (multiple-value-bind (a0 a1 face) (along dir r c)
-                         ;; A tall hanging or a relief on this face breaks the band behind it.
-                         (let ((banner (action :banner (char-actions blueprint (char (aref rows r) c)))))
-                           (when (and banner (tall-hanging-p (second banner)))
+                         ;; A tall hanging or a relief on this face breaks the band behind it, and so
+                         ;; does a banner hung from above the band's foot (over the town's gates).
+                         (let ((banner (action :banner (char-actions blueprint (char (aref rows r) c))))
+                               (band (spec-of :band)))
+                           (when (and banner (or (tall-hanging-p (second banner))
+                                                 (and band (< (third band) (third banner)))))
                              (push (cons (/ (+ a0 a1) 2) (hanging-half-width (second banner)))
                                    (gethash (list dir face) band-cuts))))
                          (when (action :torch (char-actions blueprint (char (aref rows rr) cc)))
@@ -1736,6 +1748,9 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
 (defparameter *hanging-half-width* 2.0
   "Half the width of the band a tall hanging or relief breaks (DRESS-PLAN): it hangs in front of it.")
 
+(defparameter *banner-half-width* 0.65
+  "And half of what a plain banner breaks, 1.14 m wide, where it hangs across the band.")
+
 (defun tall-hanging-p (who)
   "True if a banner of WHO (or one it may choose) is one of the high quarter's tall tapestries, a
 relief or a god's statue, as tall as the band is high: the band breaks round it rather than running
@@ -1747,7 +1762,9 @@ across it."
 
 (defun hanging-half-width (who)
   "Half the width of the band a banner of WHO breaks."
-  (or (cdr (assoc who *hanging-half-widths* :test #'search)) *hanging-half-width*))
+  (cond ((cdr (assoc who *hanging-half-widths* :test #'search)))
+        ((tall-hanging-p who) *hanging-half-width*)
+        (T *banner-half-width*)))
 
 (defun diagonal-hung-p (blueprint plan x z)
   "True if a tall hanging (TALL-HANGING-P) is drawn in PLAN within its HANGING-HALF-WIDTH of X Z: a 45°
