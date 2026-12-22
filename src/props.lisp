@@ -15,7 +15,7 @@
 (defparameter *glow-radius* 6.5 "How far a glowing prop's lamp reaches (*PROP-KINDS*' :GLOW).")
 (defparameter *prop-wall-margin* 0.12
   "Metres between a floor prop's picture, turned to face along a wall, and the wall: past a plinth (0.1 m).")
-(defparameter *prop-wall-clearance* 0.65
+(defparameter *prop-wall-clearance* 0.95
   "The most a floor prop is moved off a wall to: its half-width (PROP-HALF-WIDTH) and *PROP-WALL-MARGIN*.")
 (defparameter *prop-lamp-softness* 0.8
   "How much strong lamp light on a prop is softened (its light over 1 + this times itself): 0 for none.")
@@ -30,6 +30,7 @@
 (defparameter *spore-ramps* '(("glowcaps" :glass-teal) ("crystals" :glass-violet)
                                ;; Ice crystals: glitter drifting down out of the dark over them.
                                ("ice-crystals" :snow :rise -0.3 :above 2.2 :spread 0.9)
+                               ("sun-crystals" :snow :rise -0.3 :above 2.2 :spread 0.9)
                                ("frost-crystals" :snow :rise -0.3 :above 2.0 :spread 0.7))
   "The motes each glowing prop sends off: (NAME RAMP &key RISE ABOVE SPREAD), their spark ramp, the m/s
 they drift up (down if below 0, 0.35), where they start over the prop's top (0.7 of its height up)
@@ -210,6 +211,18 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
   ;; A choice, `stones|bones` (a cresset's fires): one of them, rolled from where it stands (BANNER-CHOICE).
   (when (find #\| name)
     (setf name (let ((*room-hangings* NIL)) (banner-choice name point))))
+  ;; A row (boots by a wall): each of its things a prop of its own, side by side along the nearest wall, from
+  ;; the left as one facing it sees them. As one picture the row swung round as the player walked by.
+  (let ((row (getf (prop-kind name) :row)))
+    (when row
+      (multiple-value-bind (d nx nz) (wall-near (vx point) (+ (vy point) 0.2) (vz point) 2.0)
+        (unless d (setf nx 0.0 nz 1.0))
+        (loop with gap = (getf (prop-kind name) :gap)
+              for thing in row for i from 0
+              for along = (* gap (- i (/ (1- (length row)) 2.0)))
+              ;; Facing the wall is -N; its right is (NZ, -NX).
+              do (add-prop thing (v+ point (vec (* along nz) 0 (- (* along nx)))) 0 drips)))
+      (return-from add-prop)))
   ;; Clear of the walls: in a wall's half-metre cell an urn stood in the plinth and, seen aslant, in
   ;; the wall.
   (unless (or (getf (prop-kind name) :hangs) (getf (prop-kind name) :placed))
@@ -250,9 +263,9 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
                               spread 0.1 spread lo hi ramp rise))))))
   (let ((glow (getf (prop-kind name) :glow)))
     (when glow
-      (destructuring-bind (r g b) glow
-        (add-lamp (v+ point (vec 0 (* 0.8 (getf (prop-kind name) :height)) 0))
-                  (vec (* r *glow-strength*) (* g *glow-strength*) (* b *glow-strength*)) *glow-radius*))))
+      (destructuring-bind (r g b &optional (radius *glow-radius*) (lift 0.0)) glow
+        (add-lamp (v+ point (vec 0 (+ lift (* 0.8 (getf (prop-kind name) :height))) 0))
+                  (vec (* r *glow-strength*) (* g *glow-strength*) (* b *glow-strength*)) radius))))
   ;; Candles light a little round them, low down: in a shrine or crypt they stand in for torches.
   ;; A light that hangs shines from near its foot.
   (let ((light (getf (prop-kind name) :light)))

@@ -71,6 +71,23 @@ def muted(img, sat, val):
     return out
 
 
+def runs(img, least=10):
+    """The things in IMG with empty columns between them, from the left, each cropped to what is drawn;
+    a sliver under LEAST pixels wide is dropped."""
+    a = img.getchannel("A")
+    drawn = [a.crop((x, 0, x + 1, img.height)).getbbox() is not None for x in range(img.width)] + [False]
+    out, start = [], None
+    for x, d in enumerate(drawn):
+        if d and start is None:
+            start = x
+        elif not d and start is not None:
+            if x - start >= least:
+                part = img.crop((start, 0, x, img.height))
+                out.append(part.crop(part.getbbox()))
+            start = None
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("strip", help="the sliced sheet's strip, without extension; several, joined by commas, follow on")
@@ -92,7 +109,11 @@ def main():
                     help="scale NAME's saturation and value, before the palette (the generator's clay came out bright)")
     ap.add_argument("--mirror", action="append", default=[], metavar="NAME=NEW",
                     help="add a copy of NAME turned left to right, as NEW")
+    ap.add_argument("--split", action="append", default=[], metavar="NAME=A,B,...",
+                    help="cut NAME, a row of things, at the empty columns between them into A, B, ... from the left, "
+                         "each a picture of its own at NAME's scale (a kind's :ROW stands them side by side)")
     args = ap.parse_args()
+    splits = dict(s.split("=") for s in args.split)
 
     frames = [f for stem in args.strip.split(",") for f in read_strip(stem)]
     pictures = []   # (name, [images])
@@ -101,15 +122,18 @@ def main():
             continue
         name, height = spec.split("=")
         frame = solid(frame)
-        box = frame.getbbox()
-        frame = frame.crop(box)
-        img = solid(scaled(frame, float(height) * PPM / frame.height))
-        for m in args.mute:
-            who, factors = m.split("=")
-            if who == name:
-                sat, val = (float(f) for f in factors.split(","))
-                img = muted(img, sat, val)
-        pictures.append((name, [img]))
+        pieces = [(name, frame.crop(frame.getbbox()))]
+        factor = float(height) * PPM / pieces[0][1].height
+        if name in splits:
+            pieces = list(zip(splits[name].split(","), runs(pieces[0][1])))
+        for piece, part in pieces:
+            img = solid(scaled(part, factor))
+            for m in args.mute:
+                who, factors = m.split("=")
+                if who == name:
+                    sat, val = (float(f) for f in factors.split(","))
+                    img = muted(img, sat, val)
+            pictures.append((piece, [img]))
 
     if args.flame:
         factor = PPM / args.flame_density * args.flame_scale

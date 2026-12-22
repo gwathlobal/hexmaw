@@ -911,7 +911,8 @@ real time instead.
   tree in a planter. A blueprint's `prop NAME [SKIP]` stands one in the middle of its cells, on the
   floor or the cell's highest box (a prop on the floor stepped out from any solid it stands closer to than its picture's
   half-width, which the strip's index gives (`prop-half-width`, from `tools/assemble_props.py`), and
-  `*prop-wall-margin*` (0.12 m), at most `*prop-wall-clearance*` (0.65), 45° walls too, or, squeezed between two
+  `*prop-wall-margin*` (0.12 m), at most `*prop-wall-clearance*` (0.95: at 0.65 anything wider than a metre, the table in the Crone's
+room, turned its end into the wall seen along it), 45° walls too, or, squeezed between two
   things so pushing can't clear it, to the nearest spot within `*prop-search*` (1.5 m) on its floor that has room, in
   a clear line from its own, `clear-of-walls`:
   in a wall's half-metre cell an urn stood in the plinth), left out SKIP percent of the time on a generated level
@@ -6134,6 +6135,24 @@ tools/gen_image.py art/lair/arc.png --prompt "$(cat $P/lair-arc.txt $P/style-com
 python3 tools/slice_frames.py art/lair/arc-2.png $L --pixel 1 --filter box --anchor bottom arc:8
 tools/assemble_props.py $L/arc $L/decals/new copper-wire=2.2 sewn-face=1.7 sewn-face-old=1.7 - - - - - --mute sewn-face=0.75,0.72 --mute sewn-face-old=0.75,0.72
 tools/assemble_props.py $L/arc $L/props/new - - - storm-jar=1.1 dead-jars=1.15 old-crowns=0.85 needle-stand=1.15 - --mute dead-jars=0.8,0.85 --mute old-crowns=0.8,0.9 --mute needle-stand=0.75,0.85
+```
+
+The Winter Crone's (`arena-ice`, her home: she can't bear to be alone, and no traveller her lantern drew in ever left): in the
+ice of the square walls (no decal lies on a 45° one) `guest-in-ice`, `-2` and `-3`, dim and upright, `frozen-coats` on pegs
+over `boots-in-a-row` (a kind with `:row` and `:gap`: five pairs, each a prop of its own, stood side by side along the nearest wall
+by `add-prop`; as one picture the row swung round as the player passed); on the floor `supper-table`, `frozen-packs`, `dead-lanterns`. Nothing person-shaped stands on the floor,
+since at half health she hides among copies of herself. The black sun is `relief-black-sun-ice`, the same carving under the
+cave's ice (`tools/ice_over.py`), lit from the floor by two `sun-crystals`: the strip's `ice-crystals` frame again under a name of
+its own (cut out with a one-frame index and appended), whose `:glow` has a radius and a lift (`add-prop`), or its light never
+reached the relief:
+
+```bash
+P=art/prompts; L=/tmp/ice; B=data/sprites/banner; mkdir -p $L/props $L/decals
+tools/gen_image.py art/lair/ice.png --prompt "$(cat $P/lair-ice.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/hag/turnaround-1.png --ref art/textures/ice-rock-3.png --ref art/decals/ice-1.png --ref art/lair/arc-2.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/lair/ice-2.png $L --pixel 1 --filter box --cold --anchor bottom ice:8
+tools/assemble_props.py $L/ice $L/decals/new guest-in-ice=2.2 guest-in-ice-2=2.2 guest-in-ice-3=2.2 frozen-coats=1.35 - - - - --mute guest-in-ice=0.45,0.8 --mute guest-in-ice-2=0.45,0.8 --mute guest-in-ice-3=0.45,0.8 --mute frozen-coats=0.6,0.85
+tools/assemble_props.py $L/ice $L/props/new - - - - supper-table=1.2 boots-in-a-row=0.5 frozen-packs=1.0 dead-lanterns=0.75 --split boots-in-a-row=boots-1,boots-2,boots-3,boots-4,boots-5 --mute supper-table=0.6,0.85 --mute boots-in-a-row=0.6,0.85 --mute frozen-packs=0.6,0.85
+tools/ice_over.py $B/relief-black-sun.png data/textures/ice-rock.png $B/relief-black-sun-ice.png && tools/restyle.py --house $B/relief-black-sun-ice.png
 ```
 
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil

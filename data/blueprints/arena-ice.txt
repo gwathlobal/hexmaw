@@ -4,6 +4,11 @@
 ; hang over the middle pond. No liquid, so her rime lies everywhere; at half health it spreads over
 ; the whole floor (her hoarfrost). As arena.txt: 4 x 4 cells, 9 m tall, one doorway from the south,
 ; the boss at the north end and a pickup on a block of ice in each corner by the door.
+; Dressed as her home: she can't bear to be alone, so the travellers her lantern drew in are all still
+; here, standing in the ice of the walls (square walls only: a decal lies on no 45-degree one), their
+; coats on pegs over a neat row of their boots, the table laid under the black sun, which shows through
+; the ice, their packs, and lanterns gone out. None of it is solid, and nothing on the floor is
+; person-shaped, since at half health she hides among copies of herself.
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -33,24 +38,34 @@ legend
   6 diagonal \ ice-rock 2 top sw, open
   7 diagonal \ ice-rock 2 top ne, open
   8 diagonal / ice-rock 2 top nw, open
+  H banner relief-black-sun-ice 8.1
+  i prop sun-crystals               ; the far wall's light
+  g wall, decal guest-in-ice 0.15
+  h wall, decal guest-in-ice-2 0.15
+  k wall, decal guest-in-ice-3 0.15
+  m wall, decal frozen-coats 1.1
+  V prop boots-in-a-row
+  S prop supper-table
+  K prop frozen-packs
+  L prop dead-lanterns
 
 plan 0
 ################################
-#####//..................\\#####
+#####//.....S..HH....K...\\#####
 ###//..........BB..........\\###
-#//..........................\\#
+#//........i........i........\\#
 #......1122..........1122......#
 T......3344..........3344......T
-#.aa__cc...aa______cc...aa__cc.#
-#.______...__________...______.#
+g.aa__cc...aa______cc...aa__cc.k
+g.______...__________...______.k
 T.______...__________...______.T
-#.dd__bb...dd______bb...dd__bb.#
-#......1122..........1122......#
+h.dd__bb...dd______bb...dd__bbVm
+h......1122..........1122......m
 T......3344..........3344......T
 #..............................#
 #..............................#
 #.RR........................RR.#
-#\\..........................//#
+#\\..............L...........//#
 #########ssssss#################
 
 plan 1
