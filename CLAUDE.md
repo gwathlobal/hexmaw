@@ -5982,6 +5982,54 @@ tools/assemble_props.py /tmp/props/all,/tmp/props/cave,/tmp/props/hang,/tmp/prop
 tools/restyle.py --house data/sprites/props/props.png
 ```
 
+**Adding to a strip** (`tools/append_strip.py`): making the props' strip again from its sheets shifts old frames by a
+pixel, so new props and decals are assembled on their own, restyled once and appended, the old frames untouched. The
+props' strip is laid out in rows of 64 cells (the index's `:columns` and `:rows`, which the prop pool's shader reads):
+in one row it was 16328 px of the 16384 a graphics card takes. `assemble_props.py` and `animate_fire.py` write one row,
+so run `append_strip.py ... --columns 64` after them.
+
+**The bosses' lairs' dressing** (`art/lair/`) says whose room it is: things on the floor that are never solid, so never in
+a fight's way, pieces on the walls and a hanging, one lair at a time. The Rift Lord's (`arena`): those his rifts put down
+inside the stone (`knight-in-wall`, `arm-in-wall`, `face-in-wall`, `knight-in-floor`, `arm-in-floor`, `boots`), his brass
+masks (`brass-masks`, `mask-heap`), and over the far end the old cult's emblem, which every lair is to have: the crown of fangs in the
+black sun (`relief-black-sun`, below), its wall lit by torches on the backs of the far pillars, square on to it. One sheet
+(`art/prompts/lair-rift.txt`; the anchor, his turnaround and the wall stone as references), four pieces for walls and
+four for floors; `tools/tint_chips.py` gives the broken stone round the wall pieces the colour of the stone they are set
+in (the knight and the face on the pillars, the arm on the walls), so put them on those:
+
+```bash
+P=art/prompts; L=/tmp/lair; mkdir -p $L/props $L/decals; tools/gen_image.py art/lair/rift.png --prompt "$(cat $P/lair-rift.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/riftwalker/turnaround-2.png --ref art/textures/wall-stone-2.png --size 1536x1024 -n 2
+tools/tint_chips.py art/lair/rift-2.png $L/rift-tinted.png
+python3 tools/slice_frames.py $L/rift-tinted.png $L --pixel 1 --filter box --anchor bottom rift:8
+tools/assemble_props.py $L/rift $L/decals/new knight-in-wall=1.35 arm-in-wall=1.0 face-in-wall=0.8 brass-masks=1.05 - - - -
+tools/assemble_props.py $L/rift $L/props/new - - - - knight-in-floor=0.85 arm-in-floor=0.65 mask-heap=0.5 boots=0.65
+tools/restyle.py --house $L/props/new.png $L/decals/new.png
+tools/append_strip.py data/sprites/props/props $L/props/new && tools/append_strip.py data/sprites/decals/decals $L/decals/new
+tools/gen_image.py art/tapestry/tall-rift.png --prompt "$(cat $P/tapestry-tall-common.txt $P/tapestry-tall-rift.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/deepwardens-1.png --ref art/riftwalker/turnaround-2.png --size 1024x1536 -n 2
+python3 tools/slice_frames.py art/tapestry/tall-rift-2.png data/sprites/banner --pixel 3.6 --filter box --anchor bottom --violet tapestry-tall-rift:1
+tools/fade_cloth.py --saturation 110 --value 82 --blue 0.5 --mud 0.4 --bright 105 data/sprites/banner/tapestry-tall-rift.png && tools/restyle.py --house data/sprites/banner/tapestry-tall-rift.png
+```
+
+The tapestry (`tall-rift`, an assassin stepping out of a rift behind a king) was too on the nose over the Rift Lord himself, so
+it hangs in the high quarter's pool with the rest. It is the only one with blue dye: faded to the others' mean saturation and
+brightness it still looked fresh among brown cloths, hence `fade_cloth.py`'s `--blue` and `--bright`.
+
+**The black sun** (`relief-black-sun`), bare stone, is lit as the wall it is carved in (`*wall-lit-hangings*`, banner.lisp:
+its wall's normal in the billboard shader's `wall_light`), so it is the wall stone's own tone, not darkened as the colossal
+reliefs are. Every other hanging is lit whatever the light's angle, as the monsters are, so by a torch on its own wall, which
+only grazes the stone, it shows brighter than the wall: this one was half as bright again and looked stuck on. Torches flat on
+its wall hardly light it, so put them facing it. 5.4 m across, so the string course breaks
+wider for it than for the 4 m ones (`*hanging-half-widths*`, blueprint.lisp); hung from 8.1 m in a 9 m hall:
+
+```bash
+P=art/prompts; tools/gen_image.py art/relief/black-sun.png --prompt "$(cat $P/relief-black-sun.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/wall-stone-2.png --ref art/relief/colossus-2.png --ref art/pantheon/altar-crown-1.png --ref art/tapestry/maw-1.png --size 1024x1024 -n 2
+python3 tools/slice_frames.py art/relief/black-sun-1.png data/sprites/banner --pixel 3.63 --filter box --anchor bottom relief-black-sun:1
+python3 -c "from PIL import Image; p='data/sprites/banner/relief-black-sun.png'; im=Image.open(p).convert('RGBA'); a=im.getchannel('A'); h,s,v=im.convert('RGB').convert('HSV').split(); o=Image.merge('HSV',(h,s,v.point(lambda x: round(x*0.85)))).convert('RGB').convert('RGBA'); o.putalpha(a); o.save(p)"
+tools/restyle.py --house data/sprites/banner/relief-black-sun.png
+```
+
+A tall hanging goes on the floor cells before its wall, not on the wall's own, or the band runs across it.
+
 The decals (src/decals.lisp) are one generated sheet of eight, `art/decals/sheet-1.png`
 (`art/prompts/wall-decals.txt` and `style-common.txt`; the anchor and the wall stone as references),
 assembled as the props are, each cut to its height at 64 px a metre and standing on its cell's bottom
@@ -6022,7 +6070,7 @@ The high quarter's tall tapestries (`tall-maw`, `tall-giant`, `tall-tower`, abou
 8.2 m nearly to the floor, the band broken behind them (`tall-hanging-p`, `cut-runs`, blueprint.lisp, the cut kept as
 `deco_bandgap_` pieces that `place-block` puts back where nothing hangs); a banner may name a choice, `a|b|c`,
 rolled from where it hangs (`banner-choice`), passing over what its block has hung already (`*room-hangings*`), so a
-room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|tall-offering|tall-schism|tall-shadow|tall-tarry|relief-colossus|relief-king|relief-wyrm`, 25% none;
+room never shows one twice: the high walls take `tall-maw|tall-giant|tall-tower|tall-offering|tall-schism|tall-shadow|tall-tarry|tall-rift|relief-colossus|relief-king|relief-wyrm`, 25% none;
 `add-banner` also finds a 45° wall, `diagonal-wall-near`, as on the gallery corner's cut corner) are made the same way from `tapestry-tall-common.txt` (a tall hanging)
 and `tapestry-tall-<name>.txt`, 1024 × 1536:
 

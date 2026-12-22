@@ -21,7 +21,7 @@ legend
   B hang 3.6 wall                     ; the bridge's masonry under its floor
   r box 0 0.9 wall, deco 0.9 1.0 stair  ; a gallery's parapet, capped in slabs
   b prop brazier
-  Z banner tall-maw|tall-giant|tall-tower|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, a quarter of the time none (banner.lisp)
+  Z banner tall-maw|tall-giant|tall-tower|tall-rift|relief-colossus|relief-king|relief-wyrm 8.2 25   ; a tall tapestry or a relief, a quarter of the time none (banner.lisp)
   Q wall, cresset 1.4 35 2               ; an iron fire bowl over the band, its fire rolled, a third of the time none (props.lisp)
   q wall, cresset 1.9 35 2 stone flat     ; the same over a gallery: the slab alone, its fire under the roof
   i spawn any-ogre south

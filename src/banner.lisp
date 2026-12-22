@@ -27,14 +27,17 @@ wall or pillar beside it: hung in a cell beside a corner, its rod ran into the o
   :min-filter :nearest :mag-filter :nearest)
 
 (defparameter *tapestries* '("maw" "hunt" "war" "descent" "tall-maw" "tall-giant" "tall-tower" "tall-offering" "tall-schism" "tall-shadow" "tall-tarry"
-                             "relief-colossus" "relief-king" "relief-wyrm" "statue-cinder-sun" "statue-chained-king"
+                             "tall-rift"
+                             "relief-colossus" "relief-king" "relief-wyrm" "relief-black-sun" "statue-cinder-sun" "statue-chained-king"
                              "statue-elements" "god-flame" "god-bolt" "god-triad"
                              "statue-coin" "statue-black-sun" "statue-wyrm" "statue-crown")
   "The tapestries a blueprint's banner may name: the Maw's cult feeding it, a noble house's hunt,
 knights holding a gate against imps, and a map of the way down; and for the high quarter's tall walls,
 three long hangings about 3.4 m wide and 6.5 m tall: the descent into the Maw, a giant with a maul, and
-the high halls being built; and reliefs carved in stone, about 4 × 5.5 m: a hooded colossus over the
-Maw, a horned king on a throne of skulls, a winged wyrm coiled up a column; and the gods' colossal
+the high halls being built, and tall-rift, an assassin
+stepping out of a rift behind a king; and reliefs carved in stone, about 4 × 5.5 m: a hooded colossus over the
+Maw, a horned king on a throne of skulls, a winged wyrm coiled up a column; and the old cult's emblem,
+relief-black-sun, the crown of fangs in a black sun 5.4 m across, over the far wall of the bosses' halls; and the gods' colossal
 statues (pantheon.lisp), about 6.5 m tall, which stand on a plinth against the back of their apse; and
 the gods' own banners (god-flame, god-bolt, god-triad: the tame three's shrine).
 Each is sprites/banner/tapestry-NAME, a relief, a statue or a god's banner sprites/banner/NAME.")
@@ -61,11 +64,15 @@ Each is sprites/banner/tapestry-NAME, a relief, a statue or a god's banner sprit
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw tapestry-tall-tarry) image #p"sprites/banner/tapestry-tall-tarry.png"
   :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw tapestry-tall-rift) image #p"sprites/banner/tapestry-tall-rift.png"
+  :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw relief-colossus) image #p"sprites/banner/relief-colossus.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw relief-king) image #p"sprites/banner/relief-king.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw relief-wyrm) image #p"sprites/banner/relief-wyrm.png"
+  :min-filter :nearest :mag-filter :nearest)
+(define-asset (hexmaw relief-black-sun) image #p"sprites/banner/relief-black-sun.png"
   :min-filter :nearest :mag-filter :nearest)
 (define-asset (hexmaw statue-cinder-sun) image #p"sprites/banner/statue-cinder-sun.png"
   :min-filter :nearest :mag-filter :nearest)
@@ -101,8 +108,18 @@ down (windows.lisp). CLEAR-LEVEL empties it.")
 (defvar *tapestries-hung* 0 "Tapestries the level built hangs (CLEAR-LEVEL resets it), for its report.")
 
 (define-shader-entity banner (billboard)
-  ((faction :initarg :faction :initform NIL :reader banner-faction :documentation "NIL for a tapestry."))
+  ((faction :initarg :faction :initform NIL :reader banner-faction :documentation "NIL for a tapestry.")
+   (wall-light :initarg :wall-light :initform (vec4 0 0 0 0) :reader wall-light
+               :documentation "Its wall's outward normal and 1, for one lit as its wall is, else 0."))
   (:documentation "A faction's banner or a tapestry on a wall: a sprite that never turns."))
+
+(defparameter *wall-lit-hangings* '("relief-black-sun")
+  "The hangings lit as the wall behind them is, by the angle its light comes at, as decals are. The rest
+are lit as the monsters are, whatever the angle, so beside a torch on their own wall, which only grazes
+it, they show brighter than it: right for cloth hanging off it, but a carving looked stuck on.")
+
+(defmethod render :before ((banner banner) (program shader-program))
+  (setf (uniform program "wall_light") (wall-light banner)))
 
 (define-handler (banner tick) ()
   (let ((atlas (atlas banner)))
@@ -185,6 +202,9 @@ a choice of names, `a|b|c` (BANNER-CHOICE)."
                                                                  '#:hexmaw))
                                     :atlas atlas
                                     :sprite-height height
+                                    :wall-light (if (find who *wall-lit-hangings* :test #'string-equal)
+                                                    (vec4 nx 0 nz 1)
+                                                    (vec4 0 0 0 0))
                                     :location (vec (+ (vx at) (* nx (- *banner-stand-off* distance)) (* nz slide))
                                                    (- (vy at) height)
                                                    (+ (vz at) (* nz (- *banner-stand-off* distance)) (- (* nx slide)))))))

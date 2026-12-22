@@ -5,6 +5,9 @@
 ; ogre: west and east a channel 1 m wide with slanted ends that bends toward the middle, north and
 ; south a pointed diamond 2 m across. Some bosses fill them with lava as they turn at half health
 ; (turn.lisp).
+; Dressed as the Rift Lord's lair, who alone fights here: the dead his rifts put down inside the stone,
+; and brass masks; and the cult's emblem carved over the far end, the crown of fangs in
+; the black sun. None of it is solid.
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -28,23 +31,35 @@ legend
   b diagonal / floor -0.25 0 se, pit 0.25, groove
   c diagonal \ floor -0.25 0 ne, pit 0.25, groove
   d diagonal \ floor -0.25 0 sw, pit 0.25, groove
+  H banner relief-black-sun 8.1     ; on the floor before the wall, so the band breaks behind it
+  t torch 3.7                       ; a pair on each of the far pillars' backs, square on to the emblem's wall: on the wall itself they only grazed it
+  k decal knight-in-wall 0.75       ; on the south face of the pillar by the way in
+  f decal face-in-wall 1.35         ; and of the far one across from it
+  h wall, decal brass-masks 1.7
+  q wall, decal arm-in-wall 1.2
+  K prop knight-in-floor
+  A prop arm-in-floor
+  m prop mask-heap
+  y prop boots
+  u prop skulls
+  U prop bones
 
 plan 0
 ################################
-#..............................#
-T..............BB..............T
+#..........u...HH...m..........#
+T..m...........BB..............T
 #.............aacc.............#
-#.............gggg.............#
-#.....oooo....ddbb......oooo...#
-#.....oooo..............oooo...#
-T............MMMMMM............T
+h.....t..t....gggg....t..t.U...q
+#.....oooo....ddbb....oooo.....#
+#..A..oooo.y..........oooo.....#
+T............MMMMMM....ff......T
 #..aaggcc....MMMMMM....aaggcc..#
 #......ddggccMMMMMMaaggbb......#
 T..............................T
-#.....oooo....aacc......oooo...#
-#.....oooo....gggg......oooo...#
-#.............ddbb.............#
-#RR..........................RR#
+#.U...oooo....aacc....oooo.....#
+q.....oooo....gggg..K.oooo...u.#
+#......kk.....ddbb.............h
+#RR.....................A....RR#
 #..............................#
 #########ssssss#################
 
@@ -54,14 +69,14 @@ plan 1
 #                              #
 #                              #
 T                              T
-#     PPPP              PPPP   #
-#     PPPP              PPPP   #
+#     PPPP            PPPP     #
+#     PPPP            PPPP     #
 #                              #
 #                              #
 #                              #
 #                              #
-#     PPPP              PPPP   #
-#     PPPP              PPPP   #
+#     PPPP            PPPP     #
+#     PPPP            PPPP     #
 T                              T
 #                              #
 #                              #

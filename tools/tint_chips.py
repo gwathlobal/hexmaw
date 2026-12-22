@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Give the broken stone round the Rift Lord's wall pieces the colour of the stone they are set in.
+
+    tools/tint_chips.py art/lair/rift-2.png /tmp/lair/rift-tinted.png
+
+The generator drew pale grey chips round each (art/lair/rift-2.png), which stood out from the dark red
+pillars and grey walls. Each piece's figure is outlined by hand below, in the sheet's pixels; whatever
+in its cell lies outside the outline, but the magenta, takes the hue and saturation of its wall's
+texture and that texture's brightness, a little down: they lie in the shade of the break.
+"""
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+PIECES = [
+    # The knight in the wall and the face, on the pillars.
+    ("data/textures/pillar-stone.png", (4, 4, 380, 508),
+     [(130, 130), (145, 100), (165, 95), (190, 105), (212, 130), (216, 170), (235, 180), (245, 150), (262, 160),
+      (290, 170), (308, 195), (310, 225), (325, 240), (328, 262), (300, 268), (275, 255), (270, 290), (245, 325),
+      (225, 340), (222, 372), (185, 372), (150, 345), (130, 320), (120, 280), (112, 300), (108, 380), (112, 420),
+      (122, 450), (112, 492), (80, 494), (55, 450), (55, 410), (53, 330), (63, 290), (68, 240), (75, 215),
+      (100, 200), (118, 180), (130, 180)]),
+    ("data/textures/pillar-stone.png", (774, 4, 1146, 508),
+     [(935, 150), (965, 133), (1000, 140), (1018, 170), (1022, 220), (1015, 250), (1030, 285), (1060, 270),
+      (1085, 262), (1092, 280), (1078, 300), (1087, 345), (1070, 354), (1055, 380), (1030, 380), (1015, 355),
+      (988, 348), (983, 330), (1000, 312), (985, 288), (965, 308), (940, 288), (932, 320), (927, 347), (905, 352), (885, 347),
+      (848, 347), (843, 300), (820, 265), (835, 250), (870, 256), (900, 285), (893, 255), (900, 210), (915, 168)]),
+    # The arm, on the walls.
+    ("data/textures/wall-stone.png", (390, 4, 762, 508),
+     [(640, 118), (668, 135), (665, 185), (640, 210), (590, 235), (560, 265), (580, 300), (572, 322), (542, 326),
+      (542, 470), (532, 492), (503, 460), (493, 332), (450, 334), (450, 303), (488, 293), (478, 260), (480, 220),
+      (495, 200), (495, 170), (537, 170), (537, 205), (560, 210), (580, 180), (585, 140), (605, 120)]),
+]
+
+
+def main():
+    src, out = sys.argv[1:3]
+    im = Image.open(src).convert("RGB")
+    a = np.array(im).astype(int)
+    hsv = np.array(im.convert("HSV")).astype(float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    ground = (r > 150) & (b > 150) & (g < 110)
+    for texture, (x0, y0, x1, y1), outline in PIECES:
+        t = np.array(Image.open(texture).convert("HSV")).reshape(-1, 3).astype(float)
+        t = t[t[:, 2] > 40]                       # the stone, not its joints
+        hue, sat, val = np.median(t[:, 0]), np.median(t[:, 1]), np.median(t[:, 2])
+        body = Image.new("L", im.size, 0)
+        ImageDraw.Draw(body).polygon(outline, fill=255)
+        cell = np.zeros(ground.shape, bool)
+        cell[y0:y1, x0:x1] = True
+        chips = cell & ~ground & (np.array(body) == 0)
+        v = hsv[..., 2]
+        lit = np.median(v[chips & (v > 60)])
+        hsv[..., 0][chips] = hue
+        hsv[..., 1][chips] = sat
+        v[chips] = np.clip(v[chips] * 0.9 * val / lit, 0, 255)
+        print(f"{texture}: {chips.sum()} px, brightness {lit:.0f} to {0.9 * val:.0f}")
+    Image.fromarray(hsv.astype("uint8"), "HSV").convert("RGB").save(out)
+
+
+if __name__ == "__main__":
+    main()

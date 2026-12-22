@@ -518,6 +518,9 @@ strip's index is read again, so a strip made again since (its cells' size change
       (setf (uniform program "light_bands") (float *sprite-light-bands* 0f0))
       (setf (uniform program "props") 0
             (uniform program "cell") (vec2 (getf atlas :cell-width) (getf atlas :cell-height))
+            ;; The strip is laid out in rows of cells (tools/append_strip.py): one row was wider than a card takes.
+            (uniform program "columns") (float (getf atlas :columns (getf atlas :frames)) 0f0)
+            (uniform program "rows") (float (getf atlas :rows 1) 0f0)
             (uniform program "texels_per_metre") (float *texels-per-metre* 0f0)
             (uniform program "right") (vec3 (cos yaw) 0 (sin yaw))
             (uniform program "frame_clock") (* (prop-clock pool) (float *prop-fps* 0f0)))
@@ -571,10 +574,15 @@ in vec3 v_view_position;
 flat in vec3 v_probe;
 uniform sampler2D props;
 uniform vec2 cell;
+uniform float columns;
+uniform float rows;
 out vec4 color;
 
 void main(){
-  ivec2 t = ivec2(clamp(floor(v_texel), vec2(0.0), cell - 1.0)) + ivec2(int(v_frame) * int(cell.x), 0);
+  // The rows run down the picture, whose first row of texels is its bottom, as Trial loads it.
+  int f = int(v_frame), n = int(columns);
+  ivec2 at = ivec2(f - (f / n) * n, int(rows) - 1 - f / n);
+  ivec2 t = ivec2(clamp(floor(v_texel), vec2(0.0), cell - 1.0)) + at * ivec2(cell);
   vec4 c = texelFetch(props, t, 0);
   if(c.a < 0.5) discard;
   vec3 light = band_light(light_at(snap_position(v_world_position), vec3(0), 0.0, v_probe));

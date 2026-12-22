@@ -124,7 +124,13 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ;; The Wyrm's bronze serpent brazier, its fire venom green.
     ("serpent-brazier" :height 1.95 :light (0.7 1.8 0.5 9.0))
     ;; The Crown of Fangs' iron stand, a crown of fangs held up with fire burning in it.
-    ("crown-stand" :height 1.95 :fire 0.6 :light (2.0 0.85 0.4 9.0)))
+    ("crown-stand" :height 1.95 :fire 0.6 :light (2.0 0.85 0.4 9.0))
+    ;; The bosses' lairs' own dressing (art/lair/), never solid, so it's never in a fight's way. The Rift
+    ;; Lord's: those his rifts put down inside the stone.
+    ("knight-in-floor" :height 0.85)
+    ("arm-in-floor" :height 0.65)
+    ("mask-heap" :height 0.5)
+    ("boots" :height 0.65))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
@@ -148,11 +154,13 @@ crackle) from that share of its height up from its foot.")
   (getf (rest (assoc name *prop-kinds* :test #'string-equal)) :hangs))
 
 (defparameter *decal-kinds* '("moss" "crack" "chain" "plaque" "seep" "handprint" "roots" "scorch" "veins" "lichen"
-                               "hoarfrost" "frozen-seep" "ice-cracks" "skull-in-ice" "hand-in-ice")
+                               "hoarfrost" "frozen-seep" "ice-cracks" "skull-in-ice" "hand-in-ice"
+                               "knight-in-wall" "arm-in-wall" "face-in-wall" "brass-masks")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
-ice caves' hoarfrost, frozen seep, cracks in the ice, and a skull and a hand frozen in it.")
+ice caves' hoarfrost, frozen seep, cracks in the ice, and a skull and a hand frozen in it; and the Rift Lord's lair's
+dead set in the stone and hung brass masks.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))
@@ -1220,7 +1228,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
          (way-runs (make-hash-table :test 'equal))  ; and of those, across the ways through,
          (window-runs (make-hash-table :test 'equal)) ; and across window spots
          (torches (make-hash-table :test 'equal))   ; (dir face) -> torch cells' middles along it
-         (band-cuts (make-hash-table :test 'equal))) ; (dir face) -> tall hangings' middles along it
+         (band-cuts (make-hash-table :test 'equal))) ; (dir face) -> tall hangings' (middle . half-width) along it
     (labels ((covers (rr cc y0 y1)
                (and (< -1 rr nr) (< -1 cc nc) (cell-covers-up blueprint k rr cc y0 y1)))
              (along (dir r c)
@@ -1407,7 +1415,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                          ;; A tall hanging or a relief on this face breaks the band behind it.
                          (let ((banner (action :banner (char-actions blueprint (char (aref rows r) c)))))
                            (when (and banner (tall-hanging-p (second banner)))
-                             (push (/ (+ a0 a1) 2) (gethash (list dir face) band-cuts))))
+                             (push (cons (/ (+ a0 a1) 2) (hanging-half-width (second banner)))
+                                   (gethash (list dir face) band-cuts))))
                          (when (action :torch (char-actions blueprint (char (aref rows rr) cc)))
                            (push (/ (+ a0 a1) 2) (gethash (list dir face) torches)))
                          (loop for (feature material . numbers) in (dress blueprint)
@@ -1635,8 +1644,15 @@ relief or a god's statue, as tall as the band is high: the band breaks round it 
 across it."
   (or (search "tall-" who) (search "relief-" who) (search "statue-" who)))
 
+(defparameter *hanging-half-widths* '(("relief-black-sun" . 2.9))
+  "And for those wider than the rest: the black sun of the bosses' halls is 5.4 m across.")
+
+(defun hanging-half-width (who)
+  "Half the width of the band a banner of WHO breaks."
+  (or (cdr (assoc who *hanging-half-widths* :test #'search)) *hanging-half-width*))
+
 (defun diagonal-hung-p (blueprint plan x z)
-  "True if a tall hanging (TALL-HANGING-P) is drawn in PLAN within *HANGING-HALF-WIDTH* of X Z: a 45°
+  "True if a tall hanging (TALL-HANGING-P) is drawn in PLAN within its HANGING-HALF-WIDTH of X Z: a 45°
 wall's band there is a gap piece, as behind one on a square wall."
   (let ((rows (rows plan)))
     (loop for r below (length rows)
@@ -1646,17 +1662,18 @@ wall's band there is a gap piece, as behind one on a square wall."
                                      (multiple-value-bind (cx0 cx1) (col-span blueprint c)
                                        (multiple-value-bind (cz0 cz1) (row-span blueprint r)
                                          (< (+ (expt (- (/ (+ cx0 cx1) 2) x) 2) (expt (- (/ (+ cz0 cz1) 2) z) 2))
-                                            (expt *hanging-half-width* 2)))))))))
+                                            (expt (hanging-half-width (second banner)) 2)))))))))
 
-(defun cut-runs (runs centres)
-  "RUNS, (A0 . A1) each, with *HANGING-HALF-WIDTH* either side of each of CENTRES cut out."
+(defun cut-runs (runs cuts)
+  "RUNS, (A0 . A1) each, with each of CUTS, a (MIDDLE . HALF-WIDTH), cut out."
   (let ((runs (copy-list runs)))
-    (dolist (m centres runs)
-      (let ((c0 (- m *hanging-half-width*)) (c1 (+ m *hanging-half-width*)))
-        (setf runs (loop for (a0 . a1) in runs
-                         if (or (<= a1 c0) (>= a0 c1)) collect (cons a0 a1)
-                         else nconc (append (when (> c0 (+ a0 1e-3)) (list (cons a0 c0)))
-                                            (when (> a1 (+ c1 1e-3)) (list (cons c1 a1))))))))))
+    (loop for (m . half) in cuts
+          for c0 = (- m half) for c1 = (+ m half)
+          do (setf runs (loop for (a0 . a1) in runs
+                              if (or (<= a1 c0) (>= a0 c1)) collect (cons a0 a1)
+                              else nconc (append (when (> c0 (+ a0 1e-3)) (list (cons a0 c0)))
+                                                 (when (> a1 (+ c1 1e-3)) (list (cons c1 a1)))))))
+    runs))
 
 (defun subtract-runs (runs taken)
   "The parts of RUNS, (A0 . A1) each, that none of TAKEN covers."

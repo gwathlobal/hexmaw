@@ -151,12 +151,15 @@ void main(){
 in vec3 v_world_position;
 uniform vec4 tint;
 uniform vec3 light_probe;
+// A wall carving's outward normal, and 1 for one lit as its wall is (banner.lisp); left at 0, a sprite
+// takes the light whatever its angle.
+uniform vec4 wall_light;
 out vec4 color;
 
 void main(){
   maybe_call_next_method();
   if(color.a < 0.5) discard;
-  vec3 light = band_light(light_at(snap_position(v_world_position), vec3(0), 0.0, light_probe));
+  vec3 light = band_light(light_at(snap_position(v_world_position), wall_light.xyz, wall_light.w, light_probe));
   vec3 lamp = lamp_part(light);
   // The tint (a hit's flash) covers both parts, and fogs with the ambient one.
   vec3 glow = color.rgb * lamp * (1.0 - tint.a);

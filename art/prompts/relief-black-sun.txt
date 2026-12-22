@@ -1,0 +1,20 @@
+Pixel-art WALL RELIEF for a Doom/Hexen-style first-person dark-fantasy dungeon game: the emblem of the dungeon's old cult, carved huge over the far wall of its bosses' halls.
+
+REFERENCE IMAGES
+1. The game's style anchor: use it ONLY for pixel size, palette mood and hard-edged shading.
+2. The game's wall stone: carve the relief out of this same grey-brown stone, so it sits in that wall as part of it.
+3. Another colossal relief of the same cult: the same depth of carving, wear and stone. Do not copy its figure or its frame.
+4. The cult's altar front: THE CROWN OF FANGS as the cult draws it (the crown over each mouth: a ring of stone set with one tall straight fang in the middle and long curved fangs either side). Copy the crown's design. Leave out the mouths.
+5. The cult's tapestry: THE BLACK SUN as the cult draws it, a round disc ringed by long wavy and straight rays. Copy the sun's design only.
+
+THE SUBJECT, seen perfectly dead-on, symmetrical left to right, on a solid flat magenta (#FF00FF) background, nothing else in the picture:
+- ONE great round BLACK SUN carved in stone, filling the picture's width and height: a perfectly round disc about two thirds of the picture across, ringed all round by sixteen carved stone rays, long wavy ones and shorter straight ones in turn, their points reaching the picture's edges.
+- The disc is cut DEEP into the stone, a dark smooth hollow with a thick raised rim round it, so it is dark because it is deep and in its own shadow, not because it is painted.
+- INSIDE the disc, standing out of the dark in high relief and filling most of it, the CROWN OF FANGS.
+- Bare UNPAINTED STONE all over: the same grey-brown stone for the rays, the rim and the crown. No red, no gold, no bone colour, no colour of any kind.
+- Weathered and very old: a ray or two broken off short, a long crack across the rim, chipped edges, worn smooth in places.
+
+STYLE
+- Even, flat lighting: no torch, no light source, no cast shadow on the background, no glow; raised parts lighter on their upper-left edges, recesses darker on their lower right, a few hard tones each.
+- Crisp pixel art with hard edges: a limited palette, no anti-aliasing, no blur, no noise, no dithering gradients.
+- Muted, grimy, of medium brightness. No text or letters. No wall around it, no frame, no plinth.
