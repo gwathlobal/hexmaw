@@ -6,6 +6,7 @@
     tools/tint_chips.py art/lair/post-2.png /tmp/lair/post-tinted.png
     tools/tint_chips.py art/lair/pyre-1.png /tmp/lair/pyre-tinted.png
     tools/tint_chips.py art/lair/crypt-1.png /tmp/lair/crypt-tinted.png
+    tools/tint_chips.py art/lair/storm-2.png /tmp/lair/storm-tinted.png
 
 The generator drew pale grey chips round each, which stood out from the dark red pillars and grey
 walls. Each piece's figure is outlined by hand below, in the sheet's pixels (none for a piece that is
@@ -57,15 +58,57 @@ PIECES = {'rift-2': [
 # not dark, or right beside dark, goes to the background.
 MARKS = {'post-2': [((4, 4, 380, 508), [(64, 114, 326, 205), (62, 208, 328, 306), (54, 312, 333, 388)])]}
 
-# Shadows burnt into a wall: (cell, brightness under which a texel is the stain). Made one flat soot, its
+# Shadows, and lightning, burnt into a wall: (cell, brightness under which a texel is the stain). Made one flat soot, its
 # lighter clumps a shade up, and the brown fringe the generator blended into the background taken away.
-SOOT = {'pyre-1': [((4, 4, 380, 508), 75), ((390, 4, 762, 508), 75)]}
+SOOT = {'pyre-1': [((4, 4, 380, 508), 75), ((390, 4, 762, 508), 75)],
+        'storm-2': [((1158, 4, 1532, 508), 75)]}
+
+ASHEN = {'storm-2'}
+
+# Painted out: (outline, the texels off to clean metal like it). The storm god's bolt on the bell, which said
+# too much: the shading round it spread over it, with that metal's grain.
+PAINTED_OUT = {'storm-2': [([(268, 764), (278, 772), (269, 783), (291, 793), (291, 797), (264, 817), (281, 822), (281, 828),
+                             (244, 857), (236, 857), (253, 830), (236, 828), (236, 822), (264, 799), (239, 798),
+                             (239, 791)], (26, 44))]}
+
+
+def grown(mask, by):
+    """MASK grown BY pixels every way."""
+    out = mask.copy()
+    for dx in range(-by, by + 1):
+        for dy in range(-by, by + 1):
+            if dx * dx + dy * dy <= by * by:
+                out |= np.roll(np.roll(mask, dy, 0), dx, 1)
+    return out
+
+
+def paint_out(sheet, outline, off):
+    x0, y0 = (min(p[k] for p in outline) - 20 for k in (0, 1))
+    x1, y1 = (max(p[k] for p in outline) + 20 + max(0, off[k]) for k in (0, 1))
+    a = sheet[y0:y1, x0:x1]             # only round it: the whole sheet takes minutes
+    outline = [(x - x0, y - y0) for x, y in outline]
+    mask = Image.new("L", (a.shape[1], a.shape[0]))
+    ImageDraw.Draw(mask).polygon(outline, fill=255)
+    hole = grown(np.array(mask) > 0, 7)
+    was = a.astype(float)
+    blur = lambda v: sum(np.roll(np.roll(v, i, 0), j, 1) for i in range(-6, 7) for j in range(-6, 7)) / 169
+    grain = was - blur(was)
+    fill = was.copy()
+    fill[hole] = was[grown(hole, 6) & ~hole].mean(axis=0)
+    for _ in range(1500):               # its edges' colours, spread smoothly over it
+        near = (np.roll(fill, 1, 0) + np.roll(fill, -1, 0) + np.roll(fill, 1, 1) + np.roll(fill, -1, 1)) / 4
+        fill[hole] = near[hole]
+    for y, x in np.argwhere(hole):
+        g = grain[y + off[1], x + off[0]]
+        a[y, x] = np.clip(fill[y, x] + (g if np.abs(g).max() < 25 else 0), 0, 255)
 
 
 def main():
     src, out = sys.argv[1:3]
     im = Image.open(src).convert("RGB")
     a = np.array(im).astype(int)
+    for outline, off in PAINTED_OUT.get(Path(src).stem, []):
+        paint_out(a, outline, off)
     for (x0, y0, x1, y1), boxes in MARKS.get(Path(src).stem, []):
         near = np.zeros(a.shape[:2], bool)
         for bx0, by0, bx1, by1 in boxes:
@@ -88,6 +131,11 @@ def main():
         cell[~stain] = (255, 0, 255)
         cell[stain] = (12, 10, 10)
         cell[stain & clump] = (26, 22, 21)
+        if Path(src).stem in ASHEN:
+            # Thin branches vanish among the stone's dark joints: thicker, with a rim of burnt white stone.
+            core, rim = grown(stain, 3), grown(stain, 7)
+            cell[rim] = (92, 85, 79)
+            cell[core] = (14, 12, 12)
     im = Image.fromarray(a.astype("uint8"), "RGB")
     hsv = np.array(im.convert("HSV")).astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]

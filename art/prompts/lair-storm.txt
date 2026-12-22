@@ -1,0 +1,24 @@
+A sprite sheet of eight pieces of dungeon dressing for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: a ruined SHRINE OF THE STORM GOD. Its priests called a storm down here, underground, to drive out an evil, and it tore them apart. What is left of one still haunts it. Nobody living or dead is shown. Everything is old, dusty, scorched and wind-torn.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. The storm wraith, what a priest became: its grey, slate and dusty violet wrappings are the cloth of pieces 1, 2, 7 and 8. Do not draw the wraith.
+3. The storm god's banner from the same dungeon: his sign, a forked bolt, and his colours. Do not draw a banner.
+4. The dungeon's wall stone. Do NOT draw a wall behind any piece.
+5. An earlier sheet of the same kind for another room: the same scale of detail, layout and mood. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: four columns and two rows, every cell the same size. Nothing crosses a cyan line, clear magenta all round each piece. No readable text, no cast shadows, no glow, no live lightning.
+
+Row 1, four pieces that lie on a WALL, each seen perfectly flat-on, no wall drawn behind.
+1. PRAYER STRIPS: a taut cord along the top between two iron nails, as wide as the cell, seven long narrow torn strips of faded cloth in storm grey, slate blue and dusty violet tied to it. Every strip STREAMS STIFFLY TO THE RIGHT, almost level, as if in a gale, all the same way, ends in tatters. Faint painted zigzag marks on them.
+2. More PRAYER STRIPS in the same way, a different group: only four strips, longer, the cord broken at one end and streaming to the RIGHT too.
+3. A LIGHTNING BURN: a black scar burnt into stone by a lightning strike, branching like a tree or a river seen from above: a thick trunk coming from the top of the cell, forking again and again into finer and finer jagged branches toward the bottom. FLAT soot black, no outline, no shading, no glow. It fills the height of the cell.
+4. A second LIGHTNING BURN in the same way, a different shape: struck in the middle, a ragged black blot with jagged branches running out from it in every direction.
+
+Row 2, four pieces that stand on the FLOOR, each seen from eye height, standing on the bottom of its cell, no floor drawn.
+5. The STORM BELL: a great bronze bell fallen on its side and tilted, split by a wide crack from its lip to its crown, tarnished green and black, a forked bolt in relief on it, its broken yoke of timber still bolted to its top. Wide.
+6. LIGHTNING RODS: three tall thin iron rods set in one cracked stone block, their pointed tips half melted and drooping, one bent right over, a snapped copper wire curling from them. Tall and narrow, they fill the height of the cell.
+7. EMPTY WRAPPINGS: a heap of long grey bandages and a ragged priest's hood lying collapsed on the ground, exactly as if whoever wore them had vanished out of them, the bandages still wound in hollow loops the shape of arms. EMPTY, nobody in it, the hood dark inside. Wide and low.
+8. More EMPTY WRAPPINGS, a different heap: a dusty violet robe crumpled flat with its sleeves thrown out to both sides, bandages trailing to the RIGHT as if blown. Wide and very low.
+
+Dark, muted, washed-out colours: storm grey, slate blue, dusty violet, tarnished bronze green, soot. No blood, no bones, no skulls. Each piece must read clearly by its silhouette.

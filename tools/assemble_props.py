@@ -90,6 +90,8 @@ def main():
                     help="store NAME upside down: one that hangs from a ceiling, drawn root up, its root on the cell's bottom")
     ap.add_argument("--mute", action="append", default=[], metavar="NAME=SAT,VAL",
                     help="scale NAME's saturation and value, before the palette (the generator's clay came out bright)")
+    ap.add_argument("--mirror", action="append", default=[], metavar="NAME=NEW",
+                    help="add a copy of NAME turned left to right, as NEW")
     args = ap.parse_args()
 
     frames = [f for stem in args.strip.split(",") for f in read_strip(stem)]
@@ -163,6 +165,10 @@ def main():
     # One that hangs is stored upside down, after its flame is laid on.
     pictures = [(name, [img.transpose(Image.FLIP_TOP_BOTTOM) for img in imgs] if name in args.flip else imgs)
                 for name, imgs in pictures]
+
+    for m in args.mirror:
+        name, new = m.split("=")
+        pictures.append((new, [img.transpose(Image.FLIP_LEFT_RIGHT) for img in dict(pictures)[name]]))
 
     cw = max(img.width for _, imgs in pictures for img in imgs)
     ch = max(img.height for _, imgs in pictures for img in imgs)

@@ -6105,6 +6105,23 @@ tools/assemble_props.py $L/nest $L/decals/new droppings=2.2 droppings-narrow=2.2
 tools/assemble_props.py $L/nest $L/props/new - - - feather-drift=0.4 nest-eggs=1.5 nest-hatched=1.15 hoard=0.8 dropped-armour=0.7 --mute nest-eggs=0.75,0.8 --mute nest-hatched=0.75,0.75 --mute hoard=0.65,0.75 --mute dropped-armour=0.8,0.85 --mute feather-drift=0.8,0.8
 ```
 
+The Storm Wraith's (`arena-aerie`, a shrine of the Bolt, one of the town's tame gods, whose priests called a storm down on the
+black sun and were torn apart by it; the wraith is what is left of one): on the walls `prayer-strips` and `-torn`, still
+streaming toward the emblem (the east wall has their `-left` copies, `assemble_props.py --mirror`: a decal is drawn as seen from the room, so
+the same picture on two facing walls blows two ways) and one `lightning-burst`; on the galleries
+`lightning-rods`, on the floor `storm-bell`, `empty-wrappings`, `empty-robe`. The burst is soot with a rim of pale stone
+(`tint_chips.py`'s `ASHEN`), since thin black branches vanished among the wall's joints. The sheet's tree of a burn was dropped, and
+the bolt on its bell is painted out (`PAINTED_OUT`): both said lightning too plainly:
+
+```bash
+P=art/prompts; L=/tmp/storm; mkdir -p $L/props $L/decals
+tools/gen_image.py art/lair/storm.png --prompt "$(cat $P/lair-storm.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/wraith/turnaround-1.png --ref art/pantheon/banner-bolt-1.png --ref art/textures/wall-stone-2.png --ref art/lair/nest-2.png --size 1536x1024 -n 2
+tools/tint_chips.py art/lair/storm-2.png $L/storm-tinted.png
+python3 tools/slice_frames.py $L/storm-tinted.png $L --pixel 1 --filter box --violet --anchor bottom storm:8
+tools/assemble_props.py $L/storm $L/decals/new prayer-strips=1.55 prayer-strips-torn=1.6 - lightning-burst=1.7 - - - - --mirror prayer-strips=prayer-strips-left --mirror prayer-strips-torn=prayer-strips-torn-left --mute prayer-strips=0.6,1.25 --mute prayer-strips-torn=0.6,1.25
+tools/assemble_props.py $L/storm $L/props/new - - - - storm-bell=1.5 lightning-rods=1.95 empty-wrappings=0.95 empty-robe=0.5 --mute storm-bell=0.8,0.8 --mute lightning-rods=0.8,0.85 --mute empty-wrappings=0.6,0.85 --mute empty-robe=0.6,0.85
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 

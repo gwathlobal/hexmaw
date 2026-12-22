@@ -4,6 +4,10 @@
 ; blocks 1.35 m high, over a jump: cover a player can crouch behind from a volley. No grooves: its bosses' torches gutter at half health (turn.lisp). As arena.txt:
 ; 4 x 4 cells, 9 m tall, one doorway from the south, the boss at the north end and a pickup on a
 ; block in each corner by the door.
+; Dressed as a shrine of the Bolt, the storm: its priests called a storm down on the black sun here and it
+; tore them apart; the wraith is what is left of one. Prayer strips still streaming toward the emblem,
+; a lightning strike burnt into the wall, the split bell, half-melted rods, their wrappings with nobody in them.
+; None of it is solid.
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -24,22 +28,35 @@ legend
   t wall, torch 3.8                 ; a torch 2 m over the gallery, its flame under the band
   B spawn boss south
   R box 0 0.8 dais, pickup reward
+  H banner relief-black-sun 8.1     ; the old cult's emblem, on the floor before its wall so the band breaks behind it
+  f torch 1.25                      ; on the north blocks' backs, lighting the emblem from below
+  y wall, decal prayer-strips 2.5       ; the west wall's stream right, the east's left: all toward the emblem
+  z wall, decal prayer-strips-torn 2.5
+  c wall, decal prayer-strips-left 2.5
+  d wall, decal prayer-strips-torn-left 2.5
+  u wall, decal lightning-burst 1.6
+  L box 0 1.8 floor, prop lightning-rods
+  W box 0 1.8 floor, prop empty-wrappings
+  Y box 0 1.8 floor, prop empty-robe
+  E prop storm-bell
+  w prop empty-wrappings
+  v prop empty-robe
 
 plan 0
-################################
-#GGGGGK..................KGGGGG#
-tGGGGGK........BB........KGGGGGt
-#GGGGGK..................KGGGGG#
-#GGGGGK..................KGGGGG#
-#GGGGGK...pppp....pppp...KGGGGG#
-#GGGGGK...pppp....pppp...KGGGGG#
+#####################u##########
+#GGGGGK........HH........KGGGGG#
+tGGGLGK........BB........KGLGGGt
+#GGGGGK.E.............w..KGGGGG#
+yGGGGGK....f........f....KGGGGGd
+zGGGGGK...pppp....pppp...KGGGGGc
+#GGYGGK...pppp....pppp...KGGGGG#
 tGGGGGK..................KGGGGGt
-#GGGGGK..................KGGGGG#
-#GGGGGK..................KGGGGG#
+#GGGGGK.w................KGGWGG#
+yGGGGGK...............v..KGGGGGd
 t^^^^^....pppp....pppp....^^^^^t
 #^^^^^....pppp....pppp....^^^^^#
 #^^^^^....................^^^^^#
-#^^^^^....................^^^^^#
+#^^^^^...v................^^^^^#
 #..............................#
 #RR..........................RR#
 #########ssssss#################

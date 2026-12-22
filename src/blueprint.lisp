@@ -159,7 +159,12 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("nest-hatched" :height 1.15)
     ("hoard" :height 0.8)
     ("dropped-armour" :height 0.7)
-    ("feather-drift" :height 0.4))
+    ("feather-drift" :height 0.4)
+    ;; The Storm Wraith's: a shrine of the Bolt whose priests called the storm down and were torn apart by it.
+    ("storm-bell" :height 1.5)
+    ("lightning-rods" :height 1.95)
+    ("empty-wrappings" :height 0.95)
+    ("empty-robe" :height 0.5))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
@@ -189,7 +194,8 @@ crackle) from that share of its height up from its foot.")
                                "beaten-shield" "hung-helms" "watch-tally" "hung-keys" "broken-crown" "broken-chain"
     "burnt-shadow" "burnt-shadow-kneeling" "cold-censer" "shackles"
     "sealed-niche" "shroud-niche" "broken-niche" "name-plates"
-    "droppings" "droppings-narrow" "perch")
+    "droppings" "droppings-narrow" "perch"
+    "prayer-strips" "prayer-strips-torn" "lightning-burst" "prayer-strips-left" "prayer-strips-torn-left")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -198,7 +204,9 @@ dead set in the stone and hung brass masks, and the pit's hung carcass, nailed t
 claw marks, and the fallen Warden's: shields and helms he took, his tally of the watch, keys, the
 chained king's crown broken, a snapped chain; and the High Acolyte's: shadows burnt into the wall, a cold
 censer, shackles; and the Archnecromancer's: burial niches, sealed, filled and broken open from inside, and
-name plates scraped bare; and the Harpy Queen's: droppings under her perches.")
+name plates scraped bare; and the Harpy Queen's: droppings under her perches; and the
+Storm Wraith's: prayer strips still streaming in a wind long gone (-LEFT, the other way), lightning burnt
+into the stone.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))

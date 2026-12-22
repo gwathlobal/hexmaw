@@ -1,7 +1,7 @@
 ;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 127 :gap 0
- :frames 183
+ :frames 187
  :columns 64 :rows 3
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
@@ -79,4 +79,8 @@
           ("nest-eggs" 179 1 0.75 1.5)
           ("nest-hatched" 180 1 0.805 1.156)
           ("hoard" 181 1 0.547 0.797)
-          ("dropped-armour" 182 1 0.578 0.703)))
+          ("dropped-armour" 182 1 0.578 0.703)
+          ("storm-bell" 183 1 0.672 1.5)
+          ("lightning-rods" 184 1 0.617 1.953)
+          ("empty-wrappings" 185 1 0.641 0.953)
+          ("empty-robe" 186 1 0.523 0.5)))
