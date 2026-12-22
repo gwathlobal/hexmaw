@@ -1224,6 +1224,11 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                (and (< -1 rr nr) (< -1 cc nc)
                     (let ((actions (char-actions blueprint (char (aref rows rr) cc))))
                       (and (action :open actions) (every (lambda (a) (member (first a) '(:open :door))) actions)))))
+             (aloft-p (rr cc)
+               ;; An open cell of an upper storey, the hall below reaching up past it: the band alone
+               ;; runs on along its walls. It stopped in mid-wall where the upper floor did (the
+               ;; terrace), and broke over the head of a stair.
+               (and (plusp k) (< 0 rr (1- nr)) (< 0 cc (1- nc)) (open-p rr cc)))
              (floor-p (rr cc)
                (and (< -1 rr nr) (< -1 cc nc) (slab-cell-p blueprint k rr cc) (not (covers rr cc 0.0 0.1))))
              (convex-p (rr cc fr fc y0 y1)
@@ -1287,8 +1292,10 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                  (note :plinth dir face 0.0 height lo hi))))))))))
       (dotimes (r nr)
         (dotimes (c nc)
-          (when (or (dress-floor-p blueprint k r c) (edge-door-p blueprint k r c) (low-box-top blueprint k r c))
+          (when (or (dress-floor-p blueprint k r c) (edge-door-p blueprint k r c) (low-box-top blueprint k r c)
+                    (aloft-p r c))
             (let ((ceiling (cell-ceiling blueprint k r c))
+                  (aloft (aloft-p r c))
                   (edge (edge-door-p blueprint k r c))
                   (standing (and (not (dress-floor-p blueprint k r c)) (low-box-top blueprint k r c))))
               (loop for (dir dr dc) in '((:north -1 0) (:south 1 0) (:west 0 -1) (:east 0 1))
@@ -1334,6 +1341,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                     (when (and y0 (eq name :plinth) (sunk-floor-depth blueprint k r c))
                                       (setf y0 (- (sunk-floor-depth blueprint k r c))))
                                     (cond ((null y0))
+                                          ((and aloft (not (eq name :band))))
                                           ;; Over a dais or an altar, only what clears it: the cornice.
                                           ;; The band is drawn only, so it may lie on the line itself (a flight's
                                           ;; headroom: at 2 m over a 2.5 m flight's top it was left out by a hair).
