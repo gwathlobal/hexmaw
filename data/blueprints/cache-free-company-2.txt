@@ -18,8 +18,10 @@ legend
   K glass company 1.2
   o box 0 1.2 wall, deco 2.7 top wall
   t box 0 1.2 wall, deco 2.7 top wall, torch 2.4
-  c box 0 0.8 beam
-  C box 0 1.6 beam
+  c box 0 0.8 platform, nudge 0.2 0.2      ; crates, off the walls and their skirting: north-west
+  C box 0 1.6 platform, nudge 0.2 0.2      ; and stacked
+  g box 0 0.8 platform, nudge -0.2 -0.2    ; south-east
+  G box 0 1.6 platform, nudge -0.2 -0.2
   A box 0 0.9 pedestal-company, cache  ; the Company's iron-bound stand
   d box 0 0.3 platform      ; a step round the pedestal
   + floor mosaic                 ; a runner
@@ -42,7 +44,7 @@ w+++++dddd+++++e
 w+++++dAAd+++++e
 w+++++dddd+++++e
 #qh..........Bs#
-T.rb.......k.cCT
+T.rb.......k.gGT
 ###KK##KK##KK###
 #ooootooootoooo#
 ################

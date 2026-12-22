@@ -8,6 +8,7 @@ material beam 0.35 0.25 0.18
 material platform 0.45 0.35 0.25
 material stone 0.6 0.58 0.55
 material ashlar 0.62 0.6 0.56
+material bedroll 0.4 0.34 0.27
 dress plinth stone 0.4 0.1
 legend
   W wall ashlar                       ; the guardhouse, squared stone in courses
@@ -28,9 +29,9 @@ legend
   X box 0 1.6 platform                ; crates stacked
   P box 0 1.2 platform                ; the watch platform
   S box 0 0.8 platform                ; its upper step
-  Z box 0 0.4 platform
-  c box 0 0.5 beam                    ; a cot
-  B box 0 0.9 beam, pickup reward     ; the table, with what was left on it
+  Z box 0 0.4 platform, nudge 0.1 -0.2 ; the lower, off the wall's skirting
+  c box 0.25 0.5 bedroll, legs 0.68 beam 0.01, nudge -0.2 0.2    ; a cot, off the walls and their skirting
+  B box 0.82 0.9 beam, legs 0.82, pickup reward   ; the table, with what was left on it
   u torch 2.2
   i spawn imp|knight south
   I spawn imp|knight south 30
@@ -40,8 +41,8 @@ legend
 
 plan 0
 ####T####nnnnnn#################
-#.$$..............9Wu.......5.c#
-#..................W..........c#
+#.$$..............9Wu......5.cc#
+#..................W.........cc#
 T..................q....BB.....#
 #5.x...............W....BB.....#
 #..xx..............r...........#
