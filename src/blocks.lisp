@@ -695,6 +695,11 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
           ("relief" . "maw-wall")
           ;; The facades built inside the dungeon, of its wall; the rest of the dungeon's own in its stone.
           ("ashlar" . "maw-wall") ("sarcophagus" . "maw-sarcophagus")
+          ;; A free-standing pillar's base and capital: a look's carved ones recoloured, the plain ones and the
+          ;; steps under a capital plain dressed stone in the same grey.
+          ("column" . "maw-column") ("column-base" . "maw-column") ("column-cap" . "maw-column")
+          ("column-base-skull" . "maw-column-base-skull") ("column-base-bones" . "maw-column-base-bones")
+          ("column-cap-demon" . "maw-column-cap-demon") ("column-cap-gargoyle" . "maw-column-cap-gargoyle")
           ;; The chapel's nave, cut into the rock: bare rock stood beside the maw's wall.
           ("rock" . "maw-wall") ("medallion" . "maw-medallion")
           ("medallion-corner" . "maw-medallion-corner") ("relief-door" . "maw-relief-door")

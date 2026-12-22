@@ -178,6 +178,16 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw maw-sarcophagus-lid) image #p"textures/maw-sarcophagus-lid.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-column-base-skull) image #p"textures/maw-column-base-skull.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-column-base-bones) image #p"textures/maw-column-base-bones.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-column-cap-demon) image #p"textures/maw-column-cap-demon.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-column-cap-gargoyle) image #p"textures/maw-column-cap-gargoyle.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw maw-dressed-stone) image #p"textures/maw-dressed-stone.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw relief-door-maw) image #p"textures/relief-door-maw.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw maw-pillar) image #p"textures/maw-pillar.png"
@@ -307,7 +317,8 @@ toward the whiteout's in one."
     (:maw-wall maw-wall maw-floor-dark maw-floor-dark)
     ;; Its cornice, 1 m: crowns of fangs in panels a half metre apart under a band of runes that glow
     ;; (*EMBER-TEXTURES*).
-    (:maw-frieze maw-frieze maw-wall maw-wall)
+    ;; Its underside and top plain dressed stone: a strip that narrow cut the wall's blocks anyhow.
+    (:maw-frieze maw-frieze maw-dressed-stone maw-dressed-stone)
     ;; Its floor, the flags' joints dark with blood, and its gutters, where the blueprints lay their
     ;; inlaid bands: slabs a half metre square with a channel round each, crusted with blood, so the
     ;; channels run on along a band both ways.
@@ -326,6 +337,14 @@ toward the whiteout's in one."
     (:maw-medallion-corner maw-wall maw-medallion-corner ceiling-stone)
     (:maw-sarcophagus maw-sarcophagus-side maw-sarcophagus-lid maw-sarcophagus-side)
     (:maw-relief-door relief-door-maw maw-wall maw-wall)
+    ;; The high quarter's carved column bases and capitals, recoloured as the sarcophagi are,
+    ;; and the plain dressed stone of their tops and of the plain ones (on the flags, joints ran across a
+    ;; base's top anyhow).
+    (:maw-column maw-dressed-stone maw-dressed-stone maw-dressed-stone)
+    (:maw-column-base-skull maw-column-base-skull maw-dressed-stone maw-dressed-stone)
+    (:maw-column-base-bones maw-column-base-bones maw-dressed-stone maw-dressed-stone)
+    (:maw-column-cap-demon maw-column-cap-demon maw-dressed-stone maw-dressed-stone)
+    (:maw-column-cap-gargoyle maw-column-cap-gargoyle maw-dressed-stone maw-dressed-stone)
     ;; Its pillars and pilasters: the same slate darker, in courses half as tall, so a pilaster's face
     ;; doesn't run on as the wall behind it.
     (:wyrm-pillar wyrm-pillar wyrm-pillar wyrm-pillar)

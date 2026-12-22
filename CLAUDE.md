@@ -4894,7 +4894,7 @@ out.save('$S/maw-gutter-src.png')"
 red $S/maw-gutter-src.png $S/maw-gutter-src.png
 tools/make_texture.py $S/maw-gutter-src.png data/textures/maw-gutter --metres 2 --contrast 1.3 $P
 tools/make_maw_tread.py
-tools/make_maw_sarcophagus.py
+tools/make_maw_carvings.py
 tools/make_texture.py art/relief/door-1.png data/textures/relief-door-maw --metres 4 --panel 2.2 --on data/textures/maw-wall.png --period 5 $P
 python3 -c "
 import sys; sys.path.insert(0,'tools'); import numpy as np; from PIL import Image
@@ -6877,7 +6877,9 @@ world from its edges. A run's level gives its themes and weights (`:themes` in
   edges of steps 0.67 m deep; landings and floors paved in stair material, the crypt's aisle, are its floor, a
   theme's `"stair-floor"`), and what the maw keeps of the dungeon in its stone: ashlar facades and the chapel's rock-cut nave of its wall
   (whose underside, a lintel's, is the ceilings' dark stone: lit by a brazier below, it shone), the
-  crypt's sarcophagi recoloured with their carving (`maw-sarcophagus-side`, `-lid`), the hall's old mosaic of the
+  crypt's sarcophagi recoloured with their carving (`maw-sarcophagus-side`, `-lid`), a free-standing pillar's carved
+  base and capital the same way, in the pillar's stones' colour (`maw-column-base-skull` and the rest; the plain ones,
+  a capital's steps, every top and the cornice's underside `maw-dressed-stone`, the dressed stone recoloured), the hall's old mosaic of the
   Maw on its flags (`maw-medallion`, `-corner`: the medallion's recipe over `data/textures/maw-floor.png`), the shrine's false
   door on its wall (`relief-door-maw`), flags with bloodied
   joints and gutters where the blueprints lay their inlaid bands; no reliefs (their pictures are carved in the
