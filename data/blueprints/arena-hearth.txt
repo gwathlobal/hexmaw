@@ -22,10 +22,12 @@ legend
   b diagonal / floor -0.4 0 se, lava
   c diagonal \ floor -0.4 0 ne, lava
   d diagonal \ floor -0.4 0 sw, lava
-  5 diagonal / rock 2 top se        ; rock hanging from 9 m to 7 m, a diamond
-  6 diagonal \ rock 2 top sw
-  7 diagonal \ rock 2 top ne
-  8 diagonal / rock 2 top nw
+  { diagonal / wall 0 top, open     ; the cut corners and the spurs going on up, with no floor by them
+  } diagonal \ wall 0 top, open
+  5 diagonal / rock 2 top se, open  ; rock hanging from 9 m to 7 m, a diamond
+  6 diagonal \ rock 2 top sw, open
+  7 diagonal \ rock 2 top ne, open
+  8 diagonal / rock 2 top nw, open
 
 plan 0
 ################################
@@ -48,19 +50,19 @@ plan 0
 
 plan 1
 ################################
-#####//                  \\#####
-###//                      \\###
-#//                          \\#
+#####{{                  }}#####
+###{{                      }}###
+#{{                          }}#
 T                              T
 #                              #
 #                              #
-#\\   5566            5566   //#
+#}}   5566            5566   {{#
 ###   7788            7788   ###
-#//                          \\#
+#{{                          }}#
 #                              #
 #                              #
 #                              #
 T                              T
 #                              #
-#\\                          //#
+#}}                          {{#
 ################################
