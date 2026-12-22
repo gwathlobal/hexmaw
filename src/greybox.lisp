@@ -148,6 +148,10 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw awning) image #p"textures/awning.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw awning-edge) image #p"textures/awning-edge.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mosaic) image #p"textures/mosaic.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw rockcut) image #p"textures/rockcut.png"
@@ -302,6 +306,8 @@ toward the whiteout's in one."
     ;; (the Rift Lord's arena's plaza).
     (:medallion-corner wall-stone floor-medallion-corner ceiling-stone)
     (:coffers timber coffers coffers)
+    ;; The market stall's, in the town: striped canvas, its edge hanging with a hem 2.4 m up (tools/make_valance.py).
+    (:awning awning-edge awning awning)
     (:mosaic wall-stone mosaic ceiling-stone)
     ;; The ossuary theme's (blocks.lisp's *THEMES*): walls, pillars and roofs hewn out of dark tufa,
     ;; burial niches laid on them (*THEME-DECALS*); earth and grave dust with bone in it; and a

@@ -6172,6 +6172,24 @@ tools/assemble_props.py $L/hearth $L/decals/new dead-roots=2.2 dead-roots-2=2.2 
 tools/assemble_props.py $L/hearth $L/props/new - - - - - blood-buckets=0.95 garden-tools=1.7 cut-roots=0.9 seed-pots=0.42 seed-pods=1.9 --flip seed-pods --split seed-pots=seed-pot-1,seed-pot-2,seed-pot-3,seed-pot-4,seed-pot-5 --mute blood-buckets=0.7,1.0 --mute garden-tools=0.75,1.0 --mute cut-roots=0.75,0.9 --mute seed-pots=0.65,1.0
 ```
 
+**The town's market** (`town.txt`, the Free Company's stall): its counter's goods are props on it (`cloth-bolts`, `bottles`, `scales`,
+`food`, `blades`, `strongbox`; the job's ledger keeps its place between them), `price-board` on its front and `jar-shelf` on the wall
+behind, lit by two of the Halved Coin's `lamp-stand`s. The awning over it is a tent roof of
+canvas (a blueprint's `awning`, below), its edges hanging to 2.4 m, so everyone walks under it, in the surface `awning`: striped canvas
+(`texture-awning.txt`), its hanging edge `awning-edge`, the same with a hem and fringe at 2.4 m (`tools/make_valance.py`: a new height
+needs it made again), its tie beams on `awning-post`s, billboards standing on the counter. As a painted slab it looked like a solid roof:
+
+```bash
+P=art/prompts; L=/tmp/market; mkdir -p $L/props $L/decals
+tools/gen_image.py art/town/market.png --prompt "$(cat $P/town-market.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/townsfolk/lineup-1.png --ref art/banner/free-company-1.png --ref art/props/sheet-1.png --size 1536x1024 -n 2
+tools/gen_image.py art/textures/awning.png --prompt "$(cat $P/texture-awning.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/banner/free-company-1.png --size 1024x1024 -n 1
+tools/make_texture.py art/textures/awning.png data/textures/awning --metres 4 --palette art/style/palette.txt
+tools/make_valance.py data/textures/awning.png data/textures/awning-edge.png 2.4 && tools/restyle.py --palette art/style/palette.txt data/textures/awning-edge.png
+python3 tools/slice_frames.py art/town/market-1.png $L --pixel 1 --filter box --anchor bottom market:10
+tools/assemble_props.py $L/market $L/decals/new price-board=0.8 jar-shelf=1.4 - - - - - - - - --mute jar-shelf=0.7,0.9
+tools/assemble_props.py $L/market $L/props/new - - awning-post=1.76 scales=0.65 cloth-bolts=0.45 bottles=0.42 food=0.36 blades=0.5 strongbox=0.42 veg-basket=0.5 --mute cloth-bolts=0.75,0.9 --mute bottles=0.75,0.9 --mute food=0.8,0.9 --mute veg-basket=0.8,0.9
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 
@@ -6664,7 +6682,9 @@ material, `floor ice` for ice; `.` is plain `floor`),
 storey's top), `deco Y0 Y1 [material]` (no collision), `hang Y [material]` (solid from Y up to
 the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave, a gallery's thick floor; unlike a `box` it
 is never what a spawn or pickup in the cell stands on, which is the highest `box`; no cornice runs under it, and a string
-course runs on along its front), `phantom Y0 Y1 [false]` (an invisible
+course runs on along its front), `awning EAVE RIDGE [HEM]` (a tent roof of canvas over every cell drawn with it, whatever their
+characters, a rectangle in all: two slopes from RIDGE sagging to EAVE, a strip hanging from there to HEM (0.3 m), its gable ends closed, a
+sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `phantom Y0 Y1 [false]` (an invisible
 platform, solid but never drawn, outlined by stars; `false`, the stars alone: src/phantoms.lisp; give its cells `open`, or each
 gets a floor slab at the storey's floor), `door KIND`, `stairs DIR Y0 Y1
 [material]` (the region of that character climbs toward DIR, in risers of at most 0.45 m),

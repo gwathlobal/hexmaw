@@ -10,6 +10,7 @@ under `## Unreleased`
 - The Winter Crone's arena is dressed as her home: the travellers she took in standing in the ice of the walls, their coats on pegs over a neat row of boots, a table laid for supper under frost, and the black sun showing through the ice.
 - Wide pieces on the floor (a table, a nest, a bell) no longer turn their ends into the wall beside them.
 - Beds, benches, counters and crates stand on the floor instead of in a stone skirting, in the town and nine other rooms.
+- The town's market is a stall: a striped awning, lamps, goods laid out on the counter, a price board, shelves, crates and barrels.
 - The Arc Hierophant's arena is dressed as the hall of his blind order: copper wire down the pillars to the pools, stone faces with their eyes sewn shut, jars that still hold a little lightning, the crowns of those before him, and the needles that made them.
 - The Storm Wraith's arena is dressed as a ruined shrine of the Bolt: prayer strips still streaming toward the black sun, a lightning strike burnt into the wall, a split bell, half-melted rods and the priests' wrappings with nobody in them.
 - The Harpy Queen has an arena of her own, the Storm Wraith's floor over again (`arena-nest`), dressed as her nest: nests on the galleries, one with eggs, her hoard, suits of armour dropped from above, perches, droppings and feathers, and the black sun.

@@ -1,0 +1,25 @@
+A sprite sheet of ten things from a market stall in an underground town, for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen. The stall is kept by the Free Company, a band of sellswords who deal in whatever they carried off: worn, practical, a little shabby, everyday. No people, no skulls, no magic, nothing evil.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. The town's people, the shopkeeper among them: everything is their size. Do NOT draw anyone.
+3. The Free Company's banner: its muted red and gold are the colours of any painted or dyed thing here.
+4. Things already standing in this dungeon (urns, a crate, a barrel, sacks): the same scale of detail. Do not copy them.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: FIVE columns and TWO rows, ten cells, every cell the same size (tall and narrow). Nothing crosses a cyan line, clear magenta all round each piece. No text, NO letters or numbers anywhere, no cast shadows, no glow.
+
+Row 1.
+1. PRICE BOARD, hangs flat on a wall, seen perfectly flat-on, no wall drawn: a dark wooden board on two iron hooks, on it in white chalk simple little PICTURES only (a bottle, a loaf, a sword, a flask), each with a few plain tally strokes beside it. Taller than wide.
+2. JAR SHELF, fixed flat to a wall, seen perfectly flat-on, no wall drawn: three rough plank shelves on brackets crowded with clay jars, corked bottles, small boxes, a coil of rope and a stack of bowls.
+3. AWNING POST: one plain slim round wooden pole, standing upright, iron ring round its top, its foot in a small square wooden block. VERY tall and thin, it fills the height of the cell.
+4. SCALES: a brass merchant's balance on a small wooden base, two pans on chains, a few coins in one, a little bag in the other.
+5. CLOTH: three rolled and folded bolts of cloth stacked, muted red, dull gold and undyed grey.
+
+Row 2, all standing on the bottom of the cell, seen from eye height.
+6. BOTTLES: a low wooden tray of six stoppered bottles of different shapes, dull green, brown and blue glass.
+7. FOOD: a big round loaf, a cut wheel of cheese and a dried sausage on a round board.
+8. BLADES: a small slanted wooden display rack holding four plain daggers and a hatchet.
+9. STRONGBOX: a squat iron-bound chest with a big padlock, closed.
+10. BASKET: a wide wicker basket full of turnips, onions and small red apples.
+
+Muted colours: old wood, brass, clay, dull red and gold cloth. Each piece must read clearly by its silhouette.

@@ -19,6 +19,7 @@ material stone 0.6 0.58 0.55
 material dais 0.58 0.47 0.30
 material beam 0.35 0.25 0.18
 material platform 0.45 0.35 0.25
+material awning 0.5 0.25 0.12
 material descent-arch 0.62 0.6 0.56
 material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
@@ -47,11 +48,27 @@ legend
   3 banner market 4.2, zone market
   4 banner watch 5.4                ; the watch's: over the gates
   5 banner watch 4.4                ; and on the barracks' front, under its roof
-  k box 0 0.9 beam, zone market
+  k box 0 0.9 beam, awning 2.7 3.6, zone market   ; the market's counter, under its awning (a sheet of canvas, drawn only)
+  l awning 2.7 3.6, zone market
+  C awning 2.7 3.6, zone market
+  6 box 0 0.9 beam, awning 2.7 3.6, prop awning-post, zone market
+  7 box 0 0.9 beam, awning 2.7 3.6, prop cloth-bolts, zone market
+  8 box 0 0.9 beam, awning 2.7 3.6, prop bottles, zone market
+  9 box 0 0.9 beam, awning 2.7 3.6, prop scales, zone market
+  ( box 0 0.9 beam, awning 2.7 3.6, prop food, zone market
+  ) box 0 0.9 beam, awning 2.7 3.6, prop blades, zone market
+  0 box 0 0.9 beam, awning 2.7 3.6, prop strongbox, zone market
+  & awning 2.7 3.6, prop lamp-stand, zone market          ; the stall's light, at both its ends
+  + awning 2.7 3.6, prop veg-basket, zone market
+  = awning 2.7 3.6, decal price-board 0.05, zone market   ; on the counter's front
+  W prop crate, zone market
+  U prop barrel, zone market
+  Z prop sacks, zone market
+  ! wall, decal jar-shelf 0.7                                ; on the wall behind
   b box 0 0.5 platform
   @ arrive
   p npc priest south thriving besieged sacked:50
-  S npc shopkeeper north thriving besieged sacked:50
+  S npc shopkeeper north thriving besieged sacked:50, awning 2.7 3.6, zone market
   R npc trainer north thriving besieged sacked:50
   Q npc quest-giver south thriving besieged sacked:50
   G npc guard east thriving besieged
@@ -65,7 +82,7 @@ legend
   E npc yard-guard north thriving besieged
   F npc market-guard south thriving besieged, zone market
   O box 0 0.8 dais, pickup reward, zone temple    ; the Temple's offering, a job's (dialogue.lisp)
-  V box 0 0.9 beam, pickup reward, zone market    ; the Company's ledger, on the counter
+  V box 0 0.9 beam, awning 2.7 3.6, pickup reward, zone market    ; the Company's ledger, on the counter
   c npc commoner south thriving besieged:50
   v npc commoner south sacked
   x spawn any-ogre south 30 when:sacked
@@ -99,13 +116,13 @@ T...............................................55......55.....T
 #fffffff....ffffffffmmmmmmmmmmmmmmmmmmmmmmm##rr####zzzz####uu###
 #YYYYYYYYYYYYYYYYYYfmmmmmmmmmmvvmmmmmmmmmmm#BBBBBBBBBBBBBBBBBBB#
 #YYYYYYYYRRYYYYYYYYfmmFFmmmmmmmmmmmmmmccmmm#BBBBBBBBBBBBBBBBBBB#
-#YYYYYYYYYYYYYYYYYYfmmmmmmmmmmmmmmmmmmmmmmmuBBbbbbBBBBBBbbbbBBB#
-#YYYYddYYYYYYddYYYYfmmmmmmkkkkVVkkkkkkmmmmm#BBBBBBBBBBBBBBBBBBB#
-#YYYYYYYYYYYYYYEEYYfmmmmmmkkmmmSSmmmkkmmmmm#BBBBBBBBNNBBBBBB$$B#
-#YYYYYYYYddYxxYYYYYfmmmmmmkkmmmmmmmmkkmmmmmrBBBBBBBBBBBBBBBBBBB#
-#Y$$YYYYYYYYYYYYYYYfmm$$mmmmmmmmmmmmmmmmmmm#BBBBBBBBBBBBBBBBBBB#
-#YY22YYYYYYYYYYY22Yfmmmmmmmm33mmmmmmmmmm33m#BBbbbbBBbbbbBBbbbbB#
-######T##%%%%%%#########T########%%%%%%T############T###########
+#YYYYYYYYYYYYYYYYYYfmmmmmlll+lll==lllllmmmmuBBbbbbBBBBBBbbbbBBB#
+#YYYYddYYYYYYddYYYYfmmmmm&67k8VVkk9k(6&mmmm#BBBBBBBBBBBBBBBBBBB#
+#YYYYYYYYYYYYYYEEYYfmmmmmlk)CCCSSCCC0klmmZm#BBBBBBBBNNBBBBBB$$B#
+#YYYYYYYYddYxxYYYYYfmmmmml6kCCCCCCCCk6lmmmmrBBBBBBBBBBBBBBBBBBB#
+#Y$$YYYYYYYYYYYYYYYfmm$$mmmmmmmmmmmmmmmmmWm#BBBBBBBBBBBBBBBBBBB#
+#YY22YYYYYYYYYYY22YfmUmZmmmm33mmmmmmmmmU33m#BBbbbbBBbbbbBBbbbbB#
+######T##%%%%%%#########T#!####!#%%%%%%T############T###########
 
 plan 1
 ################################################################

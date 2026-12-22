@@ -183,6 +183,15 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("cut-roots" :height 0.9)
     ("seed-pots" :height 0.42 :row ("seed-pot-1" "seed-pot-2" "seed-pot-3" "seed-pot-4" "seed-pot-5") :gap 0.36)
     ("seed-pot-1" :height 0.42) ("seed-pot-2" :height 0.28) ("seed-pot-3" :height 0.42) ("seed-pot-4" :height 0.28) ("seed-pot-5" :height 0.38)
+    ;; The town's market, the Free Company's stall.
+    ("awning-post" :height 1.76)    ; to the tie beams of its frame
+    ("scales" :height 0.65)
+    ("cloth-bolts" :height 0.45)
+    ("bottles" :height 0.42)
+    ("food" :height 0.36)
+    ("blades" :height 0.5)
+    ("strongbox" :height 0.42)
+    ("veg-basket" :height 0.5)
     ("seed-pods" :height 1.9 :hangs T :glow (1.5 0.9 0.35 8.0 -3.6))
     ;; ICE-CRYSTALS again, their light reaching further and from higher (radius and lift, ADD-PROP), up to the black sun.
     ("sun-crystals" :height 1.0 :glow (0.7 1.2 1.5 9.5 2.0)))
@@ -219,7 +228,8 @@ crackle) from that share of its height up from its foot.")
     "prayer-strips" "prayer-strips-torn" "lightning-burst" "prayer-strips-left" "prayer-strips-torn-left"
     "copper-wire" "sewn-face" "sewn-face-old"
     "guest-in-ice" "guest-in-ice-2" "guest-in-ice-3" "frozen-coats"
-    "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door")
+    "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door"
+    "price-board" "jar-shelf")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -231,7 +241,8 @@ censer, shackles; and the Archnecromancer's: burial niches, sealed, filled and b
 name plates scraped bare; and the Harpy Queen's: droppings under her perches; and the
 Storm Wraith's: prayer strips still streaming in a wind long gone (-LEFT, the other way), lightning burnt
 into the stone; and the Arc Hierophant's: copper wire down its pillars, faces with their eyes sewn shut; and the Winter Crone's: her guests, standing in the ice, and their coats; and the Mother Root's:
-her old dead roots, and what they carried up the walls.")
+her old dead roots, and what they carried up the walls;
+and the town's: the market's price board and shelves.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))
@@ -491,6 +502,12 @@ nearest wall, which a pilaster would become.")
             ((or (string-equal op "box") (string-equal op "deco"))
              (list (if (string-equal op "box") :box :deco)
                    (parse-height (arg 0) line) (parse-height (arg 1) line) (or (third args) "wall")))
+            ((string-equal op "awning")
+             ;; awning EAVE RIDGE [HEM]: a tent roof of canvas over every cell drawn with it, whatever their
+             ;; characters (AWNING-FACES), its edges hanging to HEM (0.3 m under the eave).
+             (let ((eave (parse-number (arg 0) line)) (ridge (parse-number (arg 1) line)))
+               (unless (< eave ridge) (fail line NIL "An awning's ridge is over its eave."))
+               (list :awning eave ridge (if (third args) (parse-number (third args) line) (- eave 0.3)))))
             ((string-equal op "phantom")
              ;; phantom Y0 Y1 [false]: an invisible platform from Y0 to Y1 over the storey's floor,
              ;; solid but never drawn, its edges outlined by stars (phantoms.lisp); FALSE, the stars
@@ -2166,6 +2183,34 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                          (nth-value 1 (col-span blueprint c1)) y1
                                          (nth-value 1 (row-span blueprint r1))))))
                        spans)
+              ;; Awnings: one over each patch of cells drawn with one, whatever else they hold.
+              (let ((seen (make-hash-table :test 'equal)))
+                (dotimes (r nr)
+                  (dotimes (c nc)
+                    (let ((awning (action :awning (char-actions blueprint (char (aref rows r) c)))))
+                      (when (and awning (not (gethash (list r c) seen)))
+                        (let ((cells ()) (todo (list (list r c))))
+                          (loop while todo
+                                do (destructuring-bind (r2 c2) (pop todo)
+                                     (when (and (< -1 r2 nr) (< -1 c2 nc) (not (gethash (list r2 c2) seen))
+                                                (equal awning (action :awning (char-actions blueprint (char (aref rows r2) c2)))))
+                                       (setf (gethash (list r2 c2) seen) T)
+                                       (push (list r2 c2) cells)
+                                       (loop for (dr dc) in '((1 0) (-1 0) (0 1) (0 -1))
+                                             do (push (list (+ r2 dr) (+ c2 dc)) todo)))))
+                          (multiple-value-bind (r0 c0 r1 c1) (region-bounds cells)
+                            (unless (= (length cells) (* (1+ (- r1 r0)) (1+ (- c1 c0))))
+                              (fail (+ (line plan) r) (1+ c) "The cells under an awning aren't a rectangle."))
+                            (destructuring-bind (eave ridge hem) (rest awning)
+                              (let* ((x0 (col-span blueprint c0)) (x1 (nth-value 1 (col-span blueprint c1)))
+                                     (z0 (row-span blueprint r0)) (z1 (nth-value 1 (row-span blueprint r1)))
+                                     (hx (/ (- x1 x0) 2)) (hz (/ (- z1 z0) 2)) (mid (/ (+ hem ridge) 2))
+                                     (along (if (<= hz hx) :x :z)))
+                                ;; deco_chamfer_: far less than its box, so debris leaves it be.
+                                (loop for (material faces) in (list (list "awning" (awning-faces hx hz along (- eave mid) (- ridge mid) (- hem mid)))
+                                                                    (list "beam" (awning-frame hx hz along (- eave mid) (- ridge mid))))
+                                      do (box "deco_chamfer_" material NIL x0 (+ base hem) z0 x1 (+ base ridge) z1
+                                              (list :faces faces))))))))))))
               ;; Stairs, spawns, pickup spots, exits, altars and torches, one per region or cell.
               (let ((done (make-hash-table :test 'equal)))
                 (dotimes (r nr)
@@ -2796,6 +2841,91 @@ an :X prism; :RIGHT the other): a doorway's corner cut off at 45°. Normal and c
                            (funcall point (first q) (second q) sw) (funcall point (first p) (second p) sw)))))
     faces))
 
+(defparameter *awning-sag* 0.09 "Metres an awning's canvas hangs under a straight line from ridge to eave.")
+(defparameter *awning-pole* 0.08 "How thick an awning's poles are, in metres.")
+
+(defun flat-face (corners &optional back)
+  "A face (normal and corners) of CORNERS, counter-clockwise from the side its normal is on, or with BACK
+the other side of it."
+  (let* ((corners (if back (reverse corners) corners))
+         (a (mapcar #'- (second corners) (first corners))) (b (mapcar #'- (third corners) (first corners)))
+         (n (list (- (* (second a) (third b)) (* (third a) (second b)))
+                  (- (* (third a) (first b)) (* (first a) (third b)))
+                  (- (* (first a) (second b)) (* (second a) (first b)))))
+         (len (max 1e-9 (sqrt (reduce #'+ (mapcar #'* n n))))))
+    (list (mapcar (lambda (x) (/ x len)) n) corners)))
+
+(defun awning-faces (hx hz along eave ridge hem)
+  "An awning's canvas, HX by HZ metres each way from its middle, its ridge running ALONG :X or :Z, heights over its
+middle: two slopes from RIDGE down to EAVE, sagging a little between (*AWNING-SAG*), and a strip hanging from
+the eave to HEM all round, its gable ends closed over it. Cloth, so a sheet with nothing in it, seen from
+under as from over: every face twice, once from each side, a centimetre apart."
+  (let* ((faces ()) (hu (if (eq along :x) hx hz)) (hv (if (eq along :x) hz hx)) (steps 5) (thin 0.005))
+    (labels ((at (u y v) (if (eq along :x) (list u y v) (list v y u)))
+             (sheet (a b c d nudge)
+               ;; Both sides of the sheet A B C D, pushed NUDGE apart.
+               (push (flat-face (mapcar (lambda (p) (mapcar #'+ p nudge)) (list a b c d))) faces)
+               (push (flat-face (mapcar (lambda (p) (mapcar #'- p nudge)) (list a b c d)) T) faces))
+             (height (f) (- ridge (* f (- ridge eave)) (* *awning-sag* 4 f (- 1 f)))))
+      (dolist (side '(1 -1))
+        (loop for i below steps
+              for f0 = (/ i steps) for f1 = (/ (1+ i) steps)
+              for corners = (list (at (- hu) (height f0) (* side hv f0)) (at (- hu) (height f1) (* side hv f1))
+                                  (at hu (height f1) (* side hv f1)) (at hu (height f0) (* side hv f0)))
+              ;; Its first side is the one facing up.
+              do (apply #'sheet (append (if (plusp (second (first (flat-face corners)))) corners (reverse corners))
+                                        (list (list 0 thin 0))))
+                 ;; And the gable ends under it, from the eave up to the canvas, a slice at a time.
+                 (dolist (end '(1 -1))
+                   (let* ((u (* end hu)) (v0 (* side hv f0)) (v1 (* side hv f1))
+                          (slice (if (< (height f1) (+ eave 1e-3))
+                                     (list (at u eave v0) (at u eave v1) (at u (height f0) v0))
+                                     (list (at u eave v0) (at u eave v1) (at u (height f1) v1) (at u (height f0) v0)))))
+                     (flet ((nudged (s) (mapcar (lambda (p) (mapcar #'+ p (at (* s end thin) 0 0))) slice)))
+                       ;; Out of the tent, then into it.
+                       (loop for s in '(1 -1)
+                             for face = (flat-face (nudged s))
+                             do (push (if (plusp (* s end (reduce #'+ (mapcar #'* (first face) (at 1 0 0))))) face (flat-face (nudged s) T))
+                                      faces))))))
+        (sheet (at (- hu) hem (* side hv)) (at hu hem (* side hv)) (at hu eave (* side hv)) (at (- hu) eave (* side hv))
+               (second (list 0 (let ((n (first (flat-face (list (at (- hu) hem (* side hv)) (at hu hem (* side hv)) (at hu eave (* side hv)))))))
+                                 (mapcar (lambda (x) (* thin x)) n)))))
+        (sheet (at (* side hu) hem (- hv)) (at (* side hu) hem hv) (at (* side hu) eave hv) (at (* side hu) eave (- hv))
+               (mapcar (lambda (x) (* thin x))
+                       (first (flat-face (list (at (* side hu) hem (- hv)) (at (* side hu) hem hv) (at (* side hu) eave hv))))))))
+    (nreverse faces)))
+
+(defun pole-faces (from to)
+  "A square pole *AWNING-POLE* thick between two points, its ends left open."
+  (let* ((d (mapcar #'- to from)) (len (sqrt (reduce #'+ (mapcar #'* d d)))) (d (mapcar (lambda (x) (/ x len)) d))
+         (up (if (< (abs (second d)) 0.9) '(0 1 0) '(1 0 0))) (h (/ *awning-pole* 2)))
+    (flet ((cross (a b) (list (- (* (second a) (third b)) (* (third a) (second b)))
+                              (- (* (third a) (first b)) (* (first a) (third b)))
+                              (- (* (first a) (second b)) (* (second a) (first b)))))
+           (unit (v) (let ((l (sqrt (reduce #'+ (mapcar #'* v v))))) (mapcar (lambda (x) (/ x l)) v)))
+           (off (p a s b q) (mapcar (lambda (p a b) (+ p (* s h a) (* q h b))) p a b)))
+      (let* ((a (unit (cross up d))) (b (unit (cross d a))))
+        (loop for ((s0 q0) (s1 q1)) on '((1 1) (-1 1) (-1 -1) (1 -1) (1 1))
+              while s1
+              collect (let* ((face (flat-face (list (off from a s0 b q0) (off to a s0 b q0) (off to a s1 b q1) (off from a s1 b q1))))
+                             (out (mapcar (lambda (a b) (+ (* (+ s0 s1) a) (* (+ q0 q1) b))) a b)))
+                        (if (minusp (reduce #'+ (mapcar #'* (first face) out)))
+                            (list (mapcar #'- (first face)) (reverse (second face)))
+                            face)))))))
+
+(defun awning-frame (hx hz along eave ridge)
+  "The poles that hold an awning up: ridge, eaves, and three trusses, a tie beam on the posts under it and two
+rafters over it, 0.75 m in from either end and in the middle."
+  (let* ((hu (if (eq along :x) hx hz)) (hv (if (eq along :x) hz hx)) (p *awning-pole*) (y (- eave (* 0.6 p))))
+    (flet ((at (u y v) (if (eq along :x) (list u y v) (list v y u))))
+      (append (pole-faces (at (- 0.03 hu) (- ridge p) 0) (at (- hu 0.03) (- ridge p) 0))
+              (loop for s in '(1 -1) append (pole-faces (at (- 0.03 hu) y (* s (- hv p))) (at (- hu 0.03) y (* s (- hv p)))))
+              (loop for u in (list (- 0.75 hu) 0 (- hu 0.75))
+                    append (pole-faces (at u y (- p hv)) (at u y (- hv p)))
+                    append (loop for s in '(1 -1)
+                                 ;; Under the canvas's sag.
+                                 append (pole-faces (at u (- ridge 0.18) 0) (at u (- eave 0.16) (* s (- hv p))))))))))
+
 (defun write-glb (path blueprint boxes empties extras)
   (let ((blob (octets))
         (views ()) (accessors ()) (meshes ()) (nodes ())
@@ -2814,7 +2944,8 @@ an :X prism; :RIGHT the other): a doorway's corner cut off at 45°. Normal and c
           (let ((sx (/ (- x1 x0) 2)) (sy (/ (- y1 y0) 2)) (sz (/ (- z1 z0) 2))
                 (positions (octets)) (normals (octets)) (indices (octets))
                 (vertices 0) (index-count 0))
-            (loop for (normal corners) in (cond ((consp cut) (chamfer-faces sx sy sz (second cut) (third cut)))
+            (loop for (normal corners) in (cond ((and (consp cut) (eq (first cut) :faces)) (second cut))
+                                                ((consp cut) (chamfer-faces sx sy sz (second cut) (third cut)))
                                                 (cut (wedge-faces sx sy sz cut))
                                                 (T (box-faces sx sy sz)))
                   for n = (length corners)
