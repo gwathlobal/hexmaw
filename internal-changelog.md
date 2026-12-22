@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The Chained King's throne steps show their own fronts, with no plinth round them (`step-side-p`), and the platform's sides carry the steps' courses on (`landing-of` takes a platform a rise over the last step).
 - The landing at the head of the tower's stair has its sides in the steps' courses, carried on (`landing-of`): it was a block of the wall's bigger stones, a seam down the stair's side. Its floor slab too, and the landing of the Wyrm's grand stair with the wall under it.
 - A plinth ends flush at an outer corner with a stair or a drop round it (`plinth-ends-p`): it was wrapped 10 cm past the wall with nothing to meet, by the doorways of the Black Sun's gallery and the starbridge, and in the tower, the flyers' arena and the Wyrm's room.
 - A string course runs on along a stair till its steps reach it (`flight-clip`): it stopped at the stair's foot, a scrap in mid-wall, in the Black Sun's pit, the shaft and `gallery-steps`.

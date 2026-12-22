@@ -631,27 +631,34 @@ edges, or NIL if no other step of its flight touches it to tell which is which."
 flyers' arena's) keeps its floor's own edge.")
 
 (defun landing-of (def piece)
-  "If PIECE of block DEF is a landing a flight arrives at, as wide as it (the tower's): the front of the
-flight's top step, PIECE's far edge, where the two meet (their middles, at the top step's height) and the
-flight's rise. Its sides carry the steps' courses on (STAIR-SIDES); else NIL."
+  "If PIECE of block DEF is a landing a flight arrives at, as wide as it (the tower's), or a platform one
+rise over its last step (the Chained King's throne's): the front of the flight's top step (the
+platform's own), PIECE's far edge, where PIECE begins (their middles, at the top's height), the flight's
+rise and its treads' depth. Its sides carry the steps' courses on (STAIR-SIDES); else NIL."
   (destructuring-bind (lo hi) (getf piece :bounds)
     (dolist (step (getf def :pieces))
       (destructuring-bind (a b) (getf step :bounds)
         (when (and (not (eq step piece)) (getf step :solid) (string-equal (getf step :material) "stair")
-                   ;; Level with it, or under the slab of the floor it is level with.
-                   (< -0.01 (- (vy b) (vy hi)) 0.51))
-          (let* ((rise (step-rise def step)) (ends (and rise (step-front def step rise))))
-            (when ends
+                   ;; Level with it, under the slab of the floor it is level with, or a rise over it.
+                   (< -0.46 (- (vy b) (vy hi)) 0.51))
+          (let* ((rise (step-rise def step)) (ends (and rise (step-front def step rise)))
+                 (over (- (vy hi) (vy b))) (next (and rise (< (abs (- over rise)) 0.02))))
+            (when (and ends (or next (< over 0.01)))
               (destructuring-bind (front back) ends
                 (let* ((along (if (< (abs (- (vx front) (vx back))) 0.01) 2 0)) (across (- 2 along))
                        (forward (< (vaxis front along) (vaxis back along)))
+                       (depth (abs (- (vaxis back along) (vaxis front along))))
                        (far (vcopy back)))
                   (when (and (< (abs (- (vaxis a across) (vaxis lo across))) 0.01)
                              (< (abs (- (vaxis b across) (vaxis hi across))) 0.01)
                              (<= (- (vaxis hi along) (vaxis lo along)) (* *landing-most* (- (vaxis hi across) (vaxis lo across))))
                              (< (abs (- (vaxis back along) (vaxis (if forward lo hi) along))) 0.01))
                     (setf (vaxis far along) (vaxis (if forward hi lo) along))
-                    (return (list front far back rise))))))))))))
+                    (if next
+                        (let ((edge (vcopy back)))
+                          (setf (vy edge) (vy hi) (vy far) (vy hi))
+                          (return (list edge far edge rise depth)))
+                        (return (list front far back rise depth)))))))))))))
 
 (defun faces-but (faces data stride normal axis)
   "FACES without the triangles facing along AXIS (0 or 2, x or z), DATA's points STRIDE floats apart with
@@ -661,14 +668,13 @@ their normals at NORMAL."
                       append (list (aref faces k) (aref faces (+ k 1)) (aref faces (+ k 2))))))
     (make-array (length kept) :element-type '(unsigned-byte 32) :initial-contents kept)))
 
-(defun stair-sides (front back lo hi bottom rise joints &optional (from front) (ceiling (vy front)))
+(defun stair-sides (front back lo hi bottom rise joints &optional (from front) (ceiling (vy front)) depth)
   "The two sides of a step's box, LO to HI across its flight and down to BOTTOM, as points (place, normal,
 place in its treads' texture) and faces: courses RISE tall from its tread down, each the course of the
 step at its height, so it starts at that step's front, at a joint (JOINTS, *COURSE-JOINTS*), and runs on
 under this one with no break. FRONT and BACK are its tread's edges' middles, in world space. A landing's
-(LANDING-OF) are drawn as its flight's top step's, from FROM to BACK and up to CEILING."
-  (let* ((way (v- front from)) (way (if (< (vlength way) 0.01) (v- front back) way))
-         (depth (vlength way)) (way (nv/ way depth))
+(LANDING-OF) are drawn as its flight's top step's, DEPTH deep, from FROM to BACK and up to CEILING."
+  (let* ((way (v- front back)) (length (vlength way)) (depth (or depth length)) (way (nv/ way length))
          (across (if (< 0.5 (abs (vx way))) 2 0)) (along (- 2 across))
          (top (vy front))
          (points ()) (faces ()) (count 0))
@@ -800,7 +806,7 @@ textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), th
     (let ((joints (and (getf piece :landing) (equal attributes '(location normal))
                        (course-joints (second (getf piece :landing-textures))))))
       (when joints
-        (destructuring-bind (front far from rise) (getf piece :landing)
+        (destructuring-bind (front far from rise depth) (getf piece :landing)
           (let* ((front (funcall world front)) (far (funcall world far)) (from (funcall world from))
                  (axis (if (< (abs (- (vx front) (vx far))) 0.01) 0 2))
                  (across (loop for i from (+ location axis) below (length data) by stride collect (aref data i)))
@@ -808,7 +814,7 @@ textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), th
                  (tread (second (getf piece :landing-textures))))
             (setf faces (faces-but faces data stride normal axis))
             (multiple-value-bind (points sides)
-                (stair-sides front far (reduce #'min across) (reduce #'max across) (reduce #'min ys) rise joints from (reduce #'max ys))
+                (stair-sides front far (reduce #'min across) (reduce #'max across) (reduce #'min ys) rise joints from (reduce #'max ys) depth)
               (push (list points sides '(location normal uv))
                     (gethash (list (list tread tread (third (getf piece :landing-textures))) (list 1.0 1.0 1.0 1.0) T) *block-batches*)))))))
     ;; A fitted strip's box carries its place along itself (greybox.lisp's *FITTED-TEXTURES*).

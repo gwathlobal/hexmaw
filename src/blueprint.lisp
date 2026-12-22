@@ -1240,6 +1240,22 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                ;; A stair: the band runs on along it till its steps climb past, though its top is higher.
                ;; It stopped at the stair's foot, a scrap of carving in mid-wall (the Black Sun's pit).
                (and (< 0 rr (1- nr)) (< 0 cc (1- nc)) (action :stairs (char-actions blueprint (char (aref rows rr) cc)))))
+             (step-box-p (rr cc)
+               ;; A step built of a box (the Chained King's throne's): it shows its own front, no plinth.
+               ;; With one round it, the lowest looked like a tray.
+               (and (< 0 rr (1- nr)) (< 0 cc (1- nc))
+                    (let ((box (action :box (char-actions blueprint (char (aref rows rr) cc)))))
+                      (and box (fourth box) (string-equal (fourth box) "stair")
+                           (eql 0.0 (float (second box) 0f0)) (realp (third box)) (< (third box) (- (* 2 *max-riser*) 0.01))))))
+             (step-side-p (rr cc sr sc)
+               ;; A step (STEP-BOX-P), or the side of the platform its flight climbs to, along the same face:
+               ;; the plinth stopped half way along it.
+               (loop for way in '(1 -1)
+                     thereis (loop for m from 0
+                                   for r2 = (+ rr (* m way sr)) for c2 = (+ cc (* m way sc))
+                                   while (and (< 0 r2 (1- nr)) (< 0 c2 (1- nc))
+                                              (action :box (char-actions blueprint (char (aref rows r2) c2))))
+                                   thereis (step-box-p r2 c2))))
              (plinth-ends-p (ra ca rr cc)
                ;; Round the corner of wall cell RR CC, cell RA CA has no plinth to meet: a stair, or a drop
                ;; (but a parapet's face, whose plinth runs on over it). Wrapped round it all the same, a
@@ -1442,6 +1458,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                            (loop for k from 1 to 4
                                                                  thereis (and (hang-p (+ rr (* k sr)) (+ cc (* k sc)))
                                                                               (hang-p (- rr (* k sr)) (- cc (* k sc))))))))))
+                                          ((and (eq name :plinth) (step-side-p rr cc sr sc)))
                                           ((covers rr cc y0 y1)
                                            (let ((depth (if (eq name :band) (third numbers) (second numbers))) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)
