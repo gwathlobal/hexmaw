@@ -1,38 +1,49 @@
-; A rival faction's camp: lean-tos and crates round a fire pit, bedrolls, a captive of another
-; faction chained at the back, its guards round the fire. A dead end. No tag growth picks: the
+; A rival faction's camp: two canvas lean-tos with bedrolls under them and a campfire between, stores
+; in the corners, the holder's banner, light and things (holder: encounters.lisp's CAMP-HOLDER), a
+; captive of another faction chained at the back with his days scratched in the wall, a bowl of water
+; just out of his reach, and his guards round the fire. A dead end. No tag growth picks: the
 ; generator places it for a captive held by a faction (encounters.lisp), which puts the guards on
-; their places.
+; their places. What stands in the middle is low: it is a small room to fight three guards in.
 cells 3 2
 tags camp
 material platform 0.45 0.35 0.25
 material beam 0.35 0.25 0.18
 material stone 0.6 0.58 0.55
+material canvas 0.45 0.4 0.35
+material bedroll 0.4 0.34 0.27
 dress plinth stone 0.4 0.1
 legend
   x box 0 0.8 platform                ; a crate
   X box 0 1.6 platform                ; crates stacked
-  t box 0 1.8 beam                    ; a lean-to
-  b box 0 0.2 beam                    ; a bedroll
-  L lava                              ; the fire pit
+  H box 0 0.8 platform, prop holder-thing
+  t lean-to west 2.0 0.65, barrier 0 1.9                                 ; the west shelter, solid: walked into, its poles and cloth went through the eye
+  b lean-to west 2.0 0.65, barrier 0 1.9, box 0 0.12 bedroll, nudge 0.25 0
+  T lean-to east 2.0 0.65, barrier 0 1.9                                 ; and the east
+  B lean-to east 2.0 0.65, barrier 0 1.9, box 0 0.12 bedroll, nudge -0.25 0
+  L coals, prop campfire              ; its pit of coals burns whoever is in it
+  P prop camp-pot
+  W prop water-bowl
+  A prop pack
+  D prop drying-boots
+  I prop holder-light
   G captor
-  C captive
+  C captive, banner holder 3.75
   R prop barrel 40                    ; the camp's stores (props.lisp)
   K prop sacks 40
   O prop bones 50                     ; scraps of meals
-  Z prop rubble 50
-  V prop candles 40
   c wall, decal chain 1.2             ; decals (decals.lisp)
-  h wall, decal handprint 0.8 50
+  d wall, decal day-marks 0.45
+  g wall, decal camp-gear 1.3
   k wall, decal crack 1.0 50
-  m wall, decal moss 0.4 50
+  r box 0 0.12 bedroll, nudge 0 0.2
 
 plan 0
-####h####nnnnnn#########
-#XX.R..............K.XX#
-#.x....bb.....bb.....x.#
-#......G......O...G....#
-k.Z........LL..........#
-#..tt......G.......tt..#
-#..tt.K..........R.tt..m
-#XX......V.CC.O......XX#
-#########c####c#########
+#########nnnnnn#########
+#XXR.rr.A........rrA.XX#
+#.x..rr..........rr..H.#
+#......G..........G....g
+#tttt....D.LL.P....TTTT#
+#bbtt......G.......TTBB#
+#bbtt........W.....TTBB#
+#XXK.I.....CC...I.R..XX#
+########d#####c#########

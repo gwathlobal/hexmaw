@@ -75,6 +75,7 @@ over (banner.lisp's BANNER-CHOICE), so a room never shows one tapestry or relief
 (defun liquid-name-kind (name)
   "The liquid kind a piece named NAME is the volume of, or NIL."
   (cond ((prefixp "lava_" name) :lava)
+        ((prefixp "coals_" name) :coals)
         ((prefixp "groove_" name) :groove)
         ((prefixp "water_" name) :water)
         ((prefixp "shallows_" name) :shallows)))
@@ -236,6 +237,8 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                       (push (cons (cresset-piece-index name) piece) cresset-pieces))
                                      ;; An invisible platform's mesh is only its box: never drawn, solid
                                      ;; unless it is a false one (phantoms.lisp).
+                                     ((prefixp "barrier" name)
+                                      (push (list :bounds bounds :barrier T) phantoms))
                                      ((prefixp "phantom" name)
                                       (push (list :bounds bounds :false (prefixp "phantom-false" name)) phantoms))
                                      ;; A liquid's mesh is only its volume; LIQUID-SURFACE draws it.
@@ -795,6 +798,20 @@ space), DATA's points STRIDE floats apart at LOCATION. FACES itself when HIDE is
                             append (list a b c))))
           (make-array (length kept) :element-type '(unsigned-byte 32) :initial-contents kept)))))
 
+(defparameter *own-textured* '("bedroll")
+  "Materials whose texture is laid on each box from its own north-west corner, turned with its block, and not on the
+world's grid: a camp's bedrolls, whose pillows are at one end whichever way the generator turns the room.")
+
+(defun own-place (data stride location normal)
+  "DATA's places in a texture laid on its box from its own north-west corner (*OWN-TEXTURED*), two floats a vertex, as
+EDGE-ALONG gives them for the box before it is turned."
+  (let ((x0 (loop for i from location below (length data) by stride minimize (aref data i)))
+        (z0 (loop for i from (+ location 2) below (length data) by stride minimize (aref data i)))
+        (uv (edge-along data stride location normal)))
+    (loop for k from 0 below (floor (length data) stride)
+          for o = (+ (* k (+ stride 2)) stride)
+          collect (- (aref uv o) x0) collect (- (aref uv (1+ o)) z0))))
+
 (defun batch-piece (piece textures color world rotation &optional edge)
   "Add PIECE's triangles, placed by WORLD and turned by ROTATION, to their batch. With EDGE, the
 textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), the top *EDGE-DEPTH* of it
@@ -808,6 +825,8 @@ textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), th
          (normal (and (member 'normal attributes) (vertex-attribute-offset 'normal mesh)))
          (data (copy-seq (vertex-data mesh)))
          (faces (faces mesh))
+         (own (and normal (member (getf piece :material) *own-textured* :test #'string-equal)
+                   (own-place data stride location normal)))
          (point (vec3)))
     (loop for i from 0 below (length data) by stride
           do (flet ((turn (offset place)
@@ -820,6 +839,16 @@ textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), th
                               (aref data (+ i offset 2)) (vz p)))))
                (turn location T)
                (when normal (turn normal NIL))))
+    ;; Laid on its box its own way, however the block is turned (*OWN-TEXTURED*).
+    (when own
+      (let* ((n (floor (length data) stride)) (out (make-array (* n (+ stride 2)) :element-type 'single-float)))
+        (loop for k below n for (u v) on own by #'cddr
+              for o = (* k (+ stride 2))
+              do (replace out data :start1 o :start2 (* k stride) :end2 (* (1+ k) stride))
+                 (setf (aref out (+ o stride)) (float u 0f0) (aref out (+ o stride 1)) (float v 0f0)))
+        (push (list out faces (append attributes (list 'uv)))
+              (gethash (list textures (list (vx color) (vy color) (vz color) (vw color)) T) *block-batches*))
+        (return-from batch-piece)))
     ;; Before the fit widens each vertex by two floats.
     (setf faces (hide-faces faces data stride location (getf piece :hide)))
     ;; A landing's sides are its flight's courses, carried on (LANDING-OF).
@@ -1822,7 +1851,11 @@ carry it on either way."
         (dolist (phantom (getf def :phantoms))
           (destructuring-bind (lo hi) (getf phantom :bounds)
             (let ((a (world lo)) (b (world hi)))
-              (add-phantom (vmin a b) (vmax a b) (getf phantom :false)))))
+              (if (getf phantom :barrier)
+                  ;; A blueprint's `barrier`: only its hidden solid.
+                  (let ((lo (vmin a b)) (hi (vmax a b)))
+                    (vector-push-extend (make-solid (vx lo) (vy lo) (vz lo) (vx hi) (vy hi) (vz hi) 0 0 0 T) *solids*))
+                  (add-phantom (vmin a b) (vmax a b) (getf phantom :false))))))
         ;; A cache room's pedestal (encounters.lisp): its faction is in the block's tags.
         (dolist (p (getf def :caches))
           (vector-push-extend (list (world p) map-block (getf def :tags)) *cache-spots*))

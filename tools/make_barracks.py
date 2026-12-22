@@ -2,6 +2,7 @@
 """make_barracks.py: what the town's barracks needs made from its two generated pictures.
 
     tools/make_barracks.py stove art/town/barracks-1.png OUT.png
+    tools/make_barracks.py bedroll art/textures/bedding-1.png data/textures/bedroll.png
     tools/make_barracks.py bedding art/textures/bedding-1.png data/textures/bedding.png data/textures/bedding-side.png data/textures/bunk.png
 
 STOVE writes the sheet with the stove's steam and the collar for a pipe painted out: steam that hangs still looked
@@ -11,7 +12,8 @@ two along, so no two beds a town has near each other are alike. A bed's west sid
 and its south end, its head, 1.3125 m past an even number in z: half a metre off the grid, nudged 0.1875 off the
 walls. The BUNK, in the room's other corner, has a tile of its own, the fourth bed's, its head 1.6875 m past an even
 number in z. And their sides, a metre tall: from 0.25 m a board, over it the sacking mattress to 0.5, so a bunk's two beds,
-a metre apart, share it. Follow with tools/restyle.py --palette art/style/palette.txt.
+a metre apart, share it. BEDROLL is the second bed alone, darker, for a camp's
+(laid on each box its own way, so it needs no place). Follow with tools/restyle.py --palette art/style/palette.txt.
 """
 import sys
 
@@ -58,5 +60,11 @@ def bedding(src, top, side, bunk):
     Image.fromarray(out.clip(0, 255).astype("uint8")).save(side)
 
 
+def bedroll(src, out):
+    im = Image.open(src).convert("RGB")
+    bed = im.crop((im.width // 4, 0, im.width // 2, im.height)).resize((64, 128), Image.BOX)
+    Image.fromarray((np.array(bed) * 0.8).astype("uint8")).save(out)
+
+
 if __name__ == "__main__":
-    {"stove": stove, "bedding": bedding}[sys.argv[1]](*sys.argv[2:])
+    {"stove": stove, "bedroll": bedroll, "bedding": bedding}[sys.argv[1]](*sys.argv[2:])

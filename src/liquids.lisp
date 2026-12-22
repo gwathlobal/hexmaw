@@ -9,6 +9,8 @@
 ;;; Quake's, water's (WATER-SURFACE) lit and see-through, drawn after everything else. A
 ;;; liquid that glows lights the pit with lamps over it.
 
+(define-asset (hexmaw coals) image #p"textures/coals.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw lava-flow) image #p"textures/lava-flow.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 
@@ -18,6 +20,8 @@
 (defparameter *liquid-kinds*
   '((:lava :damage 12.0 :speed 0.8 :jump 0.7 :texture lava-flow :surface liquid-surface
      :glow (2.4 1.0 0.3) :glow-radius 7.0 :glow-spacing 4.0 :glow-flicker 0.08 :step-sound :lava-step)
+    ;; A campfire's coals: its flames, light and crackle are the campfire's standing in it (props.lisp).
+    (:coals :damage 12.0 :speed 0.8 :jump 0.7 :texture coals :surface coal-surface :step-sound :lava-step)
     (:water :damage 0.0 :speed 1.0 :jump 1.0 :texture water-ripple :surface water-surface :swim T)
     (:shallows :damage 0.0 :speed 0.75 :jump 0.9 :texture water-ripple :surface water-surface
      :step-sound :splash-out))
@@ -163,6 +167,29 @@ void main(){
   // A slow throb that rolls across the pool.
   c *= 1.0 + 0.12 * sin(time * 1.7 + p.x * 0.8 + p.y * 0.6);
   // Its own light: it fogs as lamp light does, so it glows from far off.
+  color = vec4(fog_lit(vec3(0.0), c, length(v_view_position)), 1.0);
+}")
+
+(define-shader-entity coal-surface (liquid-sheet) ()
+  (:documentation "A bed of burning coals: it lies still, its heat breathing."))
+
+(define-class-shader (coal-surface :fragment-shader)
+  "in vec3 v_world_position;
+in vec3 v_view_position;
+uniform sampler2D surface_texture;
+uniform float texels_per_metre;
+uniform float time;
+out vec4 color;
+
+void main(){
+  vec2 p = floor(v_world_position.xz * texels_per_metre) + 0.5;
+  vec3 c = texture(surface_texture, p / vec2(textureSize(surface_texture, 0))).rgb;
+  // What is hot comes and goes, each block of texels on its own beat, in steps.
+  vec2 block = floor(p / 6.0);
+  float phase = fract(sin(dot(block, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+  float heat = step(1.5 * c.b + 0.06, c.r);
+  float breath = floor((0.5 + 0.5 * sin(time * 1.9 + phase)) * 4.0 + 0.5) / 4.0;
+  c *= mix(0.55, 0.6 + 0.6 * breath, heat);
   color = vec4(fog_lit(vec3(0.0), c, length(v_view_position)), 1.0);
 }")
 

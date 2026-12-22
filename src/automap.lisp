@@ -87,7 +87,7 @@ block's bounds start under its floor slab and end on its ceiling slab."
     (:relief 0.46 0.41 0.36) (:relief-skull 0.46 0.41 0.36) (:relief-door 0.46 0.41 0.36) (:relief-mural 0.46 0.41 0.36) (:relief-eye 0.46 0.41 0.36)
     (:floor 0.64 0.60 0.52) (:ceiling 0.64 0.60 0.52) (:dais 0.70 0.64 0.52) (:platform 0.62 0.50 0.34)
     (:stair 0.76 0.60 0.34)
-    (:lava 1.00 0.42 0.08)
+    (:lava 1.00 0.42 0.08) (:coals 1.00 0.42 0.08)
     (:water 0.22 0.46 0.62))
   "Map colours by surface (or liquid kind). Anything else keeps its own colour.")
 (defparameter *map-cut-height* 2.0 "Metres above each storey's floor where the map cuts the level open.")

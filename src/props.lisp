@@ -211,6 +211,18 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
   ;; A choice, `stones|bones` (a cresset's fires): one of them, rolled from where it stands (BANNER-CHOICE).
   (when (find #\| name)
     (setf name (let ((*room-hangings* NIL)) (banner-choice name point))))
+  ;; What whoever holds the camp has brought.
+  (let ((by-holder (getf (prop-kind name) :by-holder)))
+    (when by-holder
+      (setf name (cdr (assoc (camp-holder) by-holder)))))
+  ;; A ring (a campfire's stones): each of its things a prop of its own, round the thing itself.
+  (let ((ring (getf (prop-kind name) :ring)))
+    (when ring
+      (loop with n = (length ring)
+            for thing in ring for i from 0
+            for angle = (* i (/ #.(* 2 (float pi 0f0)) n))
+            for r = (* (getf (prop-kind name) :radius) (+ 0.94 (* 0.12 (mod (* i 0.37) 1.0))))
+            do (add-prop thing (v+ point (vec (* r (cos angle)) 0 (* r (sin angle)))) 0 drips))))
   ;; A row (boots by a wall): each of its things a prop of its own, side by side along the nearest wall, from
   ;; the left as one facing it sees them. As one picture the row swung round as the player walked by.
   (let ((row (getf (prop-kind name) :row)))

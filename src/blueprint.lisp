@@ -213,6 +213,18 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("offering-bread" :height 0.42)
     ("offering-shoe" :height 0.36)
     ("offering-helm" :height 0.5)
+    ;; A faction's camp. Its fire stands in a pit of coals (a blueprint's `coals`), ringed with stones.
+    ("campfire" :height 1.2 :placed T :fire 0.3 :light (2.6 1.35 0.5 9.5)
+     :ring ("fire-stone-1" "fire-stone-2" "fire-stone-3" "fire-stone-2" "fire-stone-1" "fire-stone-3" "fire-stone-1"
+            "fire-stone-2" "fire-stone-3") :radius 0.72)
+    ("fire-stone-1" :height 0.2 :placed T) ("fire-stone-2" :height 0.24 :placed T) ("fire-stone-3" :height 0.14 :placed T)
+    ("camp-pot" :height 0.5)
+    ("water-bowl" :height 0.2)
+    ("pack" :height 0.65)
+    ("drying-boots" :height 0.6)
+    ;; What whoever holds the camp has brought (ADD-PROP, encounters.lisp's CAMP-HOLDER): a light, and something on a crate.
+    ("holder-light" :height 1.95 :by-holder ((:ashen-temple . "censer") (:deepwardens . "lantern") (:free-company . "lamp-stand")))
+    ("holder-thing" :height 0.5 :by-holder ((:ashen-temple . "candle-stubs") (:deepwardens . "supper") (:free-company . "dice-game")))
     ("seed-pods" :height 1.9 :hangs T :glow (1.5 0.9 0.35 8.0 -3.6))
     ;; ICE-CRYSTALS again, their light reaching further and from higher (radius and lift, ADD-PROP), up to the black sun.
     ("sun-crystals" :height 1.0 :glow (0.7 1.2 1.5 9.5 2.0)))
@@ -251,7 +263,8 @@ crackle) from that share of its height up from its foot.")
     "guest-in-ice" "guest-in-ice-2" "guest-in-ice-3" "frozen-coats"
     "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door"
     "price-board" "jar-shelf" "target" "target-torn" "practice-arms"
-    "spear-rack" "cloaks" "watch-horn" "ash-hands" "ash-hands-few" "name-tags")
+    "spear-rack" "cloaks" "watch-horn" "ash-hands" "ash-hands-few" "name-tags"
+    "day-marks" "camp-gear")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -266,7 +279,8 @@ into the stone; and the Arc Hierophant's: copper wire down its pillars, faces wi
 her old dead roots, and what they carried up the walls;
 and the town's: the market's price board and shelves, the yard's
 targets and practice arms, the barracks' spears, cloaks and horn,
-the temple's handprints and name tags.")
+the temple's handprints and name tags, a camp's
+tally of days and hung gear.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))
@@ -360,7 +374,7 @@ floor, is then 0.15 m deep and level with deep water's in the storey below.")
 pool stands this far out of the water, within a step.")
 (defparameter *materials*
   '(("floor" 0.45 0.42 0.38) ("wall" 0.62 0.6 0.56) ("ceiling" 0.32 0.31 0.3) ("stair" 0.4 0.46 0.56)
-    ("lava" 1.0 0.45 0.1) ("groove" 1.0 0.45 0.1) ("water" 0.2 0.36 0.45) ("shallows" 0.25 0.42 0.5) ("ice" 0.72 0.86 0.95)
+    ("lava" 1.0 0.45 0.1) ("coals" 0.8 0.3 0.1) ("barrier" 0.5 0.5 0.5) ("groove" 1.0 0.45 0.1) ("water" 0.2 0.36 0.45) ("shallows" 0.25 0.42 0.5) ("ice" 0.72 0.86 0.95)
     ("ice-rock" 0.55 0.68 0.78) ("snow" 0.78 0.82 0.86) ("phantom" 0.85 0.55 0.95) ("phantom-false" 0.85 0.55 0.95))
   "The colours every blueprint has; its MATERIAL lines add to them or replace them.")
 
@@ -562,6 +576,19 @@ nearest wall, which a pilaster would become.")
             ((string-equal op "lava")
              (list :lava (if args (parse-number (first args) line) *lava-depth*)
                    (if (second args) (parse-number (second args) line) *lava-surface*)))
+            ((string-equal op "coals")
+             ;; coals [DEPTH SURFACE]: lava's sunken cell filled with burning coals, a campfire's (liquids.lisp).
+             (list :lava (if args (parse-number (first args) line) *lava-depth*)
+                   (if (second args) (parse-number (second args) line) *lava-surface*) "coals"))
+            ((string-equal op "barrier")
+             ;; barrier Y0 Y1: solid and never drawn, for what is drawn some other way (the back of a lean-to).
+             (list :barrier (parse-height (arg 0) line) (parse-height (arg 1) line)))
+            ((string-equal op "lean-to")
+             ;; lean-to DIR HIGH LOW: a sheet of canvas on poles over the rectangle of cells drawn with it, HIGH at its
+             ;; open side and falling to LOW toward DIR, a wall (LEAN-TO-FACES). Drawn only: give its back a barrier.
+             (let ((dir (parse-direction (arg 0) line)) (high (parse-number (arg 1) line)) (low (parse-number (arg 2) line)))
+               (unless (< low high) (fail line NIL "A lean-to's high side is over its low one."))
+               (list :lean-to dir high low)))
             ((string-equal op "groove")
              ;; groove [SURFACE]: a dry pit's cells (the same cell's PIT) that lava may fill in
              ;; play, to SURFACE under the floor (an arena's channels, turn.lisp).
@@ -736,7 +763,7 @@ nearest wall, which a pilaster would become.")
                          (remove name (materials blueprint) :key #'first :test #'string=)))))
           ((string-equal key "remap") (need 2)
            (let ((from (string-downcase (first args))))
-             (when (member from '("lava" "groove" "water" "shallows") :test #'string=)
+             (when (member from '("lava" "coals" "groove" "water" "shallows") :test #'string=)
                (fail line NIL "~a can't be remapped: its boxes are the liquid." from))
              (setf (remaps blueprint)
                    (acons from (string-downcase (second args)) (remove from (remaps blueprint) :key #'car :test #'string=)))))
@@ -1335,7 +1362,7 @@ before the floor's.")
   "How long a landing may be, of its flight's width, for its sides to run on in the flight's courses with no
 plinth (DRESS-PLAN; as blocks.lisp's *LANDING-MOST*).")
 
-(defparameter *unskirted* '("beam" "platform" "bedding" "bunk" "mat")
+(defparameter *unskirted* '("beam" "platform" "bedding" "bunk" "mat" "bedroll")
   "The materials a box may be of that no plinth runs round (DRESS-PLAN): timber. Skirted in stone the town's beds
 stood in stone tubs and its counters on a stone base.")
 
@@ -2186,7 +2213,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                         (span r c (- base *border*) (if pit (- base (second pit)) base)
                               (or (second (action :floor actions)) "floor") T)
                         (when lava
-                          (span r c (- base (second lava)) (- base (third lava)) "lava" :liquid))
+                          (span r c (- base (second lava)) (- base (third lava)) (or (fourth lava) "lava") :liquid))
                         (let ((groove (action :groove actions)) (dry (action :pit actions)))
                           (when groove
                             (unless dry
@@ -2214,6 +2241,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                         (:deco (span r c (height (second a)) (height (third a)) (fourth a) NIL))
                         (:phantom (span r c (height (second a)) (height (third a))
                                         (if (fourth a) "phantom-false" "phantom") :phantom))
+                        (:barrier (span r c (height (second a)) (height (third a)) "barrier" :phantom))
                         (:door (span r c (+ base (third (connector-kind (second a)))) cap
                                      (border-wall blueprint rows r c) T)
                                ;; A window's sill: the wall under it, down through the floor slab.
@@ -2232,8 +2260,8 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                          (+ dx (nth-value 1 (col-span blueprint c1))) y1
                                          (+ dz (nth-value 1 (row-span blueprint r1)))))))
                        spans)
-              ;; Awnings and legs: one over each patch of cells drawn with one, whatever else they hold.
-              (dolist (kind '(:awning :legs))
+              ;; Awnings, lean-tos and legs: one over each patch of cells drawn with one, whatever else they hold.
+              (dolist (kind '(:awning :lean-to :legs))
                 (let ((seen (make-hash-table :test 'equal)))
                   (dotimes (r nr)
                     (dotimes (c nc)
@@ -2264,6 +2292,10 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                                            (list "beam" (awning-frame hx hz along (- eave mid) (- ridge mid))))
                                              do (box "deco_chamfer_" material NIL x0 (+ base hem) z0 x1 (+ base ridge) z1
                                                      (list :faces faces))))))
+                                  (:lean-to
+                                   (destructuring-bind (dir high low) (rest action)
+                                     (loop for (material faces) in (lean-to-faces (/ (- x1 x0) 2) (/ (- z1 z0) 2) dir high low)
+                                           do (box "deco_chamfer_" material NIL x0 base z0 x1 (+ base high) z1 (list :faces faces)))))
                                   (:legs
                                    (destructuring-bind ((top material out) (dx dz))
                                        (list (rest action)
@@ -2988,6 +3020,36 @@ rafters over it, 0.75 m in from either end and in the middle."
                     append (loop for s in '(1 -1)
                                  ;; Under the canvas's sag.
                                  append (pole-faces (at u (- ridge 0.18) 0) (at u (- eave 0.16) (* s (- hv p))))))))))
+
+(defun lean-to-faces (hx hz dir high low)
+  "A lean-to's canvas and its poles, (MATERIAL FACES) each, HX by HZ metres each way from its middle, heights over the
+floor less half of HIGH: open and HIGH at one side, falling to LOW 0.15 m short of the other, DIR, clear of a wall's
+skirting, sagging a little; a hem hangs from both ends."
+  (let* ((thin 0.008) (p *awning-pole*) (mid (/ high 2))
+         (hu (if (member dir '(:west :east)) hz hx)) (hv (if (member dir '(:west :east)) hx hz))
+         (length (- (* 2 hv) 0.15)) (faces ()) (poles ()))
+    (labels ((at (u y f)            ; F from the open side, 0, to the low one, 1
+               (let ((v (- (* f length) hv)) (y (- y mid)))
+                 (ecase dir
+                   (:west (list (- v) y u)) (:east (list v y u)) (:north (list u y (- v))) (:south (list u y v)))))
+             (sheet (&rest corners)
+               (let ((nudge (mapcar (lambda (x) (* thin x)) (first (flat-face corners)))))
+                 (push (flat-face (mapcar (lambda (c) (mapcar #'+ c nudge)) corners)) faces)
+                 (push (flat-face (mapcar (lambda (c) (mapcar #'- c nudge)) corners) T) faces)))
+             (height (f) (- high (* f (- high low)) (* *awning-sag* 4 f (- 1 f))))
+             (pole (from to) (setf poles (append (pole-faces from to) poles))))
+      (loop with n = 6
+            for i below n for f0 = (/ i n) for f1 = (/ (1+ i) n)
+            do (sheet (at (- hu) (height f0) f0) (at hu (height f0) f0) (at hu (height f1) f1) (at (- hu) (height f1) f1)))
+      (sheet (at (- hu) (- high 0.16) 0) (at hu (- high 0.16) 0) (at hu high 0) (at (- hu) high 0))
+      (sheet (at (- hu) 0.08 1) (at hu 0.08 1) (at hu low 1) (at (- hu) low 1))
+      (let ((front 0.03) (back 0.96))
+        (dolist (u (list (- p hu) (- hu p)))
+          (pole (at u 0.0 front) (at u (- high 0.05) front))
+          (pole (at u 0.0 back) (at u low back))
+          (pole (at u (- high 0.08) front) (at u (- low 0.03) back)))
+        (pole (at (- 0.02 hu) (- high 0.1) front) (at (- hu 0.02) (- high 0.1) front))))
+    (list (list "canvas" (nreverse faces)) (list "beam" poles))))
 
 (defun write-glb (path blueprint boxes empties extras)
   (let ((blob (octets))

@@ -119,6 +119,20 @@ its first draws, so the generator knows it before the level is built (LEVEL-CACH
           (factions (mapcar #'first *factions*)))
       (values kind (nth (random (length factions) random) factions)))))
 
+(defvar *camp-holder-override* NIL "A faction to hold every camp built off a run's levels (the gallery's), for a look at it.")
+
+(defun camp-holder ()
+  "The faction whose camp the level being built has, known as its room is placed so its banner and belongings can stand
+in it: the captors PLACE-FACTION-ENCOUNTERS draws, by the same draws. Off a level with one, the first."
+  (or (and (encounter-depth-p)
+           (let ((random (encounter-random *last-level-seed*)))
+             (multiple-value-bind (kind faction) (draw-encounter random)
+               (when (eq kind :camp)
+                 (let ((rivals (faction-rivals faction)))
+                   (nth (random (length rivals) random) rivals))))))
+      *camp-holder-override*
+      (first *banner-factions*)))
+
 (defun place-faction-encounters (container)
   "The level's encounter, if any (see above), drawn from its seed."
   (clrhash *encounter-group*)

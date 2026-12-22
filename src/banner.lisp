@@ -135,6 +135,8 @@ it, they show brighter than it: right for cloth hanging off it, but a carving lo
 gallery's, the first)."
   (let ((quarter (find who *quarters* :key #'fifth :test #'string-equal)))
     (cond (quarter (second quarter))
+          ;; Who holds the camp the block is (encounters.lisp).
+          ((string-equal who "holder") (camp-holder))
           ((and *settlement* (string-equal who "watch")) (settlement-faction *settlement*))
           (T (first *banner-factions*)))))
 

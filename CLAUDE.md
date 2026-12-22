@@ -6246,6 +6246,30 @@ tools/assemble_props.py $L/ash $L/decals/new - - - - - - - ash-hands=1.35 ash-ha
 tools/make_ash_prints.py --flat $L/decals/new.png 112
 ```
 
+**The factions' camps** (`camp-stockade`; `camp-post` still as it was): a campfire in a pit of burning `coals` (a liquid kind that burns as lava
+does, its death "a campfire"), the logs, flame, light and crackle the prop `campfire`, whose `:ring` stands its `fire-stone-<n>`s round it; two canvas
+`lean-to`s, solid by a `barrier`, over bedrolls (surface `bedroll`, laid on each box its own way, `*own-textured*`, blocks.lisp, since the generator
+turns the room); `camp-pot`, `drying-boots`, `pack`s, `camp-gear`; and for the captive a `water-bowl` just out of reach and `day-marks`. Whose camp it
+is shows: `banner holder`, and the props `holder-light` and `holder-thing`, `:by-holder` in `*prop-kinds*`, take the faction `camp-holder`
+(encounters.lisp) foretells as the room is placed, by the draws `place-faction-encounters` makes after. To look at one, `(setf
+*camp-holder-override* :deepwardens)` and `(show-block "camp-stockade" nil t)`; with its people, run seeds 45, 56 and 21 with the town at depth 3
+and `*camp-blocks*` cut to it (the Company's, the Temple's, the Wardens'):
+
+```bash
+P=art/prompts; L=/tmp/camp; mkdir -p $L/props $L/decals; PAL="--palette art/style/palette.txt"
+tools/gen_image.py art/camp/camp.png --prompt "$(cat $P/camp.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/guard/turnaround-2.png --ref art/town/barracks-1.png --size 1536x1024 -n 2
+for t in canvas coals; do tools/gen_image.py art/textures/$t.png --prompt-file $P/texture-$t.txt --ref art/style/anchor.png --size 1024x1024 -n 1; done   # kept as canvas-1.png, coals-1.png
+tools/make_texture.py art/textures/canvas-1.png data/textures/canvas --metres 3 --brightness 0.8 --contrast 1.2 $PAL
+tools/make_texture.py art/textures/coals-1.png data/textures/coals --metres 2 --brightness 0.9 $PAL
+tools/make_barracks.py bedroll art/textures/bedding-1.png data/textures/bedroll.png && tools/restyle.py $PAL data/textures/bedroll.png
+python3 tools/slice_frames.py art/camp/camp-1.png $L --pixel 1 --filter box --anchor bottom camp:10
+tools/assemble_props.py $L/camp $L/props/new campfire=0.45 camp-pot=0.5 water-bowl=0.2 pack=0.65 drying-boots=0.6 fire-stone-1=0.2 fire-stone-2=0.24 fire-stone-3=0.14 - - --flame art/torch/strips/flame --flame-scale 2.3 --flame-on 'campfire@0.45*1.25' --mute camp-pot=0.7,0.75 --mute pack=0.7,0.75 --mute drying-boots=0.7,0.8 --mute fire-stone-1=0.6,0.7 --mute fire-stone-2=0.6,0.7 --mute fire-stone-3=0.6,0.7 --mute water-bowl=0.7,0.8
+tools/make_ash_prints.py --lines art/camp/camp-1.png $L/marks.png 926 522 1226 1012
+python3 tools/slice_frames.py $L/marks.png $L --pixel 1 --filter box --anchor bottom marks:10
+tools/assemble_props.py $L/marks $L/decals/new - - - - - - - - day-marks=0.95 camp-gear=0.95 --mute camp-gear=0.75,0.8
+tools/make_ash_prints.py --flat $L/decals/new.png 66   # then its first 66 pixels at 0.65 of their brightness, before restyle.py
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 
@@ -6740,7 +6764,7 @@ the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave,
 is never what a spawn or pickup in the cell stands on, which is the highest `box`; no cornice runs under it, and a string
 course runs on along its front), `awning EAVE RIDGE [HEM]` (a tent roof of canvas over every cell drawn with it, whatever their
 characters, a rectangle in all: two slopes from RIDGE sagging to EAVE, a strip hanging from there to HEM (0.3 m), its gable ends closed, a
-sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `legs Y1 [MATERIAL OUT]` (a thin leg, drawn only, up to Y1 at each corner of the rectangle of cells drawn with it, OUT past it, -0.05: a table's, a bed's), `nudge DX DZ` (the boxes, legs and prop of these cells moved off the grid: furniture stood against a wall, clear of its skirting, 0.1 m deep, which runs on behind it), `phantom Y0 Y1 [false]` (an invisible
+sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `legs Y1 [MATERIAL OUT]` (a thin leg, drawn only, up to Y1 at each corner of the rectangle of cells drawn with it, OUT past it, -0.05: a table's, a bed's), `lean-to DIR HIGH LOW` (a sheet of canvas on poles over a rectangle of cells, open at HIGH and falling to LOW toward DIR, a wall; drawn only), `barrier Y0 Y1` (solid, never drawn), `coals [DEPTH SURFACE]` (lava's pit filled with a campfire's coals), `nudge DX DZ` (the boxes, legs and prop of these cells moved off the grid: furniture stood against a wall, clear of its skirting, 0.1 m deep, which runs on behind it), `phantom Y0 Y1 [false]` (an invisible
 platform, solid but never drawn, outlined by stars; `false`, the stars alone: src/phantoms.lisp; give its cells `open`, or each
 gets a floor slab at the storey's floor), `door KIND`, `stairs DIR Y0 Y1
 [material]` (the region of that character climbs toward DIR, in risers of at most 0.45 m),
