@@ -45,7 +45,7 @@ legend
   x prop crate                  ; the Company's goods, stacked as offerings (props.lisp)
   k prop barrel
   a prop sacks
-  m spawn any north 30
+  m spawn any-ogre north 30
   M spawn any-ogre north 30
   i spawn any north
   $ pickup floor
