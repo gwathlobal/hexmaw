@@ -6074,6 +6074,23 @@ tools/assemble_props.py $L/pyre $L/decals/new burnt-shadow=2.2 burnt-shadow-knee
 tools/assemble_props.py $L/pyre $L/props/new - - - - burnt-stake=1.95 ash-heap=0.5 grey-robes=0.6 firewood=0.8 --mute burnt-stake=0.5,0.62 --mute firewood=0.7,0.75 --mute ash-heap=0.6,0.8 --mute grey-robes=0.6,0.8
 ```
 
+The Archnecromancer's (`arena-crypt`, whose keeper he was: he keeps it tidy and lets none of its dead rest): two rows of
+graves down each side wall, `sealed-niche` and `shroud-niche` on the west, `broken-niche` (burst from inside) on the east, `name-plates` scraped bare,
+on the floor `dead-shoes`, `open-coffin`, `grave-tools`, and by each bier `corpse-candles`, a lamp each (`:light`), which his turn's
+gutter leaves burning, so they show the biers in the dark. No bones among it: a bone heap there is a corpse he can raise
+or burst. A burst's green light still reads by a candle's: it is much brighter, with motes streaming in and a crimson ring. A
+cell lays one decal, so the upper row of graves stands on the floor cells before the wall. The niches' stone is tinted to the
+wall's, not what lies in them:
+
+```bash
+P=art/prompts; L=/tmp/crypt; mkdir -p $L/props $L/decals
+tools/gen_image.py art/lair/crypt.png --prompt "$(cat $P/lair-crypt.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/wall-stone-2.png --ref art/decals/niches-2.png --ref art/props/sheet-1.png --ref art/lair/pyre-1.png --size 1536x1024 -n 2
+tools/tint_chips.py art/lair/crypt-1.png $L/crypt-tinted.png
+python3 tools/slice_frames.py $L/crypt-tinted.png $L --pixel 1 --filter box --anchor bottom crypt:8
+tools/assemble_props.py $L/crypt $L/decals/new sealed-niche=0.76 shroud-niche=0.76 broken-niche=1.05 name-plates=0.95 - - - - --mute name-plates=0.7,0.75
+tools/assemble_props.py $L/crypt $L/props/new - - - - corpse-candles=0.95 dead-shoes=0.35 open-coffin=1.95 grave-tools=1.25 --mute open-coffin=0.75,0.8 --mute grave-tools=0.7,0.8 --mute dead-shoes=0.7,0.85
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 

@@ -4,6 +4,11 @@
 ; crowds it (each bier a zone `bier`, *LEVEL-ZONES*). Its dead lie round each bier (DRESS-ARENA).
 ; Sarcophagi 0.8 m high and a pillar in the middle are cover from its skulls; a pickup on a block in each
 ; corner by the door.
+; Dressed as a crypt its keeper keeps tidy and lets nobody rest in: burial niches down both walls, filled on
+; the west, broken open from inside on the east, name plates scraped bare, the dead's shoes in rows, his own
+; coffin, never used, his spades; and by each bier candles burning green, which his turn doesn't put out as it
+; does the torches (turn.lisp's gutter), so they show where he may come up. None of it is solid, and none
+; of it bones: the heaps on the floor are his to raise.
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 5 5
 storeys 2
@@ -23,28 +28,41 @@ legend
   U box 0 0.4 dais, zone bier
   S box 0 0.8 sarcophagus
   R box 0 0.8 dais, pickup reward
+  H banner relief-black-sun 8.1     ; the old cult's emblem, on the floor before its wall so the band breaks behind it
+  t torch 3.7                       ; on the back of the pillar, square on to the emblem's wall
+  a wall, decal sealed-niche 0.5    ; the lower row of graves
+  b wall, decal shroud-niche 0.5
+  c wall, decal broken-niche 0.55
+  A decal shroud-niche 1.5          ; and the upper, on the floor before the wall: a cell lays one decal
+  D decal sealed-niche 1.5
+  I decal broken-niche 1.65
+  m wall, decal name-plates 1.2
+  C prop corpse-candles
+  E prop dead-shoes
+  F prop open-coffin
+  G prop grave-tools
 
 plan 0
-########T######################T########
-#......................................#
+########T####m############m####T########
+#..................HH.......F..........#
 #................BBBBBB................#
-T................BBBBBB................T
+T..............C.BBBBBB.C..............T
 #......................................#
-#......................................#
+aA....................................Ic
 #...........SSSS........SSSS...........#
-#......................................#
-#......................................#
+bD....................................Dc
+#.................t..t.................#
 #...UUUU.........oooooo.........UUUU...#
 T...UUUU.........oooooo.........UUUU...T
 #...UUUU.........oooooo.........UUUU...#
+bA.....C........................C.....Ic
 #......................................#
-#......................................#
-#...........SSSS........SSSS...........#
-#......................................#
+aA..........SSSS........SSSS..........Ic
+#.........C..................C.........#
 #....UUUUUU..................UUUUUU....#
 T....UUUUUU..................UUUUUU....T
 #......................................#
-#RR..................................RR#
+#RR.....E..E..................G......RR#
 #################ssssss#################
 
 plan 1

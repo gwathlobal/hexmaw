@@ -1,0 +1,24 @@
+A sprite sheet of eight pieces of dungeon dressing for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: the CRYPT of an old necromancer who was once its keeper. He keeps it neat, and lets none of its dead rest. Everything is old, dusty, tidy and cold.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. The dungeon's wall stone: pieces 1, 2 and 3 are cut into THIS stone, so draw their stone in its grey-brown colours.
+3. Burial niches from another part of the dungeon: how a niche is cut into a wall. Do not copy their colour.
+4. The game's candles, crate and barrel: the scale of detail of things that stand on the floor.
+5. An earlier sheet of the same kind for another room: the same layout. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: four columns and two rows, every cell the same size. Nothing crosses a cyan line, clear magenta all round each piece. No readable text, no cast shadows, no glow round anything. NO loose bones, NO skulls, NO skeletons anywhere on this sheet.
+
+Row 1, four pieces that lie on a WALL, each seen perfectly flat-on, no wall drawn behind. Pieces 1, 2 and 3 are burial niches of EXACTLY the same size and shape: a long low rectangle two and a half times as wide as it is tall, in a plain narrow frame of cut stone, as wide as its cell.
+1. A SEALED niche: closed by one flat stone slab, a small iron ring at each end, a shallow panel in the middle where a name was, chiselled away to rough stone.
+2. An OCCUPIED niche: open and dark inside, a body lying along it from end to end wrapped wholly in a dusty grey burial shroud tied with cord in four places. Only cloth to be seen.
+3. A niche BROKEN OPEN FROM INSIDE: empty and pitch black within, the slab burst outward: only jagged pieces of it left standing along the bottom edge and in one corner, cracks through the frame, a torn strip of grey shroud hanging over the edge.
+4. NAME PLATES: nine small tarnished bronze plates screwed to the wall in three neat rows of three, every one scraped bare and scratched, one hanging crooked by a single screw.
+
+Row 2, four pieces that stand on the FLOOR, each seen from eye height, standing on the bottom of its cell, no floor drawn.
+5. CORPSE CANDLES: a cluster of seven tall thin candles of different heights, the tallest three times as tall as the shortest, yellowish-white wax run down into one mass at the foot, each burning with a small pointed flame of BRIGHT SICKLY GREEN with a pale yellow-green heart. No smoke, no halo.
+6. SHOES: five pairs of worn old shoes and boots of different people, a child's pair among them, set out side by side in one perfectly straight neat row, toes to the viewer. Very wide and low.
+7. A COFFIN STANDING UPRIGHT and open, seen from the front: a tall six-sided coffin of fine dark polished wood with tarnished bronze edges, its inside lined with faded moss-green quilted cloth, EMPTY, its lid leaning beside it. It fills the height of the cell.
+8. GRAVEDIGGER'S TOOLS leaning together: two spades and a pick stood upright against each other, a neat coil of rope at their feet and a bronze hand bell beside it.
+
+Dark, muted, dusty colours: grey-brown stone, grey linen, dark wood, tarnished bronze. The only bright colour anywhere is the green of the candle flames. Each piece must read clearly by its silhouette.

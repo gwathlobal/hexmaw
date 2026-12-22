@@ -5,6 +5,7 @@
     tools/tint_chips.py art/lair/pit-1.png /tmp/lair/pit-tinted.png
     tools/tint_chips.py art/lair/post-2.png /tmp/lair/post-tinted.png
     tools/tint_chips.py art/lair/pyre-1.png /tmp/lair/pyre-tinted.png
+    tools/tint_chips.py art/lair/crypt-1.png /tmp/lair/crypt-tinted.png
 
 The generator drew pale grey chips round each, which stood out from the dark red pillars and grey
 walls. Each piece's figure is outlined by hand below, in the sheet's pixels (none for a piece that is
@@ -44,6 +45,12 @@ PIECES = {'rift-2': [
     # The tally, lifted off its tablet (MARKS), and the broken crown, on the pillars.
     ("data/textures/pillar-stone.png", (4, 4, 380, 508), None),
     ("data/textures/pillar-stone.png", (774, 4, 1146, 508), None),
+], 'crypt-1': [
+    # The burial niches, on the walls: their stone, not what lies in them.
+    ("data/textures/wall-stone.png", (4, 4, 380, 508), None),
+    ("data/textures/wall-stone.png", (390, 4, 762, 508), [(422, 190), (728, 190), (728, 304), (422, 304)]),
+    ("data/textures/wall-stone.png", (774, 4, 1146, 508),
+     [(804, 190), (1112, 190), (1112, 290), (1078, 330), (1048, 402), (1015, 370), (990, 304), (804, 304)]),
 ]}
 
 # Scratches the generator drew on a tablet of stone, wanted alone: (cell, the boxes they lie in). What is

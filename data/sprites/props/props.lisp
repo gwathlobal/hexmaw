@@ -1,7 +1,7 @@
 ;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 127 :gap 0
- :frames 174
+ :frames 178
  :columns 64 :rows 3
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
@@ -70,4 +70,8 @@
           ("burnt-stake" 170 1 0.695 1.953)
           ("ash-heap" 171 1 0.562 0.5)
           ("grey-robes" 172 1 0.453 0.594)
-          ("firewood" 173 1 0.609 0.797)))
+          ("firewood" 173 1 0.609 0.797)
+          ("corpse-candles" 174 1 0.375 0.953)
+          ("dead-shoes" 175 1 0.555 0.344)
+          ("open-coffin" 176 1 0.648 1.953)
+          ("grave-tools" 177 1 0.484 1.25)))
