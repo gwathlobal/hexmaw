@@ -908,7 +908,7 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
            ("medallion-corner" . "wyrm-spiral-corner") ("spiral" . "wyrm-spiral") ("relief" . "relief-eye-wyrm"))
     (:maw ("wall" . "maw-wall") ("frieze" . "maw-frieze") ("floor" . "maw-floor") ("mosaic" . "maw-gutter")
           ("ceiling" . "maw-dark") ("coffers" . "maw-dark") ("pillar" . "maw-pillar") ("beam" . "maw-pillar")
-          ("stone" . "maw-stone") ("stair" . "maw-stair") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
+          ("stone" . "maw-stone") ("rib" . "maw-stone") ("stair" . "maw-stair") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
           ("marble-white" . "maw-pillar") ("marble-black" . "maw-dark") ("spiral" . "maw-floor")
           ;; No reliefs: their pictures are carved in the plain wall's stone.
           ("relief" . "maw-wall")
@@ -1030,6 +1030,10 @@ wall more than half the time; and its rock is banded rock (`rock-strata`) while 
     (let ((floor (cdr (assoc "stair-floor" *block-theme* :test #'string-equal))))
       (when (and floor (string-equal (getf piece :material) "stair") (not (tread-piece-p piece)))
         (setf material floor)))
+    ;; A rib and its corbels (blueprint.lisp's `dress ribs`) take the theme's "rib" if it has one.
+    (let ((rib (cdr (assoc "rib" *block-theme* :test #'string-equal))) (name (or (getf piece :name) "")))
+      (when (and rib (or (prefixp "rib_" name) (prefixp "deco_chamfer_rib_" name)))
+        (setf material rib)))
     (if (string-equal material "relief")
         (let ((at (funcall world (tlocation (getf piece :transform)))))
           (if (and (eq *level* :generated) (<= *relief-chance* (point-roll at 0)))

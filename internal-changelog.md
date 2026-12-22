@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The maw's ribs and their corbels have plain dressed undersides, not slices of the ceiling's flags, which hid them against the roof (`rib_` pieces, a theme's `"rib"` material).
 - A cornice runs on over open water (`dress-plan`'s `over-water-p`): a canal's stopped on the lintel at each bank, and the pool's columns had none. The maw's plinths and plain cornices (`stone`, now `maw-stone`) have plain dressed tops and undersides, not slices of the flags.
 - The maw's treads and kerbs are whole stones from end to end (`fitted-course`): their courses started anywhere in the texture, so a kerb's corner cut a stone or left a sliver after a joint.
 - The coping round water (the pool, cistern, shaft and canals) is kerbstones: its slabs fold over the edge and down the floor's front (`*kerb-out*`, `*kerb-down*`), where a 6 cm skin lay over a front with the floor's joints.

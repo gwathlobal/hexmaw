@@ -1453,7 +1453,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                               (rib-clear-p blueprint k dir face (second other) p width y1))
                       do (let ((a0 (- p (/ width 2))) (a1 (+ p (/ width 2))) (under (- y1 height)))
                            (dress-box box dir face (- (second other) face) a0 a1
-                                      (+ base under) (+ base y1) material T)
+                                      (+ base under) (+ base y1) material T "rib_")
                            ;; A corbel under each end, against its pilaster, cut off at 45°: the
                            ;; rib springs from the pilaster rather than resting on its top.
                            (when (plusp corbel)
@@ -1463,8 +1463,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                (loop for (f0 f1 corner) in (list (list near0 (+ near0 corbel) :left)
                                                                  (list (- far0 corbel) far0 :right))
                                      do (if ns
-                                            (funcall box "deco_chamfer_" material NIL a0 y0 f0 a1 y1 f1 (list :chamfer :x corner))
-                                            (funcall box "deco_chamfer_" material NIL f0 y0 a0 f1 y1 a1 (list :chamfer :z corner))))))
+                                            (funcall box "deco_chamfer_rib_" material NIL a0 y0 f0 a1 y1 f1 (list :chamfer :x corner))
+                                            (funcall box "deco_chamfer_rib_" material NIL f0 y0 a0 f1 y1 a1 (list :chamfer :z corner))))))
                            (push (cons pilaster under) rested)
                            (push (cons other under) rested)
                            (push (list dir face a0 a1 under) breaks)
@@ -1559,14 +1559,14 @@ wall's band there is a gap piece, as behind one on a square wall."
                                                  (when (> a1 (+ t1 1e-3)) (list (cons t1 a1)))))))
     left))
 
-(defun dress-box (box dir face depth a0 a1 y0 y1 material solid)
+(defun dress-box (box dir face depth a0 a1 y0 y1 material solid &optional (prefix (if solid "" "deco_")))
   "A box of trim DEPTH out into the room from the face at FACE (looked onto from DIR's side),
-A0 to A1 along it, Y0 to Y1 up, through BOX (BLUEPRINT-GEOMETRY's)."
+A0 to A1 along it, Y0 to Y1 up, through BOX (BLUEPRINT-GEOMETRY's), its name starting with PREFIX."
   (let* ((into (if (member dir '(:north :west)) depth (- depth)))
          (f0 (min face (+ face into))) (f1 (max face (+ face into))))
     (if (member dir '(:north :south))
-        (funcall box (if solid "" "deco_") material solid a0 y0 f0 a1 y1 f1)
-        (funcall box (if solid "" "deco_") material solid f0 y0 a0 f1 y1 a1))))
+        (funcall box prefix material solid a0 y0 f0 a1 y1 f1)
+        (funcall box prefix material solid f0 y0 a0 f1 y1 a1))))
 
 (defun rib-clear-p (blueprint k dir from to p width ceiling)
   "True if every cell under a rib WIDTH wide at P along DIR's faces, from FROM to TO across, is
