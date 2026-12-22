@@ -1213,6 +1213,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
          (nr (length rows)) (nc (length (aref rows 0)))
          (runs (make-hash-table :test 'equal))      ; (feature dir face y0 y1) -> ((a0 . a1) ...)
          (plug-runs (make-hash-table :test 'equal)) ; the same, across doorways
+         (way-runs (make-hash-table :test 'equal))  ; and of those, across the ways through,
+         (window-runs (make-hash-table :test 'equal)) ; and across window spots
          (torches (make-hash-table :test 'equal))   ; (dir face) -> torch cells' middles along it
          (band-cuts (make-hash-table :test 'equal))) ; (dir face) -> tall hangings' middles along it
     (labels ((covers (rr cc y0 y1)
@@ -1281,7 +1283,16 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                        while (<= (+ p (/ width 2)) (+ a1 1e-3))
                                        when (and (<= (- a0 1e-3) (- p (/ width 2)))
                                                  (notany (lambda (tz) (< (abs (- tz p)) *pilaster-torch-reach*)) near))
-                                         collect p))))))
+                                         collect p)))))
+             (across-p (p width pieces)
+               ;; True if a pilaster WIDTH wide at P stands across any of PIECES, (a0 . a1) each.
+               (some (lambda (r) (and (< (car r) (+ p (/ width 2))) (> (cdr r) (- p (/ width 2))))) pieces))
+             (standing-spots (key dir face width)
+               ;; Where KEY's pilasters stand for good: a window's spot counts as the wall it mostly is,
+               ;; or the metre of wall between two had none, but one across a spot goes with its plug.
+               (let ((windows (gethash key window-runs)))
+                 (remove-if (lambda (p) (across-p p width windows))
+                            (pilaster-spots (merge-runs (append windows (gethash key runs))) dir face)))))
       ;; A parapet's face over a drop (a gallery's): the plinth runs on along its foot there too, from
       ;; the end it wraps round, as along its face on the floor's side. It stopped at the corner.
       (let ((plinth (spec-of :plinth)))
@@ -1405,8 +1416,13 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                              (note name dir face y0 y1 lo hi)))
                                           ;; A doorway: what its plug's face would have.
                                           ((and plug-box (action :door (char-actions blueprint (char (aref rows rr) cc))))
-                                           (push (cons a0 a1) (gethash (list name dir face y0 y1) plug-runs))))))))))))
+                                           (push (cons a0 a1) (gethash (list name dir face y0 y1) plug-runs))
+                                           (push (cons a0 a1)
+                                                 (gethash (list name dir face y0 y1)
+                                                          (if (equal (second (action :door (char-actions blueprint (char (aref rows rr) cc)))) "window")
+                                                              window-runs way-runs)))))))))))))
       (let ((pilasters ())    ; (dir face p width depth y1 material) each
+            (plug-pilasters ()) ; and those across a doorway or a window's spot, for its plug
             (cornices ()))    ; (dir face depth y0 y1 material runs) each
         (maphash
          (lambda (key pieces)
@@ -1416,7 +1432,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                     (depth (if (member name '(:pilasters :band)) (third numbers) (second numbers)))
                     (merged (merge-runs pieces)))
                (if (eq name :pilasters)
-                   (dolist (p (pilaster-spots merged dir face))
+                   (dolist (p (standing-spots key dir face (second numbers)))
                      (push (list dir face p (second numbers) depth y1 material) pilasters))
                    (if (eq name :cornice)
                        (push (list dir face depth y0 y1 material merged) cornices)
@@ -1435,20 +1451,43 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                  (apply box "deco_bandgap_" rest))
                                                dir face depth a0 a1 (+ base y0) (+ base y1) material NIL)))))))))
          runs)
+        ;; A pilaster where a doorway's or window's wall, shut, would have one that it hasn't now.
+        (when plug-box
+          (maphash
+           (lambda (key pieces)
+             (destructuring-bind (name dir face y0 y1) key
+               (declare (ignore y0))
+               (when (eq name :pilasters)
+                 (let* ((spec (spec-of name)) (numbers (cddr spec)) (width (second numbers))
+                        (old (standing-spots key dir face width)))
+                   (dolist (p (pilaster-spots (merge-runs (append pieces (gethash key runs))) dir face))
+                     (when (and (notany (lambda (q) (near q p)) old)
+                                (across-p p width pieces))
+                       (push (list dir face p width (third numbers) y1 (second spec)) plug-pilasters)))))))
+           plug-runs))
         ;; Ribs: a beam from each pilaster on a north or west face to the one facing it. It rests on
         ;; both pilasters, which stop under it, and runs on into the walls, the cornice breaking round
         ;; it, so the timber is carried by stone rather than ending in the frieze.
+        ;; A window's spot carries one too: its top, wall whether it opens or not, is under the rib.
         (let ((ribs (find "ribs" (dress blueprint) :key #'first :test #'string-equal))
+              (carriers (append pilasters
+                                (remove-if (lambda (pilaster)
+                                             (destructuring-bind (dir face p width depth y1 material) pilaster
+                                               (declare (ignore depth material))
+                                               (loop for (name d f nil y) being the hash-keys of way-runs using (hash-value ways)
+                                                     thereis (and (eq name :pilasters) (eq d dir) (near f face) (near y y1)
+                                                                  (across-p p width ways)))))
+                                           plug-pilasters)))
               (rested ())     ; (pilaster . the rib's underside) each
               (breaks ()))    ; (dir face a0 a1 y0) each: a rib's end in a wall
           (when ribs
             (destructuring-bind (material height span &optional (corbel 0.0)) (rest ribs)
-              (loop for pilaster in pilasters
+              (loop for pilaster in carriers
                     for (dir face p width depth y1) = pilaster
                     for other = (find-if (lambda (q) (and (eq (first q) (if (eq dir :north) :south :east))
                                                           (near (third q) p) (near (sixth q) y1)
                                                           (< face (second q) (+ face span 1e-3))))
-                                         pilasters)
+                                         carriers)
                     when (and (member dir '(:north :west)) other
                               (rib-clear-p blueprint k dir face (second other) p width y1))
                       do (let ((a0 (- p (/ width 2))) (a1 (+ p (/ width 2))) (under (- y1 height)))
@@ -1469,6 +1508,13 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                            (push (cons other under) rested)
                            (push (list dir face a0 a1 under) breaks)
                            (push (list (first other) (second other) a0 a1 under) breaks)))))
+          (loop for (dir face p width depth y1 material) in plug-pilasters
+                for under = (cdr (assoc-if (lambda (q) (and (eq (first q) dir) (near (second q) face) (near (third q) p) (near (sixth q) y1)))
+                                           rested))
+                do (let ((plug (lambda (prefix material solid &rest coords)
+                                 (apply plug-box dir prefix material solid coords))))
+                     (dress-box plug dir face depth (- p (/ width 2)) (+ p (/ width 2)) base (+ base (or under y1)) material T)
+                     (pilaster-base plug dir face p width depth)))
           (loop for pilaster in pilasters
                 for (dir face p width depth y1 material) = pilaster
                 do (dress-box box dir face depth (- p (/ width 2)) (+ p (/ width 2))
@@ -1488,33 +1534,18 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                          (setf from (max from c1)))
                               (when (> a1 (+ from 1e-3))
                                 (dress-box box dir face depth from a1 (+ base y0) (+ base y1) material T))))))
-        ;; Across the doorways, for their plugs: the plinth and cornice where the opening is, and
-        ;; a pilaster where the wall, shut, would have one that it hasn't now (no rib: the one
-        ;; facing it stands to the ceiling).
+        ;; Across the doorways, for their plugs: the plinth and cornice where the opening is.
         (when plug-box
           (maphash
            (lambda (key pieces)
              (destructuring-bind (name dir face y0 y1) key
                (let* ((spec (spec-of name)) (material (second spec)) (numbers (cddr spec))
                       (plug (lambda (prefix material solid &rest coords)
-                              (apply plug-box dir prefix material solid coords)))
-                      (merged (merge-runs pieces)))
-                 (ecase name
-                   ((:plinth :cornice :band)
-                    (loop for (a0 . a1) in merged
-                          do (dress-box plug dir face (if (eq name :band) (third numbers) (second numbers))
-                                        a0 a1 (+ base y0) (+ base y1) material (eq name :cornice))))
-                   (:pilasters
-                    (let* ((wall (merge-runs (gethash key runs)))
-                           (old (pilaster-spots wall dir face))
-                           (width (second numbers)))
-                      (dolist (p (pilaster-spots (merge-runs (append pieces (gethash key runs))) dir face))
-                        (when (and (notany (lambda (q) (near q p)) old)
-                                   (some (lambda (r) (and (< (car r) (+ p (/ width 2))) (> (cdr r) (- p (/ width 2)))))
-                                         merged))
-                          (dress-box plug dir face (third numbers) (- p (/ width 2)) (+ p (/ width 2))
-                                     (+ base y0) (+ base y1) material T)
-                          (pilaster-base plug dir face p width (third numbers))))))))))
+                              (apply plug-box dir prefix material solid coords))))
+                 (unless (eq name :pilasters)
+                   (loop for (a0 . a1) in (merge-runs pieces)
+                         do (dress-box plug dir face (if (eq name :band) (third numbers) (second numbers))
+                                       a0 a1 (+ base y0) (+ base y1) material (eq name :cornice)))))))
            plug-runs))))))
 
 (defparameter *hanging-half-width* 2.0
