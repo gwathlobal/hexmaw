@@ -1,0 +1,24 @@
+A sprite sheet of eight pieces of dungeon dressing for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: the flooded hall of a blind order of storm-priests, who learned to catch lightning and keep it in water and copper, and who had their eyes sewn shut when they joined. Nobody living or dead is shown. Everything is old, damp, green with age and quiet.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. The priest whose hall this is: his crown of iron spikes is the crown of piece 6, his copper wire is the wire of all these pieces. Do not draw him.
+3. The dungeon's pillar stone. Do NOT draw a wall behind any piece.
+4. The dungeon's wall stone: the faces in pieces 2 and 3 are carved of THIS grey-brown stone.
+5. An earlier sheet of the same kind for another room: the same scale of detail, layout and mood. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: four columns and two rows, every cell the same size. Nothing crosses a cyan line, clear magenta all round each piece. No text, no cast shadows, no glow spreading round anything. NO lightning bolts, NO zigzag signs, NO burn marks, NO skulls, NO bones anywhere on this sheet.
+
+Row 1. Pieces 1, 2 and 3 lie on a WALL, each seen perfectly flat-on, no wall drawn behind; piece 4 stands on the FLOOR.
+1. COPPER WIRE nailed down a pillar: a thick rope of three twisted old copper wires, green with verdigris, coming down from a big copper stud at the top, held by a dozen small iron staples, wandering a little from side to side, thinner wires branching off it and coming back to it, all of it running on down to the bottom edge of the cell. It fills the height of the cell; about a third as wide as tall.
+2. A carved STONE FACE, larger than life, a high relief cut off at the hair and the chin: a calm shaven man's face, mouth closed, both EYES SEWN SHUT with thick crossed stitches of real copper wire, thin green streaks of verdigris run down from them over the cheeks.
+3. A second STONE FACE in the same way, an old woman's, thin and hollow-cheeked, EYES SEWN SHUT with copper wire, a crack across the brow.
+4. A STORM JAR: a big round-bellied clay jar as high as a man's waist, bound in three broad copper bands, a copper rod standing up out of its sealed neck with a ball on it, copper wire wound round the neck; through a row of small round glass windows in its belly shows a pale YELLOW light.
+
+Row 2, four pieces that stand on the FLOOR, each seen from eye height, standing on the bottom of its cell, no floor drawn.
+5. DEAD STORM JARS: three such jars together, dark inside, one lying on its side, one broken open with its shards round it, their copper bands green and slipped, the glass windows black.
+6. OLD CROWNS: a heap of seven or eight iron crowns, each a plain band with five tall thin iron spikes tipped with brass, rusted, thrown one on another. Wide and low, bristling.
+7. The NEEDLE STAND: a slim waist-high pedestal of damp grey stone, on its top a shallow bronze bowl, three long curved needles laid in a neat row on a folded grey cloth, and a wooden spool of copper thread. Narrow.
+8. The SEAT: an ancient, massive high-backed CHAIR cut from one block of grey stone, seen from the front, its edges worn round by hands, moss and green streaks on it, worn cracked leather straps with bronze buckles hanging loose from both its stone arms and one across the headrest. No metal cap, no wires on it. EMPTY. It nearly fills the height of the cell.
+
+Dark, muted, damp colours: grey stone, clay brown, copper gone green, rust. The only bright colour is the yellow in piece 4's small windows. Each piece must read clearly by its silhouette.

@@ -4,6 +4,10 @@
 ; a body in water and runs on through the water to every other body in it, so the cover is where
 ; the beam does most. As arena.txt: 4 x 4 cells, 9 m tall, one doorway from the south, the boss at
 ; the north end and a pickup on a block in each corner by the door.
+; Dressed as the hall of a blind order that gave the storm to the black sun: copper wire down each pillar
+; to its pool, the way its beam runs there, stone faces with their eyes sewn shut, jars that
+; kept the lightning, most of them dead, the crowns of those before him, and the needles that made
+; them. None of it is solid.
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -25,24 +29,34 @@ legend
   b diagonal / floor -0.45 0 se, shallow
   c diagonal \ floor -0.45 0 ne, shallow
   d diagonal \ floor -0.45 0 sw, shallow
+  H banner relief-black-sun 8.1     ; the old cult's emblem, on the floor before its wall so the band breaks behind it
+  t shallow, torch 3.7              ; a pair on each of the far pillars' backs, square on to the emblem's wall
+  w shallow, decal copper-wire 0.4  ; on the pillars' south faces
+  y wall, decal sewn-face 1.2
+  z wall, decal sewn-face-old 1.2
+  q wall, decal seep 0.45           ; damp from when the hall stood deeper in water
+  J prop storm-jar
+  D prop dead-jars
+  C prop old-crowns
+  N prop needle-stand
 
 plan 0
-################################
-#..............................#
-T.aa,,,,,,cc...BB...aa,,,,,,cc.T
+######q####################q####
+#............N.HH...J.C........#
+T.aa,t,,t,cc...BB...aa,t,,t,cc.T
 #.,,,oooo,,,........,,,oooo,,,.#
-#.,,,oooo,,,........,,,oooo,,,.#
-#.,,,oooo,,,........,,,oooo,,,.#
-#.dd,,,,,,bb........dd,,,,,,bb.#
+y.,,,oooo,,,........,,,oooo,,,.z
+y.,,,oooo,,,........,,,oooo,,,.z
+#.dd,,w,,,bb........dd,,,w,,bb.#
 T..............................T
-#..............................#
-#..............................#
+z.D..........................J.y
+z..............................y
 T.aa,,,,,,cc........aa,,,,,,cc.T
 #.,,,oooo,,,..oooo..,,,oooo,,,.#
-#.,,,oooo,,,..oooo..,,,oooo,,,.#
-#.,,,oooo,,,........,,,oooo,,,.#
-#.dd,,,,,,bb........dd,,,,,,bb.#
-#RR..........................RR#
+q.,,,oooo,,,..oooo..,,,oooo,,,.#
+#.,,,oooo,,,........,,,oooo,,,.q
+#.dd,,w,,,bb........dd,,,w,,bb.#
+#RR..................D.......RR#
 #########ssssss#################
 
 plan 1

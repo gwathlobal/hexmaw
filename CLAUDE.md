@@ -6122,6 +6122,20 @@ tools/assemble_props.py $L/storm $L/decals/new prayer-strips=1.55 prayer-strips-
 tools/assemble_props.py $L/storm $L/props/new - - - - storm-bell=1.5 lightning-rods=1.95 empty-wrappings=0.95 empty-robe=0.5 --mute storm-bell=0.8,0.8 --mute lightning-rods=0.8,0.85 --mute empty-wrappings=0.6,0.85 --mute empty-robe=0.6,0.85
 ```
 
+The Arc Hierophant's (`arena-shallows`, the hall of a blind order that gave the storm to the black sun, and sewed shut the
+eyes of whoever joined): on the pillars `copper-wire`, down to the pools as his beam runs, on the walls `sewn-face` and
+`sewn-face-old` (larger than life, one between each pair of torches) and the old damp `seep`s, on the floor `storm-jar`s that still hold
+a little lightning (a lamp each, `:light`), `dead-jars`, `old-crowns` and `needle-stand`. No lightning bolts or burns, and the
+sheet's stone chair was dropped:
+
+```bash
+P=art/prompts; L=/tmp/arc; mkdir -p $L/props $L/decals
+tools/gen_image.py art/lair/arc.png --prompt "$(cat $P/lair-arc.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/votary/turnaround-teal-1.png --ref art/textures/pillar-stone-1.png --ref art/textures/wall-stone-2.png --ref art/lair/crypt-1.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/lair/arc-2.png $L --pixel 1 --filter box --anchor bottom arc:8
+tools/assemble_props.py $L/arc $L/decals/new copper-wire=2.2 sewn-face=1.7 sewn-face-old=1.7 - - - - - --mute sewn-face=0.75,0.72 --mute sewn-face-old=0.75,0.72
+tools/assemble_props.py $L/arc $L/props/new - - - storm-jar=1.1 dead-jars=1.15 old-crowns=0.85 needle-stand=1.15 - --mute dead-jars=0.8,0.85 --mute old-crowns=0.8,0.9 --mute needle-stand=0.75,0.85
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 
