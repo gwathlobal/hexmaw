@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The coping round water (the pool, cistern, shaft and canals) is kerbstones: its slabs fold over the edge and down the floor's front (`*kerb-out*`, `*kerb-down*`), where a 6 cm skin lay over a front with the floor's joints.
 - The starbridge's cornice runs only under its roof (`dress cornice ... roof`): under the landing's slab it was two stumps ending in mid-wall.
 - Floors run over their edges: a ledge's, dais's, step's or shore's front shows its top's texture carried on down half a metre, so the joints meet, in every theme and material (`*edged-floors*`, `edge-along`, a third `fit_walls` mode in the greybox shader). A stair's treads run down their risers too (`step-rise`), and the maw's fold their course over (`tread-edge-along`); its metre-deep steps are courses again, not floor flags. A flight's sides are laid in courses a riser tall, each step the end of one (`stair-sides`, `*course-joints*`). `show-block`'s open doorways leave the window spots shut, as a level does.
 - An upper storey's string course runs all round a hall open past it (`dress-plan`'s `aloft-p`): in the terrace and the gallery steps the one at 9.5 m stopped in mid-wall where the upper floor did, and over the terrace's stair head left two half-metre stubs.

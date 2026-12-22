@@ -1194,6 +1194,11 @@ the base where the pillar starts, the capital under the roof where it ends, in t
                              for d = (- out step-out)
                              do (funcall box "deco_" material NIL (+ x0 d) y0 (+ z0 d) (- x1 d) y1 (- z1 d)))))))))))
 
+(defparameter *kerb-out* 0.01
+  "Metres a coping's slabs stand out over the open cell they edge (DRESS-PLAN), so their fronts are drawn
+before the floor's.")
+(defparameter *kerb-down* 0.49 "Metres they reach down its floor's front: all but the slab's underside.")
+
 (defparameter *pilaster-base-rise* 0.04
   "Metres a pilaster's base stands over the plinth it wraps (DRESS-PLAN).")
 
@@ -1359,6 +1364,11 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                      (when (floor-p (- r 1) c) (unless (or (open-p (- rr 1) cc) (not (floor-p (- rr 1) cc))) (decf lo depth))))
                                                  (if (open-p (+ r 1) c) (decf hi depth)
                                                      (when (floor-p (+ r 1) c) (unless (or (open-p (+ rr 1) cc) (not (floor-p (+ rr 1) cc))) (incf hi depth)))))
+                                               ;; Out over the open cell round a corner of the floor, as
+                                               ;; its front is.
+                                               (when (member dir '(:north :south))
+                                                 (when (open-p r (- c 1)) (decf lo *kerb-out*))
+                                                 (when (open-p r (+ c 1)) (incf hi *kerb-out*)))
                                                (note name dir face y0 y1 lo hi))))
                                           ((and edge (not corner) (not (eq name :plinth))))
                                           ;; A string course only along a wall that goes on up past it,
@@ -1405,7 +1415,11 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                        (push (list dir face depth y0 y1 material merged) cornices)
                        (let ((kept (if (eq name :band) (cut-runs merged (gethash (list dir face) band-cuts)) merged)))
                          (loop for (a0 . a1) in kept
-                               do (dress-box box dir face depth a0 a1 (+ base y0) (+ base y1) material NIL))
+                               do (if (eq name :coping)
+                                      ;; Kerbstones: over the edge and down the floor's front.
+                                      (dress-box box dir (if (member dir '(:north :west)) (- face *kerb-out*) (+ face *kerb-out*))
+                                                 (+ depth *kerb-out*) a0 a1 (- base *kerb-down*) (+ base y1) material NIL)
+                                      (dress-box box dir face depth a0 a1 (+ base y0) (+ base y1) material NIL)))
                          ;; What a hanging cut out of the band, kept apart: PLACE-BLOCK puts it back
                          ;; where the hanging was left out (blocks.lisp's band gaps).
                          (when (eq name :band)

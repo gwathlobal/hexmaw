@@ -1329,7 +1329,9 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
          (textures (surface-textures material))
          ;; A floor runs on over its edges (greybox.lisp's *EDGED-FLOORS*), unless its top is laid some way
          ;; of its own, or lies under the slab of the storey over it.
-         (edge (and textures (getf piece :solid) (getf piece :mesh)
+         (edge (and textures (getf piece :mesh)
+                    ;; Drawn only, a kerb (blueprint.lisp's `dress coping`), whose slabs fold over its edge.
+                    (or (getf piece :solid) (string-equal (getf piece :material) "stair"))
                     (member 'normal (vertex-attributes (getf piece :mesh)))
                     (member (getf piece :material) *edged-floors* :test #'string-equal)
                     (or (tread-textures-p textures) (not (fitted-textures-p textures)))
