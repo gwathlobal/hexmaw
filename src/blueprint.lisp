@@ -1202,6 +1202,10 @@ before the floor's.")
 (defparameter *pilaster-base-rise* 0.04
   "Metres a pilaster's base stands over the plinth it wraps (DRESS-PLAN).")
 
+(defparameter *landing-longest* 1.6
+  "How long a landing may be, of its flight's width, for its sides to run on in the flight's courses with no
+plinth (DRESS-PLAN; as blocks.lisp's *LANDING-MOST*).")
+
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
 (BLUEPRINT-GEOMETRY's). Each face of a wall, pillar or lintel that a plain floor cell
@@ -1256,6 +1260,23 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                    while (and (< 0 r2 (1- nr)) (< 0 c2 (1- nc))
                                               (action :box (char-actions blueprint (char (aref rows r2) c2))))
                                    thereis (step-box-p r2 c2))))
+             (landing-side-p (rr cc r c sr sc)
+               ;; The side of a short landing whose flight's side runs on from it in one plane, seen from R C
+               ;; (the Wyrm's grand stair's): laid in the steps' courses (blocks.lisp's LANDING-OF), so a
+               ;; plinth along it stopped half way along one face.
+               (flet ((side-p (m) (let ((r2 (+ rr (* m sr))) (c2 (+ cc (* m sc))))
+                                    (and (< 0 r2 (1- nr)) (< 0 c2 (1- nc)) (covers r2 c2 0.0 0.4)
+                                         (not (flight-p r2 c2)) (not (covers (+ r (* m sr)) (+ c (* m sc)) 0.0 0.4))))))
+                 (loop for way in '(1 -1)
+                       for end = (loop for m = 0 then (+ m way) while (side-p m) finally (return m))
+                       for rf = (+ rr (* end sr)) for cf = (+ cc (* end sc))
+                       thereis (and (flight-p rf cf) (not (flight-p (+ r (* end sr)) (+ c (* end sc))))
+                                    (multiple-value-bind (r0 c0 r1 c1) (region-bounds (region rows rf cf))
+                                      (let* ((back (loop for m = 0 then (- m way) while (side-p m) finally (return m)))
+                                             (cells (1- (abs (- end back))))
+                                             (north-south (/= 0 sr)))
+                                        (<= (* cells (if north-south 1.0 0.5))
+                                            (* *landing-longest* (if north-south (* 0.5 (1+ (- c1 c0))) (float (1+ (- r1 r0))))))))))))
              (plinth-ends-p (ra ca rr cc)
                ;; Round the corner of wall cell RR CC, cell RA CA has no plinth to meet: a stair, or a drop
                ;; (but a parapet's face, whose plinth runs on over it). Wrapped round it all the same, a
@@ -1458,7 +1479,7 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                            (loop for k from 1 to 4
                                                                  thereis (and (hang-p (+ rr (* k sr)) (+ cc (* k sc)))
                                                                               (hang-p (- rr (* k sr)) (- cc (* k sc))))))))))
-                                          ((and (eq name :plinth) (step-side-p rr cc sr sc)))
+                                          ((and (eq name :plinth) (or (step-side-p rr cc sr sc) (landing-side-p rr cc r c sr sc))))
                                           ((covers rr cc y0 y1)
                                            (let ((depth (if (eq name :band) (third numbers) (second numbers))) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)

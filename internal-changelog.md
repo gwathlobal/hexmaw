@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The Wyrm's grand stair stands in the water as one wall: no plinth along its landing (`landing-side-p`), which stopped half way along the stair's side, and its foot in the stair's stone rather than the floor's.
 - The Crown of Fangs' hall has a beam (`hang`) under the walk over its east doorway's niche, so the string course runs on along it: it broke off at both corners.
 - The Chained King's throne steps show their own fronts, with no plinth round them (`step-side-p`), and the platform's sides carry the steps' courses on (`landing-of` takes a platform a rise over the last step).
 - The landing at the head of the tower's stair has its sides in the steps' courses, carried on (`landing-of`): it was a block of the wall's bigger stones, a seam down the stair's side. Its floor slab too, and the landing of the Wyrm's grand stair with the wall under it.
