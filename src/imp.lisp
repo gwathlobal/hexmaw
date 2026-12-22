@@ -151,6 +151,7 @@ floor pickup's own count (a scroll pickup's two); NIL for the kind's usual.")
           ;; Short: it springs away after the blow and comes in again from elsewhere.
           attack-pause 0.3
           lunge-speed 3.5
+          stride 0.29
           chase-speed 3.4
           ;; Quick and small: it darts round a raised shield.
           flanks T

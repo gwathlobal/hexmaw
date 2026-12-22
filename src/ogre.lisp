@@ -140,7 +140,7 @@ falling as fast while it doesn't.")
   :stats (max-health 120
           ;; Its bulk shrugs off most blows, nearly as the knight's plate does.
           pain-chance 9
-          stride 0.4
+          stride 0.6
           body-radius 1.0
           ;; Its stride: the nav grid's tall clearance ignores what it steps over
           ;; (*NAV-TALL-LIFT*), which takes in two of a stair's steps under its bulk.
@@ -157,7 +157,7 @@ falling as fast while it doesn't.")
           ;; The maul knocks a raised shield aside; its shockwave comes up through the floor,
           ;; under it (QUAKE).
           guard-break 1.2
-          walk-speed 0.8
+          walk-speed 1.1
           chase-speed 2.0
           wander-radius 2.0
           gibs '((:flesh 0 0 1 1 2 3 4 5 5 6 6 7 7))

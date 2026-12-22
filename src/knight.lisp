@@ -18,9 +18,9 @@
 ;;; maul's earthshake flinches it out of the run, and a flinch from behind ends it like any attack.
 
 (defparameter *knight-height* 1.95 "Knight height in metres, helm to sabatons, about the shield's height.")
-(defparameter *knight-stride* 0.3 "Metres a walk frame, its walk strip's step behind the shield.")
-(defparameter *bare-knight-stride* 0.35
-  "Metres a walk frame of the Black Knight's walk without its shield: that strip's step, 0.69 m between
+(defparameter *knight-stride* 0.33 "Metres a walk frame, its walk strip's step behind the shield.")
+(defparameter *bare-knight-stride* 0.39
+  "Metres a walk frame of the Black Knight's walk without its shield: that strip's step, 0.78 m between
 the feet in its side view, is longer than the shielded walk's.")
 (defparameter *knight-boss-stride-haste* 1.0
   "How much of its walk's speed-up (Haste, enrage: MOVE-SPEED) the Black Knight takes as longer steps
@@ -58,7 +58,7 @@ shield isn't raised at it; one whose is, it always charges.")
 (defparameter *charge-spear-reel* 1.0 "Seconds it reels after the spear set against it stopped its charge.")
 (defparameter *charge-boss-spear-reel* 0.5)
 (defparameter *charge-stall-time* 0.2 "Seconds it may be held up (a body that won't move) before the run ends.")
-(defparameter *charge-stride* 0.9 "Metres per frame of the run, the charge strip's two (the walk's STRIDE is 0.3).")
+(defparameter *charge-stride* 0.9 "Metres per frame of the run, the charge strip's two (the walk's STRIDE is a third of that).")
 (defparameter *charge-crash-pose* 0.45
   "Seconds it shows the charge strip's crash frame after running into a wall or onto a set spear,
 before its reel shows the flinch's stagger.")

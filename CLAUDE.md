@@ -3311,7 +3311,20 @@ A creature wanders: it stands for `*wander-pause*` seconds, then `nav-reachable-
 a random cell it can walk to within `wander-radius` of its home (or of itself, if knocked
 too far away), and it follows the smoothed path at `walk-speed`, facing the way it goes.
 `settle` eases it onto the floor under it. A hit stops it for `*hurt-pause*`, then it plans
-afresh. It slides along any body in its way (`move-creature`, which also moves knockback);
+afresh. **A slow turner turns, then walks** (`walk-share`, by `turn-speed`: bosses, the ogre, the knight, the votary): full speed
+within `*walk-free-angle*` (0.6 rad) of the way it goes, less from there, none past `*walk-stop-angle*` (1.4), where it only
+comes round; before, it set off at once and glided backward (7 to 24% of what bosses walked while wandering, 0 to 17% hunting; now none,
+and they attack as often). Not flyers, nor in lava, nor within `*walk-near*` of a point. Its feet step as it turns on the spot, or
+faces about while hunting (`shuffle-feet`, `*shuffle-frames*` walk frames a radian; `shuffling`, which `creature-walking-p`
+asks): turning in the standing pose slid. **Its legs keep to the ground it covers**: `stride` is half the way from toe to toe in
+its walk strip's side view, feet apart, over 64 (measure a new or re-made strip; the ogre's 0.6, the knight's 0.33, 0.39 without
+its shield, the hag's 0.26, the votary's 0.25, the skeleton's 0.26), and a slow gait surges (`gait-offset`, `note-gait`): a pose holds while its foot is planted, so a body gliding on evenly
+through it skated (the Black Knight half a metre a pose). It is drawn slowest with both feet down and fastest while a leg is
+up (`*gait-surge*` 0.5: half to one and a half times its speed, never stopping: held still through each pose, it stood with its leg in
+the air), whole up to `*gait-slow*` (3.5) walk frames a second and not at all from `*gait-fast*` (8). `walk-frame` shows the
+leg-up poses (a strip's odd frames) for `*gait-lift*` (0.4) of a step, and below `*gait-least-rate*` (2) walk frames a second
+its steps come quicker and shorter than its art's (`gait-quickening`: the Warlord strolling). Only where it is drawn
+(`apply-transforms`): its `location` moves evenly. It slides along any body in its way (`move-creature`, which also moves knockback);
 stopped dead by another creature's body (`body-ahead`), it steps round it for
 `*sidestep-time*`, mostly across the way it walked (`*sidestep-across*`), on the side away
 from the other's centre, and the other side if that one is shut too (`walk-path`); blocked

@@ -108,6 +108,7 @@ own guard's, :RETAINER, the quarter's.")
    (sprite-height :initform *townsfolk-height*)
    (wander-radius :initform 0.0)
    (walk-speed :initform 1.1)
+   (stride :initform 0.24)
    (max-health :initform 25)
    (pain-chance :initform 50)
    (gibs :initform '((:flesh 0 0 1 1 2 4 5 6 7))))
@@ -146,6 +147,7 @@ own guard's, :RETAINER, the quarter's.")
           attack-arc 0.5
           attack-frame-times '(0.35 0.15 0.2 0.35)
           attack-pause 0.4
+          stride 0.28
           chase-speed 3.2
           walk-speed 1.2
           wander-radius 0.5

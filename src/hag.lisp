@@ -199,6 +199,7 @@ over 0 while her copies stand.")
           attack-range 12.0
           keep-away 3.5
           cast-offset 0.3
+          stride 0.26
           walk-speed 1.0
           chase-speed 1.7
           wander-radius 2.0

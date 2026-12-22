@@ -163,6 +163,7 @@ blinks away from a player who keeps on top of it. Not scaled by depth, as no bos
           keep-away 4.0
           ;; Both hands, in front of its middle.
           cast-offset 0.0
+          stride 0.25
           walk-speed 0.9
           chase-speed 1.5
           wander-radius 2.0

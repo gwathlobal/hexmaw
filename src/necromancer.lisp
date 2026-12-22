@@ -40,6 +40,7 @@
           attack-frame-times '(0.35 0.1 0.25 0.35)
           attack-pause 0.45
           lunge-speed 3.0
+          stride 0.26
           walk-speed 1.1
           chase-speed 3.0
           wander-radius 3.0
@@ -127,6 +128,7 @@ SUMMONER hunts (or the player). Returns it."
           keep-away 5.0
           ;; The staff is in its right hand.
           cast-offset 0.35
+          stride 0.27
           walk-speed 1.0
           chase-speed 1.6
           wander-radius 2.0

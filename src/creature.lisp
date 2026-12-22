@@ -39,6 +39,25 @@ the weapon's bonus: some hits always pass it by, so it can't be held in its flin
 (defparameter *creature-drown-damage* 6.0 "Health per second a creature afloat in deep water loses.")
 (defparameter *stuck-time* 0.5 "Seconds a walking creature stays blocked before it gives up its path.")
 (defparameter *stuck-pause* 0.3 "Seconds it stands after giving up before it plans another walk.")
+(defparameter *walk-free-angle* 0.6
+  "Radians a creature on foot may face off the way it walks and still walk at full speed (WALK-SHARE).")
+(defparameter *walk-stop-angle* 1.4 "Radians off at which it stands and only turns.")
+(defparameter *walk-near* 0.2 "Metres to a path's point within which it steps there however it faces.")
+;; A walk strip's poses take turns: both feet down, one leg up. A pose holds while its foot is planted, so
+;; a body sliding on evenly through it skates. One whose walk frames come slowly is drawn moving in steps:
+;; slowest with both feet down, fastest while the leg is up, never stopping. Its LOCATION moves evenly.
+(defparameter *gait-surge* 0.5
+  "How far its speed is drawn to fall and rise through a step, as a share of it: 0 evenly, 1 to a stop.")
+(defparameter *gait-lift* 0.4 "The share of a step the pose with a leg up is shown for; the rest both feet are down.")
+(defparameter *gait-least-rate* 2.0
+  "Walk frames a second below which it doesn't walk, taking shorter steps than its art's instead: a big one's stroll
+would hold each leg in the air.")
+(defparameter *gait-slow* 3.5 "Walk frames a second up to which it surges whole.")
+(defparameter *gait-fast* 8.0 "Walk frames a second from which it moves smoothly: quick legs hide the slide.")
+(defparameter *gait-ease* 0.15 "Seconds it takes to come into its gait, and out of it.")
+(defparameter *shuffle-frames* 1.7 "Walk frames a creature's feet take for each radian it turns on the spot.")
+(defparameter *shuffle-rate* 0.3 "Radians a second it must turn for its feet to move.")
+(defparameter *shuffle-tail* 0.15 "Seconds its feet go on after the last such turn, so they don't flicker.")
 (defparameter *sidestep-time* 0.4
   "Seconds a walking creature that runs into another creature's body steps round it.")
 (defparameter *sidestep-across* 0.8
@@ -340,6 +359,8 @@ WALK-ANIMATION; NIL to attack in the standing pose.")
 side being shut too.")
    (walk-distance :initform 0.0 :accessor walk-distance
                   :documentation "Metres walked so far; picks the walk animation's frame.")
+   (shuffling :initform 0.0 :accessor shuffling
+              :documentation "Seconds its feet still shuffle, turning on the spot (SHUFFLE-FEET).")
    (step-count :initform 0 :accessor step-count
                :documentation "Footsteps WALK-DISTANCE had come to at the last one (CREATURE-STEPS).")
    (flounder-sound :initform NIL :accessor flounder-sound :documentation "Its splashing loop while afloat, or NIL.")
@@ -349,7 +370,13 @@ side being shut too.")
                    :documentation "Frame animation of the walk: one cycle per view, in the
 billboard's view order. NIL to glide in the standing pose.")
    (stride :initarg :stride :initform 0.35 :accessor stride
-           :documentation "Metres walked per walk animation frame.")
+           :documentation "Metres walked per walk animation frame: half the way from toe to toe in the
+side view of its strip, feet apart, at 64 art pixels a metre.")
+   (gait-x :initform 0.0 :accessor gait-x
+           :documentation "The way it walks, X and Z, as long as its gait surges (0 to 1): GAIT-OFFSET.")
+   (gait-z :initform 0.0 :accessor gait-z)
+   (gait-want-x :initform 0.0 :accessor gait-want-x :documentation "What this tick's walk would have GAIT-X be.")
+   (gait-want-z :initform 0.0 :accessor gait-want-z)
    (hurt-animation :initarg :hurt-animation :initform NIL :accessor hurt-animation
                    :documentation "Frame animation of the flinch, one sequence per view like
 WALK-ANIMATION, spread over *STAGGER-TIME*; NIL to squash the standing pose instead.")
@@ -582,6 +609,51 @@ walks faster with longer steps rather than only quicker ones (knight.lisp).")
   "Metres CREATURE walks per walk frame: its STRIDE, at the size it is drawn (a boss or an elite
 is its kind's art drawn bigger, so its steps are longer), times its STRIDE-SCALE."
   (* (stride creature) (size-scale creature) (stride-scale creature)))
+
+(defun gait-rate (creature)
+  "Walk frames a second CREATURE walks at, its steps the length its art draws them."
+  (/ (walking-speed creature) (stride-length creature)))
+
+(defun gait-quickening (creature)
+  "How much quicker than its art's steps CREATURE's come (*GAIT-LEAST-RATE*): 1, or more at a stroll."
+  (let ((rate (gait-rate creature)))
+    (if (< 0.0 rate *gait-least-rate*) (/ *gait-least-rate* rate) 1.0)))
+
+(defun note-gait (creature x z share)
+  "CREATURE walks along the unit direction X, Z this tick, at SHARE of its speed: how far it surges."
+  (let ((k (float (/ (* share (max 0.0 (min 1.0 (/ (- *gait-fast* (gait-rate creature)) (- *gait-fast* *gait-slow*)))))
+                     (gait-quickening creature))
+                  0f0)))
+    (setf (gait-want-x creature) (* k x)
+          (gait-want-z creature) (* k z))))
+
+(defun ease-gait (creature dt)
+  "Bring CREATURE's gait toward what this tick's walk asked (NOTE-GAIT), or to a stand."
+  (let ((k (float (min 1.0 (/ dt *gait-ease*)) 0f0)))
+    (unless (and (= 0.0 (gait-want-x creature)) (= 0.0 (gait-want-z creature))
+                 (= 0.0 (gait-x creature)) (= 0.0 (gait-z creature)))
+      (flet ((ease (now want) (let ((new (+ now (* k (- want now))))) (if (< (abs new) 1f-3) 0.0 new))))
+        (setf (gait-x creature) (ease (gait-x creature) (gait-want-x creature))
+              (gait-z creature) (ease (gait-z creature) (gait-want-z creature)))))))
+
+(defun gait-step (creature)
+  "Steps CREATURE has walked: whole with both feet down, halfway to the next with its leg at the top."
+  (* 0.5 (- (/ (walk-distance creature) (stride-length creature)) 0.5)))
+
+(defun walk-frame (creature)
+  "The frame of its walk CREATURE shows: even with both feet down, odd with a leg up (*GAIT-LIFT*)."
+  (let ((down (- 1.0 *gait-lift*)))
+    (multiple-value-bind (step part) (floor (+ (gait-step creature) (* 0.5 down)))
+      (+ (* 2 step) (if (< part down) 0 1)))))
+
+(defun gait-offset (creature)
+  "Metres along its walk from its LOCATION that CREATURE is drawn (*GAIT-SURGE*): behind as it lifts a
+leg, ahead as it sets it down."
+  (let* ((step (gait-step creature))
+         (part (float (- step (floor step)) 0f0)))
+    (float (* -2.0 (stride-length creature) *gait-surge* #.(/ (* 2 (float pi 0f0)))
+              (sin (* #.(* 2 (float pi 0f0)) part)))
+           0f0)))
 
 (defun creature-steps (creature)
   "A footstep (its :STEP clip) every two walk frames, from the distance walked: two to a cycle."
@@ -933,6 +1005,8 @@ A flyer hovers over it.")
 
 (defvar *sink-offset* (vec3) "Scratch: how far an afloat creature is drawn below its location.")
 
+(defvar *gait-offset* (vec3) "Scratch: how far a walking creature is drawn from its location (GAIT-OFFSET).")
+
 (defgeneric draw-sink (creature)
   (:documentation "Metres CREATURE is drawn below its location: afloat, *FLOAT-SINK* of its height; an
 Archnecromancer sinking through the floor (necromancer.lisp).")
@@ -946,6 +1020,12 @@ Archnecromancer sinking through the floor (necromancer.lisp).")
     (when (< 0 sink)
       (setf (vy *sink-offset*) (float (- sink) 0f0))
       (translate *sink-offset*)))
+  (unless (or (dead creature) (null (walk-animation creature))
+              (and (= 0.0 (gait-x creature)) (= 0.0 (gait-z creature))))
+    (let ((d (gait-offset creature)))
+      (setf (vx *gait-offset*) (* d (gait-x creature))
+            (vz *gait-offset*) (* d (gait-z creature)))
+      (translate *gait-offset*)))
   (call-next-method))
 
 (defun flounder (creature dt)
@@ -1044,6 +1124,32 @@ under them. The nav grid only knows floors."
         (vec (vx loc) floor (vz loc))
         loc)))
 
+(defgeneric walk-share (creature yaw distance)
+  (:documentation "The share of its speed CREATURE walks at toward a point DISTANCE metres off in
+direction YAW: all of it facing near enough that way, less the further off it faces, none facing away,
+so one that turns slowly comes round before it sets off instead of gliding there backward. A flyer
+drifts any way it likes (flyer.lisp), and nothing stands turning in lava.")
+  (:method ((creature creature) yaw distance)
+    (if (or (null (turn-speed creature)) (< distance *walk-near*))
+        1.0
+        (let ((off (abs (wrap-angle (- (float yaw 0f0) (float (facing creature) 0f0)))))
+              (free (float *walk-free-angle* 0f0))
+              (stop (float *walk-stop-angle* 0f0))
+              (loc (location creature)))
+          (cond ((<= off free) 1.0)
+                ((< 0 (hazard-at (vx loc) (+ (vy loc) 0.05) (vz loc))) 1.0)
+                ((<= stop off) 0.0)
+                (T (/ (- stop off) (- stop free))))))))
+
+(defun shuffle-feet (creature from dt)
+  "CREATURE has turned from facing FROM in the last DT seconds: step its feet round with it (its walk
+frames, *SHUFFLE-FRAMES* a radian), unless it hardly turned."
+  (let ((turned (abs (wrap-angle (- (float (facing creature) 0f0) (float from 0f0))))))
+    (when (< (* *shuffle-rate* dt) turned)
+      (setf (shuffling creature) *shuffle-tail*)
+      ;; One that turns at once takes a step, not a whirl of them.
+      (incf (walk-distance creature) (* (min turned 0.1) *shuffle-frames* (stride-length creature))))))
+
 (defun skid-path (creature dt)
   "Walk DT seconds toward the next point of the path on ice: face it and push the momentum
 toward it (SLIDE does the moving), so it is slow to get going and overshoots. A point is
@@ -1056,10 +1162,12 @@ reached near it or once gone past it. Going too slowly for *STUCK-TIME*, it give
          (distance (sqrt (+ (* dx dx) (* dz dz))))
          (speed (walking-speed creature)))
     (when (< 1f-4 distance)
-      (turn-to creature (atan2f dx (- dz)) dt)
+      (let ((yaw (atan2f dx (- dz))))
+        (turn-to creature yaw dt)
+        (setf speed (* speed (walk-share creature yaw distance))))
       (footing-push m (/ dx distance) (/ dz distance) speed (footing creature) dt))
     ;; The legs scrabble at the walk's pace, whatever the ice makes of it.
-    (incf (walk-distance creature) (* speed dt))
+    (incf (walk-distance creature) (* (walking-speed creature) dt))
     (setf (stuck creature) (if (< (+ (expt (vx m) 2) (expt (vz m) 2)) (expt (* 0.25 speed) 2))
                                (+ (stuck creature) dt)
                                0.0))
@@ -1103,7 +1211,9 @@ Blocked for *STUCK-TIME*, it gives up the path. On ice it skids instead (SKID-PA
          (z0 (vz loc))
          (fx (if (< 1f-4 distance) (/ dx distance) 0.0))
          (fz (if (< 1f-4 distance) (/ dz distance) 0.0))
-         (dodging (< 0.0 (sidestep creature))))
+         (dodging (< 0.0 (sidestep creature)))
+         (from (float (facing creature) 0f0))
+         (share 1.0))
     (when (< 1f-4 distance)
       ;; Stepping round a body: mostly across the way, a little on. Its right is (-fz, fx).
       (let* ((side (float (sidestep-side creature) 0f0))
@@ -1111,14 +1221,23 @@ Blocked for *STUCK-TIME*, it gives up the path. On ice it skids instead (SKID-PA
              (mx (+ (* across side (- fz)) (* (- 1.0 across) fx)))
              (mz (+ (* across side fx) (* (- 1.0 across) fz)))
              (ml (sqrt (+ (* mx mx) (* mz mz)))))
-        (turn-to creature (atan2f mx (- mz)) dt)
+        (let ((yaw (atan2f mx (- mz))))
+          (turn-to creature yaw dt)
+          (setf share (walk-share creature yaw distance)
+                step (* step share)))
         (move-creature creature (* step (/ mx ml)) (* step (/ mz ml)) (move-lift creature))))
     (let* ((moved (sqrt (+ (expt (- (vx loc) x0) 2) (expt (- (vz loc) z0) 2))))
            (blocked (and (< 1f-4 distance) (< moved (* 0.25 step))))
            (dodge (and blocked (not dodging) (body-ahead creature fx fz))))
-      (incf (walk-distance creature) moved)
+      (when (< (* 0.5 step) moved)
+        (note-gait creature (/ (- (vx loc) x0) moved) (/ (- (vz loc) z0) moved) share))
+      ;; Its feet keep pace with the ground or, coming round slowly, with its turn.
+      (if (< share 1.0)
+          (progn (shuffle-feet creature from dt)
+                 (incf (walk-distance creature) (* share moved (gait-quickening creature))))
+          (incf (walk-distance creature) (* moved (gait-quickening creature))))
       (when dodging
-        (decf (sidestep creature) dt))
+        (decf (sidestep creature) (* share dt)))
       (cond ((and dodge (hunting-p creature) (not (flanking creature))
                   (not (eq (brain dodge) :walking))
                   (< (replan-timer creature) (- *chase-replan* 0.2)))
@@ -1964,7 +2083,9 @@ flyer's dive.")
        (attack-step creature dt))
       (:idle
        (when hunting
-         (face-target creature dt))
+         (let ((from (facing creature)))
+           (face-target creature dt)
+           (shuffle-feet creature from dt)))
        (when (<= (decf (idle-timer creature) dt) 0)
          (if hunting (hunt creature) (wander creature))))
       (:walking
@@ -2022,7 +2143,9 @@ It only sinks while its body has room below, so it never sinks into a ledge it o
   (creature-revived creature))
 
 (defun creature-walking-p (creature)
-  (and (eq (brain creature) :walking) (not (dead creature)) (walk-animation creature)))
+  "True while CREATURE shows its walk: walking, or shuffling round on the spot."
+  (and (or (eq (brain creature) :walking) (and (eq (brain creature) :idle) (< 0.0 (shuffling creature))))
+       (not (dead creature)) (walk-animation creature)))
 
 (defgeneric flinch-p (creature)
   (:documentation "True if CREATURE's pose lets it show its flinch when hit: not a flyer
@@ -2145,7 +2268,7 @@ frozen too.")
           ((creature-walking-p creature)
            ;; The frame follows the distance walked, so feet don't skate.
            (show-view-frame creature (walk-animation creature)
-                            (floor (walk-distance creature) (stride-length creature)) s)))
+                            (walk-frame creature) s)))
     (let ((d (dead creature)))
       (cond ((null d))
             ((gibbed creature)
@@ -2221,6 +2344,9 @@ frozen too.")
     (let ((dt (min dt 0.05)))
       (setf (flash creature) (max 0.0 (- (flash creature) dt))
             (stagger creature) (max 0.0 (- (stagger creature) dt))
+            (shuffling creature) (max 0.0 (- (shuffling creature) dt))
+            (gait-want-x creature) 0.0
+            (gait-want-z creature) 0.0
             (brace creature) (max 0.0 (- (brace creature) dt))
             (reel creature) (max 0.0 (- (reel creature) dt))
             (bash-poise creature) (max 0.0 (- (bash-poise creature) dt))
@@ -2271,6 +2397,7 @@ frozen too.")
                        (think creature dt)))))))
         (unless held
           (keep-height creature dt))
+        (ease-gait creature dt)
         (creature-steps creature)
         (setf (flounder-sound creature)
               (hold-loop (flounder-sound creature)

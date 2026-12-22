@@ -152,6 +152,8 @@ at the height it is at, if its body fits all the way and there is floor under th
 ;; It hovers over lava and water: its paths treat lava as any floor, and pass over water.
 (defmethod nav-hazards ((flyer flyer)) :ignore)
 (defmethod floats-p ((flyer flyer)) NIL)
+;; In the air it drifts any way it likes, whichever way it faces.
+(defmethod walk-share ((flyer flyer) yaw distance) (declare (ignore yaw distance)) 1.0)
 
 (defun lift-flyer (flyer dy)
   "Move FLYER up by DY metres (down if negative) if its body fits there, or up whatever is
