@@ -1,0 +1,9 @@
+A texture of FOUR narrow soldiers' bunk beds seen from DIRECTLY ABOVE, perfectly flat-on (an orthographic plan view, no perspective), lying side by side and touching, filling the WHOLE image edge to edge: the image is exactly twice as wide as it is tall, and each bed is one tall upright quarter of it, its head at the TOP edge and its foot at the BOTTOM edge. For a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: chunky visible pixels, hard-edged shading lit softly from the upper left, a limited muted palette.
+
+Each bed is only bedding: a flat straw-stuffed pillow of undyed linen at the top, a strip of straw mattress in coarse sacking showing round it, and a rough wool blanket over the rest, right to the bottom edge. The four differ:
+1. dull grey-brown blanket, neatly made, its top folded back;
+2. dark moss-brown blanket thrown aside in deep rumples, the sacking mattress bare across half the bed, the pillow dented;
+3. grey blanket with one big stitched patch of brown, slightly creased;
+4. rust-brown blanket, worn thin, folded in half across the foot of the bed, the mattress showing above it.
+
+A dark seam a few pixels wide runs between one bed and the next. No people, no wooden frame, no floor, no background, no text, no emblems, nothing lying on the beds. The first reference image is the game's style: match its pixel size, colours and shading.

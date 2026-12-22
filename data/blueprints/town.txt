@@ -21,12 +21,14 @@ material beam 0.35 0.25 0.18
 material platform 0.45 0.35 0.25
 material awning 0.5 0.25 0.12
 material worn-ring 0.45 0.42 0.38
+material bedding 0.4 0.34 0.27
+material bunk 0.4 0.34 0.27
 material descent-arch 0.62 0.6 0.56
 material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
 dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, splitting the tall walls
-dress cornice frieze 0.6 0.3 roof          ; and a heavier cornice under the high roof
+dress cornice frieze 0.6 0.3               ; and a heavier cornice under the high roof, and under the temple's and barracks' own
 legend
   q zone temple
   [ box 0 0.25 dais, zone temple    ; the forge's pedestal in the vault: its lower step, which reaches the rune bed
@@ -55,6 +57,20 @@ legend
   > wall, decal target-torn 1.0
   " wall, decal practice-arms 1.1
   B zone barracks                   ; the watch's barracks: its label on the automap
+  _ box 0.25 0.5 bedding, legs 0.68 beam 0.01, nudge -0.1875 -0.1875, zone barracks   ; a bed, 1 by 2 m, its head to the south, off the wall and its skirting; where it may stand: tools/make_barracks.py
+  b box 0.25 0.5 bunk, box 1.25 1.5 bunk, legs 1.75 beam 0.01, nudge -0.1875 0.1875, zone barracks   ; and a bunk
+  d box 0.72 0.8 beam, legs 0.72, nudge 0.2 0, zone barracks                    ; the table under its west windows
+  α box 0.72 0.8 beam, legs 0.72, nudge 0.2 0, prop candles, zone barracks
+  β box 0.72 0.8 beam, legs 0.72, nudge 0.2 0, prop supper, zone barracks
+  γ box 0.72 0.8 beam, legs 0.72, nudge 0.2 0, prop dice-game, zone barracks
+  δ prop stool, zone barracks
+  ε prop foot-chest, zone barracks
+  ζ prop foot-chest-open, zone barracks
+  η prop log-pile, zone barracks
+  θ prop stove, zone barracks
+  λ decal spear-rack 0.5, zone barracks
+  μ decal cloaks 0.55, zone barracks
+  ξ decal watch-horn 1.6, zone barracks
   1 banner temple 4.2, zone temple  ; the quarters' banners, each its faction's (banner.lisp)
   2 banner yard 4.2, zone yard
   3 banner market 4.2, zone market
@@ -77,7 +93,6 @@ legend
   U prop barrel, zone market
   Z prop sacks, zone market
   ! wall, decal jar-shelf 0.7                                ; on the wall behind
-  b box 0 0.5 platform
   @ arrive
   p npc priest south thriving besieged sacked:50
   S npc shopkeeper north thriving besieged sacked:50, awning 2.7 3.6, zone market
@@ -126,15 +141,15 @@ w...............................................xx.............e
 #..............................@@...........cc.................#
 T...............................................55......55.....T
 #fffffff....ffffffffmmmmmmmmmmmmmmmmmmmmmmm##rr####zzzz####uu###
-#YYYYYYYYYYY-YYY*YYfmmmmmmmmmmvvmmmmmmmmmmm#BBBBBBBBBBBBBBBBBBB#
-#Y'YYYYY{{{{{{{{YYYfmmFFmmmmmmmmmmmmmmccmmm#BBBBBBBBBBBBBBBBBBB#
-<YYYYYYY{{{RR{{{Y}Yfmmmmmlll+lll==lllllmmmmuBBbbbbBBBBBBbbbbBBB#
-#YYY}YYY{{{{{{{{YYYfmmmmm&67k8VVkk9k(6&mmmm#BBBBBBBBBBBBBBBBBBB#
->YYYYYYYYYYYYYYEEYYfmmmmmlk)CCCSSCCC0klmmZm#BBBBBBBBNNBBBBBB$$B#
-#Y~YYY:YYYYYxxYYYYYfmmmmml6kCCCCCCCCk6lmmmmrBBBBBBBBBBBBBBBBBBB#
-#-$$YYYY,YYYYYYY?YYfmm$$mmmmmmmmmmmmmmmmmWm#BBBBBBBBBBBBBBBBBBB#
-#YY22YYYYYYYYYYY22YfmUmZmmmm33mmmmmmmmmU33m#BBbbbbBBbbbbBBbbbbB#
-###"##T##%%%%%%##"######T#!####!#%%%%%%T############T###########
+#YYYYYYYYYYY-YYY*YYfmmmmmmmmmmvvmmmmmmmmmmm#BBBBλλBBBBBBμμBBBbb#
+#Y'YYYYY{{{{{{{{YYYfmmFFmmmmmmmmmmmmmmccmmm#BBBBBBBBBBBBBBBBBbb#
+<YYYYYYY{{{RR{{{Y}Yfmmmmmlll+lll==lllllmmmmuBBδBBBBBBBBBBBBBBBB#
+#YYY}YYY{{{{{{{{YYYfmmmmm&67k8VVkk9k(6&mmmm#βαγγBδBBBBBBBBBBBBθ#
+>YYYYYYYYYYYYYYEEYYfmmmmmlk)CCCSSCCC0klmmZm#ξδBBBBBBBBNNBBBBBBη#
+#Y~YYY:YYYYYxxYYYYYfmmmmml6kCCCCCCCCk6lmmmmrBεBBBBBBζBBBBεBB$$B#
+#-$$YYYY,YYYYYYY?YYfmm$$mmmmmmmmmmmmmmmmmWm#B__BBBB__BBBB__BBBB#
+#YY22YYYYYYYYYYY22YfmUmZmmmm33mmmmmmmmmU33m#B__BBBB__BBBB__BBBB#
+###"##T##%%%%%%##"######T#!####!#%%%%%%T#########T##############
 
 plan 1
 ################################################################

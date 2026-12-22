@@ -1,0 +1,28 @@
+{
+  "prompt": "A texture of FOUR narrow soldiers' bunk beds seen from DIRECTLY ABOVE, perfectly flat-on (an orthographic plan view, no perspective), lying side by side and touching, filling the WHOLE image edge to edge: the image is exactly twice as wide as it is tall, and each bed is one tall upright quarter of it, its head at the TOP edge and its foot at the BOTTOM edge. For a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: chunky visible pixels, hard-edged shading lit softly from the upper left, a limited muted palette.\n\nEach bed is only bedding: a flat straw-stuffed pillow of undyed linen at the top, a strip of straw mattress in coarse sacking showing round it, and a rough wool blanket over the rest, right to the bottom edge. The four differ:\n1. dull grey-brown blanket, neatly made, its top folded back;\n2. dark moss-brown blanket thrown aside in deep rumples, the sacking mattress bare across half the bed, the pillow dented;\n3. grey blanket with one big stitched patch of brown, slightly creased;\n4. rust-brown blanket, worn thin, folded in half across the foot of the bed, the mattress showing above it.\n\nA dark seam a few pixels wide runs between one bed and the next. No people, no wooden frame, no floor, no background, no text, no emblems, nothing lying on the beds. The first reference image is the game's style: match its pixel size, colours and shading.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 2,
+  "created": 1797967235,
+  "size_request": "1536x768",
+  "background": "auto",
+  "codex_prompt": "A texture of FOUR narrow soldiers' bunk beds seen from DIRECTLY ABOVE, perfectly flat-on (an orthographic plan view, no perspective), lying side by side and touching, filling the WHOLE image edge to edge: the image is exactly twice as wide as it is tall, and each bed is one tall upright quarter of it, its head at the TOP edge and its foot at the BOTTOM edge. For a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: chunky visible pixels, hard-edged shading lit softly from the upper left, a limited muted palette.\n\nEach bed is only bedding: a flat straw-stuffed pillow of undyed linen at the top, a strip of straw mattress in coarse sacking showing round it, and a rough wool blanket over the rest, right to the bottom edge. The four differ:\n1. dull grey-brown blanket, neatly made, its top folded back;\n2. dark moss-brown blanket thrown aside in deep rumples, the sacking mattress bare across half the bed, the pillow dented;\n3. grey blanket with one big stitched patch of brown, slightly creased;\n4. rust-brown blanket, worn thin, folded in half across the foot of the bed, the mattress showing above it.\n\nA dark seam a few pixels wide runs between one bed and the next. No people, no wooden frame, no floor, no background, no text, no emblems, nothing lying on the beds. The first reference image is the game's style: match its pixel size, colours and shading.\nImage size: 1536x768 pixels (landscape).",
+  "codex_threads": [
+    "01a29f31-3cbb-7330-b23e-fe15be337532",
+    "01a29f31-f1b6-71d0-bc95-04dc7cb21a7f"
+  ],
+  "sizes": [
+    [
+      1774,
+      887
+    ],
+    [
+      1774,
+      887
+    ]
+  ]
+}

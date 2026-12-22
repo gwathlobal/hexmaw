@@ -6205,6 +6205,26 @@ tools/assemble_props.py $L/yard $L/props/new training-dummy=1.85 hacked-dummy=1.
 tools/make_worn_ring.py data/textures/floor-flags.png data/textures/floor-ring.png && tools/restyle.py --palette art/style/palette.txt data/textures/floor-ring.png
 ```
 
+**The town's barracks** (the watch's, whoever holds the town, so nothing in it bears a sign): beds and a bunk (boxes of the surfaces
+`bedding` and `bunk` on a blueprint's `legs`), each with a blanket of its own by where it stands, so only where
+`tools/make_barracks.py` says, `nudge`d 0.1875 m off the walls; a table on `legs` with `candles`, `supper` and a `dice-game`, `stool`s, `foot-chest`s, a `log-pile`, and on the walls
+`spear-rack`, `cloaks`, `watch-horn`. The `stove` (its coals animated, a lamp by `:light`) has no pipe: a real one up to the roof
+looked wrong behind a picture that turns. `tools/make_barracks.py` paints the steam and the pipe's collar out of the stove's picture and makes
+the bedding's textures. The town's cornice runs under its buildings' own roofs too (no `roof` in its `dress cornice`):
+
+```bash
+P=art/prompts; L=/tmp/barracks; mkdir -p $L/props $L/decals
+tools/gen_image.py art/town/barracks.png --prompt "$(cat $P/town-barracks.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/guard/turnaround-2.png --ref art/town/yard-2.png --size 1536x1024 -n 2
+tools/gen_image.py art/textures/bedding.png --prompt "$(cat $P/texture-bedding.txt)" --ref art/style/anchor.png --size 1536x768 -n 2
+tools/make_barracks.py stove art/town/barracks-1.png $L/barracks.png
+tools/make_barracks.py bedding art/textures/bedding-1.png data/textures/bedding.png data/textures/bedding-side.png data/textures/bunk.png
+tools/restyle.py --palette art/style/palette.txt data/textures/{bedding,bedding-side,bunk}.png
+python3 tools/slice_frames.py $L/barracks.png $L --pixel 1 --filter box --anchor bottom barracks:10
+tools/assemble_props.py $L/barracks $L/decals/new - - - - - - - spear-rack=1.95 cloaks=1.55 watch-horn=0.6 --mute spear-rack=0.8,0.85 --mute watch-horn=0.7,0.8
+tools/assemble_props.py $L/barracks $L/props/new stove=1.2 stool=0.48 foot-chest=0.55 foot-chest-open=0.72 log-pile=0.6 dice-game=0.28 supper=0.42 - - - --mute stool=0.8,0.85 --mute foot-chest=0.8,0.85 --mute foot-chest-open=0.8,0.85 --mute log-pile=0.75,0.8 --mute supper=0.8,0.85
+tools/animate_fire.py $L/props/new stove=fire:30 --frames 6
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 
@@ -6699,7 +6719,7 @@ the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave,
 is never what a spawn or pickup in the cell stands on, which is the highest `box`; no cornice runs under it, and a string
 course runs on along its front), `awning EAVE RIDGE [HEM]` (a tent roof of canvas over every cell drawn with it, whatever their
 characters, a rectangle in all: two slopes from RIDGE sagging to EAVE, a strip hanging from there to HEM (0.3 m), its gable ends closed, a
-sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `phantom Y0 Y1 [false]` (an invisible
+sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `legs Y1 [MATERIAL OUT]` (a thin leg, drawn only, up to Y1 at each corner of the rectangle of cells drawn with it, OUT past it, -0.05: a table's, a bed's), `nudge DX DZ` (the boxes, legs and prop of these cells moved off the grid: furniture stood against a wall, clear of its skirting, 0.1 m deep, which runs on behind it), `phantom Y0 Y1 [false]` (an invisible
 platform, solid but never drawn, outlined by stars; `false`, the stars alone: src/phantoms.lisp; give its cells `open`, or each
 gets a floor slab at the storey's floor), `door KIND`, `stairs DIR Y0 Y1
 [material]` (the region of that character climbs toward DIR, in risers of at most 0.45 m),

@@ -148,6 +148,12 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw coffers) image #p"textures/coffers.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw bedding) image #p"textures/bedding.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw bunk) image #p"textures/bunk.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw bedding-side) image #p"textures/bedding-side.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw floor-ring) image #p"textures/floor-ring.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw awning) image #p"textures/awning.png"
@@ -310,6 +316,9 @@ toward the whiteout's in one."
     (:coffers timber coffers coffers)
     ;; The town's training yard's: the ring they spar in, worn into the flags of a 4 m cell's middle (tools/make_worn_ring.py).
     (:worn-ring wall-stone floor-ring ceiling-stone)
+    ;; Its barracks': the bunks, each its own blanket by where it stands (tools/make_barracks.py).
+    (:bedding bedding-side bedding planks)
+    (:bunk bedding-side bunk planks)
     ;; The market stall's, in the town: striped canvas, its edge hanging with a hem 2.4 m up (tools/make_valance.py).
     (:awning awning-edge awning awning)
     (:mosaic wall-stone mosaic ceiling-stone)
@@ -396,7 +405,7 @@ a footstep on it sounds like).")
 ;; What a melee blow that strikes a solid of a surface throws (WALL-STRIKE, sword.lisp): any surface
 ;; not named here, a flat colour and the arena's gate are stone.
 (defparameter *surface-strikes*
-  '((:beam :wood) (:platform :wood) (:ice-rock :ice-rock) (:ice :ice) (:snow :snow) (:glass :glass) (:coffers :wood))
+  '((:beam :wood) (:platform :wood) (:ice-rock :ice-rock) (:ice :ice) (:snow :snow) (:glass :glass) (:coffers :wood) (:bedding :wood) (:bunk :wood))
   "Per surface name, its strike kind: :WOOD, :ICE-ROCK, :ICE, :SNOW or :GLASS (a pane's, glass.lisp);
 anything else :STONE.")
 

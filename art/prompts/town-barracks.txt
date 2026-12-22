@@ -1,0 +1,24 @@
+A sprite sheet of ten things from a barracks room in an underground town, for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen. A dozen tired watchmen sleep, eat and play dice here between shifts. Poor, crowded, tidy enough, lived in. No people, no blood, no skulls, no magic, nothing evil, no badges or emblems on anything.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. A watchman, for size and for his gear: his spear, round wooden shield and iron kettle helmet are the ones here. Do NOT draw him, and no green cloth.
+3. An earlier sheet of the same kind: the same scale of detail and layout. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: FIVE columns and TWO rows, ten cells, every cell the same size (tall and narrow). Nothing crosses a cyan line, clear magenta all round each piece. No text, no letters, no cast shadows, no glow round anything.
+
+Row 1, all standing on the bottom of the cell, seen from eye height, from the front.
+1. STOVE: a squat round black iron stove on three short legs, a small barred door in its belly with orange coals burning behind the bars, a dented cooking pot steaming on its flat top, and behind the pot the short round collar where a stovepipe fits (the pipe itself is NOT drawn).
+2. STOOL: a plain low three-legged wooden stool.
+3. CHEST: a small soldier's foot chest, wooden with iron corners and a padlock, shut, a folded grey shirt on its lid. Low and wide.
+4. OPEN CHEST: the same kind of chest with its lid up, rolled brown socks, a shirt sleeve and a wooden flute hanging out of it.
+5. FIREWOOD: a neat low stack of split logs with a small hatchet stuck in the top one.
+
+Row 2.
+6. DICE GAME, stands on the bottom of the cell, seen from a little above as if on a table: a leather dice cup lying on its side, three bone dice, two little piles of copper coins. Very low and wide.
+7. SUPPER, stands on the bottom of the cell, seen from a little above as if on a table: a brown clay jug, two wooden mugs, half a dark loaf with a knife in it. Low and wide.
+8. SPEARS AND SHIELDS, hang flat on a wall, seen perfectly flat-on, no wall drawn: a wooden rack of two crossbars holding four upright spears with leaf-shaped iron heads, and two round wooden shields with iron bosses hung on it side by side. As tall as the cell allows.
+9. CLOAKS ON PEGS, hang flat on a wall, seen perfectly flat-on, no wall drawn: a plank with four pegs, on them two long worn hooded cloaks of grey-brown wool, an iron kettle helmet and a leather satchel.
+10. WATCH HORN, hangs flat on a wall, seen perfectly flat-on, no wall drawn: a big curved ox horn with brass bands on a leather strap over one iron hook. Wider than tall.
+
+Muted colours: old wood, dull iron, grey-brown wool, tan leather; the only bright thing is the coals. Each piece must read clearly by its silhouette.

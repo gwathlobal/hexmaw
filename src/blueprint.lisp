@@ -200,6 +200,14 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("water-stool" :height 0.95)
     ("training-bench" :height 0.8)
     ("straw-bales" :height 0.9)
+    ;; And its barracks, the watch's: the stove its light.
+    ("stove" :height 1.2 :solid 0.32 :light (1.7 0.8 0.3 8.0))
+    ("stool" :height 0.48)
+    ("foot-chest" :height 0.55)
+    ("foot-chest-open" :height 0.72)
+    ("log-pile" :height 0.6)
+    ("dice-game" :height 0.28)
+    ("supper" :height 0.42)
     ("seed-pods" :height 1.9 :hangs T :glow (1.5 0.9 0.35 8.0 -3.6))
     ;; ICE-CRYSTALS again, their light reaching further and from higher (radius and lift, ADD-PROP), up to the black sun.
     ("sun-crystals" :height 1.0 :glow (0.7 1.2 1.5 9.5 2.0)))
@@ -237,7 +245,8 @@ crackle) from that share of its height up from its foot.")
     "copper-wire" "sewn-face" "sewn-face-old"
     "guest-in-ice" "guest-in-ice-2" "guest-in-ice-3" "frozen-coats"
     "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door"
-    "price-board" "jar-shelf" "target" "target-torn" "practice-arms")
+    "price-board" "jar-shelf" "target" "target-torn" "practice-arms"
+    "spear-rack" "cloaks" "watch-horn")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -251,7 +260,7 @@ Storm Wraith's: prayer strips still streaming in a wind long gone (-LEFT, the ot
 into the stone; and the Arc Hierophant's: copper wire down its pillars, faces with their eyes sewn shut; and the Winter Crone's: her guests, standing in the ice, and their coats; and the Mother Root's:
 her old dead roots, and what they carried up the walls;
 and the town's: the market's price board and shelves, the yard's
-targets and practice arms.")
+targets and practice arms, the barracks' spears, cloaks and horn.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))
@@ -517,6 +526,15 @@ nearest wall, which a pilaster would become.")
              (let ((eave (parse-number (arg 0) line)) (ridge (parse-number (arg 1) line)))
                (unless (< eave ridge) (fail line NIL "An awning's ridge is over its eave."))
                (list :awning eave ridge (if (third args) (parse-number (third args) line) (- eave 0.3)))))
+            ((string-equal op "legs")
+             ;; legs Y1 [MATERIAL OUT]: a thin leg, drawn only, from the floor to Y1 at each corner of the rectangle
+             ;; of cells drawn with it, whatever their characters, OUT past its corner (-0.05: in under a table's top).
+             (list :legs (parse-number (arg 0) line) (or (second args) "beam")
+                   (if (third args) (parse-number (third args) line) -0.05)))
+            ((string-equal op "nudge")
+             ;; nudge DX DZ: what stands in these cells (boxes, legs, a prop), moved that many metres off the grid:
+             ;; furniture stood against a wall, off it by more than its skirting is deep, which runs on behind it (DRESS-PLAN).
+             (list :nudge (parse-number (arg 0) line) (parse-number (arg 1) line)))
             ((string-equal op "phantom")
              ;; phantom Y0 Y1 [false]: an invisible platform from Y0 to Y1 over the storey's floor,
              ;; solid but never drawn, its edges outlined by stars (phantoms.lisp); FALSE, the stars
@@ -1311,9 +1329,11 @@ before the floor's.")
   "How long a landing may be, of its flight's width, for its sides to run on in the flight's courses with no
 plinth (DRESS-PLAN; as blocks.lisp's *LANDING-MOST*).")
 
-(defparameter *unskirted* '("beam" "platform")
+(defparameter *unskirted* '("beam" "platform" "bedding" "bunk")
   "The materials a box may be of that no plinth runs round (DRESS-PLAN): timber. Skirted in stone the town's beds
 stood in stone tubs and its counters on a stone base.")
+
+(defparameter *leg* 0.09 "How thick a table's or bunk's leg is, in metres.")
 
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
@@ -1559,6 +1579,9 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                           ;; headroom: at 2 m over a 2.5 m flight's top it was left out by a hair).
                                           ((and standing (or (< y0 (+ standing (if (eq name :band) -0.05 0.05))) (member name '(:pilasters :coping)))
                                                 (not (and (eq name :plinth) (sunk-floor-depth blueprint k r c)))
+                                                ;; Furniture nudged clear of the wall: the plinth runs on behind it.
+                                                (not (and (eq name :plinth)
+                                                          (action :nudge (char-actions blueprint (char (aref rows r) c)))))
                                                 (not (and (eq name :band) (flight-p r c)))))
                                           ((eq name :coping)
                                            (when (open-p rr cc)
@@ -2125,12 +2148,15 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
         (dolist (plan (plans blueprint))
           (let* ((k (storey plan)) (base (storey-base k)) (top (storey-top blueprint k))
                  (rows (rows plan))
-                 (spans (make-hash-table :test 'equal))) ; (y0 y1 material solid) -> grid
+                 (spans (make-hash-table :test 'equal))) ; (y0 y1 material solid dx dz) -> grid
             (flet ((span (r c y0 y1 material solid)
                      (when (< (+ y0 1e-4) y1)
-                       (let ((grid (or (gethash (list y0 y1 material solid) spans)
-                                       (setf (gethash (list y0 y1 material solid) spans)
-                                             (make-array (list nr nc) :initial-element NIL)))))
+                       (let* ((key (list* y0 y1 material solid
+                                          (or (and (stringp material) (string/= material "floor")
+                                                   (rest (action :nudge (char-actions blueprint (char (aref rows r) c)))))
+                                              '(0 0))))
+                              (grid (or (gethash key spans)
+                                        (setf (gethash key spans) (make-array (list nr nc) :initial-element NIL)))))
                          (setf (aref grid r c) T))))
                    (height (h) (if (eq h :top) top (+ base h))))
               ;; Columns: what stands on each cell.
@@ -2193,41 +2219,55 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                     (when (and border (action :torch actions) (not (action :wall actions)))
                       (span r c wall-bottom cap "wall" T)))))
               (maphash (lambda (key grid)
-                         (destructuring-bind (y0 y1 material solid) key
+                         (destructuring-bind (y0 y1 material solid dx dz) key
                            (loop for (r0 c0 r1 c1) in (merge-rectangles grid)
                                  do (box (if solid "" "deco_") material (eq solid T)
-                                         (col-span blueprint c0) y0 (row-span blueprint r0)
-                                         (nth-value 1 (col-span blueprint c1)) y1
-                                         (nth-value 1 (row-span blueprint r1))))))
+                                         (+ dx (col-span blueprint c0)) y0 (+ dz (row-span blueprint r0))
+                                         (+ dx (nth-value 1 (col-span blueprint c1))) y1
+                                         (+ dz (nth-value 1 (row-span blueprint r1)))))))
                        spans)
-              ;; Awnings: one over each patch of cells drawn with one, whatever else they hold.
-              (let ((seen (make-hash-table :test 'equal)))
-                (dotimes (r nr)
-                  (dotimes (c nc)
-                    (let ((awning (action :awning (char-actions blueprint (char (aref rows r) c)))))
-                      (when (and awning (not (gethash (list r c) seen)))
-                        (let ((cells ()) (todo (list (list r c))))
-                          (loop while todo
-                                do (destructuring-bind (r2 c2) (pop todo)
-                                     (when (and (< -1 r2 nr) (< -1 c2 nc) (not (gethash (list r2 c2) seen))
-                                                (equal awning (action :awning (char-actions blueprint (char (aref rows r2) c2)))))
-                                       (setf (gethash (list r2 c2) seen) T)
-                                       (push (list r2 c2) cells)
-                                       (loop for (dr dc) in '((1 0) (-1 0) (0 1) (0 -1))
-                                             do (push (list (+ r2 dr) (+ c2 dc)) todo)))))
-                          (multiple-value-bind (r0 c0 r1 c1) (region-bounds cells)
-                            (unless (= (length cells) (* (1+ (- r1 r0)) (1+ (- c1 c0))))
-                              (fail (+ (line plan) r) (1+ c) "The cells under an awning aren't a rectangle."))
-                            (destructuring-bind (eave ridge hem) (rest awning)
-                              (let* ((x0 (col-span blueprint c0)) (x1 (nth-value 1 (col-span blueprint c1)))
-                                     (z0 (row-span blueprint r0)) (z1 (nth-value 1 (row-span blueprint r1)))
-                                     (hx (/ (- x1 x0) 2)) (hz (/ (- z1 z0) 2)) (mid (/ (+ hem ridge) 2))
-                                     (along (if (<= hz hx) :x :z)))
-                                ;; deco_chamfer_: far less than its box, so debris leaves it be.
-                                (loop for (material faces) in (list (list "awning" (awning-faces hx hz along (- eave mid) (- ridge mid) (- hem mid)))
-                                                                    (list "beam" (awning-frame hx hz along (- eave mid) (- ridge mid))))
-                                      do (box "deco_chamfer_" material NIL x0 (+ base hem) z0 x1 (+ base ridge) z1
-                                              (list :faces faces))))))))))))
+              ;; Awnings and legs: one over each patch of cells drawn with one, whatever else they hold.
+              (dolist (kind '(:awning :legs))
+                (let ((seen (make-hash-table :test 'equal)))
+                  (dotimes (r nr)
+                    (dotimes (c nc)
+                      (let ((action (action kind (char-actions blueprint (char (aref rows r) c)))))
+                        (when (and action (not (gethash (list r c) seen)))
+                          (let ((cells ()) (todo (list (list r c))))
+                            (loop while todo
+                                  do (destructuring-bind (r2 c2) (pop todo)
+                                       (when (and (< -1 r2 nr) (< -1 c2 nc) (not (gethash (list r2 c2) seen))
+                                                  (equal action (action kind (char-actions blueprint (char (aref rows r2) c2)))))
+                                         (setf (gethash (list r2 c2) seen) T)
+                                         (push (list r2 c2) cells)
+                                         (loop for (dr dc) in '((1 0) (-1 0) (0 1) (0 -1))
+                                               do (push (list (+ r2 dr) (+ c2 dc)) todo)))))
+                            (multiple-value-bind (r0 c0 r1 c1) (region-bounds cells)
+                              (unless (= (length cells) (* (1+ (- r1 r0)) (1+ (- c1 c0))))
+                                (fail (+ (line plan) r) (1+ c)
+                                      (format NIL "The cells under ~(~a~) aren't a rectangle." kind)))
+                              (let ((x0 (col-span blueprint c0)) (x1 (nth-value 1 (col-span blueprint c1)))
+                                    (z0 (row-span blueprint r0)) (z1 (nth-value 1 (row-span blueprint r1))))
+                                (ecase kind
+                                  (:awning
+                                   (destructuring-bind (eave ridge hem) (rest action)
+                                     (let* ((hx (/ (- x1 x0) 2)) (hz (/ (- z1 z0) 2)) (mid (/ (+ hem ridge) 2))
+                                            (along (if (<= hz hx) :x :z)))
+                                       ;; deco_chamfer_: far less than its box, so debris leaves it be.
+                                       (loop for (material faces) in (list (list "awning" (awning-faces hx hz along (- eave mid) (- ridge mid) (- hem mid)))
+                                                                           (list "beam" (awning-frame hx hz along (- eave mid) (- ridge mid))))
+                                             do (box "deco_chamfer_" material NIL x0 (+ base hem) z0 x1 (+ base ridge) z1
+                                                     (list :faces faces))))))
+                                  (:legs
+                                   (destructuring-bind ((top material out) (dx dz))
+                                       (list (rest action)
+                                             (or (rest (action :nudge (char-actions blueprint (char (aref rows r) c)))) '(0 0)))
+                                     (loop for (a s) in (list (list (+ x0 dx) 1) (list (+ x1 dx) -1))
+                                           for x = (- a (* s out))
+                                           do (loop for (b q) in (list (list (+ z0 dz) 1) (list (+ z1 dz) -1))
+                                                    for z = (- b (* q out))
+                                                    do (box "deco_" material NIL (min x (+ x (* s *leg*))) base (min z (+ z (* q *leg*)))
+                                                            (max x (+ x (* s *leg*))) (+ base top) (max z (+ z (* q *leg*))))))))))))))))))
               ;; Stairs, spawns, pickup spots, exits, altars and torches, one per region or cell.
               (let ((done (make-hash-table :test 'equal)))
                 (dotimes (r nr)
@@ -2400,14 +2440,14 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                               (when prop
                                 ;; In the middle of its cells, on the highest box there (props.lisp);
                                 ;; one that hangs (an icicle), from the ceiling.
-                                (destructuring-bind (name skip) (rest prop)
+                                (destructuring-bind ((name skip) (dx dz)) (list (rest prop) (or (rest (action :nudge actions)) '(0 0)))
                                   (let ((y (if (prop-hangs-p (first (split-choice name)))
                                                top
                                                (reduce #'max (remove :box actions :key #'first :test-not #'eq)
                                                        :key (lambda (a) (height (third a))) :initial-value base))))
                                     (push (list (format NIL "prop_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip name
                                                         (incf (gethash "prop" counts 0)))
-                                                (list (/ (+ x0 x1) 2) y (/ (+ z0 z1) 2)) NIL)
+                                                (list (+ dx (/ (+ x0 x1) 2)) y (+ dz (/ (+ z0 z1) 2))) NIL)
                                           empties))))
                               ;; A captive's place and its captors' (encounters.lisp), one per group.
                               (loop for (on what) in (list (list captive "captive") (list captor "captor"))

@@ -13,6 +13,7 @@ under `## Unreleased`
 - The town's market is a stall: a striped awning, lamps, goods laid out on the counter, a price board, shelves, crates and barrels.
 - The town's training yard has straw dummies to strike, practice weapons, targets, and a ring worn into the floor where the trainer stands.
 - The watch's banners over the town's gates are no longer cut across by the carved band: it stops either side of them.
+- The town's barracks has made beds and a bunk, a table with supper and a dice game on it, a burning iron stove, and the watch's gear on the walls; the temple and barracks have a cornice under their own roofs.
 - The Arc Hierophant's arena is dressed as the hall of his blind order: copper wire down the pillars to the pools, stone faces with their eyes sewn shut, jars that still hold a little lightning, the crowns of those before him, and the needles that made them.
 - The Storm Wraith's arena is dressed as a ruined shrine of the Bolt: prayer strips still streaming toward the black sun, a lightning strike burnt into the wall, a split bell, half-melted rods and the priests' wrappings with nobody in them.
 - The Harpy Queen has an arena of her own, the Storm Wraith's floor over again (`arena-nest`), dressed as her nest: nests on the galleries, one with eggs, her hoard, suits of armour dropped from above, perches, droppings and feathers, and the black sun.
