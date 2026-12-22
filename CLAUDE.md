@@ -6225,6 +6225,27 @@ tools/assemble_props.py $L/barracks $L/props/new stove=1.2 stool=0.48 foot-chest
 tools/animate_fire.py $L/props/new stove=fire:30 --frames 6
 ```
 
+**The town's temple** (the Ashen Temple's, where people pray in ash): it is narrow, so nothing stands on its floor but low things by the walls
+(`offering-bread`, `offering-shoe`, `offering-helm`, `candle-stubs`) and kneeling mats 4 cm thick (surface `mat`, a metre square, on the metre in x);
+more `candle-stubs` stand on the vault's rail, and with those by the wall are the nave's only light. On the walls `ash-hands` outside by the
+door, `ash-hands-few` inside, and `name-tags`. The sheet's candle stand, ash bowl on a pillar and ash bucket were tried and taken out, in the
+way. `tools/make_ash_prints.py` thickens the handprints, whose fingers broke into specks at 64 pixels a metre:
+
+```bash
+P=art/prompts; L=/tmp/temple; mkdir -p $L/props $L/decals
+tools/gen_image.py art/town/temple.png --prompt "$(cat $P/town-temple.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/townsfolk/lineup-1.png --ref art/town/barracks-1.png --size 1536x1024 -n 2
+tools/gen_image.py art/textures/mat.png --prompt "$(cat $P/texture-mat.txt)" --ref art/style/anchor.png --size 1024x1024 -n 1   # kept as mat-1.png
+tools/make_texture.py art/textures/mat-1.png data/textures/mat --metres 1 --brightness 0.7 --contrast 1.2 --chroma 0.8 --palette art/style/palette.txt
+python3 -c "from PIL import Image, ImageChops; p='data/textures/mat.png'; ImageChops.offset(Image.open(p), 0, 32).save(p)"
+python3 tools/slice_frames.py art/town/temple-1.png $L --pixel 1 --filter box --cold --anchor bottom temple:10
+tools/assemble_props.py $L/temple $L/props/new candle-stubs=0.32 - offering-bread=0.42 offering-shoe=0.36 - offering-helm=0.5 - - - - --mute offering-bread=0.8,0.85 --mute offering-shoe=0.8,0.85 --mute offering-helm=0.8,0.85
+tools/animate_fire.py $L/props/new candle-stubs=fire --frames 6
+tools/make_ash_prints.py art/town/temple-1.png $L/ash.png 616 518 918 1018 924 518 1224 1018
+python3 tools/slice_frames.py $L/ash.png $L --pixel 1 --filter box --anchor bottom ash:10
+tools/assemble_props.py $L/ash $L/decals/new - - - - - - - ash-hands=1.35 ash-hands-few=0.85 name-tags=1.15 --mute name-tags=0.7,0.7
+tools/make_ash_prints.py --flat $L/decals/new.png 112
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 

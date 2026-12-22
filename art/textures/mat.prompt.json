@@ -1,0 +1,23 @@
+{
+  "prompt": "A square texture for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: ONE square kneeling mat seen from DIRECTLY ABOVE, perfectly flat-on, filling the WHOLE image edge to edge. It is woven of dry rushes in a coarse plait, bound round all four edges with a strip of faded grey-brown cloth, sewn with big stitches. Two side-by-side round hollows are worn into its middle by years of knees, where the rushes are flattened, darker and broken, and grey ash is rubbed into the weave. Chunky visible pixels, hard-edged shading lit softly from the upper left, a limited muted palette of straw, brown and grey. No floor, no background, no people, no text, no emblem, nothing lying on it. The reference image is the game's style: match its pixel size, colours and shading.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 1,
+  "created": 1797969565,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "A square texture for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: ONE square kneeling mat seen from DIRECTLY ABOVE, perfectly flat-on, filling the WHOLE image edge to edge. It is woven of dry rushes in a coarse plait, bound round all four edges with a strip of faded grey-brown cloth, sewn with big stitches. Two side-by-side round hollows are worn into its middle by years of knees, where the rushes are flattened, darker and broken, and grey ash is rubbed into the weave. Chunky visible pixels, hard-edged shading lit softly from the upper left, a limited muted palette of straw, brown and grey. No floor, no background, no people, no text, no emblem, nothing lying on it. The reference image is the game's style: match its pixel size, colours and shading.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a29f55-c13c-79a3-942d-bad9429225a3"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ]
+  ]
+}

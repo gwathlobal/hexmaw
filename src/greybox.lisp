@@ -150,6 +150,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw bedding) image #p"textures/bedding.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw mat) image #p"textures/mat.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw bunk) image #p"textures/bunk.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw bedding-side) image #p"textures/bedding-side.png"
@@ -319,6 +321,8 @@ toward the whiteout's in one."
     ;; Its barracks': the bunks, each its own blanket by where it stands (tools/make_barracks.py).
     (:bedding bedding-side bedding planks)
     (:bunk bedding-side bunk planks)
+    ;; Its temple's kneeling mats, a metre square.
+    (:mat mat mat mat)
     ;; The market stall's, in the town: striped canvas, its edge hanging with a hem 2.4 m up (tools/make_valance.py).
     (:awning awning-edge awning awning)
     (:mosaic wall-stone mosaic ceiling-stone)

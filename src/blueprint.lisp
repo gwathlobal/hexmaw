@@ -208,6 +208,11 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("log-pile" :height 0.6)
     ("dice-game" :height 0.28)
     ("supper" :height 0.42)
+    ;; And its temple, the Ashen Temple's: what people bring there, low and by the walls, since the nave is narrow.
+    ("candle-stubs" :height 0.32 :light (1.4 0.92 0.42 7.0))
+    ("offering-bread" :height 0.42)
+    ("offering-shoe" :height 0.36)
+    ("offering-helm" :height 0.5)
     ("seed-pods" :height 1.9 :hangs T :glow (1.5 0.9 0.35 8.0 -3.6))
     ;; ICE-CRYSTALS again, their light reaching further and from higher (radius and lift, ADD-PROP), up to the black sun.
     ("sun-crystals" :height 1.0 :glow (0.7 1.2 1.5 9.5 2.0)))
@@ -246,7 +251,7 @@ crackle) from that share of its height up from its foot.")
     "guest-in-ice" "guest-in-ice-2" "guest-in-ice-3" "frozen-coats"
     "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door"
     "price-board" "jar-shelf" "target" "target-torn" "practice-arms"
-    "spear-rack" "cloaks" "watch-horn")
+    "spear-rack" "cloaks" "watch-horn" "ash-hands" "ash-hands-few" "name-tags")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -260,7 +265,8 @@ Storm Wraith's: prayer strips still streaming in a wind long gone (-LEFT, the ot
 into the stone; and the Arc Hierophant's: copper wire down its pillars, faces with their eyes sewn shut; and the Winter Crone's: her guests, standing in the ice, and their coats; and the Mother Root's:
 her old dead roots, and what they carried up the walls;
 and the town's: the market's price board and shelves, the yard's
-targets and practice arms, the barracks' spears, cloaks and horn.")
+targets and practice arms, the barracks' spears, cloaks and horn,
+the temple's handprints and name tags.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))
@@ -1329,7 +1335,7 @@ before the floor's.")
   "How long a landing may be, of its flight's width, for its sides to run on in the flight's courses with no
 plinth (DRESS-PLAN; as blocks.lisp's *LANDING-MOST*).")
 
-(defparameter *unskirted* '("beam" "platform" "bedding" "bunk")
+(defparameter *unskirted* '("beam" "platform" "bedding" "bunk" "mat")
   "The materials a box may be of that no plinth runs round (DRESS-PLAN): timber. Skirted in stone the town's beds
 stood in stone tubs and its counters on a stone base.")
 

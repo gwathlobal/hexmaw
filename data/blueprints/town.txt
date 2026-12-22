@@ -23,6 +23,7 @@ material awning 0.5 0.25 0.12
 material worn-ring 0.45 0.42 0.38
 material bedding 0.4 0.34 0.27
 material bunk 0.4 0.34 0.27
+material mat 0.4 0.34 0.25
 material descent-arch 0.62 0.6 0.56
 material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
@@ -31,11 +32,20 @@ dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey lin
 dress cornice frieze 0.6 0.3               ; and a heavier cornice under the high roof, and under the temple's and barracks' own
 legend
   q zone temple
+  κ prop offering-bread, zone temple
+  σ prop offering-shoe, zone temple
+  τ prop offering-helm, zone temple
+  υ prop candle-stubs, zone temple
+  ω decal ash-hands-few 0.85, zone temple
+  Γ decal name-tags 1.0, zone temple
+  Δ box 0 0.04 mat, nudge 0 0, zone temple   ; a kneeling mat, a metre square on the metre in x, the skirting behind it left
+  Σ banner temple 4.2, decal ash-hands 0.45, zone temple   ; outside, by the door, a hand's height up
   [ box 0 0.25 dais, zone temple    ; the forge's pedestal in the vault: its lower step, which reaches the rune bed
   ] box 0 0.5 dais, zone temple     ; and its top
   a box 0 0.5 dais, altar south bare, zone temple   ; the Spellforge on its pedestal, its rune bed in reach from the lower step
   I obelisk, zone temple            ; an obelisk on a plinth over the vault, a chain from it binding the forge (forge-altar.lisp)
   | box 0 0.8 floor, zone temple    ; the vault's rail
+  φ box 0 0.8 floor, prop candle-stubs, zone temple   ; and the candles on it, either side of the gap: they and those by the wall light the nave
   o box 0 top pillar
   P wall pillar                     ; the pillar over storey 1, with no slab under it
   X exit
@@ -130,11 +140,11 @@ plan 0
 %qqq|qq[]]aa]][qq|OOqyiyyXXXXXX####........QQ...............$$.#
 %qqq|qq[]]aa]][qq|qqq####T....T####T.....tttttt....tttttt......#
 #qqq|II[[[[[[[[II|ppqyjyy......####............................#
-#qqq|||||qqqq|||||qqT####......####............................#
-TqqqqDDqqqqqqqqDDqqqq####.......MM................xx...........T
-#qqqqqqqqqvvqqqqqqqqq####......................................#
+#qqq||φφ|qqqq|φφ||qqq####......####............................#
+#qqqqDDqΔΔqqΔΔqDDqqqΓ####.......MM................xx...........T
+#qκκυqqωqqvvqqqτqυσσq####......................................#
 ##jj#gg##zzzz##hh#ii#####.............oo......oo......oo..JJ...#
-w......11....11.......LL.......................................e
+w......ΣΣ....11.......LL.......................................e
 w4..GG..........xx........cc..................................4e
 w...............................................xx.............e
 #...HH.........................@@.........................KK...#
