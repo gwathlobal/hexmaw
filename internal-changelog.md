@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The stairs in the flyers' arena stand half a metre in from its galleries' fronts: flush with them, three stones met the steps' in one flat face. Its lower torches hang 2 m over the galleries, where they stood on the gallery floor. Its four cover blocks are ashlar down to their plinths: a strip of red pillar brick showed under their paved tops. The gallery fronts are ashlar too, whole courses under a kerb, where the paving folded over the edge cut the wall's courses; a step's height is no longer taken from a box it meets only at a corner (`step-rise`).
 - The floor pictures laid on a grid corner (the arena's old mosaic, the maw's and the wyrm's) keep the floor's own flags under them (`tools/shift_medallion.py`): the flags were cut in a 3 m square round the mosaic.
 - The runner in the shrine of the three elements goes all the way from the door to the altar's dais: it stopped two metres short.
 - The Halved Coin's four pillars stand a metre back from the sunken square: their carved bases hung over its corners, and its mosaic band is two tiles wide on every side (it was one on two of them).

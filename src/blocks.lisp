@@ -591,7 +591,7 @@ ends too; a flight's are STAIR-SIDES'. The underside is left out."
 
 (defun step-rise (def piece)
   "How far down the step PIECE of block DEF shows its front: to the highest of the block's solids lower
-than it that touch it (the step below, or the floor its flight starts from), or NIL if that is no
+than it that touch it along an edge (the step below, or the floor its flight starts from), or NIL if that is no
 step's height: a landing, a floor."
   (destructuring-bind (lo hi) (getf piece :bounds)
     (let ((below NIL))                  ; not LOOP's MAXIMIZE, which gives 0 for nothing at all
@@ -599,7 +599,10 @@ step's height: a landing, a floor."
             for (a b) = (getf other :bounds)
             when (and (getf other :solid) (< (vy b) (- (vy hi) 0.05))
                       (< (- (vx a) 0.01) (vx hi)) (< (vx lo) (+ (vx b) 0.01))
-                      (< (- (vz a) 0.01) (vz hi)) (< (vz lo) (+ (vz b) 0.01)))
+                      (< (- (vz a) 0.01) (vz hi)) (< (vz lo) (+ (vz b) 0.01))
+                      ;; Along an edge, not at a corner alone (a kerb beside the flight's head).
+                      (or (< (+ (max (vx a) (vx lo)) 0.01) (min (vx b) (vx hi)))
+                          (< (+ (max (vz a) (vz lo)) 0.01) (min (vz b) (vz hi)))))
               do (setf below (max (vy b) (or below (vy b)))))
       (when (and below (<= (- (vy hi) below) 0.6)) (- (vy hi) below)))))
 

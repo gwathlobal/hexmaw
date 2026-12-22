@@ -9,6 +9,7 @@ storeys 2
 tags arena
 material pillar 0.62 0.36 0.30
 material dais 0.58 0.47 0.30
+material ashlar 0.60 0.55 0.48
 material stone 0.55 0.52 0.48
 material frieze 0.60 0.58 0.55
 dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
@@ -16,26 +17,28 @@ dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey lin
 dress cornice frieze 0.6 0.3 roof          ; and a heavier cornice under the high roof
 legend
   G box 0 1.8 floor                 ; the gallery
-  ^ stairs north 0 1.8
-  p box 0 1.35 dais                 ; a block, cover
+  K box 0 1.5 ashlar, box 1.5 1.8 stone   ; its front: whole courses under a kerb, no paving folded over the edge
+  ^ stairs north 0 1.8              ; half a metre in from the gallery's front, so their stones meet at a corner
+  p box 0 1.35 ashlar               ; a block, cover: one stone down to its plinth
+  t wall, torch 3.8                 ; a torch 2 m over the gallery, its flame under the band
   B spawn boss south
   R box 0 0.8 dais, pickup reward
 
 plan 0
 ################################
-#GGGGGG..................GGGGGG#
-TGGGGGG........BB........GGGGGGT
-#GGGGGG..................GGGGGG#
-#GGGGGG..................GGGGGG#
-#GGGGGG...pppp....pppp...GGGGGG#
-#GGGGGG...pppp....pppp...GGGGGG#
-TGGGGGG..................GGGGGGT
-#GGGGGG..................GGGGGG#
-#GGGGGG..................GGGGGG#
-T^^^^^^...pppp....pppp...^^^^^^T
-#^^^^^^...pppp....pppp...^^^^^^#
-#^^^^^^..................^^^^^^#
-#^^^^^^..................^^^^^^#
+#GGGGGK..................KGGGGG#
+tGGGGGK........BB........KGGGGGt
+#GGGGGK..................KGGGGG#
+#GGGGGK..................KGGGGG#
+#GGGGGK...pppp....pppp...KGGGGG#
+#GGGGGK...pppp....pppp...KGGGGG#
+tGGGGGK..................KGGGGGt
+#GGGGGK..................KGGGGG#
+#GGGGGK..................KGGGGG#
+t^^^^^....pppp....pppp....^^^^^t
+#^^^^^....pppp....pppp....^^^^^#
+#^^^^^....................^^^^^#
+#^^^^^....................^^^^^#
 #..............................#
 #RR..........................RR#
 #########ssssss#################
