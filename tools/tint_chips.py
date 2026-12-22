@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Give the broken stone round the Rift Lord's wall pieces the colour of the stone they are set in.
+"""Give the broken stone of the bosses' lairs' wall pieces the colour of the stone they are set in.
 
     tools/tint_chips.py art/lair/rift-2.png /tmp/lair/rift-tinted.png
+    tools/tint_chips.py art/lair/pit-1.png /tmp/lair/pit-tinted.png
 
-The generator drew pale grey chips round each (art/lair/rift-2.png), which stood out from the dark red
-pillars and grey walls. Each piece's figure is outlined by hand below, in the sheet's pixels; whatever
+The generator drew pale grey chips round each, which stood out from the dark red pillars and grey
+walls. Each piece's figure is outlined by hand below, in the sheet's pixels (none for a piece that is
+all broken stone, a crater or claw marks); whatever
 in its cell lies outside the outline, but the magenta, takes the hue and saturation of its wall's
 texture and that texture's brightness, a little down: they lie in the shade of the break.
 """
 import sys
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-PIECES = [
+PIECES = {'rift-2': [
     # The knight in the wall and the face, on the pillars.
     ("data/textures/pillar-stone.png", (4, 4, 380, 508),
      [(130, 130), (145, 100), (165, 95), (190, 105), (212, 130), (216, 170), (235, 180), (245, 150), (262, 160),
@@ -31,7 +34,11 @@ PIECES = [
      [(640, 118), (668, 135), (665, 185), (640, 210), (590, 235), (560, 265), (580, 300), (572, 322), (542, 326),
       (542, 470), (532, 492), (503, 460), (493, 332), (450, 334), (450, 303), (488, 293), (478, 260), (480, 220),
       (495, 200), (495, 170), (537, 170), (537, 205), (560, 210), (580, 180), (585, 140), (605, 120)]),
-]
+], 'pit-1': [
+    # The crater, on the walls, and the claw marks, on the pillars.
+    ("data/textures/wall-stone.png", (774, 4, 1146, 508), None),
+    ("data/textures/pillar-stone.png", (1158, 4, 1532, 508), None),
+]}
 
 
 def main():
@@ -41,12 +48,13 @@ def main():
     hsv = np.array(im.convert("HSV")).astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     ground = (r > 150) & (b > 150) & (g < 110)
-    for texture, (x0, y0, x1, y1), outline in PIECES:
+    for texture, (x0, y0, x1, y1), outline in PIECES[Path(src).stem]:
         t = np.array(Image.open(texture).convert("HSV")).reshape(-1, 3).astype(float)
         t = t[t[:, 2] > 40]                       # the stone, not its joints
         hue, sat, val = np.median(t[:, 0]), np.median(t[:, 1]), np.median(t[:, 2])
         body = Image.new("L", im.size, 0)
-        ImageDraw.Draw(body).polygon(outline, fill=255)
+        if outline:
+            ImageDraw.Draw(body).polygon(outline, fill=255)
         cell = np.zeros(ground.shape, bool)
         cell[y0:y1, x0:x1] = True
         chips = cell & ~ground & (np.array(body) == 0)

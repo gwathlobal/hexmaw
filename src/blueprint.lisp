@@ -130,7 +130,12 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("knight-in-floor" :height 0.85)
     ("arm-in-floor" :height 0.65)
     ("mask-heap" :height 0.5)
-    ("boots" :height 0.65))
+    ("boots" :height 0.65)
+    ;; The pit's, the Ogre Warlord's and Imp Overlord's den: what brutes who eat and smash leave.
+    ("gnawed-bones" :height 0.75)
+    ("crushed-armour" :height 0.5)
+    ("skull-pole" :height 1.75)
+    ("hide-bed" :height 0.75))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
@@ -155,12 +160,14 @@ crackle) from that share of its height up from its foot.")
 
 (defparameter *decal-kinds* '("moss" "crack" "chain" "plaque" "seep" "handprint" "roots" "scorch" "veins" "lichen"
                                "hoarfrost" "frozen-seep" "ice-cracks" "skull-in-ice" "hand-in-ice"
-                               "knight-in-wall" "arm-in-wall" "face-in-wall" "brass-masks")
+                               "knight-in-wall" "arm-in-wall" "face-in-wall" "brass-masks"
+                               "carcass" "trophies" "crater" "claw-marks")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
 ice caves' hoarfrost, frozen seep, cracks in the ice, and a skull and a hand frozen in it; and the Rift Lord's lair's
-dead set in the stone and hung brass masks.")
+dead set in the stone and hung brass masks, and the pit's hung carcass, nailed trophies, crater and
+claw marks.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))

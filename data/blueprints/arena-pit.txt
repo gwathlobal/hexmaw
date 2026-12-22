@@ -4,6 +4,8 @@
 ; dry grooves 0.25 m deep round the middle, gaps of 3 m and more between them, which fill with lava
 ; as it turns at half health (turn.lisp). As arena.txt: 4 x 4 cells, 9 m tall, one doorway from the
 ; south, the boss at the north end and a pickup on a block in each corner by the door.
+; Dressed as the den of the Ogre Warlord and the Imp Overlord, who fight here: what they ate, smashed and
+; clawed, their beds, and the old cult's emblem over the far end. None of it is solid.
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -25,23 +27,36 @@ legend
   b diagonal / floor -0.25 0 se, pit 0.25, groove
   c diagonal \ floor -0.25 0 ne, pit 0.25, groove
   d diagonal \ floor -0.25 0 sw, pit 0.25, groove
+  H banner relief-black-sun 8.1     ; the old cult's emblem, on the floor before its wall so the band breaks behind it
+  t torch 3.7                       ; a pair on each of the far pillars' backs, square on to the emblem's wall
+  k decal carcass 1.1               ; by the way in, on the south face of a pillar
+  v decal claw-marks 0.9            ; and on the other's, and on the far ones' inner faces
+  h wall, decal trophies 1.4
+  q wall, decal crater 1.0
+  x wall, decal chain 1.3
+  G prop gnawed-bones
+  C prop crushed-armour
+  S prop skull-pole
+  D prop hide-bed
+  u prop skulls
+  U prop bones
 
 plan 0
 ################################
-#..............................#
-T..............BB..............T
+#........S...u.HH..U..S........#
+T...t..t.......BB.......t..t...T
 #...oooo................oooo...#
 #...oooo....aaggggcc....oooo...#
-#..............................#
-#..............................#
+h....G...................vv....#
+#.D........C...................#
 T.....aa................cc.....T
 #.....gg................gg.....#
-#.....bb................dd.....#
-T..............................T
+x.....bb................dd...D.q
+T..U..............C............T
 #...oooo................oooo...#
 #...oooo....ddggggbb....oooo...#
-#..............................#
-#RR..........................RR#
+#....vv..................kk..u.#
+#RR.................G........RR#
 #..............................#
 #########ssssss#################
 

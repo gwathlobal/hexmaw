@@ -6010,6 +6010,22 @@ python3 tools/slice_frames.py art/tapestry/tall-rift-2.png data/sprites/banner -
 tools/fade_cloth.py --saturation 110 --value 82 --blue 0.5 --mud 0.4 --bright 105 data/sprites/banner/tapestry-tall-rift.png && tools/restyle.py --house data/sprites/banner/tapestry-tall-rift.png
 ```
 
+The pit's (`arena-pit`, the Ogre Warlord's and Imp Overlord's den): what they ate, smashed and clawed, never the
+brutes themselves. On the walls `carcass`, `trophies`, `crater` (tinted for the walls) and `claw-marks` (for the pillars), on
+the floor `gnawed-bones`, `crushed-armour`, `skull-pole` and `hide-bed`, muted, since floor props are lit whatever the
+light's angle and pale straw by a torch glowed orange. The same way, with `art/lair/rift-2.png` as the third reference:
+
+```bash
+P=art/prompts; L=/tmp/pit; mkdir -p $L/props $L/decals; tools/gen_image.py art/lair/pit.png --prompt "$(cat $P/lair-pit.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/wall-stone-2.png --ref art/lair/rift-2.png --size 1536x1024 -n 2
+tools/tint_chips.py art/lair/pit-1.png $L/pit-tinted.png
+python3 tools/slice_frames.py $L/pit-tinted.png $L --pixel 1 --filter box --anchor bottom pit:8
+tools/assemble_props.py $L/pit $L/decals/new carcass=1.48 trophies=1.35 crater=1.35 claw-marks=1.3 - - - -
+tools/assemble_props.py $L/pit $L/props/new - - - - gnawed-bones=0.75 crushed-armour=0.5 skull-pole=1.75 hide-bed=0.75 --mute gnawed-bones=0.7,0.78 --mute skull-pole=0.75,0.75 --mute hide-bed=0.6,0.65
+```
+
+then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
+*prop-atlas* nil)` before rebuilding the room.
+
 The tapestry (`tall-rift`, an assassin stepping out of a rift behind a king) was too on the nose over the Rift Lord himself, so
 it hangs in the high quarter's pool with the rest. It is the only one with blue dye: faded to the others' mean saturation and
 brightness it still looked fresh among brown cloths, hence `fade_cloth.py`'s `--blue` and `--bright`.
