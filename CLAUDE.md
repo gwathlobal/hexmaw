@@ -6091,6 +6091,20 @@ tools/assemble_props.py $L/crypt $L/decals/new sealed-niche=0.76 shroud-niche=0.
 tools/assemble_props.py $L/crypt $L/props/new - - - - corpse-candles=0.95 dead-shoes=0.35 open-coffin=1.95 grave-tools=1.25 --mute open-coffin=0.75,0.8 --mute grave-tools=0.7,0.8 --mute dead-shoes=0.7,0.85
 ```
 
+The Harpy Queen's (`arena-nest`: `arena-aerie`'s plan over again, the Storm Wraith's, so change both floors together; the two
+have nothing in common to dress one room for): on the galleries `nest-eggs`, `nest-hatched`, her `hoard` and
+`feather-drift`s (a prop in a gallery cell stands on its box), below them `dropped-armour`, on the walls `perch`es and
+`droppings` (`-narrow`), kept bright or they read as cobwebs. With no pillar to hang torches on before the black sun, it is lit from below by
+torches low on the north blocks' backs (`torch 1.25`):
+
+```bash
+P=art/prompts; L=/tmp/nest; mkdir -p $L/props $L/decals
+tools/gen_image.py art/lair/nest.png --prompt "$(cat $P/lair-nest.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/harpy/turnaround-2.png --ref art/textures/wall-stone-2.png --ref art/lair/pit-1.png --size 1536x1024 -n 2
+python3 tools/slice_frames.py art/lair/nest-2.png $L --pixel 1 --filter box --anchor bottom nest:8
+tools/assemble_props.py $L/nest $L/decals/new droppings=2.2 droppings-narrow=2.2 perch=1.1 - - - - - --mute droppings=0.55,0.9 --mute droppings-narrow=0.55,0.9 --mute perch=0.85,1.0
+tools/assemble_props.py $L/nest $L/props/new - - - feather-drift=0.4 nest-eggs=1.5 nest-hatched=1.15 hoard=0.8 dropped-armour=0.7 --mute nest-eggs=0.75,0.8 --mute nest-hatched=0.75,0.75 --mute hoard=0.65,0.75 --mute dropped-armour=0.8,0.85 --mute feather-drift=0.8,0.8
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 
@@ -6743,7 +6757,7 @@ with `groove`); some bosses fill them with lava at half health; see `src/boss.li
 and three **lairs by trait**, the same size with the same doorway, also tagged `arena`: `arena-pit` (the
 leapers' and chargers': open floor, four pillars pushed into the corners, a broken ring of grooves),
 `arena-sanctum` (the casters', which no boss uses now, each caster having a lair of its own: undressed; eight pillars in three rows, one in front of the door, the middle one in a
-moat of grooves) and `arena-aerie` (the flyers': a gallery 1.8 m up along the west and east walls with a
+moat of grooves) and `arena-aerie` (the flyers', now the Storm Wraith's alone, the Harpy Queen having a copy of it, `arena-nest`: a gallery 1.8 m up along the west and east walls with a
 stair down from each, and four blocks 1.35 m high, cover from a volley; no grooves). `boss-arena` picks one for a boss's kind:
 its kit's `:arena`, a lair of its own where its fight needs one (the Arc Hierophant's `arena-shallows`: four
 pools a hand deep, a pillar standing in each, so the cover is where its beam does half again and runs on

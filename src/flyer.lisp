@@ -422,7 +422,7 @@ it stands its ATTACK-PAUSE.")
   ;; Its announced moves, as a boss (omens.lisp): their labels and omens.
   :tells ((:dive "Dive" :move) (:flurry "Dive flurry" :move))
   :boss (harpy-boss :title "Harpy Queen" :scale 1.7 :traits (:flyer) :strip harpy-flap :supers (queen-mixin)
-                    :kit (:roar (harpy-roar :front) :second (:tornado :skull-barrage) :phase-two :downdraft :room :gutter :turn 2.5)
+                    :kit (:arena "arena-nest" :roar (harpy-roar :front) :second (:tornado :skull-barrage) :phase-two :downdraft :room :gutter :turn 2.5)
                     :names (("Kree" "Shri" "Ves" "Tal" "Aer" "Cael") ("ka" "ssa" "ona" "rix" "wen" "ith"))))
 
 ;;; The Harpy Queen (boss.lisp). Her signature is her dive, announced each time: three of them before

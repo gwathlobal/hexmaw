@@ -1,0 +1,74 @@
+; The Harpy Queen's nest (flyer.lisp; its kit's :arena): arena-aerie, the Storm Wraith's, over again, the
+; same galleries, stairs and blocks, so a change to one's floor is a change to both, dressed as the hall she
+; has lived in for years: nests on the galleries, one with eggs in it, her hoard, suits of armour she
+; dropped to break them open, droppings under her perches, feathers. None of it is solid.
+; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
+cells 4 4
+storeys 2
+tags arena
+material pillar 0.62 0.36 0.30
+material dais 0.58 0.47 0.30
+material ashlar 0.60 0.55 0.48
+material stone 0.55 0.52 0.48
+material frieze 0.60 0.58 0.55
+dress plinth stone 0.4 0.1            ; trim by rule (dress in CLAUDE.md's "Blueprints")
+dress band frieze 4.5 0.5 0.2         ; a carved string course at the storey line, splitting the tall walls
+dress cornice frieze 0.6 0.3 roof          ; and a heavier cornice under the high roof
+legend
+  G box 0 1.8 floor                 ; the gallery
+  K box 0 1.5 ashlar, box 1.5 1.8 stone   ; its front: whole courses under a kerb, no paving folded over the edge
+  ^ stairs north 0 1.8              ; half a metre in from the gallery's front, so their stones meet at a corner
+  p box 0 1.35 ashlar               ; a block, cover: one stone down to its plinth
+  t wall, torch 3.8                 ; a torch 2 m over the gallery, its flame under the band
+  B spawn boss south
+  R box 0 0.8 dais, pickup reward
+  H banner relief-black-sun 8.1     ; the old cult's emblem, on the floor before its wall so the band breaks behind it
+  f torch 1.25                      ; on the north blocks' backs, lighting the emblem from below
+  y wall, decal droppings 2.1       ; down the wall over the galleries
+  z wall, decal droppings-narrow 2.1
+  x wall, decal perch 2.75          ; two perches either side of the emblem, and what runs down from them
+  v decal droppings 0.45
+  E box 0 1.8 floor, prop nest-eggs
+  N box 0 1.8 floor, prop nest-hatched
+  O box 0 1.8 floor, prop hoard
+  D box 0 1.8 floor, prop feather-drift
+  A prop dropped-armour
+  F prop feather-drift
+
+plan 0
+#########x############x#########
+#GGGGGK..v.....HH.....v..KGGGGG#
+tGGGGGK........BB........KGGDGGt
+#GGEGGK...............A..KGGGGG#
+yGGGGGK....f........f....KGGGNGz
+#GGGDGK...pppp....pppp...KGGGGG#
+#GGGGGK...pppp....pppp...KGGGGG#
+tGNGGGK.A................KGGOGGt
+zGGGGGK...............F..KGGGGG#
+#GGGGGK..................KGGGGGy
+t^^^^^....pppp....pppp....^^^^^t
+#^^^^^....pppp....pppp....^^^^^#
+#^^^^^....................^^^^^#
+#^^^^^..F............A....^^^^^#
+#..............................#
+#RR..........................RR#
+#########ssssss#################
+
+plan 1
+################################
+#                              #
+#                              #
+#                              #
+T                              T
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+T                              T
+#                              #
+#                              #
+################################
