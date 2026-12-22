@@ -328,6 +328,9 @@ toward the whiteout's in one."
     ;; altars and what was marble: the floor's flags darker.
     (:maw-pillar maw-pillar maw-floor-dark maw-floor-dark)
     (:maw-dark maw-pillar maw-floor-dark maw-floor-dark)
+    ;; Its plinths and plain cornices: their tops and undersides, a hand wide, plain dressed stone, as its
+    ;; crowns' are, not slices of the flags.
+    (:maw-stone maw-pillar maw-dressed-stone maw-dressed-stone)
     ;; Its stairs: treads of dark slabs a half metre square, so a joint runs along every step's edge
     ;; (on the flags, a metre across, the flight read as one slope).
     (:maw-stair maw-pillar maw-tread maw-floor-dark)

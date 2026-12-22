@@ -908,7 +908,7 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
            ("medallion-corner" . "wyrm-spiral-corner") ("spiral" . "wyrm-spiral") ("relief" . "relief-eye-wyrm"))
     (:maw ("wall" . "maw-wall") ("frieze" . "maw-frieze") ("floor" . "maw-floor") ("mosaic" . "maw-gutter")
           ("ceiling" . "maw-dark") ("coffers" . "maw-dark") ("pillar" . "maw-pillar") ("beam" . "maw-pillar")
-          ("stone" . "maw-dark") ("stair" . "maw-stair") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
+          ("stone" . "maw-stone") ("stair" . "maw-stair") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
           ("marble-white" . "maw-pillar") ("marble-black" . "maw-dark") ("spiral" . "maw-floor")
           ;; No reliefs: their pictures are carved in the plain wall's stone.
           ("relief" . "maw-wall")

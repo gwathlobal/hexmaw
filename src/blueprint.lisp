@@ -1234,6 +1234,12 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                ;; runs on along its walls. It stopped in mid-wall where the upper floor did (the
                ;; terrace), and broke over the head of a stair.
                (and (plusp k) (< 0 rr (1- nr)) (< 0 cc (1- nc)) (open-p rr cc)))
+             (over-water-p (rr cc)
+               ;; An open cell right over one the trim doesn't run along (a canal's water): the cornice
+               ;; over it is this storey's to lay. Over a floor below, that floor's cell lays it.
+               (let ((below (and (plusp k) (find (1- k) (plans blueprint) :key #'storey))))
+                 (and below
+                      (action :water (char-actions blueprint (char (aref (rows below) rr) cc))))))
              (floor-p (rr cc)
                (and (< -1 rr nr) (< -1 cc nc) (slab-cell-p blueprint k rr cc) (not (covers rr cc 0.0 0.1))))
              (convex-p (rr cc fr fc y0 y1)
@@ -1346,7 +1352,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                     (when (and y0 (eq name :plinth) (sunk-floor-depth blueprint k r c))
                                       (setf y0 (- (sunk-floor-depth blueprint k r c))))
                                     (cond ((null y0))
-                                          ((and aloft (not (eq name :band))))
+                                          ((and aloft (not (eq name :band))
+                                                (not (and (eq name :cornice) (over-water-p r c)))))
                                           ;; Over a dais or an altar, only what clears it: the cornice.
                                           ;; The band is drawn only, so it may lie on the line itself (a flight's
                                           ;; headroom: at 2 m over a 2.5 m flight's top it was left out by a hair).
