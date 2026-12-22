@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The floor pictures laid on a grid corner (the arena's old mosaic, the maw's and the wyrm's) keep the floor's own flags under them (`tools/shift_medallion.py`): the flags were cut in a 3 m square round the mosaic.
 - The runner in the shrine of the three elements goes all the way from the door to the altar's dais: it stopped two metres short.
 - The Halved Coin's four pillars stand a metre back from the sunken square: their carved bases hung over its corners, and its mosaic band is two tiles wide on every side (it was one on two of them).
 - The plinth runs round a statue's plinth to the 45° wall it stands against (the Cinder Sun's and the Halved Coin's rooms): it ended raw at the corner, the short side bare.

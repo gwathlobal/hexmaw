@@ -4853,8 +4853,9 @@ c=np.array(im).astype(float); c[...,3]=np.where(c[...,3]>=160,255,0)
 c[(c[...,0]>120)&(c[...,2]>90)&(c[...,1]<c[...,0]-50)&(c[...,1]<c[...,2]-25),3]=0
 f=Image.open('data/textures/wyrm-floor.png').convert('RGBA'); f.alpha_composite(Image.fromarray(c.clip(0,255).astype('uint8'),'RGBA'),(33,33))
 out=quantize_to_palette(f.convert('RGB'), read_palette('art/style/palette.txt')).convert('RGB')
-out.save('data/textures/wyrm-spiral.png'); ImageChops.offset(out,128,128).save('data/textures/wyrm-spiral-corner.png')
+out.save('data/textures/wyrm-spiral.png')
 EOF
+tools/shift_medallion.py data/textures/wyrm-spiral.png data/textures/wyrm-floor.png data/textures/wyrm-spiral-corner.png
 ```
 
 Its frieze (`wyrm-frieze`) is the Wyrm's body coiling along the cornice, a stair cut into its back and
@@ -4940,12 +4941,12 @@ a floor shows whole panels on any 0.5 m edge. Each stands on a 0.3 m step: a box
 onto gets the room's dressed plinth over its foot. Their tops are the stair's grey slabs (the Wardens'), red-brown
 block (the Temple's) and planks (the Company's), never `dressed-stone`, which beside carving reads as plaster.
 
-The hall's medallion (`floor-medallion`, surface `medallion`) is an old worn mosaic of the maw, 2.9 m across, in the middle of a 4 m tile of the flagstones: a floor on a 4 m cell's middle shows it whole whichever way the block is turned, as the hall's nave does (the nave's middle three rows, 4 m wide, `M pit, floor medallion`). The Rift Lord's arena (the plain `arena`) has it always, in its plaza's middle: an even-sized block's middle is a corner of the grid, so there it is `floor-medallion-corner` (surface `medallion-corner`), the same texture moved 2 m both ways. It is in half the halls, apart from their marble (the hall's looks `marble`, `marble-bare` and `bare`, the last two remapping `medallion` to `floor`). Generated on magenta (`art/prompts/floor-medallion.txt`, the anchor, the mosaic, `floor-flags-2` and the title splash as references), keyed, scaled to 186 px, darkened a little and laid over the flagstones:
+The hall's medallion (`floor-medallion`, surface `medallion`) is an old worn mosaic of the maw, 2.9 m across, in the middle of a 4 m tile of the flagstones: a floor on a 4 m cell's middle shows it whole whichever way the block is turned, as the hall's nave does (the nave's middle three rows, 4 m wide, `M pit, floor medallion`). The Rift Lord's arena (the plain `arena`) has it always, in its plaza's middle: an even-sized block's middle is a corner of the grid, so there it is `floor-medallion-corner` (surface `medallion-corner`), the same picture moved 2 m both ways, the flags under it left where they lie (`tools/shift_medallion.py`: moved with it, they were cut where the picture's cells meet the plain floor). It is in half the halls, apart from their marble (the hall's looks `marble`, `marble-bare` and `bare`, the last two remapping `medallion` to `floor`). Generated on magenta (`art/prompts/floor-medallion.txt`, the anchor, the mosaic, `floor-flags-2` and the title splash as references), keyed, scaled to 186 px, darkened a little and laid over the flagstones:
 
 ```bash
 python3 -c "from PIL import Image; import numpy as np; a=np.array(Image.open('art/textures/medallion-2.png').convert('RGBA')).astype(int); r,g,b=a[...,0],a[...,1],a[...,2]; a[(r>150)&(b>120)&(g<r-60)&(g<b-40),3]=0; im=Image.fromarray(a.astype('uint8'),'RGBA'); im=im.crop(im.getbbox()).convert('RGBa').resize((186,186),Image.BOX).convert('RGBA'); c=np.array(im).astype(float); c[...,3]=np.where(c[...,3]>=160,255,0); c[(c[...,0]>120)&(c[...,2]>90)&(c[...,1]<c[...,0]-50)&(c[...,1]<c[...,2]-25),3]=0; c[...,:3]*=0.88; f=Image.open('data/textures/floor-flags.png').convert('RGBA'); f.alpha_composite(Image.fromarray(c.clip(0,255).astype('uint8'),'RGBA'),(35,35)); f.convert('RGB').save('/tmp/medallion.png')"
 tools/make_texture.py /tmp/medallion.png data/textures/floor-medallion --metres 4 --palette art/style/palette.txt
-python3 -c "from PIL import Image, ImageChops; ImageChops.offset(Image.open('data/textures/floor-medallion.png'), 128, 128).save('data/textures/floor-medallion-corner.png')"
+tools/shift_medallion.py data/textures/floor-medallion.png data/textures/floor-flags.png data/textures/floor-medallion-corner.png
 ```
 
 (`marble`, `coffers` and `mosaic` were generated with `texture-common.txt` and their own prompt, the
@@ -6894,7 +6895,7 @@ world from its edges. A run's level gives its themes and weights (`:themes` in
   crypt's sarcophagi recoloured with their carving (`maw-sarcophagus-side`, `-lid`), a free-standing pillar's carved
   base and capital the same way, in the pillar's stones' colour (`maw-column-base-skull` and the rest; the plain ones,
   a capital's steps, every top and the cornice's underside `maw-dressed-stone`, the dressed stone recoloured), the hall's old mosaic of the
-  Maw on its flags (`maw-medallion`, `-corner`: the medallion's recipe over `data/textures/maw-floor.png`), the shrine's false
+  Maw on its flags (`maw-medallion`, `-corner`: the medallion's recipe over `data/textures/maw-floor.png`, the corner's by `tools/shift_medallion.py`), the shrine's false
   door on its wall (`relief-door-maw`), flags with bloodied
   joints and gutters where the blueprints lay their inlaid bands; no reliefs (their pictures are carved in the
   plain wall's stone, and a relief wall rolled plain takes the theme's wall, `piece-material`); crown sconces
