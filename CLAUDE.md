@@ -4557,7 +4557,8 @@ theme draws them in) shows its top's texture on down its sides, `*edge-depth*` (
 what the floor would have that far past the edge, so a ledge's joints run on down its front; a taller block is its own
 side's texture under that, a slab on masonry. Laid in world space no joint met another. A flight's step (`step-rise`:
 it stands a riser over a solid it touches) is carried down exactly to the step below, and in the maw folds its tread's
-course over its edges (`tread-edge-along`), so each block is a tread and a riser; its metre-deep treads (the high
+course over its edges (`tread-courses`), so each block is a tread and a riser, the course fitted to the step (or kerb)
+so it starts and ends at a joint (`fitted-course`, stretched by a tenth at most where a stretch comes that near); its metre-deep treads (the high
 quarter's) lie in two courses, `*step-most*`. A flight's sides are courses one riser tall in the treads' texture
 (`stair-sides`, the box's own sides left out), each step's end the end of its course, which starts there at a joint
 (`*course-joints*`, measured from the texture: a re-made tread needs them again) and runs on back under the steps

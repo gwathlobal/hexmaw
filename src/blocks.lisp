@@ -525,40 +525,69 @@ out past it as the point is below the top (greybox.lisp's *EDGED-FLOORS*)."
         (setf (aref out o) (float (+ (aref data (+ i location)) (* nx down)) 0f0)
               (aref out (1+ o)) (float (+ (aref data (+ i location 2)) (* nz down)) 0f0))))))
 
-(defun tread-edge-along (data stride location normal rise)
-  "DATA's vertices as EDGE-ALONG gives them, for a step whose tread is one course of its texture
-(TREAD-ALONG), or one each half metre of a deeper one: the course lies across the tread, its joints along both edges, and folds over them, the
-riser RISE tall showing it again from the edge down, so each block's joints run on down its front; past
-the step's ends it runs on round the corner."
-  (let* ((n (floor (length data) stride))
-         (out (make-array (* n (+ stride 2)) :element-type 'single-float))
-         (lo-x most-positive-single-float) (hi-x most-negative-single-float)
-         (lo-z most-positive-single-float) (hi-z most-negative-single-float)
-         (top most-negative-single-float))
-    (dotimes (k n)
-      (let* ((i (+ (* k stride) location)) (x (aref data i)) (z (aref data (+ i 2))))
-        (setf lo-x (min lo-x x) hi-x (max hi-x x) lo-z (min lo-z z) hi-z (max hi-z z)
-              top (max top (aref data (1+ i))))))
-    (let* ((along-x (>= (- hi-x lo-x) (- hi-z lo-z)))
-           (depth (max 0.01 (if along-x (- hi-z lo-z) (- hi-x lo-x))))
-           (middle (vec (* 0.5 (+ lo-x hi-x)) 0 (* 0.5 (+ lo-z hi-z))))
-           (shift (* 4.0 (/ (point-roll middle 29) 100.0)))
-           (band (point-roll middle 31))
-           (courses (max 1 (round depth 0.5))))
-      (dotimes (k n out)
-        (let* ((i (* k stride)) (o (+ (* k (+ stride 2)) stride))
-               (x (aref data (+ i location))) (z (aref data (+ i location 2)))
-               (nx (aref data (+ i normal))) (nz (aref data (+ i normal 2)))
-               (down (- top (aref data (+ i location 1))))
-               (along (if along-x x z)) (n-along (if along-x nx nz)) (n-across (if along-x nz nx))
-               (across (* courses (/ (if along-x (- z lo-z) (- x lo-x)) depth))))
-          (replace out data :start1 (* k (+ stride 2)) :start2 i :end2 (+ i stride))
-          (cond ((< 0.5 (abs n-across))
-                 (setf across (if (plusp n-across) (- courses (/ down rise)) (/ down rise))))
-                ((< 0.5 (abs n-along))
-                 (incf along (* (signum n-along) down))))
-          (setf (aref out o) (float (+ shift along) 0f0)
-                (aref out (1+ o)) (float (* 0.5 (+ band across)) 0f0)))))))
+(defun fitted-course (starts period length roll)
+  "Where a course LENGTH metres long starts in its texture and how much of it it takes, both in metres,
+so it begins and ends at a joint: STARTS are the course's joints (*COURSE-JOINTS*, in texels), which come
+again every PERIOD metres. ROLL (0 to 99) picks one of the stretches within a tenth of LENGTH, or it is the
+nearest."
+  (let ((fits ()) (best NIL) (best-off NIL))
+    (dolist (a starts)
+      (dolist (b starts)
+        (let* ((from (/ a *texels-per-metre*))
+               (span (- (/ b *texels-per-metre*) from))
+               (span (+ span (* period (round (- length span) period))))
+               (off (abs (- span length))))
+          (when (< 0.2 span)
+            (when (< off (* 0.1 length)) (push (list from span) fits))
+            (when (or (null best) (< off best-off)) (setf best (list from span) best-off off))))))
+    (values-list (cond (fits (nth (mod roll (length fits)) (reverse fits)))
+                       (best best)
+                       (T (list 0.0 length))))))
+
+(defun tread-courses (lo-x hi-x lo-z hi-z top bottom joints period ends)
+  "A step's tread and risers, or a kerb's top and faces, as points (place, normal, place in its texture)
+and faces, for a texture of courses half a metre tall (greybox.lisp's *TREAD-TEXTURES*, their joints JOINTS,
+come again every PERIOD metres): a course lies along the box's longer side, one each half metre across it,
+of whole stones from end to end (FITTED-COURSE), rolled from where the box stands; the outer ones fold over
+its long edges down to BOTTOM, so each stone is a tread and a riser. With ENDS, they run on round the box's
+ends too; a flight's are STAIR-SIDES'. The underside is left out."
+  (let* ((along-x (>= (- hi-x lo-x) (- hi-z lo-z)))
+         (l0 (if along-x lo-x lo-z)) (l1 (if along-x hi-x hi-z))
+         (a0 (if along-x lo-z lo-x)) (a1 (if along-x hi-z hi-x))
+         (middle (vec (* 0.5 (+ lo-x hi-x)) 0 (* 0.5 (+ lo-z hi-z))))
+         (base (point-roll middle 31))
+         (count (max 1 (round (- a1 a0) 0.5)))
+         (points ()) (faces ()) (n 0))
+    (flet ((quad (normal &rest corners)
+             ;; Each corner its place along, up and across, and its place in the texture.
+             (let ((places (loop for (l y a u v) in corners
+                                 for p = (if along-x (vec l y a) (vec a y l))
+                                 do (dolist (f (list (vx p) (vy p) (vz p) (vx normal) (vy normal) (vz normal) u v))
+                                      (push (float f 0f0) points))
+                                 collect p)))
+               (dolist (k (if (plusp (v. normal (vc (v- (second places) (first places)) (v- (third places) (first places)))))
+                              '(0 1 2 0 2 3) '(0 2 1 0 3 2)))
+                 (push (+ n k) faces))
+               (incf n 4)))
+           (way (l y a) (if along-x (vec l y a) (vec a y l))))
+      (dotimes (c count)
+        (let* ((band (mod (+ base c) (length joints)))
+               (from (+ a0 (* (- a1 a0) (/ c count)))) (to (+ a0 (* (- a1 a0) (/ (1+ c) count))))
+               (v0 (* 0.5 band)) (v1 (+ v0 0.5)) (deep (- top bottom)))
+          (multiple-value-bind (u0 span) (fitted-course (nth band joints) period (- l1 l0) (point-roll middle (+ 29 (* 7 c))))
+            (let ((u1 (+ u0 span)))
+              (quad (vec 0 1 0) (list l0 top from u0 v0) (list l1 top from u1 v0) (list l1 top to u1 v1) (list l0 top to u0 v1))
+              (when (= c 0)
+                (quad (way 0 0 -1) (list l0 top a0 u0 v0) (list l1 top a0 u1 v0) (list l1 bottom a0 u1 v1) (list l0 bottom a0 u0 v1)))
+              (when (= c (1- count))
+                (quad (way 0 0 1) (list l0 top a1 u0 v1) (list l1 top a1 u1 v1) (list l1 bottom a1 u1 v0) (list l0 bottom a1 u0 v0)))
+              (when ends
+                (quad (way -1 0 0) (list l0 top from u0 v0) (list l0 top to u0 v1)
+                      (list l0 bottom to (- u0 deep) v1) (list l0 bottom from (- u0 deep) v0))
+                (quad (way 1 0 0) (list l1 top from u1 v0) (list l1 top to u1 v1)
+                      (list l1 bottom to (+ u1 deep) v1) (list l1 bottom from (+ u1 deep) v0))))))))
+    (values (coerce (nreverse points) '(simple-array single-float (*)))
+            (coerce (nreverse faces) '(simple-array (unsigned-byte 32) (*))))))
 
 (defun step-rise (def piece)
   "How far down the step PIECE of block DEF shows its front: to the highest of the block's solids lower
@@ -745,7 +774,8 @@ textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), th
                (top (reduce #'max ys)) (bottom (reduce #'min ys))
                (depth (or (getf piece :rise) *edge-depth*))
                (cut (- top depth))
-               (treads (and (tread-textures-p textures) (tread-piece-p piece)))
+               (courses (and (tread-textures-p textures) (tread-piece-p piece) (equal attributes '(location normal))
+                             (course-joints (second textures))))
                (joints (and (getf piece :front) (equal attributes '(location normal)) (course-joints (second textures)))))
           ;; A flight's sides are courses of their own (STAIR-SIDES), the box's left out.
           (when joints
@@ -757,18 +787,25 @@ textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), th
                     (stair-sides front back (reduce #'min across) (reduce #'max across) bottom (getf piece :rise) joints)
                   (push (list points sides '(location normal uv))
                         (gethash (list edge (list (vx color) (vy color) (vz color) (vw color)) T) *block-batches*))))))
-          (flet ((carried (data rise)
-                   (add (if treads (tread-edge-along data stride location normal rise) (edge-along data stride location normal))
-                        (append attributes (list 'uv)) edge T)))
+          (flet ((carried (data)
+                   (if courses
+                       (flet ((least (axis) (loop for i from (+ location axis) below (length data) by stride minimize (aref data i)))
+                              (most (axis) (loop for i from (+ location axis) below (length data) by stride maximize (aref data i))))
+                         (multiple-value-bind (points sides)
+                             (tread-courses (least 0) (most 0) (least 2) (most 2) (most 1) (least 1)
+                                            courses *tread-period* (null joints))
+                           (push (list points sides '(location normal uv))
+                                 (gethash (list edge (list (vx color) (vy color) (vz color) (vw color)) T) *block-batches*))))
+                       (add (edge-along data stride location normal) (append attributes (list 'uv)) edge T))))
             (if (< (- cut bottom) (if (getf piece :rise) 0.02 *edge-least*))
-                (carried data (- top bottom))
+                (carried data)
                 (flet ((part (from to)
                          ;; The box from its ends at FROM to TO: every point is at its top or its foot.
                          (let ((part (copy-seq data)))
                            (loop for i from (1+ location) below (length part) by stride
                                  do (setf (aref part i) (float (if (< (aref part i) cut) from to) 0f0)))
                            part)))
-                  (carried (part cut top) depth)
+                  (carried (part cut top))
                   ;; Its top is hidden: with a fitted one left out, no batch mixes points with a place
                   ;; along their box and points without.
                   (add (part bottom cut) attributes (list (first textures) (first textures) (third textures)) NIL)))))

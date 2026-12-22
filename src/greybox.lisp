@@ -708,6 +708,8 @@ shader's FIT_FOOT_SCALE.")
     ;; Every other course from the middle of a slab: its slabs are all one width, and in a grid they were tiles.
     (stair-tread (0 32 64 96) (16 48 80 112) (0 32 64 96) (16 48 80 112))))
 
+(defparameter *tread-period* 4.0 "Metres along a course of *TREAD-TEXTURES* before it comes again.")
+
 (defun course-joints (texture)
   "TEXTURE's courses in *COURSE-JOINTS*, or NIL."
   (rest (find texture *course-joints* :key (lambda (entry) (// 'hexmaw (first entry))))))
@@ -730,7 +732,7 @@ shader's FIT_FOOT_SCALE.")
 ;; sides' own blocks, laid in world space, no joint met another. A side's place in the floor's texture is
 ;; worked out per vertex (blocks.lisp's EDGE-ALONG). A stair's steps are carried down as far as the step
 ;; below (STEP-RISE), and one whose tread is a course of its own (*TREAD-TEXTURES*) folds that course over
-;; its edges (TREAD-EDGE-ALONG), so each block is a tread and a riser.
+;; its edges (TREAD-COURSES), so each block is a tread and a riser.
 (defparameter *edged-floors*
   '("floor" "spiral" "medallion" "medallion-corner" "coin" "mosaic" "marble-black" "dais" "platform"
     "cave-floor" "snow" "ice" "stair"))
