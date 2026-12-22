@@ -6155,6 +6155,23 @@ tools/assemble_props.py $L/ice $L/props/new - - - - supper-table=1.2 boots-in-a-
 tools/ice_over.py $B/relief-black-sun.png data/textures/ice-rock.png $B/relief-black-sun-ice.png && tools/restyle.py --house $B/relief-black-sun-ice.png
 ```
 
+The Mother Root's (`arena-hearth`, the yard of the cult that grew her: a seed under the black sun, watered with blood and fenced
+in with fire pits, till she outgrew them and broke the sun): on the walls `dead-roots`, `-2`, and what they carried up there,
+`taken-armour`, `taken-wheel`, `taken-door`; on the floor `blood-buckets`, `garden-tools`, `cut-roots` and `seed-pots` (a `:row`). Everything
+dead is grey, never red: red roots drain. The black sun is `relief-black-sun-split`, a picture of its own (`tools/grey_roots.py` takes
+the red off its roots), lit by two `seed-pods` hung from the roof (`:hangs` and `:glow`, its lift below 0), since torches stay away from lava:
+
+```bash
+P=art/prompts; L=/tmp/hearth; B=data/sprites/banner; mkdir -p $L/props $L/decals
+tools/gen_image.py art/lair/hearth.png --prompt "$(cat $P/lair-hearth.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/bloodroot/design-2.png --ref art/textures/rock-1.png --ref art/props/cave-hanging-1.png --ref art/lair/ice-2.png --size 1536x1024 -n 2
+tools/gen_image.py art/relief/black-sun-split.png --prompt "$(cat $P/relief-black-sun-split.txt $P/style-common.txt)" --ref art/relief/black-sun-1.png --ref art/style/anchor.png --size 1024x1024 -n 2
+tools/grey_roots.py art/relief/black-sun-split-1.png $L/sun-grey.png
+python3 tools/slice_frames.py $L/sun-grey.png $B --pixel 3.63 --filter box --anchor bottom relief-black-sun-split:1 && tools/restyle.py --house $B/relief-black-sun-split.png
+python3 tools/slice_frames.py art/lair/hearth-1.png $L --pixel 1 --filter box --anchor bottom hearth:10
+tools/assemble_props.py $L/hearth $L/decals/new dead-roots=2.2 dead-roots-2=2.2 taken-armour=2.0 taken-wheel=2.1 taken-door=2.2 - - - - - --mute taken-armour=0.8,0.9 --mute taken-wheel=0.7,0.9 --mute taken-door=0.7,0.9
+tools/assemble_props.py $L/hearth $L/props/new - - - - - blood-buckets=0.95 garden-tools=1.7 cut-roots=0.9 seed-pots=0.42 seed-pods=1.9 --flip seed-pods --split seed-pots=seed-pot-1,seed-pot-2,seed-pot-3,seed-pot-4,seed-pot-5 --mute blood-buckets=0.7,1.0 --mute garden-tools=0.75,1.0 --mute cut-roots=0.75,0.9 --mute seed-pots=0.65,1.0
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 

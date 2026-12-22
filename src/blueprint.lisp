@@ -176,6 +176,14 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("boots-1" :height 0.5) ("boots-2" :height 0.4) ("boots-3" :height 0.35) ("boots-4" :height 0.25) ("boots-5" :height 0.2)
     ("frozen-packs" :height 1.0)
     ("dead-lanterns" :height 0.75)
+    ;; The Mother Root's: the yard of those who grew her. Seed pods hang from the roof, their light let down to the
+    ;; black sun (radius and lift, as SUN-CRYSTALS').
+    ("blood-buckets" :height 0.95)
+    ("garden-tools" :height 1.7)
+    ("cut-roots" :height 0.9)
+    ("seed-pots" :height 0.42 :row ("seed-pot-1" "seed-pot-2" "seed-pot-3" "seed-pot-4" "seed-pot-5") :gap 0.36)
+    ("seed-pot-1" :height 0.42) ("seed-pot-2" :height 0.28) ("seed-pot-3" :height 0.42) ("seed-pot-4" :height 0.28) ("seed-pot-5" :height 0.38)
+    ("seed-pods" :height 1.9 :hangs T :glow (1.5 0.9 0.35 8.0 -3.6))
     ;; ICE-CRYSTALS again, their light reaching further and from higher (radius and lift, ADD-PROP), up to the black sun.
     ("sun-crystals" :height 1.0 :glow (0.7 1.2 1.5 9.5 2.0)))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
@@ -210,7 +218,8 @@ crackle) from that share of its height up from its foot.")
     "droppings" "droppings-narrow" "perch"
     "prayer-strips" "prayer-strips-torn" "lightning-burst" "prayer-strips-left" "prayer-strips-torn-left"
     "copper-wire" "sewn-face" "sewn-face-old"
-    "guest-in-ice" "guest-in-ice-2" "guest-in-ice-3" "frozen-coats")
+    "guest-in-ice" "guest-in-ice-2" "guest-in-ice-3" "frozen-coats"
+    "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -221,7 +230,8 @@ chained king's crown broken, a snapped chain; and the High Acolyte's: shadows bu
 censer, shackles; and the Archnecromancer's: burial niches, sealed, filled and broken open from inside, and
 name plates scraped bare; and the Harpy Queen's: droppings under her perches; and the
 Storm Wraith's: prayer strips still streaming in a wind long gone (-LEFT, the other way), lightning burnt
-into the stone; and the Arc Hierophant's: copper wire down its pillars, faces with their eyes sewn shut; and the Winter Crone's: her guests, standing in the ice, and their coats.")
+into the stone; and the Arc Hierophant's: copper wire down its pillars, faces with their eyes sewn shut; and the Winter Crone's: her guests, standing in the ice, and their coats; and the Mother Root's:
+her old dead roots, and what they carried up the walls.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))

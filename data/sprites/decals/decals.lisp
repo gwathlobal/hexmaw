@@ -1,7 +1,7 @@
 ;;; Written by tools/assemble_props.py from niches; do not edit.
 (:image "decals.png"
  :cell-width 109 :cell-height 141 :gap 0
- :frames 56
+ :frames 61
  :props (("moss" 0 1 0.328 0.906)
           ("crack" 1 1 0.32 1.094)
           ("chain" 2 1 0.219 1.406)
@@ -57,4 +57,9 @@
           ("guest-in-ice" 52 1 0.531 2.203)
           ("guest-in-ice-2" 53 1 0.547 2.203)
           ("guest-in-ice-3" 54 1 0.641 2.203)
-          ("frozen-coats" 55 1 0.617 1.344)))
+          ("frozen-coats" 55 1 0.617 1.344)
+          ("dead-roots" 56 1 0.672 2.203)
+          ("dead-roots-2" 57 1 0.547 2.203)
+          ("taken-armour" 58 1 0.539 2.0)
+          ("taken-wheel" 59 1 0.641 2.094)
+          ("taken-door" 60 1 0.586 2.203)))

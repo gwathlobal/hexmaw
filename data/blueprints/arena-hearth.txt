@@ -5,6 +5,11 @@
 ; root runs on under them. As
 ; arena.txt: 4 x 4 cells, 9 m tall, one doorway from the south, the boss at the north end and a
 ; pickup on a block of rock in each corner by the door.
+; Dressed as the yard of the cult that grew her: they planted a seed under the black sun, watered it with
+; blood and dug the fire pits round it to keep it in, till it outgrew them and broke the sun. Her old dead
+; roots on the walls, and what they carried up there; pails, tools, cut roots for the fires and pots of dead
+; seeds on the floor; seed pods hanging from the roof light the emblem (no torches: too near the lava).
+; Everything dead is grey: red roots drain. None of it is solid.
 ; No tag the generator grows from: it places this itself, last, on a doorway far from the start.
 cells 4 4
 storeys 2
@@ -28,31 +33,43 @@ legend
   6 diagonal \ rock 2 top sw, open
   7 diagonal \ rock 2 top ne, open
   8 diagonal / rock 2 top nw, open
+  H banner relief-black-sun-split 8.1
+  o prop seed-pods, open
+  e wall, decal dead-roots 3.5      ; at odd heights: in a row they looked hung there
+  f wall, decal dead-roots-2 2.0
+  g wall, decal dead-roots-2 3.8
+  h wall, decal taken-armour 1.9
+  i wall, decal taken-wheel 2.2
+  j wall, decal taken-door 1.7
+  k prop blood-buckets
+  l prop garden-tools
+  m prop cut-roots
+  n prop seed-pots
 
 plan 0
-################################
-#####//..................\\#####
-###//..........BB..........\\###
+#########e#############g########
+#####//.....n..HH........\\#####
+###//..........BB....k.....\\###
 #//..........................\\#
-#.....aacc............aacc.....#
-#.....LLLL............LLLL.....#
+#.....aacc............aacc..m..#
+i.....LLLL............LLLL.....h
 #.....ddbb............ddbb.....#
 #\\...........aacc...........//#
 ###...........LLLL...........###
 #//...........ddbb...........\\#
 #.....aacc............aacc.....#
-#.....LLLL............LLLL.....#
-#.....ddbb............ddbb.....#
-#..............................#
+j.....LLLL............LLLL.....e
+#.....ddbb............ddbb..l..#
+g..k...........................f
 #.RR........................RR.#
 #\\..........................//#
-#########ssssss#################
+#########ssssss#########e#######
 
 plan 1
 ################################
 #####{{                  }}#####
 ###{{                      }}###
-#{{                          }}#
+#{{        o        o        }}#
 T                              T
 #                              #
 #                              #

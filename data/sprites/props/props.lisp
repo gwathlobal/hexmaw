@@ -1,7 +1,7 @@
 ;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 127 :gap 0
- :frames 200
+ :frames 209
  :columns 64 :rows 4
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
@@ -96,4 +96,13 @@
           ("boots-5" 196 1 0.094 0.219)
           ("frozen-packs" 197 1 0.555 1.0)
           ("dead-lanterns" 198 1 0.484 0.75)
-          ("sun-crystals" 199 1 0.359 1.0)))
+          ("sun-crystals" 199 1 0.359 1.0)
+          ("blood-buckets" 200 1 0.539 0.953)
+          ("garden-tools" 201 1 0.5 1.703)
+          ("cut-roots" 202 1 0.555 0.906)
+          ("seed-pot-1" 203 1 0.086 0.406)
+          ("seed-pot-2" 204 1 0.086 0.281)
+          ("seed-pot-3" 205 1 0.086 0.422)
+          ("seed-pot-4" 206 1 0.086 0.281)
+          ("seed-pot-5" 207 1 0.086 0.375)
+          ("seed-pods" 208 1 0.539 1.906)))

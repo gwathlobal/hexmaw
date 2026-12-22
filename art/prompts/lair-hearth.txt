@@ -1,0 +1,26 @@
+A sprite sheet of ten pieces of dungeon dressing for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: a cave under the dungeon where a cult once GREW a monstrous plant from a seed, watered it with blood, and kept it in with fire, until it outgrew them. It should feel like a gardener's yard abandoned in a hurry years ago. No people, no bodies, no bones, no skulls anywhere.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. The plant itself. Do NOT draw it. The roots on this sheet are its OLD DEAD roots: the same knotted twisting shapes but DRY, GREY and bark-brown, NEVER red, never wet, no thorns glowing.
+3. The cave's rock. Do NOT draw a wall behind any piece.
+4. Things that hang from a cave's roof in the same game: the way piece 10 hangs.
+5. An earlier sheet of the same kind for another room: the same scale of detail and layout. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: FIVE columns and TWO rows, ten cells, every cell the same size (tall and narrow). Nothing crosses a cyan line, clear magenta all round each piece. No text, no cast shadows, no glow spreading round anything.
+
+Row 1. Five pieces that lie on a ROCK WALL, each seen perfectly flat-on, no wall drawn behind.
+1. DEAD ROOTS: a bundle of thick old grey roots bursting out of a jagged dark crack at the top, hanging and spreading down, splitting into thinner and thinner dry ends. Fills the height of its cell.
+2. DEAD ROOTS again, a different bundle: two thick roots crossing, winding down, one snapped short with a pale broken end. Fills the height of its cell.
+3. TAKEN ARMOUR: a dented, rusted iron helmet and a round wooden shield with an iron boss, gripped and half swallowed by a knot of thick grey dead roots that has lifted them off the ground and grown round them. The helmet is EMPTY.
+4. TAKEN WHEEL: a wooden cartwheel with a broken spoke, held against the wall by grey dead roots grown through its spokes and round its rim.
+5. TAKEN DOOR: half of a broken plank door with iron straps and a ring handle, tilted, grey dead roots grown through its planks and round its edges.
+
+Row 2. Pieces 6 to 9 stand on the FLOOR, each seen from eye height, standing on the bottom of its cell, no floor drawn; piece 10 HANGS from the top of its cell.
+6. BLOOD BUCKETS: a wooden carrying yoke with ropes lying across three old wooden pails, one tipped on its side, dark dried brown-black stains running down their insides and sides. Wide and low.
+7. GARDENERS' TOOLS: two long-handled billhooks with big curved blades, a huge two-man saw and a long iron fork, leaning together against a rough wooden trestle, rusted. Tall.
+8. CUT ROOTS: a stack of thick grey roots sawn into short lengths, pale rings showing in their round cut ends, a rope round some of them, a few loose pieces beside. Wide and low.
+9. SEED POTS: a neat straight row of FIVE small clay pots side by side WITH CLEAR MAGENTA GAPS BETWEEN THEM, each with dry earth and one small shrivelled brown bulb with a dead twist of stem, two of the bulbs split open and empty. Wide and low.
+10. SEED PODS: three long thin dead grey roots hanging straight down from the top edge of the cell at different lengths, each with a fat papery teardrop SEED POD at its end, its skin split a little, dull AMBER light showing through the skin and the split.
+
+Dark, muted colours: grey and bark-brown roots, old wood, rust, clay. The only bright colour is the amber of piece 10's pods. Each piece must read clearly by its silhouette.
