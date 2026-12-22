@@ -16,6 +16,7 @@ under `## Unreleased`
 - The town's barracks has made beds and a bunk, a table with supper and a dice game on it, a burning iron stove, and the watch's gear on the walls; the temple and barracks have a cornice under their own roofs.
 - The town's temple is lit by candles, with offerings by its walls, kneeling mats before the rail, name tags, and ash handprints by its door.
 - A faction's stockade camp has a real campfire that burns who steps in it, canvas shelters over bedrolls, its prisoner's days scratched in the wall, and the banner, lights and belongings of whoever holds it.
+- A faction's other camp is a checkpoint on a passage: spiked barricades by both doorways, a long shelter behind the fire, the watch's table, and its prisoner at the far end.
 - The Arc Hierophant's arena is dressed as the hall of his blind order: copper wire down the pillars to the pools, stone faces with their eyes sewn shut, jars that still hold a little lightning, the crowns of those before him, and the needles that made them.
 - The Storm Wraith's arena is dressed as a ruined shrine of the Bolt: prayer strips still streaming toward the black sun, a lightning strike burnt into the wall, a split bell, half-melted rods and the priests' wrappings with nobody in them.
 - The Harpy Queen has an arena of her own, the Storm Wraith's floor over again (`arena-nest`), dressed as her nest: nests on the galleries, one with eggs, her hoard, suits of armour dropped from above, perches, droppings and feathers, and the black sun.

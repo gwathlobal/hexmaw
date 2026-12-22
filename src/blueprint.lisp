@@ -218,6 +218,7 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
      :ring ("fire-stone-1" "fire-stone-2" "fire-stone-3" "fire-stone-2" "fire-stone-1" "fire-stone-3" "fire-stone-1"
             "fire-stone-2" "fire-stone-3") :radius 0.72)
     ("fire-stone-1" :height 0.2 :placed T) ("fire-stone-2" :height 0.24 :placed T) ("fire-stone-3" :height 0.14 :placed T)
+    ("barricade" :height 1.15 :solid 0.35 :material "beam")
     ("camp-pot" :height 0.5)
     ("water-bowl" :height 0.2)
     ("pack" :height 0.65)

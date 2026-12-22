@@ -6246,7 +6246,8 @@ tools/assemble_props.py $L/ash $L/decals/new - - - - - - - ash-hands=1.35 ash-ha
 tools/make_ash_prints.py --flat $L/decals/new.png 112
 ```
 
-**The factions' camps** (`camp-stockade`; `camp-post` still as it was): a campfire in a pit of burning `coals` (a liquid kind that burns as lava
+**The factions' camps** (`camp-stockade`, a dead end; `camp-post`, a passage held as a checkpoint, a solid `barricade` either side of each doorway and
+the way between them clear): a campfire in a pit of burning `coals` (a liquid kind that burns as lava
 does, its death "a campfire"), the logs, flame, light and crackle the prop `campfire`, whose `:ring` stands its `fire-stone-<n>`s round it; two canvas
 `lean-to`s, solid by a `barrier`, over bedrolls (surface `bedroll`, laid on each box its own way, `*own-textured*`, blocks.lisp, since the generator
 turns the room); `camp-pot`, `drying-boots`, `pack`s, `camp-gear`; and for the captive a `water-bowl` just out of reach and `day-marks`. Whose camp it
@@ -6267,6 +6268,9 @@ tools/assemble_props.py $L/camp $L/props/new campfire=0.45 camp-pot=0.5 water-bo
 tools/make_ash_prints.py --lines art/camp/camp-1.png $L/marks.png 926 522 1226 1012
 python3 tools/slice_frames.py $L/marks.png $L --pixel 1 --filter box --anchor bottom marks:10
 tools/assemble_props.py $L/marks $L/decals/new - - - - - - - - day-marks=0.95 camp-gear=0.95 --mute camp-gear=0.75,0.8
+tools/gen_image.py art/camp/barricade.png --prompt "$(cat $P/camp-barricade.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/camp/camp-1.png --size 1024x1024 -n 1   # kept as barricade-1.png
+python3 tools/slice_frames.py art/camp/barricade-1.png $L --pixel 1 --filter box --anchor bottom barricade:1
+tools/assemble_props.py $L/barricade $L/props/barricade barricade=1.15 --mute barricade=0.75,0.8
 tools/make_ash_prints.py --flat $L/decals/new.png 66   # then its first 66 pixels at 0.65 of their brightness, before restyle.py
 ```
 

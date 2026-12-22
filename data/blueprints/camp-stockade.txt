@@ -13,9 +13,10 @@ material canvas 0.45 0.4 0.35
 material bedroll 0.4 0.34 0.27
 dress plinth stone 0.4 0.1
 legend
-  x box 0 0.8 platform                ; a crate
-  X box 0 1.6 platform                ; crates stacked
-  H box 0 0.8 platform, prop holder-thing
+  x box 0 0.8 platform, nudge 0.2 0.2      ; a crate, off the walls and their skirting, as all of them are
+  1 box 0 1.6 platform, nudge 0.2 0.2      ; crates stacked, north-west
+  2 box 0 1.6 platform, nudge -0.2 0.2     ; and north-east
+  H box 0 0.8 platform, prop holder-thing, nudge -0.2 0.2
   t lean-to west 2.0 0.65, barrier 0 1.9                                 ; the west shelter, solid: walked into, its poles and cloth went through the eye
   b lean-to west 2.0 0.65, barrier 0 1.9, box 0 0.12 bedroll, nudge 0.25 0
   T lean-to east 2.0 0.65, barrier 0 1.9                                 ; and the east
@@ -39,11 +40,11 @@ legend
 
 plan 0
 #########nnnnnn#########
-#XXR.rr.A........rrA.XX#
+#11.Rrr.A........rrA.22#
 #.x..rr..........rr..H.#
 #......G..........G....g
 #tttt....D.LL.P....TTTT#
 #bbtt......G.......TTBB#
 #bbtt........W.....TTBB#
-#XXK.I.....CC...I.R..XX#
+#.K..I.....CC...I....R.#
 ########d#####c#########

@@ -1,0 +1,24 @@
+{
+  "prompt": "ONE object for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen, on a flat solid magenta (#FF00FF) background: a SPIKED BARRICADE, five thick sharpened wooden stakes crossed through one another at their middles like a big jack or hedgehog and lashed together with heavy rope, so it stands on their lower ends with sharpened points jutting up and out to every side, about chest high to a man and as wide as it is tall. It looks much the same from whichever side it is seen. The points are pale fresh-cut wood, the shafts dark and rough with bark. Seen from eye height, straight on, standing on the ground near the bottom of the image, clear magenta all round it. Muted colours, dark hard outline. No text, no cast shadow, no glow, no blood, no ground, no other objects.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.",
+  "prompt_file": null,
+  "refs": [
+    "art/style/anchor.png",
+    "art/camp/camp-1.png"
+  ],
+  "mask": null,
+  "backend": "codex",
+  "n": 1,
+  "created": 1797972405,
+  "size_request": "1024x1024",
+  "background": "auto",
+  "codex_prompt": "ONE object for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen, on a flat solid magenta (#FF00FF) background: a SPIKED BARRICADE, five thick sharpened wooden stakes crossed through one another at their middles like a big jack or hedgehog and lashed together with heavy rope, so it stands on their lower ends with sharpened points jutting up and out to every side, about chest high to a man and as wide as it is tall. It looks much the same from whichever side it is seen. The points are pale fresh-cut wood, the shafts dark and rough with bark. Seen from eye height, straight on, standing on the ground near the bottom of the image, clear magenta all round it. Muted colours, dark hard outline. No text, no cast shadow, no glow, no blood, no ground, no other objects.\nHOUSE STYLE (Hexmaw; attach art/style/anchor.png as a style reference, and say which reference it is):\n- Crisp pixel art at the same pixel size as the reference sheet: about 64 pixels per metre for anything in the world, every pixel square and hard-edged, no anti-aliasing, no blur, no soft glow, no semi-transparent pixels, no dithering gradients.\n- Lit from the upper left: lighter top-left faces, darker bottom-right ones, a few hard-edged tones per material, the same contrast as the imp and the knight on the reference.\n- Colours from the reference's palette: warm grey-brown stone, dark iron, muted earth tones, and bright saturated colour only for fire, magic and blood.\n- Outlines as on the reference: the shape's edge a dark tone of what it encloses, not a uniform black line.\nImage size: 1024x1024 pixels (square).",
+  "codex_threads": [
+    "01a29f81-1d2b-7db3-a7cf-360e8326a18f"
+  ],
+  "sizes": [
+    [
+      1254,
+      1254
+    ]
+  ]
+}

@@ -1,42 +1,57 @@
-; A rival faction's guardpost: a fire pit in the middle, crates and bedrolls in the corners, a
-; captive of another faction chained between two posts, its guards about the fire. Doorways at
-; both sides. No tag growth picks: the generator places it for a captive held by a faction
-; (encounters.lisp), which puts the guards on their places.
+; A rival faction's camp where a passage runs through it, held as a checkpoint: spiked barricades either
+; side of both doorways, the way between them kept clear; south of it the fire and a long canvas shelter
+; over three bedrolls, north of it a table with the watch's gear on the walls, and at the far end the
+; captive under the holder's banner (holder: encounters.lisp's CAMP-HOLDER), his days scratched beside
+; him and water just out of reach. No tag growth picks: the generator places it for a captive held by a
+; faction (encounters.lisp), which puts the guards on their places.
 cells 2 3
 tags camp
 material platform 0.45 0.35 0.25
 material beam 0.35 0.25 0.18
 material stone 0.6 0.58 0.55
+material canvas 0.45 0.4 0.35
+material bedroll 0.4 0.34 0.27
 dress plinth stone 0.4 0.1
 legend
-  x box 0 0.8 platform                ; a crate
-  X box 0 1.6 platform                ; crates stacked
-  p box 0 2.4 beam                    ; a post
-  b box 0 0.2 beam                    ; a bedroll
-  L lava                              ; the fire pit
+  x box 0 0.8 platform, nudge 0.2 0.2      ; a crate, off the walls and their skirting, as all of them are
+  1 box 0 1.6 platform, nudge 0.2 0.2      ; crates stacked, north-west
+  2 box 0 1.6 platform, nudge -0.2 0.2     ; north-east
+  3 box 0 1.6 platform, nudge 0.2 -0.2     ; and south-west
+  t lean-to south 2.0 0.65, barrier 0 1.9                                 ; the shelter, solid
+  b lean-to south 2.0 0.65, barrier 0 1.9, box 0 0.12 bedroll, nudge 0 -0.25
+  L coals, prop campfire              ; its pit of coals burns whoever is in it
+  P prop camp-pot
+  D prop drying-boots
+  A prop pack
+  B prop barricade                    ; solid: by the doorways, never in the way through
+  T box 0.72 0.8 beam, legs 0.72, nudge -0.2 0
+  H box 0.72 0.8 beam, legs 0.72, nudge -0.2 0, prop holder-thing
+  S prop stool
+  W prop water-bowl
+  I prop holder-light
   G captor
-  C captive
+  C captive, banner holder 3.75
   R prop barrel 40                    ; the camp's stores (props.lisp)
   K prop sacks 40
   O prop bones 50                     ; scraps of meals
-  Z prop rubble 50
-  V prop candles 40
-  c wall, decal chain 1.2             ; decals (decals.lisp)
-  h wall, decal handprint 0.8 50
-  k wall, decal crack 1.0 50
+  d wall, decal day-marks 0.45        ; decals (decals.lisp)
+  c wall, decal chain 1.2
+  h wall, decal watch-horn 1.6
+  r wall, decal spear-rack 0.5
+  g wall, decal camp-gear 1.3
   m wall, decal moss 0.4 50
 
 plan 0
-#######h########
-#XX..bb..bb..XX#
-#x.R........K.x#
-#....p.CC.p....#
-#......VO......k
+####d####c######
+#11....CC..I.22#
+#x..I..W.......#
+r..A.....S.THT.h
+#.B..........B.#
 w...G......G...e
-w......LL......e
-w......G.......e
-m............K.#
-#.bb..R.....bb.#
-#x....p..p....x#
-#XX..Z.......XX#
-################
+w..............e
+w.....G........e
+#.B..D.LL.P..B.#
+#..............g
+#33.bbtbbtbb.R.#
+#33.bbtbbtbb.K.#
+########m#######
