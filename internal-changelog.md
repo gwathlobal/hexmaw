@@ -2,6 +2,7 @@
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
 under `## Unreleased`
+- The plinth runs round a statue's plinth to the 45° wall it stands against (the Cinder Sun's and the Halved Coin's rooms): it ended raw at the corner, the short side bare.
 - The Wyrm's grand stair stands in the water as one wall: no plinth along its landing (`landing-side-p`), which stopped half way along the stair's side, and its foot in the stair's stone rather than the floor's.
 - The Crown of Fangs' hall has a beam (`hang`) under the walk over its east doorway's niche, so the string course runs on along it: it broke off at both corners.
 - The Chained King's throne steps show their own fronts, with no plinth round them (`step-side-p`), and the platform's sides carry the steps' courses on (`landing-of` takes a platform a rise over the last step).

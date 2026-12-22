@@ -2349,7 +2349,28 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                        (2 (decf px0 e) (decf pz0 e))
                                                        (3 (decf px0 e) (incf pz1 e))
                                                        (4 (incf px1 e) (incf pz1 e)))
-                                                     (box (format NIL "deco_wedge_~d_" cut) material NIL px0 base pz0 px1 (+ base height) pz1 cut)))))
+                                                     (box (format NIL "deco_wedge_~d_" cut) material NIL px0 base pz0 px1 (+ base height) pz1 cut))
+                                                   ;; Its open half's two straight sides: something standing there (a
+                                                   ;; statue's plinth against an apse) has no floor cell beside it for
+                                                   ;; DRESS-PLAN to look from, and its trim ended raw at the corner.
+                                                   (flet ((stands-p (rr cc)
+                                                            (and (< 0 rr (1- nr)) (< 0 cc (1- nc))
+                                                                 (not (action :diagonal (char-actions blueprint (char (aref rows rr) cc))))
+                                                                 (cell-covers-p blueprint k rr cc 0.0 (+ height 0.05))))) ; not a dais as low as it
+                                                     (let* ((north (member cut '(1 2))) (east (member cut '(1 4)))
+                                                            (rn (if north (1- r) (1+ r))) (ce (if east (+ c 2) (1- c)))
+                                                            (y (+ base height)))
+                                                       ;; Each runs on past the square round the corner, over the front's end.
+                                                       (when (stands-p r ce)
+                                                         (let ((past (if (stands-p rn ce) 0 depth)))
+                                                           (box "deco_" material NIL
+                                                                (if east (- x1 depth) x0) base (if north (- z0 past) z0)
+                                                                (if east x1 (+ x0 depth)) y (if north z1 (+ z1 past)))))
+                                                       (when (and (stands-p rn c) (stands-p rn (1+ c)))
+                                                         (let ((past (if (stands-p rn ce) 0 depth)))
+                                                           (box "deco_" material NIL
+                                                                (if east x0 (- x0 past)) base (if north z0 (- z1 depth))
+                                                                (if east (+ x1 past) x1) y (if north (+ z0 depth) z1)))))))))
                                              ;; So do the band and, under the roof, the cornice: each
                                              ;; the wedge at its heights, moved its depth out. The band
                                              ;; is a gap piece by a tall hanging (PLACE-BLOCK puts it
