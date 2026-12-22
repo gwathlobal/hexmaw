@@ -1,0 +1,24 @@
+A sprite sheet of eight pieces of dungeon dressing for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: the LAST GUARD POST of the Deepwardens, an order in blue who kept the way into the deep shut. One of them, their champion, turned to serve what he was set to contain, killed the others who came for him, and stayed. It happened long ago; everything is old, dusty, rusted and rotten.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. A Deepwarden as the game draws them, from several sides: their mail, kettle helm and blue tabard. The dead in piece 5 and the helm and cloak in piece 8 are theirs.
+3. The Deepwardens' tall iron vigil lantern with its key: piece 6 is this lantern, smashed.
+4. The altar of their god, the chained king: its crown of horns bound in chains is what piece 3 shows, broken.
+5. The dungeon's pillar stone: pieces 1 and 3 are cut into THIS stone, so draw them in its colours; do NOT draw a wall round them.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: four columns and two rows, every cell the same size. Nothing crosses a cyan line, clear magenta all round each piece. No text, no letters, no shadows, no glow.
+
+Row 1, four pieces that lie on a WALL, each seen perfectly flat-on, centred in its cell, no wall drawn behind.
+1. TALLY MARKS scratched deep into stone, three rows one above another. Top row: two neat even groups of five strokes, four upright and one across. Middle row: the same but crooked, uneven, gouged harder. Bottom row: no strokes at all but three crude small CROWNS scratched side by side, each a curved line with five long fangs pointing up from it.
+2. Five big old iron KEYS of different shapes nailed up side by side in a row by their rings, hanging down, dark rusty iron; the last one hangs crooked.
+3. A carved stone emblem, round, as if cut into the wall: a CROWN OF GREAT CURVED HORNS bound by two crossed iron chains, and it has been broken: both chains hacked through and hanging loose, one horn snapped off short, deep chisel blows across it.
+4. A heavy iron wall RING on a plate with three links of thick chain hanging from it, the last link wrenched open.
+
+Row 2, four pieces that stand on the FLOOR, each seen from eye height, standing on the bottom of its cell, no floor drawn.
+5. A DEAD DEEPWARDEN KNEELING, seen from the side, facing the RIGHT edge of the cell: down on one knee, head bowed low, both skeletal hands resting on the pommel of a longsword that stands point down on the ground in front of him; rusted mail, a kettle helm, a ragged faded blue tabard and cloak hanging to the ground, bare bone where the face shows. Long dead, dried, upright only because he leans on the sword.
+6. The tall iron vigil LANTERN of reference 3 SMASHED: fallen on its side and bent, its lantern head caved in, panes broken out, no flame, cold and dark, bits of glass and its key lying by it. Much wider than tall.
+7. A heap of heavy broken CHAIN: thick iron links trailing out of an iron ring set in the floor to a huge open padlock lying on its side, its shackle sprung.
+8. A folded faded blue CLOAK laid neatly on a low square block of stone, a plain kettle helm set upright on top of it, everything squared and tidy, covered in dust.
+
+Dark, muted, dusty and rusty colours. The blue is faded and dirty, a grey slate blue, never bright. No fresh blood. Each piece must read clearly by its silhouette.

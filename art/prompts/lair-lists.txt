@@ -1,0 +1,19 @@
+A sprite sheet of eight pieces of dungeon dressing for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen: an old underground TOURNAMENT GROUND, where one champion has fought and killed every challenger for a hundred years and kept their arms. No living or dead person is shown anywhere: only arms, cloth and marks.
+
+REFERENCE IMAGES: the first is the game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading. The second is the dungeon's pillar stone: piece 4 is scratched into THIS stone, so draw it in its colours; do NOT draw a wall round it. The third shows how earlier pieces of the same kind were drawn: the same scale, outline and grime; do not copy them.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: four columns and two rows, every cell the same size. Nothing crosses a cyan line, clear magenta all round each piece. No text, no letters, no shadows, no glow.
+
+Row 1, four pieces that lie on a WALL, each seen perfectly flat-on, centred in its cell, no wall drawn behind.
+1. A beaten knight's SHIELD hung on an iron spike: a tall pointed heater shield, its paint faded to dull blue and dirty white in a simple chevron, hacked by sword cuts, one corner split away.
+2. A tattered PENNANT: a long narrow swallow-tailed cloth, faded dull ochre and grey-green in two halves, no emblem, ragged and full of holes, hanging straight down from a short snapped lance fixed level across the top on two iron brackets. Taller than wide.
+3. Two knights' HELMS hung side by side from iron pegs by their straps: one flat-topped great helm, one round helm with a pointed visor, both dented, dull steel with rust.
+4. TALLY MARKS scratched deep into stone: three groups of five strokes, four upright and one across, uneven, dark inside with pale chipped edges.
+
+Row 2, four pieces that stand on the FLOOR, each seen from the front at eye height, standing on the bottom of its cell, no floor drawn.
+5. A low heap of BROKEN LANCES lying on the ground: long wooden shafts painted in faded worn spirals of dull red and white, snapped, splintered ends, one steel lance head. Much wider than tall.
+6. A GRAVE MARKER: a longsword driven point down into the ground, a dented helm hung on its hilt, a strip of faded cloth tied to the crossguard, a few stones heaped round the blade.
+7. A QUINTAIN, a jousting dummy as tall as a man: a thick wooden post with a crossbeam, a battered old shield nailed to one arm of the beam and a sandbag hanging by a rope from the other, the wood hacked and splintered.
+8. A wooden RACK of three tall upright lances, two whole and one snapped short, faded paint, a coil of rope hung on it, cobwebs. As tall as a man.
+
+Dark, muted, dusty and rusty colours, all paint and dyes faded nearly to brown and grey: old things in a dark stone dungeon, not treasure, nothing bright. Each piece must read clearly by its silhouette.

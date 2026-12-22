@@ -925,7 +925,8 @@ real time instead.
   (`*prop-spots*`, emptied by `clear-level`) are one `prop-pool` (`add-prop-pool`, `setup-scene`):
   written once into one static buffer and drawn in one call, each a quad its vertex shader turns
   to the camera's plane as a billboard is, lit as the monsters are (`light_at` at the middle of its
-  body, angle ignored), fogged and swept by a nova. A prop with several frames (the brazier's
+  body, angle ignored, strong lamp light softened by `*prop-lamp-softness*`: a prop under a torch shone orange where
+  the wall behind it, only grazed, didn't), fogged and swept by a nova. A prop with several frames (the brazier's
   flame) plays them on the pool's clock (`*prop-fps*`), each prop its own phase; a brazier also has
   a flickering lamp (`*brazier-color*`, `*brazier-radius*`) and embers as a torch does, and its
   lamp's point goes in `*torch-points*`, so it crackles. A kind with `:light` (the candles: colour and
@@ -6023,7 +6024,29 @@ tools/assemble_props.py $L/pit $L/decals/new carcass=1.48 trophies=1.35 crater=1
 tools/assemble_props.py $L/pit $L/props/new - - - - gnawed-bones=0.75 crushed-armour=0.5 skull-pole=1.75 hide-bed=0.75 --mute gnawed-bones=0.7,0.78 --mute skull-pole=0.75,0.75 --mute hide-bed=0.6,0.65
 ```
 
-then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
+The Black Knight's (`arena-lists`, the Deepwardens' last guard post, whose champion turned to serve what he was set to
+contain, as their chained king refused to): on the walls `watch-tally` (neat fives that turn into crowns of fangs) and
+`broken-crown` (the chained king's, tinted for the pillars), `hung-keys`, `broken-chain`, `beaten-shield` and `hung-helms`;
+on the floor `grave-marker`s, `broken-lantern`, `open-lock`, `folded-cloak` (his old helm and cloak) and one vigil `lantern`
+still burning, which goes out as he casts off his shield (`set-prop-lit`, props.lisp, from `apply-knight-look`, so a load puts
+it out too; its picture put out, `lantern-out`, is `tools/put_out.py`'s). A slashed banner was too obvious, and Wardens dead on their
+knees looked strange (nothing would hold them up for years): both dropped. The shields, helms and graves come from an earlier
+sheet, a tournament ground's, the rest from `lair-post.txt` (the anchor, a Warden, their lantern, their altar and the pillar
+stone as references). `tint_chips.py` also lifts the tally's scratches off the tablet they were drawn on (`MARKS`):
+
+```bash
+P=art/prompts; L=/tmp/post; mkdir -p $L/props $L/decals
+tools/gen_image.py art/lair/lists.png --prompt "$(cat $P/lair-lists.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/textures/pillar-stone-1.png --ref art/lair/pit-1.png --size 1536x1024 -n 2
+tools/gen_image.py art/lair/post.png --prompt "$(cat $P/lair-post.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/guard/deepwardens-ref.png --ref art/pantheon/idol-chained-king-1.png --ref art/pantheon/altar-chained-king-2.png --ref art/textures/pillar-stone-1.png --size 1536x1024 -n 2
+tools/tint_chips.py art/lair/post-2.png $L/post-tinted.png
+python3 tools/slice_frames.py art/lair/lists-2.png $L --pixel 1 --filter box --anchor bottom lists:8
+python3 tools/slice_frames.py $L/post-tinted.png $L --pixel 1 --filter box --anchor bottom --cold post:8
+tools/assemble_props.py $L/lists,$L/post $L/decals/new beaten-shield=1.15 - hung-helms=0.95 - - - - - watch-tally=1.15 hung-keys=0.7 broken-crown=1.35 broken-chain=1.0 - - - - --mute beaten-shield=0.65,0.75 --mute hung-helms=0.8,0.85
+tools/assemble_props.py $L/lists,$L/post $L/props/new - - - - - grave-marker=1.25 - - - - - - - broken-lantern=0.7 open-lock=0.6 folded-cloak=1.0 --mute grave-marker=0.75,0.8 --mute broken-lantern=0.8,0.9 --mute folded-cloak=0.5,0.75
+tools/put_out.py data/sprites/props/props lantern $L/props/out   # already on the palette: append it as it is
+```
+
+Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 
 The tapestry (`tall-rift`, an assassin stepping out of a rift behind a king) was too on the nose over the Rift Lord himself, so

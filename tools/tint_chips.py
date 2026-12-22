@@ -3,6 +3,7 @@
 
     tools/tint_chips.py art/lair/rift-2.png /tmp/lair/rift-tinted.png
     tools/tint_chips.py art/lair/pit-1.png /tmp/lair/pit-tinted.png
+    tools/tint_chips.py art/lair/post-2.png /tmp/lair/post-tinted.png
 
 The generator drew pale grey chips round each, which stood out from the dark red pillars and grey
 walls. Each piece's figure is outlined by hand below, in the sheet's pixels (none for a piece that is
@@ -38,13 +39,37 @@ PIECES = {'rift-2': [
     # The crater, on the walls, and the claw marks, on the pillars.
     ("data/textures/wall-stone.png", (774, 4, 1146, 508), None),
     ("data/textures/pillar-stone.png", (1158, 4, 1532, 508), None),
+], 'post-2': [
+    # The tally, lifted off its tablet (MARKS), and the broken crown, on the pillars.
+    ("data/textures/pillar-stone.png", (4, 4, 380, 508), None),
+    ("data/textures/pillar-stone.png", (774, 4, 1146, 508), None),
 ]}
+
+# Scratches the generator drew on a tablet of stone, wanted alone: (cell, the boxes they lie in). What is
+# not dark, or right beside dark, goes to the background.
+MARKS = {'post-2': [((4, 4, 380, 508), [(64, 114, 326, 205), (62, 208, 328, 306), (54, 312, 333, 388)])]}
 
 
 def main():
     src, out = sys.argv[1:3]
     im = Image.open(src).convert("RGB")
     a = np.array(im).astype(int)
+    for (x0, y0, x1, y1), boxes in MARKS.get(Path(src).stem, []):
+        near = np.zeros(a.shape[:2], bool)
+        for bx0, by0, bx1, by1 in boxes:
+            near[by0:by1, bx0:bx1] = True
+        dark = near & (a.max(axis=2) < 62)
+        # Not the stone's own specks: a scratch has a good deal of dark round every bit of it.
+        crowd = sum(np.roll(np.roll(dark, i, 0), j, 1) for i in range(-5, 6) for j in range(-5, 6))
+        dark &= crowd > 30
+        lip = dark.copy()               # a lip of pale stone right and below each scratch
+        for dx, dy in ((5, 0), (0, 5), (5, 5), (3, 3)):
+            lip |= np.roll(np.roll(dark, dx, 1), dy, 0)
+        cell = np.zeros(a.shape[:2], bool)
+        cell[y0:y1, x0:x1] = True
+        a[cell & ~lip] = (255, 0, 255)
+        a[cell & lip & ~dark] = np.clip(a[cell & lip & ~dark] * 1.25, 0, 255)
+    im = Image.fromarray(a.astype("uint8"), "RGB")
     hsv = np.array(im.convert("HSV")).astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     ground = (r > 150) & (b > 150) & (g < 110)

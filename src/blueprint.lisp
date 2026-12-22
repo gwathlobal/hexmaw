@@ -135,7 +135,14 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("gnawed-bones" :height 0.75)
     ("crushed-armour" :height 0.5)
     ("skull-pole" :height 1.75)
-    ("hide-bed" :height 0.75))
+    ("hide-bed" :height 0.75)
+    ;; The Black Knight's: the Deepwardens' last guard post, whose champion turned to serve what he was
+    ;; set to contain. The graves of the Wardens who came for him, their lantern broken, and the things
+    ;; he took off.
+    ("grave-marker" :height 1.25)
+    ("broken-lantern" :height 0.7)
+    ("open-lock" :height 0.6)
+    ("folded-cloak" :height 1.0))
   "The props a blueprint's `prop NAME` stands on the floor (props.lisp draws them): each its
 HEIGHT in metres (its picture's, standing on the floor: tools/assemble_props.py), and for one that
 blocks the way SOLID, the half-width of the box round it, as high as it is, in MATERIAL (what a
@@ -161,13 +168,15 @@ crackle) from that share of its height up from its foot.")
 (defparameter *decal-kinds* '("moss" "crack" "chain" "plaque" "seep" "handprint" "roots" "scorch" "veins" "lichen"
                                "hoarfrost" "frozen-seep" "ice-cracks" "skull-in-ice" "hand-in-ice"
                                "knight-in-wall" "arm-in-wall" "face-in-wall" "brass-masks"
-                               "carcass" "trophies" "crater" "claw-marks")
+                               "carcass" "trophies" "crater" "claw-marks"
+                               "beaten-shield" "hung-helms" "watch-tally" "hung-keys" "broken-crown" "broken-chain")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
 ice caves' hoarfrost, frozen seep, cracks in the ice, and a skull and a hand frozen in it; and the Rift Lord's lair's
 dead set in the stone and hung brass masks, and the pit's hung carcass, nailed trophies, crater and
-claw marks.")
+claw marks, and the fallen Warden's: shields and helms he took, his tally of the watch, keys, the
+chained king's crown broken, a snapped chain.")
 
 (defparameter *scatter-sets*
   '(("cave" (("stones" 3) ("mushrooms" 3) ("roots" 2))

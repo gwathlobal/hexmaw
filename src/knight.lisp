@@ -365,6 +365,8 @@ once its shield is gone.")
             (stride boss) (if (eq look :bare) *bare-knight-stride* *knight-stride*)
             (vx base) (float (* h (/ (getf atlas :cell-width) (getf atlas :cell-height))) 0f0)
             (vy base) (float h 0f0))
+      ;; The last of the Wardens' vigil lanterns in its hall burns as long as it keeps its shield.
+      (set-prop-lit "lantern" (not (eq look :bare)) :test (lambda (p) (arena-contains-p p 0.0)))
       (when (and (eq look :bare) (container boss))
         (drop-shield boss)))))
 

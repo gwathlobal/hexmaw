@@ -17,6 +17,8 @@
   "Metres between a floor prop's picture, turned to face along a wall, and the wall: past a plinth (0.1 m).")
 (defparameter *prop-wall-clearance* 0.65
   "The most a floor prop is moved off a wall to: its half-width (PROP-HALF-WIDTH) and *PROP-WALL-MARGIN*.")
+(defparameter *prop-lamp-softness* 0.8
+  "How much strong lamp light on a prop is softened (its light over 1 + this times itself): 0 for none.")
 (defparameter *glow-clearance* 0.7 "Metres round a glowing clump no floor prop stands in.")
 (defparameter *glow-strength* 1.2 "A glowing prop's lamp, times its :GLOW colour.")
 (defparameter *cave-glow-chance* 70
@@ -63,7 +65,9 @@ altar's ends lit a narrow room twice over.")
   ((name :initarg :name :reader prop-name)
    (point :initarg :point :reader prop-point :documentation "On the floor it stands on.")
    (solid :initarg :solid :initform NIL :reader prop-solid :documentation "Its box, if it blocks the way.")
-   (broken :initform NIL :accessor broken))
+   (broken :initform NIL :accessor broken)
+   (lamp :initform NIL :accessor prop-lamp :documentation "Its own lamp, if its kind has a :LIGHT.")
+   (put-out :initform NIL :accessor put-out :documentation "True once put out (SET-PROP-LIT)."))
   (:documentation "A prop on the level (*PROP-SPOTS*). A class, so a reload keeps the live ones."))
 
 (defvar *prop-spots* (make-array 0 :adjustable T :fill-pointer T)
@@ -263,7 +267,8 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
           (if near
               ;; Share the nearer candles' lamp: it moves to between them, as bright as before.
               (setf (location near) (v* (v+ (location near) at) 0.5))
-              (add-lamp at (vec r g b) radius :flicker *candle-flicker*))))))
+              (setf (prop-lamp (aref *prop-spots* (1- (length *prop-spots*))))
+                    (add-lamp at (vec r g b) radius :flicker *candle-flicker*)))))))
   ;; One that burns (a brazier, a hanging fire basket): embers, a flickering lamp (in its :LIGHT if it
   ;; has one) and a crackle, from its coals, FIRE of its height up from its foot.
   (let ((fire (getf (prop-kind name) :fire)))
@@ -425,11 +430,11 @@ Returns the vertex count."
     (loop for prop across *prop-spots*
           for p = (prop-point prop)
           for gone = (broken prop)
-          for glows = (+ (if (or (getf (prop-kind (prop-name prop)) :glow) (getf (prop-kind (prop-name prop)) :light)
-                                 (getf (prop-kind (prop-name prop)) :fire))
+          for glows = (+ (if (and (not (put-out prop)) (or (getf (prop-kind (prop-name prop)) :glow) (getf (prop-kind (prop-name prop)) :light)
+                                 (getf (prop-kind (prop-name prop)) :fire)))
                              1f0 0f0)
                          (if (getf (prop-kind (prop-name prop)) :hangs) 2f0 0f0))
-          do (multiple-value-bind (first frames) (prop-frames (prop-name prop))
+          do (multiple-value-bind (first frames) (prop-frames (if (put-out prop) (format NIL "~a-out" (prop-name prop)) (prop-name prop)))
                (loop for (u v) in corners
                      for o = (* k *prop-vertex-floats*)
                      do (setf (aref data o) (vx p) (aref data (+ o 1)) (vy p) (aref data (+ o 2)) (vz p)
@@ -444,6 +449,21 @@ Returns the vertex count."
   (let ((count (write-prop-vertices (pool-data pool))))
     (when (gl-name (pool-vbo pool))
       (update-buffer-data (pool-vbo pool) (pool-data pool) :count (* count *prop-vertex-floats* 4)))))
+
+(defun set-prop-lit (name lit &key (test (constantly T)))
+  "Light every prop NAME on the level whose point passes TEST, or put it out: its lamp, and its picture
+for the strip's NAME-out (tools/put_out.py)."
+  (let ((changed NIL))
+    (loop for prop across *prop-spots*
+          do (when (and (string-equal name (prop-name prop)) (eq (not lit) (not (put-out prop)))
+                          (funcall test (prop-point prop)))
+               (setf (put-out prop) (not lit) changed T)
+               (let ((lamp (prop-lamp prop)))
+                 (when lamp
+                   (if lit (vector-push-extend lamp *lamps*) (remove-lamp lamp))
+                   (unless lit
+                     (spray-sparks (location lamp) NIL 26 :ramp :frost :speed '(0.4 1.8)))))))
+    (when (and changed *prop-pool*) (show-props *prop-pool*))))
 
 (defmethod initialize-instance :after ((pool prop-pool) &key)
   (let* ((n (max 1 (length *prop-spots*)))
@@ -520,6 +540,7 @@ strip's index is read again, so a strip made again since (its cells' size change
             (uniform program "cell") (vec2 (getf atlas :cell-width) (getf atlas :cell-height))
             ;; The strip is laid out in rows of cells (tools/append_strip.py): one row was wider than a card takes.
             (uniform program "columns") (float (getf atlas :columns (getf atlas :frames)) 0f0)
+            (uniform program "lamp_softness") (float *prop-lamp-softness* 0f0)
             (uniform program "rows") (float (getf atlas :rows 1) 0f0)
             (uniform program "texels_per_metre") (float *texels-per-metre* 0f0)
             (uniform program "right") (vec3 (cos yaw) 0 (sin yaw))
@@ -576,6 +597,7 @@ uniform sampler2D props;
 uniform vec2 cell;
 uniform float columns;
 uniform float rows;
+uniform float lamp_softness;
 out vec4 color;
 
 void main(){
@@ -587,10 +609,14 @@ void main(){
   if(c.a < 0.5) discard;
   vec3 light = band_light(light_at(snap_position(v_world_position), vec3(0), 0.0, v_probe));
   vec3 lamp = lamp_part(light);
+  vec3 ambient = light - lamp;
+  // Lit whatever the angle, a prop under a torch shone where the wall behind it, grazed, didn't:
+  // strong lamp light is softened, the more the stronger.
+  lamp /= 1.0 + lamp_softness * max(lamp.r, max(lamp.g, lamp.b));
   // A glowing prop's brightest texels (a crystal's, a candle's flame) give light rather than take
   // it, fogged as lamp light is.
   float lit = v_glows * step(0.62, max(c.r, max(c.g, c.b)));
   vec3 glow = mix(c.rgb * lamp, c.rgb, lit);
-  color = vec4(fog_lit(c.rgb * (light - lamp) * (1.0 - lit), glow, length(v_view_position)), 1.0);
+  color = vec4(fog_lit(c.rgb * ambient * (1.0 - lit), glow, length(v_view_position)), 1.0);
   color.rgb = nova_sweep(color.rgb, v_world_position, false);
 }")

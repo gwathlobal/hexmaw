@@ -4,7 +4,11 @@
 ; its phase two, which charges a player who keeps off, had nothing left to do. Its four pillars,
 ; pushed into the corners, are what a player baits it into. As arena.txt: 4 x 4 cells, 9 m tall,
 ; one doorway from the south, the boss at the north end and a pickup on a block in each corner by
-; the door. No tag the generator grows from: it places this itself, last, on a far doorway.
+; the door. Dressed as the Deepwardens' last guard post, whose champion turned to serve what he was set to
+; contain: the graves of the Wardens who came for him, his tally of the watch, their lanterns broken
+; but one (it goes out as he throws off his shield, APPLY-KNIGHT-LOOK), the chained king's crown broken, and the
+; old cult's emblem carved over the far end. None of it is solid, so
+; none of it stops a charge. No tag the generator grows from: it places this itself, last, on a far doorway.
 cells 4 4
 storeys 2
 tags arena
@@ -20,23 +24,36 @@ legend
   P wall pillar                     ; the pillar over storey 1, with no slab under it
   B spawn boss south
   R box 0 0.8 dais, pickup reward
+  H banner relief-black-sun 8.1     ; the old cult's emblem, on the floor before its wall so the band breaks behind it
+  t torch 3.7                       ; a pair on each of the far pillars' backs, square on to the emblem's wall
+  v decal watch-tally 1.1           ; on the south faces of the pillars by the way in
+  k decal broken-crown 1.1
+  f decal hung-keys 1.5             ; and of the far ones
+  x decal broken-chain 1.3
+  h wall, decal hung-helms 1.6
+  d wall, decal beaten-shield 1.4
+  V prop lantern
+  L prop broken-lantern
+  C prop open-lock
+  D prop folded-cloak
+  G prop grave-marker
 
 plan 0
 ################################
-#..............................#
-T..............BB..............T
+#.........C....HH....D.........#
+T...t..t.......BB.......t..t...T
 #...oooo................oooo...#
 #...oooo................oooo...#
-#..............................#
-#..............................#
+h....ff..................xx....d
+#.G............................#
 T..............................T
 #..............................#
-#..............................#
+d..L.........................G.#
 T..............................T
 #...oooo................oooo...#
-#...oooo................oooo...#
-#..............................#
-#RR..........................RR#
+#.G.oooo................oooo...#
+#....vv..................kk..L.#
+#RR................V.........RR#
 #..............................#
 #########ssssss#################
 
