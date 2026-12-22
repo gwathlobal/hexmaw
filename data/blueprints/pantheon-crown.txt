@@ -38,6 +38,7 @@ legend
   m spawn any north 30
   M spawn any north 30
   $ pickup floor
+  h hang 4.0 wall                                     ; the walk's floor over the doorway's niche, a beam the band runs on along
   p box 0 1.0 wall                                    ; the parapet of the walk over each gallery
   Q wall, cresset 1.4 0 2-fire  ; iron fire bowls over the walks (props.lisp)
 
@@ -47,9 +48,9 @@ plan 0
 #ot1................7to#
 #oo#....dddddddd....#oo#
 #oo#....KdAARAdK....####
-#oo#....dddddddd.......e
-#ot2...................e
-#oo#...................e
+#oo#....dddddddd....hhhe
+#ot2................hhhe
+#oo#................hhhe
 #oo#.......++.......####
 #oo#..m....++....M..#oo#
 #ot3.......II.......6to#
