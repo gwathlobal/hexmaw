@@ -23,10 +23,16 @@ legend
   2 diagonal \ sw
   3 diagonal \ ne
   4 diagonal / nw
-  5 diagonal / ice-rock 2 top se    ; icicles, hanging from 9 m to 7 m
-  6 diagonal \ ice-rock 2 top sw
-  7 diagonal \ ice-rock 2 top ne
-  8 diagonal / ice-rock 2 top nw
+  ( diagonal / wall 0 top se, open  ; the columns and the cut corners going on up, with no floor round them
+  ) diagonal \ wall 0 top sw, open
+  < diagonal \ wall 0 top ne, open
+  > diagonal / wall 0 top nw, open
+  { diagonal / wall 0 top, open
+  } diagonal \ wall 0 top, open
+  5 diagonal / ice-rock 2 top se, open    ; icicles, hanging from 9 m to 7 m
+  6 diagonal \ ice-rock 2 top sw, open
+  7 diagonal \ ice-rock 2 top ne, open
+  8 diagonal / ice-rock 2 top nw, open
 
 plan 0
 ################################
@@ -49,19 +55,19 @@ T......3344..........3344......T
 
 plan 1
 ################################
-#####//                  \\#####
-###//                      \\###
-#//                          \\#
-T      1122          1122      T
-#      3344          3344      #
+#####{{                  }}#####
+###{{                      }}###
+#{{                          }}#
+T      (())          (())      T
+#      <<>>          <<>>      #
 #                              #
 #             5566             #
 #             7788             #
 #                              #
-#      1122          1122      #
-#      3344          3344      #
+#      (())          (())      #
+#      <<>>          <<>>      #
 #                              #
 T                              T
 #                              #
-#\\                          //#
+#}}                          {{#
 ################################
