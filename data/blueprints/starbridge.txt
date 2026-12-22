@@ -13,7 +13,7 @@ material stone 0.60 0.58 0.55
 material frieze 0.60 0.58 0.55
 material marble 0.20 0.33 0.33
 dress plinth stone 0.4 0.1
-dress cornice frieze 0.6 0.3
+dress cornice frieze 0.6 0.3 roof          ; none under the landing, where it was a stump
 legend
   ~ water
   & water, pickup reward                     ; something on the bottom, for a diver
