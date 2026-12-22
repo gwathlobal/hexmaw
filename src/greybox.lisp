@@ -698,6 +698,22 @@ shader's FIT_FOOT_SCALE.")
 ;; landing) keeps the world's grid, its courses stacked and staggered as a wall's.
 (defparameter *tread-textures* '(maw-tread))
 (defparameter *tread-most* 0.9 "Metres across a step's top past which it is laid as a floor.")
+;; The side of a flight is laid in courses one riser tall, each step's end the end of its course, which
+;; runs on back under the steps above (blocks.lisp's STAIR-SIDES), in its treads' texture, whose courses
+;; are half a metre tall: here, per texture, where each course's joints are, in texels, from the foot of
+;; the picture up, so a course starts at a joint, with a whole block at its step's front.
+(defparameter *course-joints*
+  '((maw-tread (18.5 87.5 177.5) (61 163.5 221.5) (5 100.5 155.5) (26.5 94 146.5 224) (8 68 179)
+     (34.5 107.5 163.5 214.5))
+    ;; Every other course from the middle of a slab: its slabs are all one width, and in a grid they were tiles.
+    (stair-tread (0 32 64 96) (16 48 80 112) (0 32 64 96) (16 48 80 112))))
+
+(defun course-joints (texture)
+  "TEXTURE's courses in *COURSE-JOINTS*, or NIL."
+  (rest (find texture *course-joints* :key (lambda (entry) (// 'hexmaw (first entry))))))
+
+(defparameter *step-most* 1.05
+  "The same for a step of a flight (blocks.lisp's STEP-RISE): the high quarter's are a metre deep.")
 (defparameter *tread-assets* NIL "*TREAD-TEXTURES*' assets, found the first time they are asked for.")
 
 (defun tread-textures-p (textures)
@@ -706,8 +722,24 @@ shader's FIT_FOOT_SCALE.")
                     (setf *tread-assets* (mapcar (lambda (name) (// 'hexmaw name)) *tread-textures*)))))
     (and (second textures) (member (second textures) assets :test #'eq))))
 
+;; Floors carried over their edges: what a blueprint lays in one of these materials (its own name for
+;; it, whatever a theme draws it in) shows its top's texture on down its sides, *EDGE-DEPTH* of them: a
+;; side's point shows what the floor would have that far past the edge, so a ledge's front is the
+;; thickness of the flags on it and every joint runs on down. The rest of a taller block's sides are its
+;; surface's own, a slab on masonry; one with less than *EDGE-LEAST* left is carried all the way. In the
+;; sides' own blocks, laid in world space, no joint met another. A side's place in the floor's texture is
+;; worked out per vertex (blocks.lisp's EDGE-ALONG). A stair's steps are carried down as far as the step
+;; below (STEP-RISE), and one whose tread is a course of its own (*TREAD-TEXTURES*) folds that course over
+;; its edges (TREAD-EDGE-ALONG), so each block is a tread and a riser.
+(defparameter *edged-floors*
+  '("floor" "spiral" "medallion" "medallion-corner" "coin" "mosaic" "marble-black" "dais" "platform"
+    "cave-floor" "snow" "ice" "stair"))
+(defparameter *edge-depth* 0.5)
+(defparameter *edge-least* 0.25)
+
 (defgeneric fitted-p (box)
-  (:documentation "True if BOX's vertices carry where they lie along their box (*FITTED-TEXTURES*).")
+  (:documentation "True if BOX's vertices carry where they lie along their box (*FITTED-TEXTURES*); :EDGE
+if they carry the place in its texture of every face, the floor's carried over the edge (*EDGED-FLOORS*).")
   (:method ((box T)) NIL))
 
 (defun ember-box-p (box)
@@ -735,7 +767,7 @@ shader's FIT_FOOT_SCALE.")
   (setf (uniform program "textured") (if (face-textures box) 1 0)
         (uniform program "ember") (if (ember-box-p box) (float *ember-glow* 0f0) 0f0)
         (uniform program "loop_walls") (if (looped-box-p box) 1 0)
-        (uniform program "fit_walls") (if (fitted-p box) 1 0)
+        (uniform program "fit_walls") (case (fitted-p box) ((NIL) 0) (:edge 2) (T 1))
         (uniform program "depth_only") (if *depth-prepass* 1 0)))
 
 (define-class-shader (greybox :vertex-shader)
@@ -774,18 +806,21 @@ out vec4 color;
 // texture by texels from one pixel to the next.
 vec3 face_texel(sampler2D tex, vec3 p, vec3 n){
   vec2 st;
-  if(abs(n.y) > 0.5){
+  if(fit_walls == 2){
+    // A floor carried on over its slab's edge (*EDGED-FLOORS*).
+    st = v_fit;
+  }else if(abs(n.y) > 0.5){
     st = p.xz;
     // A step's top: one band of its courses laid across it (*TREAD-TEXTURES*), V_FIT.Y 2 + the band at
     // one long edge, a band more at the other.
-    if(fit_walls != 0 && v_fit.y >= 1.5 && n.y > 0.0)
+    if(fit_walls == 1 && v_fit.y >= 1.5 && n.y > 0.0)
       st = vec2(v_fit.x, (v_fit.y - 2.0) * 0.5);
   }else{
     float eighth = 0.78539816;
     float a = round(atan(n.z, n.x) / eighth) * eighth;
     vec2 h = vec2(cos(a), sin(a));
     vec2 t = vec2(h.y, -h.x);
-    if(fit_walls != 0 && v_fit.y > 0.0 && v_fit.y < 1.5){
+    if(fit_walls == 1 && v_fit.y > 0.0 && v_fit.y < 1.5){
       // Along its own box from its end, a whole number of motifs, and up from its foot (*FITTED-TEXTURES*).
       st = vec2(v_fit.x, p.y - (v_fit.y - 1.0) / 0.06);
     }else if(loop_walls != 0){

@@ -509,6 +509,151 @@ crosses an end, the strip fits what is left."
                  (setf (aref out o) (* scale (- (if along-x x z) start))
                        (aref out (1+ o)) foot))))))))
 
+(defun edge-along (data stride location normal)
+  "DATA's vertices, STRIDE floats apart with their place at LOCATION and their normal at NORMAL, with two
+floats more each: on a side, its place in the texture of the slab's top carried on over the edge, as far
+out past it as the point is below the top (greybox.lisp's *EDGED-FLOORS*)."
+  (let* ((n (floor (length data) stride))
+         (out (make-array (* n (+ stride 2)) :element-type 'single-float))
+         (top (loop for k from 0 below n maximize (aref data (+ (* k stride) location 1)))))
+    (dotimes (k n out)
+      (let* ((i (* k stride)) (o (+ (* k (+ stride 2)) stride))
+             (nx (aref data (+ i normal))) (nz (aref data (+ i normal 2)))
+             (across (sqrt (+ (* nx nx) (* nz nz))))
+             (down (if (< 0.5 across) (/ (- top (aref data (+ i location 1))) across) 0f0)))
+        (replace out data :start1 (* k (+ stride 2)) :start2 i :end2 (+ i stride))
+        (setf (aref out o) (float (+ (aref data (+ i location)) (* nx down)) 0f0)
+              (aref out (1+ o)) (float (+ (aref data (+ i location 2)) (* nz down)) 0f0))))))
+
+(defun tread-edge-along (data stride location normal rise)
+  "DATA's vertices as EDGE-ALONG gives them, for a step whose tread is one course of its texture
+(TREAD-ALONG), or one each half metre of a deeper one: the course lies across the tread, its joints along both edges, and folds over them, the
+riser RISE tall showing it again from the edge down, so each block's joints run on down its front; past
+the step's ends it runs on round the corner."
+  (let* ((n (floor (length data) stride))
+         (out (make-array (* n (+ stride 2)) :element-type 'single-float))
+         (lo-x most-positive-single-float) (hi-x most-negative-single-float)
+         (lo-z most-positive-single-float) (hi-z most-negative-single-float)
+         (top most-negative-single-float))
+    (dotimes (k n)
+      (let* ((i (+ (* k stride) location)) (x (aref data i)) (z (aref data (+ i 2))))
+        (setf lo-x (min lo-x x) hi-x (max hi-x x) lo-z (min lo-z z) hi-z (max hi-z z)
+              top (max top (aref data (1+ i))))))
+    (let* ((along-x (>= (- hi-x lo-x) (- hi-z lo-z)))
+           (depth (max 0.01 (if along-x (- hi-z lo-z) (- hi-x lo-x))))
+           (middle (vec (* 0.5 (+ lo-x hi-x)) 0 (* 0.5 (+ lo-z hi-z))))
+           (shift (* 4.0 (/ (point-roll middle 29) 100.0)))
+           (band (point-roll middle 31))
+           (courses (max 1 (round depth 0.5))))
+      (dotimes (k n out)
+        (let* ((i (* k stride)) (o (+ (* k (+ stride 2)) stride))
+               (x (aref data (+ i location))) (z (aref data (+ i location 2)))
+               (nx (aref data (+ i normal))) (nz (aref data (+ i normal 2)))
+               (down (- top (aref data (+ i location 1))))
+               (along (if along-x x z)) (n-along (if along-x nx nz)) (n-across (if along-x nz nx))
+               (across (* courses (/ (if along-x (- z lo-z) (- x lo-x)) depth))))
+          (replace out data :start1 (* k (+ stride 2)) :start2 i :end2 (+ i stride))
+          (cond ((< 0.5 (abs n-across))
+                 (setf across (if (plusp n-across) (- courses (/ down rise)) (/ down rise))))
+                ((< 0.5 (abs n-along))
+                 (incf along (* (signum n-along) down))))
+          (setf (aref out o) (float (+ shift along) 0f0)
+                (aref out (1+ o)) (float (* 0.5 (+ band across)) 0f0)))))))
+
+(defun step-rise (def piece)
+  "How far down the step PIECE of block DEF shows its front: to the highest of the block's solids lower
+than it that touch it (the step below, or the floor its flight starts from), or NIL if that is no
+step's height: a landing, a floor."
+  (destructuring-bind (lo hi) (getf piece :bounds)
+    (let ((below NIL))                  ; not LOOP's MAXIMIZE, which gives 0 for nothing at all
+      (loop for other in (getf def :pieces)
+            for (a b) = (getf other :bounds)
+            when (and (getf other :solid) (< (vy b) (- (vy hi) 0.05))
+                      (< (- (vx a) 0.01) (vx hi)) (< (vx lo) (+ (vx b) 0.01))
+                      (< (- (vz a) 0.01) (vz hi)) (< (vz lo) (+ (vz b) 0.01)))
+              do (setf below (max (vy b) (or below (vy b)))))
+      (when (and below (<= (- (vy hi) below) 0.6)) (- (vy hi) below)))))
+
+(defun step-front (def piece rise)
+  "For the step PIECE of block DEF, RISE over the one below: the middles of its tread's front and back
+edges, or NIL if no other step of its flight touches it to tell which is which."
+  (destructuring-bind (lo hi) (getf piece :bounds)
+    (loop for other in (getf def :pieces)
+          for (a b) = (getf other :bounds)
+          for up = (and (getf other :solid) (string-equal (getf other :material) "stair") (- (vy b) (vy hi)))
+          do (when (and up (< (abs (- (abs up) rise)) 0.01))
+               (flet ((same-p (axis) (and (< (abs (- (vaxis a axis) (vaxis lo axis))) 0.01)
+                                          (< (abs (- (vaxis b axis) (vaxis hi axis))) 0.01)))
+                      (mid (axis) (* 0.5 (+ (vaxis lo axis) (vaxis hi axis)))))
+                 (loop for (across along) in '((0 2) (2 0))
+                       for after = (< (abs (- (vaxis a along) (vaxis hi along))) 0.01)
+                       for before = (< (abs (- (vaxis b along) (vaxis lo along))) 0.01)
+                       do (when (and (same-p across) (or after before))
+                            (let ((ends (list (vec 0 (vy hi) 0) (vec 0 (vy hi) 0))))
+                              (setf (vaxis (first ends) across) (mid across) (vaxis (second ends) across) (mid across)
+                                    (vaxis (first ends) along) (vaxis lo along) (vaxis (second ends) along) (vaxis hi along))
+                              ;; The step below is before it, or the one above after it: its front is low.
+                              (return-from step-front
+                                (if (eq (minusp up) before) ends (reverse ends)))))))))
+    NIL))
+
+(defun faces-but (faces data stride normal axis)
+  "FACES without the triangles facing along AXIS (0 or 2, x or z), DATA's points STRIDE floats apart with
+their normals at NORMAL."
+  (let ((kept (loop for k from 0 below (length faces) by 3
+                    unless (< 0.5 (abs (aref data (+ (* stride (aref faces k)) normal axis))))
+                      append (list (aref faces k) (aref faces (+ k 1)) (aref faces (+ k 2))))))
+    (make-array (length kept) :element-type '(unsigned-byte 32) :initial-contents kept)))
+
+(defun stair-sides (front back lo hi bottom rise joints)
+  "The two sides of a step's box, LO to HI across its flight and down to BOTTOM, as points (place, normal,
+place in its treads' texture) and faces: courses RISE tall from its tread down, each the course of the
+step at its height, so it starts at that step's front, at a joint (JOINTS, *COURSE-JOINTS*), and runs on
+under this one with no break. FRONT and BACK are its tread's edges' middles, in world space."
+  (let* ((way (v- front back)) (depth (vlength way)) (way (nv/ way depth))
+         (across (if (< 0.5 (abs (vx way))) 2 0)) (along (- 2 across))
+         (top (vy front))
+         (points ()) (faces ()) (count 0))
+    (dolist (side (list lo hi))
+      (loop for m from 0
+            for high = (- top (* m rise))
+            while (< (+ bottom 0.005) high)
+            do (let* ((low (max bottom (- high rise)))
+                      ;; Every box over this course must find the same band: from its height and the side it is on.
+                      (band (mod (+ (floor (+ 0.6 (/ high rise)))
+                                    (hexmaw.blueprint::cell-hash (round (+ 0.1 (* 100 side))) across 37))
+                                 (length joints)))
+                      (starts (nth band joints))
+                      ;; The step this course ends at: its front, as every box over it finds it too.
+                      (nose (+ (vaxis front along) (* m depth (vaxis way along))))
+                      (start (/ (nth (mod (hexmaw.blueprint::cell-hash (round (+ 0.1 (* 100 nose))) (round (+ 0.1 (* 100 high))) 41)
+                                          (length starts))
+                                     starts)
+                                *texels-per-metre*))
+                      (normal (if (= side lo) -1 1))
+                      (quad (loop for (end y) in (list (list front high) (list front low) (list back low) (list back high))
+                                  collect (let ((p (vec 0 y 0)))
+                                            (setf (vaxis p across) side (vaxis p along) (vaxis end along))
+                                            p))))
+                 (dolist (p quad)
+                   (dolist (v (list (vx p) (vy p) (vz p)
+                                    (if (= across 0) normal 0) 0 (if (= across 2) normal 0)
+                                    (+ start (abs (- nose (vaxis p along))))
+                                    (* 0.5 (+ band (- 1 (/ (- high (vy p)) rise))))))
+                     (push (float v 0f0) points)))
+                 (let ((out (vaxis (vc (v- (second quad) (first quad)) (v- (third quad) (first quad))) across)))
+                   (dolist (k (if (plusp (* out normal)) '(0 1 2 0 2 3) '(0 2 1 0 3 2)))
+                     (push (+ count k) faces)))
+                 (incf count 4))))
+    (values (coerce (nreverse points) '(simple-array single-float (*)))
+            (coerce (nreverse faces) '(simple-array (unsigned-byte 32) (*))))))
+
+(defun tread-piece-p (piece)
+  "True if PIECE's top is narrow enough to be a step's tread, not a landing or a floor."
+  (destructuring-bind (lo hi) (getf piece :bounds)
+    (<= (min (- (vx hi) (vx lo)) (- (vz hi) (vz lo)))
+        (if (getf piece :rise) *step-most* *tread-most*))))
+
 (defclass connector ()
   ((name :initarg :name :reader connector-name)
    (location :initarg :location :reader connector-location :documentation "On the doorway's floor, in world space.")
@@ -541,7 +686,7 @@ and CHECK-REACHABLE walks to each.")
 ;;; greybox shader works in world space, so nothing shows the difference.
 
 (defvar *block-batches* NIL
-  "While a level is built, the batches ENTER-PIECE adds to: (textures colour) -> a list
+  "While a level is built, the batches ENTER-PIECE adds to: (textures colour edge) -> a list
 of (vertex-data faces), newest first. NIL enters each piece on its own.")
 
 (defmacro with-block-batches ((container) &body body)
@@ -564,8 +709,10 @@ space), DATA's points STRIDE floats apart at LOCATION. FACES itself when HIDE is
                             append (list a b c))))
           (make-array (length kept) :element-type '(unsigned-byte 32) :initial-contents kept)))))
 
-(defun batch-piece (piece textures color world rotation)
-  "Add PIECE's triangles, placed by WORLD and turned by ROTATION, to their batch."
+(defun batch-piece (piece textures color world rotation &optional edge)
+  "Add PIECE's triangles, placed by WORLD and turned by ROTATION, to their batch. With EDGE, the
+textures of its floor carried over its edges (greybox.lisp's *EDGED-FLOORS*), the top *EDGE-DEPTH* of it
+(a step's :RISE) is drawn in those and what is under that in TEXTURES."
   (let* ((tf (getf piece :transform))
          (mesh (getf piece :mesh))
          (placed (transform (funcall world (tlocation tf)) (vcopy (tscaling tf)) (q* rotation (trotation tf))))
@@ -590,18 +737,53 @@ space), DATA's points STRIDE floats apart at LOCATION. FACES itself when HIDE is
     ;; Before the fit widens each vertex by two floats.
     (setf faces (hide-faces faces data stride location (getf piece :hide)))
     ;; A fitted strip's box carries its place along itself (greybox.lisp's *FITTED-TEXTURES*).
-    (when (fitted-textures-p textures)
-      (setf data (if (tread-textures-p textures)
-                     (tread-along data stride location)
-                     (fit-along data stride location (or (getf piece :cut) 0) (getf piece :fit)))
-            attributes (append attributes (list 'uv))))
-    (push (list data faces attributes)
-          (gethash (list textures (list (vx color) (vy color) (vz color) (vw color))) *block-batches*))))
+    (flet ((add (data attributes textures edge)
+             (push (list data faces attributes)
+                   (gethash (list textures (list (vx color) (vy color) (vz color) (vw color)) edge) *block-batches*))))
+      (when edge
+        (let* ((ys (loop for i from (1+ location) below (length data) by stride collect (aref data i)))
+               (top (reduce #'max ys)) (bottom (reduce #'min ys))
+               (depth (or (getf piece :rise) *edge-depth*))
+               (cut (- top depth))
+               (treads (and (tread-textures-p textures) (tread-piece-p piece)))
+               (joints (and (getf piece :front) (equal attributes '(location normal)) (course-joints (second textures)))))
+          ;; A flight's sides are courses of their own (STAIR-SIDES), the box's left out.
+          (when joints
+            (destructuring-bind (front back) (mapcar world (getf piece :front))
+              (let* ((axis (if (< (abs (- (vx front) (vx back))) 0.01) 0 2))
+                     (across (loop for i from (+ location axis) below (length data) by stride collect (aref data i))))
+                (setf faces (faces-but faces data stride normal axis))
+                (multiple-value-bind (points sides)
+                    (stair-sides front back (reduce #'min across) (reduce #'max across) bottom (getf piece :rise) joints)
+                  (push (list points sides '(location normal uv))
+                        (gethash (list edge (list (vx color) (vy color) (vz color) (vw color)) T) *block-batches*))))))
+          (flet ((carried (data rise)
+                   (add (if treads (tread-edge-along data stride location normal rise) (edge-along data stride location normal))
+                        (append attributes (list 'uv)) edge T)))
+            (if (< (- cut bottom) (if (getf piece :rise) 0.02 *edge-least*))
+                (carried data (- top bottom))
+                (flet ((part (from to)
+                         ;; The box from its ends at FROM to TO: every point is at its top or its foot.
+                         (let ((part (copy-seq data)))
+                           (loop for i from (1+ location) below (length part) by stride
+                                 do (setf (aref part i) (float (if (< (aref part i) cut) from to) 0f0)))
+                           part)))
+                  (carried (part cut top) depth)
+                  ;; Its top is hidden: with a fitted one left out, no batch mixes points with a place
+                  ;; along their box and points without.
+                  (add (part bottom cut) attributes (list (first textures) (first textures) (third textures)) NIL)))))
+        (return-from batch-piece))
+      (when (fitted-textures-p textures)
+        (setf data (if (tread-textures-p textures)
+                       (tread-along data stride location)
+                       (fit-along data stride location (or (getf piece :cut) 0) (getf piece :fit)))
+              attributes (append attributes (list 'uv))))
+      (add data attributes textures NIL))))
 
 (defun flush-block-batches (container)
   "Enter each batch of *BLOCK-BATCHES* into CONTAINER as one BLOCK-PIECE, and empty it."
   (maphash (lambda (key parts)
-             (destructuring-bind (textures (r g b a)) key
+             (destructuring-bind (textures (r g b a) edge) key
                (let* ((parts (reverse parts))
                       (attributes (third (first parts)))
                       (stride (loop for a in attributes sum (vertex-attribute-size a)))
@@ -624,7 +806,7 @@ space), DATA's points STRIDE floats apart at LOCATION. FACES itself when HIDE is
                                                       NIL)
                                        :color (vec4 r g b a)
                                        :face-textures textures
-                                       :fitted (and (member 'uv attributes) T))
+                                       :fitted (if edge :edge (and (member 'uv attributes) T)))
                         container))))
            *block-batches*)
   (clrhash *block-batches*))
@@ -805,15 +987,12 @@ wall more than half the time; and its rock is banded rock (`rock-strata`) while 
                     (or (cdr (assoc m *block-theme* :test #'string-equal)) m))))
     (when (and *block-strata* (string-equal material "rock"))
       (setf material "rock-strata"))
-    ;; A stair's material on a box deeper than a tread both ways (a landing, an aisle paved in it, the
+    ;; A stair's material on a box deeper than a tread both ways (TREAD-PIECE-P) (a landing, an aisle paved in it, the
     ;; crypt's) takes the theme's "stair-floor" if it has one: the treads' courses, laid flat on it, read as
     ;; a wall on the floor.
     (let ((floor (cdr (assoc "stair-floor" *block-theme* :test #'string-equal))))
-      (when (and floor (string-equal (getf piece :material) "stair"))
-        (destructuring-bind (lo hi) (getf piece :bounds)
-          (let ((a (funcall world lo)) (b (funcall world hi)))
-            (when (< *tread-most* (min (abs (- (vx b) (vx a))) (abs (- (vz b) (vz a)))))
-              (setf material floor))))))
+      (when (and floor (string-equal (getf piece :material) "stair") (not (tread-piece-p piece)))
+        (setf material floor)))
     (if (string-equal material "relief")
         (let ((at (funcall world (tlocation (getf piece :transform)))))
           (if (and (eq *level* :generated) (<= *relief-chance* (point-roll at 0)))
@@ -1148,6 +1327,15 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                     (sized-lip-piece piece world rotation)
                     (and (getf piece :mesh) (taller-cornice-piece piece material))))
          (textures (surface-textures material))
+         ;; A floor runs on over its edges (greybox.lisp's *EDGED-FLOORS*), unless its top is laid some way
+         ;; of its own, or lies under the slab of the storey over it.
+         (edge (and textures (getf piece :solid) (getf piece :mesh)
+                    (member 'normal (vertex-attributes (getf piece :mesh)))
+                    (member (getf piece :material) *edged-floors* :test #'string-equal)
+                    (or (tread-textures-p textures) (not (fitted-textures-p textures)))
+                    (< 0.01 (abs (- (mod (vy (second (getf piece :bounds))) hexmaw.blueprint:*storey-height*)
+                                    (- hexmaw.blueprint:*storey-height* 0.5))))
+                    (list (second textures) (second textures) (third textures))))
          (color (if textures (vec4 1 1 1 1) (getf piece :color)))
          (cut (or (getf piece :cut) 0)))
     (when (and (string-equal (getf piece :material) "relief") (string/= material "wall"))
@@ -1161,7 +1349,7 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                    :cut (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf)))))
     ;; A block read before batching existed (*BLOCKS* outlives reloads) has no :MESH.
     (if (and *block-batches* (getf piece :mesh))
-        (batch-piece (or sized piece) textures color world rotation)
+        (batch-piece (or sized piece) textures color world rotation edge)
         (enter (make-instance 'block-piece :vertex-array (getf piece :vertex-array)
                                            :color color
                                            :face-textures textures
@@ -1362,6 +1550,9 @@ carry it on either way."
           (dolist (piece (getf def :pieces))
             (let ((fit (gethash piece fits)) (hide (gethash piece hidden)))
               (when hide (setf piece (list* :hide hide piece)))
+              (when (and (getf piece :solid) (string-equal (getf piece :material) "stair"))
+                (let ((rise (step-rise def piece)))
+                  (setf piece (list* :rise rise :front (and rise (step-front def piece rise)) piece))))
               (enter-piece (if fit (list* :fit fit piece) piece) container #'world rotation))))
         ;; Its carved cornices' free ends in plain stone, after its solids (CORNICE-ENDS).
         (let ((cornice (cdr (assoc "frieze" *block-theme* :test #'string-equal))))

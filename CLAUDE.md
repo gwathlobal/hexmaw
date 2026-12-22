@@ -1892,7 +1892,7 @@ on the message line. All of it comes from `turning`, so nothing more is saved. `
   augury-fire-volley 1.5` and the rest) lit from sealed galleries behind: four west, three east, whose
   fourth bay is its doorway, an unreached walk over each gallery. To walk
   one: `(show-block
-  "pantheon-cinder-sun")` (kit.lisp; `(show-block "crypt" :maw)` places it in a theme, `(show-block "gallery" :maw T)` leaves its doorways open) builds a block alone as the level, on the 4 m grid as a generated
+  "pantheon-cinder-sun")` (kit.lisp; `(show-block "crypt" :maw)` places it in a theme, `(show-block "gallery" :maw T)` leaves its doorways open, its window spots shut) builds a block alone as the level, on the 4 m grid as a generated
   level places it (so a floor picture on a cell's middle shows whole), its doorways sealed, the player
   at its south doorway.
 - `src/settlement.lisp`: the settlement, a level of its own once a run (see "The settlement"
@@ -4551,6 +4551,19 @@ sides, the top and the underside, as floors and ceilings are flats in Doom; `add
 `:marble`, `:coffers`, `:mosaic`, `:ashlar`, `:cult-altar`, `:pedestal-warden`, `:pedestal-ash`, `:pedestal-company`, the reliefs `:relief-skull`, `:relief-mural`, `:relief-door`), tinted by
 `:color` (white by default). A box without one is flat colour with the 1 m grid, as before.
 
+**Floors run over their edges** (`*edged-floors*`, greybox.lisp, `edge-along`, blocks.lisp): a block piece whose
+blueprint material is one of these (`floor`, `dais`, `platform`, `cave-floor`, `snow`, `ice`, the mosaics, whatever a
+theme draws them in) shows its top's texture on down its sides, `*edge-depth*` (0.5 m) of them, a side's point showing
+what the floor would have that far past the edge, so a ledge's joints run on down its front; a taller block is its own
+side's texture under that, a slab on masonry. Laid in world space no joint met another. A flight's step (`step-rise`:
+it stands a riser over a solid it touches) is carried down exactly to the step below, and in the maw folds its tread's
+course over its edges (`tread-edge-along`), so each block is a tread and a riser; its metre-deep treads (the high
+quarter's) lie in two courses, `*step-most*`. A flight's sides are courses one riser tall in the treads' texture
+(`stair-sides`, the box's own sides left out), each step's end the end of its course, which starts there at a joint
+(`*course-joints*`, measured from the texture: a re-made tread needs them again) and runs on back under the steps
+above. Not altars, parapets,
+trim, or `add-box`'s boxes (the test level's hall). A new floor material goes in the list.
+
 A texture is one `define-asset` image in greybox.lisp (nearest filtering, repeat wrapping)
 from `data/textures/<name>.png`. It starts as a generated square:
 `art/prompts/texture-common.txt` (seamless, flat-on, flat lighting) plus
@@ -6872,7 +6885,7 @@ world from its edges. A run's level gives its themes and weights (`:themes` in
   whose joints run with old blood, darker stone for ceilings, daises and pillars, stairs whose treads are
   the wall's courses (`maw-tread`, a band a course: a step's top takes one, rolled from where it stands, from its
   front edge to its back, `tread-along` and `*tread-textures*`, greybox.lisp; a landing, a box over `*tread-most*`
-  (0.9 m) deep, shows them stacked in world space, staggered as a wall's; the floor's flags ran across the
+  (0.9 m) deep that is no step of a flight, shows them stacked in world space, staggered as a wall's; the floor's flags ran across the
   treads, and a flight read as one slope; half-metre slabs on the world grid looked like tiles and missed the
   edges of steps 0.67 m deep; landings and floors paved in stair material, the crypt's aisle, are its floor, a
   theme's `"stair-floor"`), and what the maw keeps of the dungeon in its stone: ashlar facades and the chapel's rock-cut nave of its wall
