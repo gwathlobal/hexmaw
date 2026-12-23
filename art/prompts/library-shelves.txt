@@ -1,0 +1,9 @@
+Eight short stretches of old library shelf, only the books, for texturing bookcases in a 1990s first-person dark fantasy game in the manner of Heretic and Hexen. A monastery library abandoned for a hundred years: swollen, mouldy, rotting books, many missing.
+
+REFERENCE IMAGE: the game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+
+THE IMAGE: cyan (#00FFFF) lines one pixel wide separate the cells: TWO columns and FOUR rows, eight cells, every cell the same size, each three times as wide as tall. Every cell is filled completely, edge to edge: behind the books the dark back of the bookcase, nearly black brown wood; along the bottom edge of the cell the books stand. No shelf board, no frame, no posts drawn.
+
+In each cell one row of books standing side by side on the cell's bottom edge, seen perfectly flat-on from the front, only their spines showing: thick and thin leather spines with raised bands, of different heights, the tallest about four fifths of the cell's height, the dark back showing above them. Some lean against each other, a few lie flat in a short pile. In every cell a gap or two where books are missing and only the dark back shows, in different places. Two of the cells are more than half empty. In one cell some rolled parchment scrolls lie among them. NO letters, NO titles, NO symbols on any spine, only plain bands.
+
+Colours: worn brown, ox-blood, dull green, grey-black and pale vellum leather, dusty and dim; nothing bright, nothing glowing, no gold. Flat even light, no cast shadows, no perspective, no tops of books visible.

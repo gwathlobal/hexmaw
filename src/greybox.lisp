@@ -154,6 +154,8 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw bedroll) image #p"textures/bedroll.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
+(define-asset (hexmaw books) image #p"textures/books.png"
+  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw mat) image #p"textures/mat.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw bunk) image #p"textures/bunk.png"
@@ -329,6 +331,9 @@ toward the whiteout's in one."
     (:bunk bedding-side bunk planks)
     ;; Its temple's kneeling mats, a metre square.
     (:mat mat mat mat)
+    ;; A bookcase's rows of books, a shelf every half metre of a 2.5 m texture, so they meet its boards on any storey
+    ;; (blueprint.lisp's BOOKCASE-BOXES).
+    (:books books timber timber)
     ;; A camp's shelters, and its bedrolls, laid on each box in its own way (blocks.lisp's *OWN-TEXTURED*).
     (:canvas canvas canvas canvas)
     (:bedroll bedroll bedroll bedroll)
@@ -418,7 +423,7 @@ a footstep on it sounds like).")
 ;; What a melee blow that strikes a solid of a surface throws (WALL-STRIKE, sword.lisp): any surface
 ;; not named here, a flat colour and the arena's gate are stone.
 (defparameter *surface-strikes*
-  '((:beam :wood) (:platform :wood) (:ice-rock :ice-rock) (:ice :ice) (:snow :snow) (:glass :glass) (:coffers :wood) (:bedding :wood) (:bunk :wood) (:bedroll :snow) (:canvas :wood) (:timber :wood))
+  '((:beam :wood) (:platform :wood) (:ice-rock :ice-rock) (:ice :ice) (:snow :snow) (:glass :glass) (:coffers :wood) (:bedding :wood) (:bunk :wood) (:bedroll :snow) (:canvas :wood) (:timber :wood) (:books :wood))
   "Per surface name, its strike kind: :WOOD, :ICE-ROCK, :ICE, :SNOW or :GLASS (a pane's, glass.lisp);
 anything else :STONE.")
 

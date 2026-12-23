@@ -1,0 +1,16 @@
+A sprite sheet of six things from an abandoned monastery library, for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen. Old, dusty, mouldy, quiet. No magic, no skulls, no letters or symbols anywhere, nothing glowing.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. An earlier sheet of the same kind: the same scale of detail. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: THREE columns and TWO rows, six cells, every cell the same size. Nothing crosses a cyan line, clear magenta all round each piece. No text, no letters, no cast shadows, no glow or halo round anything. Every piece stands on the bottom of its cell, seen from the front from a little above.
+
+1. FALLEN BOOKS: four or five old leather books tumbled in a low heap on the floor, one lying open face down, its pages crumpled. Low, wider than tall.
+2. FALLEN PAGES: a few torn loose pages and one broken book cover lying flat on the floor, seen at a very low angle. Very low, much wider than tall.
+3. BOOK STACK: six thick old books stacked flat in an uneven pile, straight-sided, a mouldy ribbon hanging out of one. Taller than wide.
+4. OPEN BOOK: one big old book lying open on a table, its pages yellowed and wavy with damp, faint grey lines for writing but no letters. Low and wide.
+5. INKWELL: a small dried-up pottery inkwell with a broken quill in it and a second quill lying by it. Small.
+6. FALLEN BOOKS, a second, different heap: three books, one standing on its edge half open. Low.
+
+Muted colours: worn brown, ox-blood, dull green leather, yellowed vellum. Each piece must read clearly by its silhouette.

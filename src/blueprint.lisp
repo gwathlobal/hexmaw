@@ -237,6 +237,9 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ;; and what lies at the bottom.
     ("bucket-chain" :height 1.9 :hangs T :ends "well-bucket")
     ("well-bucket" :height 1.9 :hangs T :drips T)
+    ;; The library's (the balcony room).
+    ("fallen-books" :height 0.3) ("fallen-books-2" :height 0.34) ("fallen-pages" :height 0.15) ("book-stack" :height 0.45)
+    ("open-book" :height 0.32) ("inkwell" :height 0.26)
     ("drowned-one" :height 0.85)
     ("sunken-things" :height 0.45)
     ("camp-pot" :height 0.5)
@@ -395,7 +398,7 @@ floor, is then 0.15 m deep and level with deep water's in the storey below.")
   "Metres deep water's surface lies below the floor of the storey above it: the ledge round a
 pool stands this far out of the water, within a step.")
 (defparameter *materials*
-  '(("floor" 0.45 0.42 0.38) ("wall" 0.62 0.6 0.56) ("timber" 0.35 0.25 0.18) ("ceiling" 0.32 0.31 0.3) ("stair" 0.4 0.46 0.56)
+  '(("floor" 0.45 0.42 0.38) ("wall" 0.62 0.6 0.56) ("timber" 0.35 0.25 0.18) ("books" 0.3 0.22 0.16) ("ceiling" 0.32 0.31 0.3) ("stair" 0.4 0.46 0.56)
     ("lava" 1.0 0.45 0.1) ("coals" 0.8 0.3 0.1) ("barrier" 0.5 0.5 0.5) ("groove" 1.0 0.45 0.1) ("water" 0.2 0.36 0.45) ("shallows" 0.25 0.42 0.5) ("ice" 0.72 0.86 0.95)
     ("ice-rock" 0.55 0.68 0.78) ("snow" 0.78 0.82 0.86) ("phantom" 0.85 0.55 0.95) ("phantom-false" 0.85 0.55 0.95))
   "The colours every blueprint has; its MATERIAL lines add to them or replace them.")
@@ -575,6 +578,10 @@ nearest wall, which a pilaster would become.")
              ;; of cells drawn with it, whatever their characters, OUT past its corner (-0.05: in under a table's top).
              (list :legs (parse-number (arg 0) line) (or (second args) "beam")
                    (if (third args) (parse-number (third args) line) -0.05)))
+            ((string-equal op "bookcase")
+             ;; bookcase DIR [HEIGHT]: a bookcase facing DIR along the wall behind the rectangle of cells drawn with it, off
+             ;; the wall's skirting, which runs on behind it (BOOKCASE-BOXES). HEIGHT a multiple of *SHELF* (2.5).
+             (list :bookcase (parse-direction (arg 0) line) (if (second args) (parse-number (second args) line) 2.5)))
             ((string-equal op "toppled")
              ;; toppled DIR [MATERIAL]: a table on its side over the rectangle of cells drawn with it, its top toward DIR and
              ;; its legs sticking out behind, solid as high as it stands (*TOPPLED-HEIGHT*).
@@ -1402,6 +1409,34 @@ stood in stone tubs and its counters on a stone base.")
 
 (defparameter *leg* 0.09 "How thick a table's or bunk's leg is, in metres.")
 
+(defparameter *shelf* 0.5 "How far apart a bookcase's shelves are, and its books' rows in their texture (`books`, 2.5 m tall).")
+(defparameter *bookcase-off* 0.14 "How far a bookcase stands from its wall, past the skirting.")
+(defparameter *bookcase-deep* 0.42 "How deep it is.")
+
+(defun bookcase-boxes (x0 z0 x1 z1 dir height)
+  "A bookcase facing DIR against the far edge of the rectangle, as (MATERIAL X0 Y0 Z0 X1 Y1 Z1) over the floor: its
+books, one box with a picture of five rows of them, first, then the frame round it standing out before them: posts at
+its ends and every metre and a half or so, a board under every row and one on top."
+  (let* ((deep (if (member dir '(:north :south)) :z :x))
+         (u0 (if (eq deep :z) x0 z0)) (u1 (if (eq deep :z) x1 z1))
+         (wall (ecase dir (:north z1) (:south z0) (:west x1) (:east x0)))
+         (s (if (member dir '(:north :west)) -1 1))
+         (back *bookcase-off*) (front (+ back *bookcase-deep*)) (post 0.06))
+    (flet ((piece (material u0 y0 v0 u1 y1 v1)
+             (let ((a (+ wall (* s v0))) (b (+ wall (* s v1))))
+               (if (eq deep :z)
+                   (list material u0 y0 (min a b) u1 y1 (max a b))
+                   (list material (min a b) y0 u0 (max a b) y1 u1)))))
+      (append (list (piece "books" (+ u0 0.02) 0.02 (+ back 0.02) (- u1 0.02) (- height 0.02) (- front 0.12)))
+              (loop with n = (max 1 (round (- u1 u0) 1.5))
+                    for i from 0 to n
+                    for u = (+ u0 (* i (/ (- u1 u0 post) n)))
+                    collect (piece "timber" u 0 back (+ u post) (- height 0.03) front))
+              (loop for k from 0 below (round height *shelf*)
+                    for y = (* k *shelf*)
+                    collect (piece "timber" (+ u0 0.01) (max 0.0 (- y 0.02)) (+ back 0.01) (- u1 0.01) (+ y (if (= k 0) 0.06 0.03)) (- front 0.015)))
+              (list (piece "timber" (- u0 0.03) (- height 0.04) (- back 0.02) (+ u1 0.03) (+ height 0.03) (+ front 0.03)))))))
+
 (defparameter *toppled-height* 0.95 "How high a table on its side stands, in metres: its top's width.")
 (defparameter *toppled-top* 0.08 "How thick its top is.")
 (defparameter *toppled-legs* 0.68 "How far its legs stick out behind it.")
@@ -2076,7 +2111,8 @@ before it is plain. Every built block has them; a theme rolls each as the block 
          (nr (length rows)) (nc (length (aref rows 0)))
          (spots ()))
     (labels ((ch (r c) (and (< -1 r nr) (< -1 c nc) (char (aref rows r) c)))
-             (plain (r c) (and (ch r c) (dress-floor-p blueprint k r c)))
+             (plain (r c) (and (ch r c) (dress-floor-p blueprint k r c)
+                               (not (action :bookcase (char-actions blueprint (ch r c))))))
              ;; Wall, a relief's too (a theme with niches draws it plain), or a window's spot, which
              ;; is wall unless a neighbour's window meets it (and opening one takes down what lies on it).
              (wall (r c) (let ((a (and (ch r c) (char-actions blueprint (ch r c)))))
@@ -2318,7 +2354,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                          (+ dz (nth-value 1 (row-span blueprint r1)))))))
                        spans)
               ;; Awnings, lean-tos and legs: one over each patch of cells drawn with one, whatever else they hold.
-              (dolist (kind '(:awning :lean-to :legs :toppled))
+              (dolist (kind '(:awning :lean-to :legs :toppled :bookcase))
                 (let ((seen (make-hash-table :test 'equal)))
                   (dotimes (r nr)
                     (dotimes (c nc)
@@ -2353,6 +2389,10 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                    (destructuring-bind (dir high low) (rest action)
                                      (loop for (material faces) in (lean-to-faces (/ (- x1 x0) 2) (/ (- z1 z0) 2) dir high low)
                                            do (box "deco_chamfer_" material NIL x0 base z0 x1 (+ base high) z1 (list :faces faces)))))
+                                  (:bookcase
+                                   (loop for (material a b c d e f) in (bookcase-boxes x0 z0 x1 z1 (second action) (third action))
+                                         for books = (string= material "books")
+                                         do (box (if books "" "deco_") material books a (+ base b) c d (+ base e) f)))
                                   (:toppled
                                    (destructuring-bind ((dir material) (dx dz))
                                        (list (rest action)

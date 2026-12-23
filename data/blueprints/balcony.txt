@@ -1,6 +1,7 @@
 ; Two storeys: an open floor below, a ledge 2 m wide all round above it, where an
 ; acolyte shoots down. A stair climbs north from the floor to the ledge, so the doorways
-; of both storeys can be walked between.
+; of both storeys can be walked between. The lower floor was a library: bookcases along its west side, a desk and stub
+; candles that light them, what fell. The ledge is left bare: it is 2 m, and shot from.
 cells 3 3
 storeys 2
 tags room
@@ -18,20 +19,30 @@ legend
   ^ stairs north 0 5
   $ pickup floor
   & pickup reward
+  W bookcase east                ; real ones, off the walls' skirting (no windows where they stand)
+  N bookcase south
+  q box 0.74 0.8 timber, legs 0.74 timber, nudge 0.15 0, prop candle-stubs   ; the desk (props.lisp)
+  j box 0.74 0.8 timber, legs 0.74 timber, nudge 0.15 0, prop inkwell 30
+  o box 0.74 0.8 timber, legs 0.74 timber, nudge 0.15 0, prop open-book
+  t prop stool 30
+  k prop book-stack 30
+  f prop fallen-books 30
+  h prop fallen-books-2 40
+  g prop fallen-pages 30
 
 plan 0
-#!!!!!!##nnnnnn##!!!!!!#
-!..................$$..!
-!......................!
-!........^^^^^^........!
-#........^^^^^^........#
-!........^^^^^^..mm....!
-!........^^^^^^........!
-!........^^^^^^........!
-#........^^^^^^........#
-!......................!
-!..........ii..........!
-!..$$..................!
+#########nnnnnn##!!!!!!#
+#.NNNNNk...........$$..!
+#W...f.................!
+#W..g....^^^^^^........!
+#W..h....^^^^^^........#
+#........^^^^^^..mm....!
+#qj......^^^^^^........!
+#oo.t....^^^^^^........!
+#........^^^^^^........T
+#W.....................!
+#W..f......ii..........!
+#..$$..................!
 #!!!!!!##ssssss##!!!!!!#
 
 plan 1

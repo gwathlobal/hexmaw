@@ -6306,6 +6306,20 @@ tools/assemble_props.py $L/whole $L/props/new - bucket-chain=1.9 well-bucket=1.9
 tools/assemble_props.py $L/whole $L/decals/new - - - - - - - tide-mark=0.172 --mute tide-mark=0.6,0.7
 ```
 
+**The balcony room's lower floor** (`balcony`) was a library: bookcases along its west side (no window spots behind them), a desk whose `candle-stubs`
+light them, fallen books; its 2 m ledge is left bare. A `bookcase DIR [HEIGHT]` (`bookcase-boxes`, blueprint.lisp) is geometry: a box of the surface
+`books`, five rows of shelves on a 2.5 m texture, so a row stands on a board every half metre on any storey, and a frame of `timber` standing out
+before it, clear of the skirting, which runs on behind. The sheets of shelves are both used, for no stretch to come twice:
+
+```bash
+P=art/prompts; L=/tmp/library; mkdir -p $L/props
+tools/gen_image.py art/library/shelves.png --prompt "$(cat $P/library-shelves.txt $P/style-common.txt)" --ref art/style/anchor.png --size 1536x1024 -n 2   # shelves-1 and shelves-2, both used
+tools/gen_image.py art/library/props.png --prompt "$(cat $P/library-props.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/chamber/pasts-2.png --size 1536x1024 -n 1
+tools/make_bookcase.py data/textures/books.png art/library/shelves-1.png art/library/shelves-2.png; tools/restyle.py --palette art/style/palette.txt data/textures/books.png
+python3 tools/slice_frames.py art/library/props.png $L --pixel 1 --filter box --anchor bottom lib:6
+tools/assemble_props.py $L/lib $L/props/new fallen-books=0.3 fallen-pages=0.15 book-stack=0.45 open-book=0.32 inkwell=0.26 fallen-books-2=0.34 --mute fallen-books=0.85,0.95 --mute fallen-pages=0.8,0.9 --mute book-stack=0.85,0.95 --mute open-book=0.7,0.75 --mute inkwell=0.6,0.75 --mute fallen-books-2=0.85,0.95
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 
@@ -6800,7 +6814,7 @@ the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave,
 is never what a spawn or pickup in the cell stands on, which is the highest `box`; no cornice runs under it, and a string
 course runs on along its front), `awning EAVE RIDGE [HEM]` (a tent roof of canvas over every cell drawn with it, whatever their
 characters, a rectangle in all: two slopes from RIDGE sagging to EAVE, a strip hanging from there to HEM (0.3 m), its gable ends closed, a
-sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `legs Y1 [MATERIAL OUT]` (a thin leg, drawn only, up to Y1 at each corner of the rectangle of cells drawn with it, OUT past it, -0.05: a table's, a bed's), `lean-to DIR HIGH LOW` (a sheet of canvas on poles over a rectangle of cells, open at HIGH and falling to LOW toward DIR, a wall; drawn only), `barrier Y0 Y1` (solid, never drawn), `coals [DEPTH SURFACE]` (lava's pit filled with a campfire's coals), `toppled DIR [MATERIAL]` (a table on its side over a rectangle of cells, its top toward DIR), `nudge DX DZ` (the boxes, legs, toppled table and prop of these cells moved off the grid: furniture stood against a wall, clear of its skirting, 0.1 m deep, which runs on behind it), `phantom Y0 Y1 [false]` (an invisible
+sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `legs Y1 [MATERIAL OUT]` (a thin leg, drawn only, up to Y1 at each corner of the rectangle of cells drawn with it, OUT past it, -0.05: a table's, a bed's), `lean-to DIR HIGH LOW` (a sheet of canvas on poles over a rectangle of cells, open at HIGH and falling to LOW toward DIR, a wall; drawn only), `barrier Y0 Y1` (solid, never drawn), `coals [DEPTH SURFACE]` (lava's pit filled with a campfire's coals), `bookcase DIR [HEIGHT]` (a bookcase facing DIR along the wall behind its cells), `toppled DIR [MATERIAL]` (a table on its side over a rectangle of cells, its top toward DIR), `nudge DX DZ` (the boxes, legs, toppled table and prop of these cells moved off the grid: furniture stood against a wall, clear of its skirting, 0.1 m deep, which runs on behind it), `phantom Y0 Y1 [false]` (an invisible
 platform, solid but never drawn, outlined by stars; `false`, the stars alone: src/phantoms.lisp; give its cells `open`, or each
 gets a floor slab at the storey's floor), `door KIND`, `stairs DIR Y0 Y1
 [material]` (the region of that character climbs toward DIR, in risers of at most 0.45 m),
