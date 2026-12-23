@@ -18,6 +18,7 @@ under `## Unreleased`
 - A faction's stockade camp has a real campfire that burns who steps in it, canvas shelters over bedrolls, its prisoner's days scratched in the wall, and the banner, lights and belongings of whoever holds it.
 - A faction's other camp is a checkpoint on a passage: spiked barricades by both doorways, a long shelter behind the fire, the watch's table, and its prisoner at the far end.
 - The Free Company's cache rooms' crates and the outpost's cot and platform step stand clear of the walls' skirting; the outpost's cot and table are on legs.
+- The plain chamber has one of four pasts on a level, never the same twice until all have come: left to the damp, a storeroom, a last stand behind toppled tables, or a wayside shrine.
 - The Arc Hierophant's arena is dressed as the hall of his blind order: copper wire down the pillars to the pools, stone faces with their eyes sewn shut, jars that still hold a little lightning, the crowns of those before him, and the needles that made them.
 - The Storm Wraith's arena is dressed as a ruined shrine of the Bolt: prayer strips still streaming toward the black sun, a lightning strike burnt into the wall, a split bell, half-melted rods and the priests' wrappings with nobody in them.
 - The Harpy Queen has an arena of her own, the Storm Wraith's floor over again (`arena-nest`), dressed as her nest: nests on the galleries, one with eggs, her hoard, suits of armour dropped from above, perches, droppings and feathers, and the black sun.

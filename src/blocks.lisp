@@ -199,7 +199,7 @@ to, in what follows an empty's \"spawn_\": \"any\", \"skip30_any\" or \"when-sac
 :BOUNDS), :BOUNDS (min and max corners of its pieces), :TAGS and :WEIGHT. A connector is a plist
 of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it."
   (let ((pieces ()) (plugs ()) (connectors ()) (spawns ()) (torches ()) (pickups ()) (exits ()) (altars ()) (obelisks ()) (phantoms ()) (caches ()) (captives ()) (captors ()) (banners ()) (props ()) (decals ()) (theme-spots ()) (liquids ()) (tags ()) (weight 1.0)
-        (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (zone-corners ()) (falls-corners ()) (glass-corners ()) (band-gaps ()) (cresset-pieces ()) (cressets ())
+        (arrivals ()) (npcs ()) (scatter NIL) (looks ()) (pasts ()) (zone-corners ()) (falls-corners ()) (glass-corners ()) (band-gaps ()) (cresset-pieces ()) (cressets ())
         (low (vec most-positive-single-float most-positive-single-float most-positive-single-float))
         (high (vec most-negative-single-float most-negative-single-float most-negative-single-float)))
     (org.shirakumo.fraf.gltf:with-gltf (gltf path)
@@ -238,7 +238,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                      ;; An invisible platform's mesh is only its box: never drawn, solid
                                      ;; unless it is a false one (phantoms.lisp).
                                      ((prefixp "barrier" name)
-                                      (push (list :bounds bounds :barrier T) phantoms))
+                                      (push (list :bounds bounds :barrier T :material (primitive-material-name primitive)) phantoms))
                                      ((prefixp "phantom" name)
                                       (push (list :bounds bounds :false (prefixp "phantom-false" name)) phantoms))
                                      ;; A liquid's mesh is only its volume; LIQUID-SURFACE draws it.
@@ -342,7 +342,8 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                 looks (map 'list (lambda (look)
                                    (let ((parts (coerce look 'list)))
                                      (cons (first parts) (loop for (from to) on (rest parts) by #'cddr collect (cons from to)))))
-                           (gethash "looks" extras #()))))))
+                           (gethash "looks" extras #()))
+                pasts (coerce (gethash "pasts" extras #()) 'list)))))
     (setf connectors
           (loop for c in connectors
                 for position = (getf c :position)
@@ -376,7 +377,7 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                                                               (string= (third c) "hi")))
                                                              zone-corners))))
                                    (list :name zone :bounds (list lo hi))))
-          :bounds (list low high) :tags tags :weight weight :scatter scatter :looks looks)))
+          :bounds (list low high) :tags tags :weight weight :scatter scatter :looks looks :pasts pasts)))
 
 (defvar *blocks* (make-hash-table :test 'equal)
   "Read blocks by file name: (file-date . definition).")
@@ -798,9 +799,10 @@ space), DATA's points STRIDE floats apart at LOCATION. FACES itself when HIDE is
                             append (list a b c))))
           (make-array (length kept) :element-type '(unsigned-byte 32) :initial-contents kept)))))
 
-(defparameter *own-textured* '("bedroll")
+(defparameter *own-textured* '("bedroll" "mat")
   "Materials whose texture is laid on each box from its own north-west corner, turned with its block, and not on the
-world's grid: a camp's bedrolls, whose pillows are at one end whichever way the generator turns the room.")
+world's grid: a camp's bedrolls, whose pillows are at one end whichever way the generator turns the room, and a kneeling mat, whose
+border ran through its middle.")
 
 (defun own-place (data stride location normal)
   "DATA's places in a texture laid on its box from its own north-west corner (*OWN-TEXTURED*), two floats a vertex, as
@@ -990,6 +992,28 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
       (rest (nth (mod (hexmaw.blueprint::cell-hash (round (vx at)) (round (vz at)) (+ 13 (round (vy at))))
                       (1+ (length looks)))
                  (cons NIL looks))))))
+
+(declaim (special *last-level-seed*))    ; run.lisp
+
+(defvar *pasts-placed* () "The rooms with a choice of pasts on the level so far, by what each was built as (BLOCK-PAST).")
+
+(defun block-past (name at)
+  "The block to build for NAME at AT: on a generated level itself or one of its blueprint's `pasts`, the same room with
+another past, rolled from where it stands among those the level has fewest of, so two of them seldom look alike. The
+generator and a save know only NAME."
+  (let ((pasts (and (eq *level* :generated) (getf (find-block name) :pasts))))
+    (if (null pasts)
+        name
+        (let* ((all (cons (string-downcase name) pasts))
+               (least (loop for p in all minimize (count p *pasts-placed* :test #'string-equal)))
+               (free (remove-if (lambda (p) (< least (count p *pasts-placed* :test #'string-equal))) all))
+               ;; A random state of its own, from the level's seed and the place: hashes of the 4 m grid leaned to one.
+               (dice (sb-ext:seed-random-state
+                      (mod (+ (* 1000003 (or *last-level-seed* 0)) (* 8191 (round (vx at))) (* 131 (round (vy at))) (round (vz at)))
+                           4294967296)))
+               (past (nth (random (length free) dice) free)))
+          (push past *pasts-placed*)
+          past))))
 
 ;;; Themes: the same built blocks in another dress, by wing. A theme remaps materials as a block is
 ;;; placed, after its own look; caves, rivers and the set pieces keep theirs, but carry the theme on.
@@ -1683,7 +1707,7 @@ STRATA says whether its rock is banded: :ROLL rolls it from AT (*STRATA-CHANCE*)
 first cave of a system; the generator passes on the choice of the cave block it attaches to.
 THEME (*THEMES*) remaps its materials, unless its tags keep its own (THEMED-BLOCK-P); its doorways
 carry it on either way."
-  (let* ((def (find-block name))
+  (let* ((def (find-block (block-past name at)))
          (*block-theme* (when (themed-block-p name) (rest (assoc theme *themes*))))
          (themes *block-theme*)
          (*block-strata* (if (eq strata :roll) (< (point-roll at 11) *strata-chance*) strata))
@@ -1854,7 +1878,9 @@ carry it on either way."
               (if (getf phantom :barrier)
                   ;; A blueprint's `barrier`: only its hidden solid.
                   (let ((lo (vmin a b)) (hi (vmax a b)))
-                    (vector-push-extend (make-solid (vx lo) (vy lo) (vz lo) (vx hi) (vy hi) (vz hi) 0 0 0 T) *solids*))
+                    (vector-push-extend (make-solid (vx lo) (vy lo) (vz lo) (vx hi) (vy hi) (vz hi) 0 0
+                                                    (surface-strike (getf phantom :material)) T)
+                                        *solids*))
                   (add-phantom (vmin a b) (vmax a b) (getf phantom :false))))))
         ;; A cache room's pedestal (encounters.lisp): its faction is in the block's tags.
         (dolist (p (getf def :caches))

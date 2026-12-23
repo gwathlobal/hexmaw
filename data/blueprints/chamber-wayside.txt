@@ -1,0 +1,50 @@
+; The chamber where travellers used to stop: a small worn figure in a corner, its face rubbed smooth, what they
+; left at its feet, and what they scratched on the wall by it.
+; One of the chamber's pasts (its `pasts` line): a generated level builds it in a chamber's place, so it keeps the
+; chamber's cells and doorways, and has no tags of its own.
+cells 3 3
+material marble 0.20 0.33 0.33
+material frieze 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material mosaic 0.55 0.50 0.45
+material spiral 0.45 0.40 0.36
+material coffers 0.35 0.25 0.18
+material relief 0.60 0.58 0.55
+material stone 0.60 0.58 0.55
+material mat 0.5 0.42 0.3
+remap ceiling coffers
+dress plinth marble 0.4 0.1
+dress cornice frieze
+dress pilasters pillar
+legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
+  K wall relief                  ; reliefs on the north cells' walls, each rolled (blocks.lisp's PIECE-MATERIAL)
+  | floor mosaic                ; an inlaid frame round the middle
+  o floor spiral                ; its middle: plain floor, but a theme's inlay (the wyrm's spiral)
+  i floor spiral, spawn any south
+  m floor mosaic, spawn any south 30
+  $ pickup floor
+  F box 0 0.25 stone, prop wayside-figure    ; on a step, with candle stubs either side: this end's light
+  k box 0 0.25 stone, prop candle-stubs
+  G box 0 0.04 mat, nudge 0 0.15  ; where they knelt, a little off the step
+  v prop offering-bread 20       ; props (props.lisp)
+  u prop offering-shoe 20
+  A prop amphora 50
+  U prop pack 50                 ; somebody's, never fetched
+  z wall, decal scratched-prayers 1.15    ; decals (decals.lisp)
+  Z wall, decal scratched-prayers-2 1.45 40
+
+plan 0
+#KKKKKKK#nnnnnn##z###Z##
+#.$$.AA..........kFFk..#
+T................vGG.u.#
+#....mm||||||||||||.$$.#
+#....||oooooooooo||....#
+w....||oooooooooo||....e
+w....||ooooiioooo||....e
+w....||oooooooooo||....e
+#....||oooooooooo||....#
+#....||||||||||||mm....#
+T......................T
+#.$$.UU..........AA.$$.#
+#!!!!!!##ssssss##!!!!!!#

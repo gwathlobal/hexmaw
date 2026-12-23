@@ -6226,7 +6226,7 @@ tools/animate_fire.py $L/props/new stove=fire:30 --frames 6
 ```
 
 **The town's temple** (the Ashen Temple's, where people pray in ash): it is narrow, so nothing stands on its floor but low things by the walls
-(`offering-bread`, `offering-shoe`, `offering-helm`, `candle-stubs`) and kneeling mats 4 cm thick (surface `mat`, a metre square, on the metre in x);
+(`offering-bread`, `offering-shoe`, `offering-helm`, `candle-stubs`) and kneeling mats 4 cm thick (surface `mat`, a metre square, laid on each box its own way, `*own-textured*`);
 more `candle-stubs` stand on the vault's rail, and with those by the wall are the nave's only light. On the walls `ash-hands` outside by the
 door, `ash-hands-few` inside, and `name-tags`. The sheet's candle stand, ash bowl on a pillar and ash bucket were tried and taken out, in the
 way. `tools/make_ash_prints.py` thickens the handprints, whose fingers broke into specks at 64 pixels a metre:
@@ -6236,7 +6236,6 @@ P=art/prompts; L=/tmp/temple; mkdir -p $L/props $L/decals
 tools/gen_image.py art/town/temple.png --prompt "$(cat $P/town-temple.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/townsfolk/lineup-1.png --ref art/town/barracks-1.png --size 1536x1024 -n 2
 tools/gen_image.py art/textures/mat.png --prompt "$(cat $P/texture-mat.txt)" --ref art/style/anchor.png --size 1024x1024 -n 1   # kept as mat-1.png
 tools/make_texture.py art/textures/mat-1.png data/textures/mat --metres 1 --brightness 0.7 --contrast 1.2 --chroma 0.8 --palette art/style/palette.txt
-python3 -c "from PIL import Image, ImageChops; p='data/textures/mat.png'; ImageChops.offset(Image.open(p), 0, 32).save(p)"
 python3 tools/slice_frames.py art/town/temple-1.png $L --pixel 1 --filter box --cold --anchor bottom temple:10
 tools/assemble_props.py $L/temple $L/props/new candle-stubs=0.32 - offering-bread=0.42 offering-shoe=0.36 - offering-helm=0.5 - - - - --mute offering-bread=0.8,0.85 --mute offering-shoe=0.8,0.85 --mute offering-helm=0.8,0.85
 tools/animate_fire.py $L/props/new candle-stubs=fire --frames 6
@@ -6272,6 +6271,26 @@ tools/gen_image.py art/camp/barricade.png --prompt "$(cat $P/camp-barricade.txt 
 python3 tools/slice_frames.py art/camp/barricade-1.png $L --pixel 1 --filter box --anchor bottom barricade:1
 tools/assemble_props.py $L/barricade $L/props/barricade barricade=1.15 --mute barricade=0.75,0.8
 tools/make_ash_prints.py --flat $L/decals/new.png 66   # then its first 66 pixels at 0.65 of their brightness, before restyle.py
+```
+
+**The chamber's pasts** (`chamber`, the commonest room, 1.1 a level): a blueprint's `pasts NAME ...` names others, the same cells and
+doorways with no tags of their own, which a generated level may build in its place (`block-past`, blocks.lisp: rolled from the level's
+seed and the place, among those the level has fewest of, so none comes twice before all have; the generator, the kit check of a
+layout and a save know only the first name). `chamber` itself is damp: a pool where the floor sank, moss, pale fungus and a `drip-bucket` a leak still
+drips into (a kind's `:leak`). `chamber-store`: racks on legs (`prop NAME SKIP Y` stands goods on a lower board; the goods are `:row`s),
+barrels, crates and jars to break. `chamber-stand`: two tables on their sides (`toppled DIR [MATERIAL]`, solid as high as they stand)
+across a corner, the `last-defender` behind them and `arrows-in-wall` over him. `chamber-wayside`: a `wayside-figure` on a step, candle stubs, what people
+left, and `scratched-prayers` (two walls of them, `tools/draw_prayers.py`: generated, they broke into specks). Furniture is of the material `timber`, the beams' wood, which no theme redraws:
+
+```bash
+P=art/prompts; L=/tmp/pasts; mkdir -p $L/props $L/decals
+tools/gen_image.py art/chamber/pasts.png --prompt "$(cat $P/chamber-pasts.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/camp/camp-1.png --ref art/props/sheet-1.png --size 1536x1024 -n 2   # pasts-2 kept
+tools/cut_goods.py art/chamber/pasts-2.png $L/cut.png   # the shelf goods apart, for --split
+python3 tools/slice_frames.py $L/cut.png $L --pixel 1 --filter box --anchor bottom pasts:10
+tools/assemble_props.py $L/pasts $L/props/new shelf-jars=0.45 shelf-boxes=0.42 smashed-jar=0.72 last-defender=0.95 broken-weapons=0.45 wayside-figure=1.2 drip-bucket=0.55 pale-fungus=0.55 - - --split shelf-jars=shelf-jar-1,shelf-jar-2,shelf-jar-3,shelf-jar-4,shelf-jar-5 --split shelf-boxes=shelf-box-1,shelf-box-2,shelf-box-3,shelf-box-4 --mute shelf-jars=0.6,0.75 --mute smashed-jar=0.6,0.75 --mute drip-bucket=0.7,0.8 --mute pale-fungus=0.7,0.8 --mute wayside-figure=0.8,0.85 --mute broken-weapons=0.8,0.85
+tools/assemble_props.py $L/pasts $L/decals/arrows - - - - - - - - arrows-in-wall=1.25 - --mute arrows-in-wall=0.8,0.85
+tools/cut_goods.py --stone $L/decals/arrows.png   # the magenta's tint off the chipped stone
+tools/draw_prayers.py $L/decals/prayers; tools/draw_prayers.py $L/decals/prayers2 --more
 ```
 
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
@@ -6768,7 +6787,7 @@ the top, hung from the ceiling: an aisle's lower ceiling, a beam, an architrave,
 is never what a spawn or pickup in the cell stands on, which is the highest `box`; no cornice runs under it, and a string
 course runs on along its front), `awning EAVE RIDGE [HEM]` (a tent roof of canvas over every cell drawn with it, whatever their
 characters, a rectangle in all: two slopes from RIDGE sagging to EAVE, a strip hanging from there to HEM (0.3 m), its gable ends closed, a
-sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `legs Y1 [MATERIAL OUT]` (a thin leg, drawn only, up to Y1 at each corner of the rectangle of cells drawn with it, OUT past it, -0.05: a table's, a bed's), `lean-to DIR HIGH LOW` (a sheet of canvas on poles over a rectangle of cells, open at HIGH and falling to LOW toward DIR, a wall; drawn only), `barrier Y0 Y1` (solid, never drawn), `coals [DEPTH SURFACE]` (lava's pit filled with a campfire's coals), `nudge DX DZ` (the boxes, legs and prop of these cells moved off the grid: furniture stood against a wall, clear of its skirting, 0.1 m deep, which runs on behind it), `phantom Y0 Y1 [false]` (an invisible
+sheet drawn from both sides with nothing in it, on a frame of thin poles, `awning-faces`, `awning-frame`; drawn only; needs `material awning`), `legs Y1 [MATERIAL OUT]` (a thin leg, drawn only, up to Y1 at each corner of the rectangle of cells drawn with it, OUT past it, -0.05: a table's, a bed's), `lean-to DIR HIGH LOW` (a sheet of canvas on poles over a rectangle of cells, open at HIGH and falling to LOW toward DIR, a wall; drawn only), `barrier Y0 Y1` (solid, never drawn), `coals [DEPTH SURFACE]` (lava's pit filled with a campfire's coals), `toppled DIR [MATERIAL]` (a table on its side over a rectangle of cells, its top toward DIR), `nudge DX DZ` (the boxes, legs, toppled table and prop of these cells moved off the grid: furniture stood against a wall, clear of its skirting, 0.1 m deep, which runs on behind it), `phantom Y0 Y1 [false]` (an invisible
 platform, solid but never drawn, outlined by stars; `false`, the stars alone: src/phantoms.lisp; give its cells `open`, or each
 gets a floor slab at the storey's floor), `door KIND`, `stairs DIR Y0 Y1
 [material]` (the region of that character climbs toward DIR, in risers of at most 0.45 m),
@@ -6816,7 +6835,7 @@ the bottom of a pool). `pickup treasure` always holds a found item, never plain 
 `free-pickup-spots` leaves treasure spots out for everything else): the starbridge's island has two. The kit's use `$` and `&`. A floor spot holds a small pickup and must be walked to from a
 doorway; a reward spot holds a large one first and may take a jump (up to 1 m), a swim or a
 risk. `(check-kit)` reports one that can't be reached. No spots in flooded passages, streams or
-on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP]` stands a prop there (src/props.lisp), one per group like a spawn, or for a kind that hangs (an icicle) hangs it from the ceiling; NAME may be a choice, `stones|bones`, rolled from where it stands, all its names hanging or all standing. `cresset Y [SKIP] [DESIGN] [MATERIAL] [flat]`, on a border wall cell, builds a corbel there (`flat`, its slab alone) and stands a fire bowl on it (src/props.lisp's high quarter). `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp), sliding along a square wall up to `*banner-slide*` (0.5 m) to hang wholly on it (`decal-fits-p`; not a statue, relief or god's hanging).
+on `high-hall`'s perch, which the player can't jump to. `prop NAME [SKIP [Y]]` stands a prop there (Y up, else on the highest box) (src/props.lisp), one per group like a spawn, or for a kind that hangs (an icicle) hangs it from the ceiling; NAME may be a choice, `stones|bones`, rolled from where it stands, all its names hanging or all standing. `cresset Y [SKIP] [DESIGN] [MATERIAL] [flat]`, on a border wall cell, builds a corbel there (`flat`, its slab alone) and stands a fire bowl on it (src/props.lisp's high quarter). `decal NAME Y [SKIP]` lays a decal on the wall nearest the group (src/decals.lisp), its bottom Y up, and `banner WHO Y [SKIP]` hangs a faction's banner or one of the tapestries (`banner maw 3.1 40`: the hall's aisles, the crypt, the vestry, the reliquary's sanctum) from Y (src/banner.lisp), sliding along a square wall up to `*banner-slide*` (0.5 m) to hang wholly on it (`decal-fits-p`; not a statue, relief or god's hanging).
 `exit` is where the player leaves the
 level (`*level-exits*`, one per group like a spawn, on the storey's floor), which `(check-kit)`
 reports if no doorway reaches it. `altar FACING [bare]` is the spellforge's altar (forge-altar.lisp),

@@ -109,6 +109,7 @@ grudge. Returns them."
         *augury* NIL)
   (setf *skins* ()
         *reliefs-shown* 0
+        *pasts-placed* ()
         *tapestries-hung* 0
         *unlit-torch-points* ()
         *debris-solids* (make-hash-table)

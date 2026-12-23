@@ -1,0 +1,24 @@
+A sprite sheet of ten things left in ordinary old dungeon rooms, for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen. Each room was used by someone once: as a storeroom, as the place where a few people made a last stand, as a small wayside shrine where travellers stopped, or left to the damp. Old, dusty, quiet, sad rather than evil. No magic, no blood, no emblems on anything, nothing glowing.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. An earlier sheet of the same kind: the same scale of detail and layout. Do not copy its pieces.
+3. The game's older props, for how its pottery and bones look. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: FIVE columns and TWO rows, ten cells, every cell the same size (tall and narrow). Nothing crosses a cyan line, clear magenta all round each piece. No text, no letters, no cast shadows, no puddles, no glow or halo round anything.
+
+Row 1, all standing on the bottom of the cell, seen from eye height, from the front.
+1. SHELF GOODS: a row of five small clay jars of different shapes side by side, some with cloth tied over the mouth, one with a cork, one lying on its side. The row wider than tall. NO shelf drawn, only the jars.
+2. SHELF GOODS, others: two small lidded wooden boxes, a bundle tied with string and a coil of rope side by side. Wider than tall. NO shelf drawn.
+3. SMASHED JAR: a big clay storage jar broken open, its lower half still standing jagged, grey mouldy grain spilled out of it in a low heap with a few shards. Wider than tall.
+4. LAST DEFENDER: an old dead soldier, only a dry skeleton in a rusted mail shirt and a dented iron cap, sitting on the floor with its back as if against a wall, legs stretched toward the viewer, head sunk on its chest, a notched sword lying across its lap. Symmetrical, facing the viewer.
+5. BROKEN WEAPONS: a small heap on the floor: a split round wooden shield, a snapped spear, a few spent arrows. Low, wider than tall.
+
+Row 2.
+6. WAYSIDE FIGURE, standing on the bottom of the cell: a small old statue of a hooded traveller holding a staff, of pale weathered limestone, its face worn completely smooth by many hands, a strip of faded cloth tied round its neck by someone. On a square stone foot. Tall and narrow.
+7. DRIP BUCKET, standing on the bottom of the cell: an old wooden bucket with rusted hoops, full to the brim with dark water, a smaller clay bowl beside it, both set out long ago to catch a leak. Low.
+8. PALE FUNGUS, standing on the bottom of the cell: a cluster of tall thin pale grey-white mushrooms and a few flat bracket ones growing out of a rotten plank. Dull, not glowing.
+9. ARROWS IN A WALL, seen perfectly flat-on, no wall drawn: five arrows stuck deep into a wall at slightly different angles, only their rear halves showing, shafts pointing down and outward with grey feathers, a small star of chipped pale stone round where each one went in. Two are broken short. Spread out, not touching.
+10. SCRATCHED PRAYERS, on a wall, seen perfectly flat-on, no wall drawn: pale scratches made by many travellers with knives: simple little signs only, a walking figure, a staff, an eye, a hand, a stair going down, a stair going up, a few strokes counting days, in uneven rows. ONLY the scratches in pale grey on magenta, thick enough to read, hard edges, no outline, no letters.
+
+Muted colours: clay, old wood, rust, grey wool, pale bone, limestone. Each piece must read clearly by its silhouette.

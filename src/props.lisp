@@ -266,6 +266,18 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
                                             :initial-contents (list (vx point) tip (vz point) floor
                                                                     (random (float (second *drip-every*) 0f0)) -1f0))
                               *drip-sources*))))
+    ;; Something set out under a leak: drops fall into it from the ceiling.
+    (when (getf kind :leak)
+      (let ((from (loop for s across *solids*
+                        when (and (<= (aref s 0) (vx point) (aref s 3)) (<= (aref s 2) (vz point) (aref s 5))
+                                  (< (+ (vy point) 1.0) (aref s 1)))
+                          minimize (aref s 1)))
+            (into (+ (vy point) (* 0.8 (getf kind :height)))))
+        (when from
+          (vector-push-extend (make-array 6 :element-type 'single-float
+                                            :initial-contents (list (vx point) (- from 0.02) (vz point) into
+                                                                    (random (float (second *drip-every*) 0f0)) -1f0))
+                              *drip-sources*))))
     ;; A glowing clump sends up motes of its colour, as a torch sends up embers.
     (let ((spores (rest (assoc name *spore-ramps* :test #'string-equal))))
       (when spores

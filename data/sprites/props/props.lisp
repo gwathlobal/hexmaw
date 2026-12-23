@@ -1,7 +1,7 @@
 ;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 127 :gap 0
- :frames 261
+ :frames 276
  :columns 64 :rows 5
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
@@ -140,4 +140,19 @@
           ("fire-stone-1" 257 1 0.164 0.203)
           ("fire-stone-2" 258 1 0.188 0.234)
           ("fire-stone-3" 259 1 0.211 0.141)
-          ("barricade" 260 1 0.539 1.156)))
+          ("barricade" 260 1 0.539 1.156)
+          ("shelf-jar-1" 261 1 0.125 0.375)
+          ("shelf-jar-2" 262 1 0.078 0.438)
+          ("shelf-jar-3" 263 1 0.094 0.391)
+          ("shelf-jar-4" 264 1 0.102 0.281)
+          ("shelf-jar-5" 265 1 0.109 0.375)
+          ("shelf-box-1" 266 1 0.117 0.297)
+          ("shelf-box-2" 267 1 0.172 0.406)
+          ("shelf-box-3" 268 1 0.094 0.375)
+          ("shelf-box-4" 269 1 0.172 0.375)
+          ("smashed-jar" 270 1 0.414 0.719)
+          ("last-defender" 271 1 0.43 0.953)
+          ("broken-weapons" 272 1 0.359 0.453)
+          ("wayside-figure" 273 1 0.227 1.203)
+          ("drip-bucket" 274 1 0.32 0.547)
+          ("pale-fungus" 275 1 0.281 0.547)))

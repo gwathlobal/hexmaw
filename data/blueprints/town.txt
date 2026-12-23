@@ -38,7 +38,7 @@ legend
   υ prop candle-stubs, zone temple
   ω decal ash-hands-few 0.85, zone temple
   Γ decal name-tags 1.0, zone temple
-  Δ box 0 0.04 mat, nudge 0 0, zone temple   ; a kneeling mat, a metre square on the metre in x, the skirting behind it left
+  Δ box 0 0.04 mat, nudge 0 0.2, zone temple   ; a kneeling mat, a metre square, the skirting behind it left
   Σ banner temple 4.2, decal ash-hands 0.45, zone temple   ; outside, by the door, a hand's height up
   [ box 0 0.25 dais, zone temple    ; the forge's pedestal in the vault: its lower step, which reaches the rune bed
   ] box 0 0.5 dais, zone temple     ; and its top

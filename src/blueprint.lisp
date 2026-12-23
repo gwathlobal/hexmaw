@@ -219,6 +219,20 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
             "fire-stone-2" "fire-stone-3") :radius 0.72)
     ("fire-stone-1" :height 0.2 :placed T) ("fire-stone-2" :height 0.24 :placed T) ("fire-stone-3" :height 0.14 :placed T)
     ("barricade" :height 1.15 :solid 0.35 :material "beam")
+    ;; What the chamber's pasts left (data/blueprints/chamber*.txt): goods on racks, each a thing of its own, a jar burst
+    ;; and its grain gone grey, a man dead behind his table, a traveller's figure, a bucket a leak still drips into (:LEAK).
+    ("shelf-jars" :height 0.42 :row ("shelf-jar-1" "shelf-jar-2" "shelf-jar-3" "shelf-jar-5") :gap 0.24)
+    ("shelf-jars-2" :height 0.42 :row ("shelf-jar-3" "shelf-jar-4" "shelf-jar-2") :gap 0.28)
+    ("shelf-boxes" :height 0.4 :row ("shelf-box-1" "shelf-box-2" "shelf-box-4") :gap 0.35)
+    ("shelf-boxes-2" :height 0.4 :row ("shelf-box-3" "shelf-box-2") :gap 0.38)
+    ("shelf-jar-1" :height 0.42) ("shelf-jar-2" :height 0.42) ("shelf-jar-3" :height 0.42) ("shelf-jar-4" :height 0.42) ("shelf-jar-5" :height 0.42)
+    ("shelf-box-1" :height 0.4) ("shelf-box-2" :height 0.4) ("shelf-box-3" :height 0.4) ("shelf-box-4" :height 0.4)
+    ("smashed-jar" :height 0.7)
+    ("last-defender" :height 0.95)
+    ("broken-weapons" :height 0.4)
+    ("wayside-figure" :height 1.15 :solid 0.25 :material "stone")
+    ("drip-bucket" :height 0.45 :leak T)
+    ("pale-fungus" :height 0.5)
     ("camp-pot" :height 0.5)
     ("water-bowl" :height 0.2)
     ("pack" :height 0.65)
@@ -265,7 +279,7 @@ crackle) from that share of its height up from its foot.")
     "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door"
     "price-board" "jar-shelf" "target" "target-torn" "practice-arms"
     "spear-rack" "cloaks" "watch-horn" "ash-hands" "ash-hands-few" "name-tags"
-    "day-marks" "camp-gear")
+    "day-marks" "camp-gear" "arrows-in-wall" "scratched-prayers" "scratched-prayers-2")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -374,7 +388,7 @@ floor, is then 0.15 m deep and level with deep water's in the storey below.")
   "Metres deep water's surface lies below the floor of the storey above it: the ledge round a
 pool stands this far out of the water, within a step.")
 (defparameter *materials*
-  '(("floor" 0.45 0.42 0.38) ("wall" 0.62 0.6 0.56) ("ceiling" 0.32 0.31 0.3) ("stair" 0.4 0.46 0.56)
+  '(("floor" 0.45 0.42 0.38) ("wall" 0.62 0.6 0.56) ("timber" 0.35 0.25 0.18) ("ceiling" 0.32 0.31 0.3) ("stair" 0.4 0.46 0.56)
     ("lava" 1.0 0.45 0.1) ("coals" 0.8 0.3 0.1) ("barrier" 0.5 0.5 0.5) ("groove" 1.0 0.45 0.1) ("water" 0.2 0.36 0.45) ("shallows" 0.25 0.42 0.5) ("ice" 0.72 0.86 0.95)
     ("ice-rock" 0.55 0.68 0.78) ("snow" 0.78 0.82 0.86) ("phantom" 0.85 0.55 0.95) ("phantom-false" 0.85 0.55 0.95))
   "The colours every blueprint has; its MATERIAL lines add to them or replace them.")
@@ -461,6 +475,8 @@ nearest wall, which a pilaster would become.")
          :documentation "True to give each doorway a ragged lip of its border wall's material (DOOR-LIPS).")
    (looks :initform () :accessor looks
           :documentation "(NAME (FROM . TO) ...) each: a look the block may be placed in, drawing TO for FROM (PLACE-BLOCK rolls one, or none).")
+   (pasts :initform () :accessor pasts
+          :documentation "Other blueprints a generated level may build in this one's place, the same room with another past (BLOCK-PAST, blocks.lisp).")
    (scatter :initform NIL :accessor scatter
             :documentation "(SET SHARE SKIP): props of *SCATTER-SETS*' SET along the walls (SCATTER-SPOTS), or NIL.")
    (legend :initform (make-hash-table) :accessor legend
@@ -552,8 +568,12 @@ nearest wall, which a pilaster would become.")
              ;; of cells drawn with it, whatever their characters, OUT past its corner (-0.05: in under a table's top).
              (list :legs (parse-number (arg 0) line) (or (second args) "beam")
                    (if (third args) (parse-number (third args) line) -0.05)))
+            ((string-equal op "toppled")
+             ;; toppled DIR [MATERIAL]: a table on its side over the rectangle of cells drawn with it, its top toward DIR and
+             ;; its legs sticking out behind, solid as high as it stands (*TOPPLED-HEIGHT*).
+             (list :toppled (parse-direction (arg 0) line) (or (second args) "timber")))
             ((string-equal op "nudge")
-             ;; nudge DX DZ: what stands in these cells (boxes, legs, a prop), moved that many metres off the grid:
+             ;; nudge DX DZ: what stands in these cells (boxes, legs, a toppled table, a prop), moved that many metres off the grid:
              ;; furniture stood against a wall, off it by more than its skirting is deep, which runs on behind it (DRESS-PLAN).
              (list :nudge (parse-number (arg 0) line) (parse-number (arg 1) line)))
             ((string-equal op "phantom")
@@ -706,7 +726,7 @@ nearest wall, which a pilaster would become.")
              (list :banner (string-downcase (arg 0)) (parse-number (arg 1) line)
                    (if (third args) (parse-integer (third args)) 0)))
             ((string-equal op "prop")
-             ;; prop NAME [SKIP]: a prop standing on the floor or the cell's highest box, left out
+             ;; prop NAME [SKIP [Y]]: a prop standing on the floor or the cell's highest box (or Y up: a shelf's lower board), left out
              ;; SKIP percent of the time on a generated level (props.lisp). NAME may be a choice,
              ;; `stones|bones`, rolled from where it stands; all of one choice hang or all stand.
              (let ((names (split-choice (arg 0))))
@@ -715,7 +735,8 @@ nearest wall, which a pilaster would become.")
                    (fail line NIL "No prop ~s; there are ~{~a~^, ~}." name (mapcar #'first *prop-kinds*))))
                (unless (every (lambda (n) (eq (not (prop-hangs-p (first names))) (not (prop-hangs-p n)))) names)
                  (fail line NIL "A prop choice's names must all hang or all stand.")))
-             (list :prop (string-downcase (arg 0)) (if (second args) (parse-integer (second args)) 0)))
+             (list :prop (string-downcase (arg 0)) (if (second args) (parse-integer (second args)) 0)
+                   (and (third args) (parse-number (third args) line))))
             ((string-equal op "decal")
              ;; decal NAME Y [SKIP]: a decal on the wall nearest these cells, its bottom Y up, left
              ;; out SKIP percent of the time on a generated level (decals.lisp).
@@ -793,6 +814,11 @@ nearest wall, which a pilaster would become.")
                          (list (cons (string-downcase (first args))
                                      (loop for (from to) on (rest args) by #'cddr
                                            collect (cons (string-downcase from) (string-downcase to))))))))
+          ((string-equal key "pasts")
+           ;; pasts NAME...: a generated level builds this block or one of these in its place, blueprints of the same
+           ;; cells and doorways with no tags of their own.
+           (unless args (fail line NIL "pasts takes the names of other blueprints."))
+           (setf (pasts blueprint) (append (pasts blueprint) (mapcar #'string-downcase args))))
           ((string-equal key "scatter")
            ;; scatter SET [SHARE SKIP]: see *SCATTER-SETS*.
            (unless (<= 1 (length args) 3) (fail line NIL "scatter takes a set, then a share and a skip if wanted."))
@@ -1217,7 +1243,7 @@ cell with a slab and nothing standing in it or sunk into it."
          (actions (char-actions blueprint (char (aref rows r) c))))
     (and (< 0 r (1- (length rows))) (< 0 c (1- (length (aref rows 0)))) (slab-cell-p blueprint k r c)
          (notany (lambda (kind) (action kind actions))
-                 '(:box :deco :phantom :pit :lava :shallow :water :stairs :diagonal :glass :falls :door)))))
+                 '(:box :deco :phantom :toppled :pit :lava :shallow :water :stairs :diagonal :glass :falls :door)))))
 
 (defparameter *sunk-trim-clear* 0.5
   "How high over a sunk cell (a pit, lava, a ford) trim along the wall behind it starts (LOW-BOX-TOP):
@@ -1363,11 +1389,34 @@ before the floor's.")
   "How long a landing may be, of its flight's width, for its sides to run on in the flight's courses with no
 plinth (DRESS-PLAN; as blocks.lisp's *LANDING-MOST*).")
 
-(defparameter *unskirted* '("beam" "platform" "bedding" "bunk" "mat" "bedroll")
+(defparameter *unskirted* '("beam" "timber" "platform" "bedding" "bunk" "mat" "bedroll")
   "The materials a box may be of that no plinth runs round (DRESS-PLAN): timber. Skirted in stone the town's beds
 stood in stone tubs and its counters on a stone base.")
 
 (defparameter *leg* 0.09 "How thick a table's or bunk's leg is, in metres.")
+
+(defparameter *toppled-height* 0.95 "How high a table on its side stands, in metres: its top's width.")
+(defparameter *toppled-top* 0.08 "How thick its top is.")
+(defparameter *toppled-legs* 0.68 "How far its legs stick out behind it.")
+
+(defun toppled-boxes (x0 z0 x1 z1 dir)
+  "A table on its side in the rectangle, its top at the DIR edge: (X0 Y0 Z0 X1 Y1 Z1) each over the floor, the top first,
+then its rail and four legs."
+  (let* ((deep (if (member dir '(:north :south)) :z :x))
+         (u0 (if (eq deep :z) x0 z0)) (u1 (if (eq deep :z) x1 z1))
+         (front (ecase dir (:north z0) (:south z1) (:west x0) (:east x1)))
+         (s (if (member dir '(:north :west)) 1 -1))
+         (h *toppled-height*) (l *leg*))
+    (flet ((piece (u0 y0 v0 u1 y1 v1)    ; V from the top's face, back
+             (let ((a (+ front (* s v0))) (b (+ front (* s v1))))
+               (if (eq deep :z)
+                   (list u0 y0 (min a b) u1 y1 (max a b))
+                   (list (min a b) y0 u0 (max a b) y1 u1)))))
+      (let ((top *toppled-top*) (in 0.07))
+        (list* (piece u0 0 0 u1 h top)
+               (loop for u in (list (+ u0 in) (- u1 in l))
+                     collect (piece u in top (+ u l) (+ in l) *toppled-legs*)
+                     collect (piece u (- h in l) top (+ u l) (- h in) *toppled-legs*)))))))
 
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
@@ -2262,7 +2311,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                          (+ dz (nth-value 1 (row-span blueprint r1)))))))
                        spans)
               ;; Awnings, lean-tos and legs: one over each patch of cells drawn with one, whatever else they hold.
-              (dolist (kind '(:awning :lean-to :legs))
+              (dolist (kind '(:awning :lean-to :legs :toppled))
                 (let ((seen (make-hash-table :test 'equal)))
                   (dotimes (r nr)
                     (dotimes (c nc)
@@ -2297,6 +2346,15 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                    (destructuring-bind (dir high low) (rest action)
                                      (loop for (material faces) in (lean-to-faces (/ (- x1 x0) 2) (/ (- z1 z0) 2) dir high low)
                                            do (box "deco_chamfer_" material NIL x0 base z0 x1 (+ base high) z1 (list :faces faces)))))
+                                  (:toppled
+                                   (destructuring-bind ((dir material) (dx dz))
+                                       (list (rest action)
+                                             (or (rest (action :nudge (char-actions blueprint (char (aref rows r) c)))) '(0 0)))
+                                     (setf x0 (+ x0 dx) x1 (+ x1 dx) z0 (+ z0 dz) z1 (+ z1 dz))
+                                     (loop for (a b c d e f) in (toppled-boxes x0 z0 x1 z1 dir)
+                                           do (box "deco_" material NIL a (+ base b) c d (+ base e) f))
+                                     ;; Solid as deep as its legs: a thin top alone a spell could step through.
+                                     (box "barrier" material :phantom x0 base z0 x1 (+ base *toppled-height*) z1)))
                                   (:legs
                                    (destructuring-bind ((top material out) (dx dz))
                                        (list (rest action)
@@ -2479,11 +2537,12 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                               (when prop
                                 ;; In the middle of its cells, on the highest box there (props.lisp);
                                 ;; one that hangs (an icicle), from the ceiling.
-                                (destructuring-bind ((name skip) (dx dz)) (list (rest prop) (or (rest (action :nudge actions)) '(0 0)))
-                                  (let ((y (if (prop-hangs-p (first (split-choice name)))
-                                               top
-                                               (reduce #'max (remove :box actions :key #'first :test-not #'eq)
-                                                       :key (lambda (a) (height (third a))) :initial-value base))))
+                                (destructuring-bind ((name skip &optional up) (dx dz)) (list (rest prop) (or (rest (action :nudge actions)) '(0 0)))
+                                  (let ((y (cond
+                                             ((prop-hangs-p (first (split-choice name))) top)
+                                             (up (+ base up))
+                                             (T (reduce #'max (remove :box actions :key #'first :test-not #'eq)
+                                                       :key (lambda (a) (height (third a))) :initial-value base)))))
                                     (push (list (format NIL "prop_~:[~*~;skip~d_~]~a_~d" (plusp skip) skip name
                                                         (incf (gethash "prop" counts 0)))
                                                 (list (+ dx (/ (+ x0 x1) 2)) y (+ dz (/ (+ z0 z1) 2))) NIL)
@@ -2831,6 +2890,8 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                           (coerce (loop for (name . pairs) in (looks blueprint)
                                         collect (coerce (list* name (loop for (from . to) in pairs collect from collect to)) 'vector))
                                   'vector)))
+                  (when (pasts blueprint)
+                    (setf (gethash "pasts" extras) (coerce (pasts blueprint) 'vector)))
                   (when (cells blueprint)
                     (setf (gethash "cells" extras) (coerce (cells blueprint) 'vector)))
                   extras))))))

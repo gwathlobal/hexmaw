@@ -1,0 +1,50 @@
+; The chamber as an old storeroom: goods still on its racks, barrels and jars along the walls.
+; One of the chamber's pasts (its `pasts` line): a generated level builds it in a chamber's place, so it keeps the
+; chamber's cells and doorways, and has no tags of its own.
+cells 3 3
+material marble 0.20 0.33 0.33
+material frieze 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material mosaic 0.55 0.50 0.45
+material spiral 0.45 0.40 0.36
+material coffers 0.35 0.25 0.18
+material relief 0.60 0.58 0.55
+remap ceiling coffers
+dress plinth marble 0.4 0.1
+dress cornice frieze
+dress pilasters pillar
+legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
+  K wall relief                  ; reliefs on the north cells' walls, each rolled (blocks.lisp's PIECE-MATERIAL)
+  | floor mosaic                ; an inlaid frame round the middle
+  o floor spiral                ; its middle: plain floor, but a theme's inlay (the wyrm's spiral)
+  i floor spiral, spawn any south
+  m floor mosaic, spawn any south 30
+  $ pickup floor
+  a box 0.35 0.41 timber, box 1 1.06 timber, legs 1.5 timber, nudge 0.15 0.15, prop shelf-jars 20 0.41     ; racks, off the walls and their skirting
+  b box 0.35 0.41 timber, box 1 1.06 timber, legs 1.5 timber, nudge 0.15 0.15, prop shelf-boxes 20
+  c box 0.35 0.41 timber, box 1 1.06 timber, legs 1.5 timber, nudge 0.15 0.15, prop shelf-jars-2 20 0.41
+  d box 0.35 0.41 timber, box 1 1.06 timber, legs 1.5 timber, nudge -0.15 0.15, prop shelf-boxes-2 30 0.41
+  g box 0.35 0.41 timber, box 1 1.06 timber, legs 1.5 timber, nudge -0.15 0.15, prop shelf-jars 30
+  h box 0.35 0.41 timber, box 1 1.06 timber, legs 1.5 timber, nudge -0.15 0.15
+  A prop amphora 30             ; props (props.lisp), all but the smashed jar and the sacks there to break
+  B prop barrel 25
+  C prop crate 25
+  S prop sacks 25
+  J prop smashed-jar 20
+  1 wall, decal crack 0.8 50    ; decals (decals.lisp)
+
+plan 0
+#KKKKKKK#nnnnnn#KKKKKKK#
+#a.$$AA..........AA$$.d#
+Tb....................gT
+#c...mm||||||||||||...h#
+#....||oooooooooo||....#
+w....||oooooooooo||....e
+w....||ooooiioooo||....e
+w....||oooooooooo||....e
+#....||oooooooooo||....#
+#....||||||||||||mm....1
+T.....JJ............BB.T
+#.BB.CC.$$....$$.SS.CC.#
+#!!!!!!##ssssss##!!!!!!#

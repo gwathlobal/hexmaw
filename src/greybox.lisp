@@ -245,6 +245,8 @@ toward the whiteout's in one."
     ;; guardhouse, the chapel's facade): dressed stone's one plain face read as render on a wall.
     (:ashlar ashlar dressed-stone dressed-stone)
     (:beam timber timber timber)
+    ;; The same for furniture, which no theme redraws (blocks.lisp's *THEMES* turn beams to marble).
+    (:timber timber timber timber)
     ;; Its side is a 0.8 m strip on a 1 m texture: a box 0.8 m tall standing on a floor.
     (:sarcophagus sarcophagus-side sarcophagus-lid sarcophagus-side)
     ;; Caves: natural rock, and a floor of rubble and packed earth.
@@ -416,7 +418,7 @@ a footstep on it sounds like).")
 ;; What a melee blow that strikes a solid of a surface throws (WALL-STRIKE, sword.lisp): any surface
 ;; not named here, a flat colour and the arena's gate are stone.
 (defparameter *surface-strikes*
-  '((:beam :wood) (:platform :wood) (:ice-rock :ice-rock) (:ice :ice) (:snow :snow) (:glass :glass) (:coffers :wood) (:bedding :wood) (:bunk :wood) (:bedroll :snow) (:canvas :wood))
+  '((:beam :wood) (:platform :wood) (:ice-rock :ice-rock) (:ice :ice) (:snow :snow) (:glass :glass) (:coffers :wood) (:bedding :wood) (:bunk :wood) (:bedroll :snow) (:canvas :wood) (:timber :wood))
   "Per surface name, its strike kind: :WOOD, :ICE-ROCK, :ICE, :SNOW or :GLASS (a pane's, glass.lisp);
 anything else :STONE.")
 

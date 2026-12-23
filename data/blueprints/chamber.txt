@@ -1,7 +1,10 @@
-; The general-purpose room. Its doorways plug, so it is any 1- to 4-door room.
+; The general-purpose room. Its doorways plug, so it is any 1- to 4-door room. Each on a level had another
+; past: this one was left to the damp, its floor sunk under a leak, a bucket set out for another; or a
+; storeroom, a last stand, a wayside shrine (`pasts`).
 cells 3 3
 tags room start
 weight 4
+pasts chamber-store chamber-stand chamber-wayside
 material marble 0.20 0.33 0.33
 material frieze 0.60 0.58 0.55
 material pillar 0.62 0.36 0.30
@@ -16,25 +19,33 @@ dress pilasters pillar
 legend
   ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   K wall relief                  ; reliefs on the north cells' walls, each rolled (blocks.lisp's PIECE-MATERIAL)
-  A prop amphora 50             ; props (props.lisp)
-  U prop urn 50
   | floor mosaic                ; an inlaid frame round the middle
   o floor spiral                ; its middle: plain floor, but a theme's inlay (the wyrm's spiral)
   i floor spiral, spawn any south
   m floor mosaic, spawn any south 30
+  M spawn any south 30
   $ pickup floor
+  A prop urn 50                 ; props (props.lisp)
+  f prop pale-fungus 25
+  L prop drip-bucket            ; set out long ago under a leak, which drips into it yet
+  1 wall, decal moss 0.4 30     ; decals (decals.lisp)
+  2 wall, decal seep 1.7 20
+  3 wall, decal moss 1.2 30
+  ~ shallow                     ; where the floor sank and water stands
+  < diagonal / floor -0.45 0, shallow
+  > diagonal \ floor -0.45 0, shallow
 
 plan 0
 #KKKKKKK#nnnnnn#KKKKKKK#
-#.$$.AA..........AA.$$.#
+#.$$.AA..........LL.$$.#
 T......................T
-#....mm||||||||||||....#
+1....mm||||||||||||...f2
 #....||oooooooooo||....#
 w....||oooooooooo||....e
 w....||ooooiioooo||....e
 w....||oooooooooo||....e
 #....||oooooooooo||....#
-#....||||||||||||mm....#
-T......................T
-#.$$.UU..........UU.$$.#
+2.$$.||||||||||||<<~~>>#
+T.....MM........~~~~~~~3
+#ff.$$..........>>~~~~~#
 #!!!!!!##ssssss##!!!!!!#

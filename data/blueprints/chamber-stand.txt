@@ -1,0 +1,49 @@
+; The chamber where a few people made a last stand: two tables tipped over across a corner, whoever was behind
+; them still there, arrows in the wall over him.
+; One of the chamber's pasts (its `pasts` line): a generated level builds it in a chamber's place, so it keeps the
+; chamber's cells and doorways, and has no tags of its own.
+cells 3 3
+material marble 0.20 0.33 0.33
+material frieze 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material mosaic 0.55 0.50 0.45
+material spiral 0.45 0.40 0.36
+material coffers 0.35 0.25 0.18
+material relief 0.60 0.58 0.55
+remap ceiling coffers
+dress plinth marble 0.4 0.1
+dress cornice frieze
+dress pilasters pillar
+legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
+  K wall relief                  ; reliefs on the north cells' walls, each rolled (blocks.lisp's PIECE-MATERIAL)
+  | floor mosaic                ; an inlaid frame round the middle
+  o floor spiral                ; its middle: plain floor, but a theme's inlay (the wyrm's spiral)
+  i floor spiral, spawn any south
+  m floor mosaic, spawn any south 30
+  $ pickup floor
+  P toppled north               ; tables on their sides, their tops to the doorways
+  Q toppled east, nudge 0 -0.15 ; off the wall's skirting
+  D prop last-defender          ; props (props.lisp)
+  W prop broken-weapons 20
+  b prop bones 30
+  t prop stool 40
+  u prop urn 50
+  y wall, decal arrows-in-wall 0.95    ; decals (decals.lisp): over him, and by the corner they missed
+  Y wall, decal arrows-in-wall 1.3 40
+  1 wall, decal handprint 0.7 30
+
+plan 0
+#KKKKKKK#nnnnnn#KKKKKKK#
+#.$$.bb............$$..#
+T...................WW.T
+#....mm||||||||||||....#
+#....||oooooooooo||....#
+w....||oooooooooo||....e
+w....||ooooiioooo||....e
+w....||oooooooooo||....e
+#....||oooooooooo||....#
+Y...PPP||||||||||mm....#
+T.$$..QQ............t..T
+1.DD..QQ.........$$..uu#
+##yy#####ssssss##!!!!!!#
