@@ -21,6 +21,7 @@ under `## Unreleased`
 - The plain chamber has one of four pasts on a level, never the same twice until all have come: left to the damp, a storeroom, a last stand behind toppled tables, or a wayside shrine.
 - The cistern has a dripping bucket on a chain over its pool, a tide mark round its walls and someone at the bottom.
 - The balcony room's lower floor is an old library, with wooden bookcases and a candlelit desk; it had no light.
+- The small cell has one of four pasts too: a prison cell, a guards' room, somebody's hideout, or a cell with its way out walled up.
 - The Arc Hierophant's arena is dressed as the hall of his blind order: copper wire down the pillars to the pools, stone faces with their eyes sewn shut, jars that still hold a little lightning, the crowns of those before him, and the needles that made them.
 - The Storm Wraith's arena is dressed as a ruined shrine of the Bolt: prayer strips still streaming toward the black sun, a lightning strike burnt into the wall, a split bell, half-melted rods and the priests' wrappings with nobody in them.
 - The Harpy Queen has an arena of her own, the Storm Wraith's floor over again (`arena-nest`), dressed as her nest: nests on the galleries, one with eggs, her hoard, suits of armour dropped from above, perches, droppings and feathers, and the black sun.

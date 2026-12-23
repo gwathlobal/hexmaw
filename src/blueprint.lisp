@@ -238,6 +238,8 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("bucket-chain" :height 1.9 :hangs T :ends "well-bucket")
     ("well-bucket" :height 1.9 :hangs T :drips T)
     ;; The library's (the balcony room).
+    ;; The cell's pasts'.
+    ("straw-bed" :height 0.4) ("slop-bucket" :height 0.55) ("dead-fire" :height 0.3) ("floor-shackles" :height 0.3)
     ("fallen-books" :height 0.3) ("fallen-books-2" :height 0.34) ("fallen-pages" :height 0.15) ("book-stack" :height 0.45)
     ("open-book" :height 0.32) ("inkwell" :height 0.26)
     ("drowned-one" :height 0.85)
@@ -289,7 +291,7 @@ crackle) from that share of its height up from its foot.")
     "price-board" "jar-shelf" "target" "target-torn" "practice-arms"
     "spear-rack" "cloaks" "watch-horn" "ash-hands" "ash-hands-few" "name-tags"
     "day-marks" "camp-gear" "arrows-in-wall" "scratched-prayers" "scratched-prayers-2"
-    "tide-mark")
+    "tide-mark" "walled-doorway" "barred-hatch")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
@@ -722,6 +724,8 @@ nearest wall, which a pilaster would become.")
                    (fail line NIL "A window's sill is ~a m up at least, not ~a: a broken one mustn't open a walk." *glass-min-sill* y0))
                  (list :glass (first design) y0 (or (third args) "wall")))))
             ((string-equal op "exit") (list :exit))
+            ;; unskirted: no plinth along this wall's cells (what a decal shows there stands on the floor: a doorway walled up).
+            ((string-equal op "unskirted") (list :unskirted))
             ((string-equal op "altar")
              ;; altar [FACING] [bare]: the spellforge's (forge-altar.lisp), standing on the floor of
              ;; these cells (or the box in them) with its maw toward FACING; bare, with no dais or
@@ -1746,7 +1750,8 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
                                                            (loop for k from 1 to 4
                                                                  thereis (and (hang-p (+ rr (* k sr)) (+ cc (* k sc)))
                                                                               (hang-p (- rr (* k sr)) (- cc (* k sc))))))))))
-                                          ((and (eq name :plinth) (or (wooden-p rr cc) (step-side-p rr cc sr sc) (landing-side-p rr cc r c sr sc))))
+                                          ((and (eq name :plinth) (or (action :unskirted (char-actions blueprint (char (aref rows rr) cc)))
+                                                                      (wooden-p rr cc) (step-side-p rr cc sr sc) (landing-side-p rr cc r c sr sc))))
                                           ((covers rr cc y0 y1)
                                            (let ((depth (if (eq name :band) (third numbers) (second numbers))) (lo a0) (hi a1))
                                              (unless (eq name :pilasters)
@@ -2951,6 +2956,8 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
   (case (first a)
     (:stairs (list* :stairs (mirror-direction (second a)) (cddr a)))
     (:spawn (list :spawn (second a) (mirror-direction (third a)) (fourth a) (fifth a)))
+    ((:toppled :bookcase :lean-to) (list* (first a) (mirror-direction (second a)) (cddr a)))
+    (:nudge (list :nudge (- (second a)) (third a)))
     (:npc (list :npc (second a) (mirror-direction (third a)) (fourth a)))
     (:diagonal (list :diagonal (second a) (if (char= (third a) #\/) #\\ #\/) (fourth a) (fifth a)
                      (case (sixth a) (:ne :nw) (:nw :ne) (:se :sw) (:sw :se))))
@@ -2960,6 +2967,8 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
   (let ((m (make-instance 'blueprint :name (format NIL "~a-mirror" (name blueprint)) :path (path blueprint))))
     (dolist (slot '(cells storeys ceiling-height tags weight grid-free materials remaps dress scatter lips looks))
       (setf (slot-value m slot) (slot-value blueprint slot)))
+    ;; Its pasts are theirs mirrored.
+    (setf (pasts m) (mapcar (lambda (p) (format NIL "~a-mirror" p)) (pasts blueprint)))
     (maphash (lambda (char entry)
                (setf (gethash (mirror-char char) (legend m))
                      (cons (car entry) (mapcar #'mirror-action (cdr entry)))))

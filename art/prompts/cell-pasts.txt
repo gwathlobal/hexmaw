@@ -1,0 +1,20 @@
+A sprite sheet of six things left in small old dungeon cells, for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen. A prisoner lived in one, someone hid in another, a third was walled up. Dusty, quiet, sad rather than evil. No magic, no blood, no skulls, no letters or symbols, nothing glowing.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. An earlier sheet of the same kind: the same scale of detail. Do not copy its pieces.
+3. The game's wall stone, for the colour and size of the stones in piece 4. Do not copy it as a texture.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: THREE columns and TWO rows, six cells, every cell the same size. Nothing crosses a cyan line, clear magenta all round each piece. No text, no letters, no cast shadows, no glow or halo round anything.
+
+Row 1, all standing on the bottom of the cell, seen from the front from a little above.
+1. STRAW BED: a low flattened heap of old grey-yellow straw someone slept on, a thin torn grey blanket thrown half over it. Very low, three times as wide as tall.
+2. SLOP BUCKET: a small wooden bucket with a rope handle, a warped plank lid leaning on it. Low.
+3. DEAD FIRE: the cold remains of a small campfire: a ring of five or six sooty stones round grey ash and a few charred stick ends. NO ember, no flame, no smoke. Very low, wider than tall.
+
+Row 2.
+4. WALLED-UP DOORWAY, seen perfectly flat-on, no wall drawn round it: a low narrow doorway with a plain worn stone frame of two uprights and a flat lintel, closed with rough uneven fieldstones and lumpy pale mortar put in badly and in haste. Across the stones, at chest height, many long pale scratches in groups of four, made by fingernails and something sharp, from this side. Taller than wide, the frame's foot on the bottom of the cell. Hard edges, no outline.
+5. BARRED HATCH, seen perfectly flat-on, no wall drawn: a small square opening in a wall with a heavy worn stone rim, four thick rusted vertical iron bars, black behind them, a narrow stone sill. Wider than tall.
+6. SHACKLES on the floor, standing on the bottom of the cell: an iron ring on a plate, a short heavy rusted chain from it lying in a loose coil, two open manacles at its end. Low, wider than tall.
+
+Muted colours: grey-yellow straw, old wood, soot, rust, weathered grey-brown stone. Each piece must read clearly by its silhouette.

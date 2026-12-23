@@ -1,7 +1,9 @@
-; A guard post or prison cell. Its doors are off-centre: a 2-cell wall has no middle.
+; A small room, the commonest there is. Its doors are off-centre: a 2-cell wall has no middle. Each on a level was
+; something else (`pasts`): this one a prison cell; a guards' room, somebody's hideout, or a cell walled up.
 cells 2 2
 tags room
 weight 2
+pasts cell-guards cell-hideout cell-walled
 mirror yes
 material frieze 0.60 0.58 0.55
 material pillar 0.62 0.36 0.30
@@ -13,23 +15,26 @@ dress pilasters pillar
 dress ribs beam
 legend
   ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
-  B prop bones 30                ; props (props.lisp)
-  c wall, decal chain 1.2 40      ; decals (decals.lisp): shackles on the west wall
-  h wall, decal handprint 0.8 50
-  k decal crack 1.4 50
-  C prop crate 30
-  S prop sacks 50
   i spawn imp|knight north
   m spawn imp|knight north 30
   $ pickup floor
+  F prop straw-bed               ; props (props.lisp)
+  v prop floor-shackles 30
+  u prop water-bowl 30
+  b prop slop-bucket 20
+  B prop bones 60
+  H wall, decal barred-hatch 1.9 ; decals (decals.lisp)
+  d wall, decal day-marks 0.7 20
+  c wall, decal chain 1.2 30
+  h wall, decal handprint 0.8 60
 
 plan 0
-#!!!!!!##!!!!!!#
-c.$$......k....e
-#..mm......mm..e
-c..............e
-T............SS#
-#BB....ii....CC!
+####H####!!!!!!#
+d.FFF..........e
+#.u..mm....mm..e
+cvv............e
+T..............#
+#..$$..ii...BB.!
 h..............!
-#...........$$.!
+#........$$..bb!
 #ssssss##!!!!!!#

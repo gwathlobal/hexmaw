@@ -6273,7 +6273,7 @@ tools/assemble_props.py $L/barricade $L/props/barricade barricade=1.15 --mute ba
 tools/make_ash_prints.py --flat $L/decals/new.png 66   # then its first 66 pixels at 0.65 of their brightness, before restyle.py
 ```
 
-**The chamber's pasts** (`chamber`, the commonest room, 1.1 a level): a blueprint's `pasts NAME ...` names others, the same cells and
+**The chamber's pasts** (`chamber`, 1.1 a level): a blueprint's `pasts NAME ...` names others, the same cells and
 doorways with no tags of their own, which a generated level may build in its place (`block-past`, blocks.lisp: rolled from the level's
 seed and the place, among those the level has fewest of, so none comes twice before all have; the generator, the kit check of a
 layout and a save know only the first name). `chamber` itself is damp: a pool where the floor sank, moss, pale fungus and a `drip-bucket` a leak still
@@ -6291,6 +6291,20 @@ tools/assemble_props.py $L/pasts $L/props/new shelf-jars=0.45 shelf-boxes=0.42 s
 tools/assemble_props.py $L/pasts $L/decals/arrows - - - - - - - - arrows-in-wall=1.25 - --mute arrows-in-wall=0.8,0.85
 tools/cut_goods.py --stone $L/decals/arrows.png   # the magenta's tint off the chipped stone
 tools/draw_prayers.py $L/decals/prayers; tools/draw_prayers.py $L/decals/prayers2 --more
+```
+
+**The cell's pasts** (`cell` and its mirror, the commonest room of all, 1.7 a level): `cell` is a prison cell (a `straw-bed`, shackles, a `barred-hatch`, days
+counted), `cell-guards` a guards' room (a cot, a table with a game and candles, spears and cloaks), `cell-hideout` somebody's hideout (a bedroll, a
+`dead-fire`, a pack) and `cell-walled` one whose way out was walled up (`walled-doorway`, a decal standing on the floor: its wall's cells are `unskirted`, so
+the plinth stops either side of it as at a doorway). A mirrored block's pasts are theirs mirrored (each says `mirror yes`), and count as
+their twins. What is solid stands in a corner or by a wall: the room is 7 m and fought in:
+
+```bash
+P=art/prompts; L=/tmp/cell; mkdir -p $L/props $L/decals
+tools/gen_image.py art/cell/pasts.png --prompt "$(cat $P/cell-pasts.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/chamber/pasts-2.png --ref art/textures/wall-stone-2.png --size 1536x1024 -n 2   # pasts-2, and pasts-1 for its shackles
+for k in 1 2; do python3 tools/slice_frames.py art/cell/pasts-$k.png $L --pixel 1 --filter box --anchor bottom t$k:6; done
+tools/assemble_props.py $L/t2,$L/t1 $L/props/new straw-bed=0.4 slop-bucket=0.55 dead-fire=0.3 - - - - - - - - floor-shackles=0.3 --mute straw-bed=0.65,0.75 --mute slop-bucket=0.7,0.75 --mute dead-fire=0.6,0.75 --mute floor-shackles=0.75,0.85
+tools/assemble_props.py $L/t2 $L/decals/new - - - walled-doorway=2.15 barred-hatch=0.72 - --mute walled-doorway=0.75,0.85 --mute barred-hatch=0.75,0.85
 ```
 
 **The cistern** (`cistern`, a flooded run's end): its ledge is 2 m, so all of it is on the walls or in the water. A `well-bucket` on its
@@ -6314,9 +6328,9 @@ before it, clear of the skirting, which runs on behind. The sheets of shelves ar
 ```bash
 P=art/prompts; L=/tmp/library; mkdir -p $L/props
 tools/gen_image.py art/library/shelves.png --prompt "$(cat $P/library-shelves.txt $P/style-common.txt)" --ref art/style/anchor.png --size 1536x1024 -n 2   # shelves-1 and shelves-2, both used
-tools/gen_image.py art/library/props.png --prompt "$(cat $P/library-props.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/chamber/pasts-2.png --size 1536x1024 -n 1
+tools/gen_image.py art/library/props.png --prompt "$(cat $P/library-props.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/chamber/pasts-2.png --size 1536x1024 -n 1   # kept as props-1.png
 tools/make_bookcase.py data/textures/books.png art/library/shelves-1.png art/library/shelves-2.png; tools/restyle.py --palette art/style/palette.txt data/textures/books.png
-python3 tools/slice_frames.py art/library/props.png $L --pixel 1 --filter box --anchor bottom lib:6
+python3 tools/slice_frames.py art/library/props-1.png $L --pixel 1 --filter box --anchor bottom lib:6
 tools/assemble_props.py $L/lib $L/props/new fallen-books=0.3 fallen-pages=0.15 book-stack=0.45 open-book=0.32 inkwell=0.26 fallen-books-2=0.34 --mute fallen-books=0.85,0.95 --mute fallen-pages=0.8,0.9 --mute book-stack=0.85,0.95 --mute open-book=0.7,0.75 --mute inkwell=0.6,0.75 --mute fallen-books-2=0.85,0.95
 ```
 

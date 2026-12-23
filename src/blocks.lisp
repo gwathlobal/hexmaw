@@ -999,14 +999,16 @@ where it stands, so a seed keeps it. Its (FROM . TO) material pairs, or NIL."
 
 (defun block-past (name at)
   "The block to build for NAME at AT: on a generated level itself or one of its blueprint's `pasts`, the same room with
-another past, rolled from where it stands among those the level has fewest of, so two of them seldom look alike. The
-generator and a save know only NAME."
+another past, rolled from where it stands among those the level has fewest of (a mirrored one counts as its twin), so
+two of them seldom look alike. The generator and a save know only NAME."
   (let ((pasts (and (eq *level* :generated) (getf (find-block name) :pasts))))
     (if (null pasts)
         name
         (let* ((all (cons (string-downcase name) pasts))
-               (least (loop for p in all minimize (count p *pasts-placed* :test #'string-equal)))
-               (free (remove-if (lambda (p) (< least (count p *pasts-placed* :test #'string-equal))) all))
+               (twin (lambda (p) (let ((n (search "-mirror" p :from-end T))) (if n (subseq p 0 n) p))))
+               (had (lambda (p) (count (funcall twin p) *pasts-placed* :key twin :test #'string-equal)))
+               (least (loop for p in all minimize (funcall had p)))
+               (free (remove-if (lambda (p) (< least (funcall had p))) all))
                ;; A random state of its own, from the level's seed and the place: hashes of the 4 m grid leaned to one.
                (dice (sb-ext:seed-random-state
                       (mod (+ (* 1000003 (or *last-level-seed* 0)) (* 8191 (round (vx at))) (* 131 (round (vy at))) (round (vz at)))

@@ -1,0 +1,36 @@
+; The cell where somebody hid: a bedroll in the corner, a fire long cold, a pack they never came back for.
+; One of the cell's pasts (its `pasts` line): a generated level builds it in a cell's place, so it keeps the cell's
+; doorways, and has no tags of its own. Small, and fought in: what is solid stands in a corner or by a wall.
+cells 2 2
+mirror yes
+material bedroll 0.4 0.34 0.27
+material frieze 0.60 0.58 0.55
+material pillar 0.62 0.36 0.30
+material stone 0.60 0.58 0.55
+material beam 0.35 0.25 0.18
+dress plinth stone 0.4 0.1
+dress cornice frieze
+dress pilasters pillar
+dress ribs beam
+legend
+  ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
+  i spawn imp|knight north
+  m spawn imp|knight north 30
+  $ pickup floor
+  R box 0 0.12 bedroll, nudge -0.2 -0.2
+  A prop dead-fire               ; props (props.lisp)
+  P prop pack 20
+  o prop camp-pot 30
+  g wall, decal camp-gear 0.9 30 ; decals (decals.lisp)
+  k wall, decal crack 1.0 50
+
+plan 0
+#!!!!!!##!!!!!!#
+k..........$$..e
+#..mm......mm..e
+#..............e
+#..............T
+#..$$..ii....PPg
+#.........AA.RR#
+#........oo..RR#
+#ssssss##!!!!!!#

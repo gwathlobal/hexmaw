@@ -1,7 +1,7 @@
 ;;; Written by tools/assemble_props.py from cres-blue; do not edit.
 (:image "props.png"
  :cell-width 104 :cell-height 127 :gap 0
- :frames 286
+ :frames 290
  :columns 64 :rows 5
  :props (("urn" 0 1 0.383)
           ("amphora" 1 1 0.281)
@@ -165,4 +165,8 @@
           ("book-stack" 282 1 0.219 0.453)
           ("open-book" 283 1 0.289 0.312)
           ("inkwell" 284 1 0.141 0.266)
-          ("fallen-books-2" 285 1 0.258 0.344)))
+          ("fallen-books-2" 285 1 0.258 0.344)
+          ("straw-bed" 286 1 0.75 0.406)
+          ("slop-bucket" 287 1 0.289 0.547)
+          ("dead-fire" 288 1 0.375 0.297)
+          ("floor-shackles" 289 1 0.422 0.297)))
