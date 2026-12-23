@@ -6293,6 +6293,19 @@ tools/cut_goods.py --stone $L/decals/arrows.png   # the magenta's tint off the c
 tools/draw_prayers.py $L/decals/prayers; tools/draw_prayers.py $L/decals/prayers2 --more
 ```
 
+**The cistern** (`cistern`, a flooded run's end): its ledge is 2 m, so all of it is on the walls or in the water. A `well-bucket` on its
+`bucket-chain` from the roof (a hanging kind's `:ends`: what hangs on the end of it, since a strip's cell is 2 m at most), dripping onto the
+water (a drip lands on what liquid lies over the floor); `tide-mark`s round the walls; the `drowned-one` at the bottom. A winch on the wall and a
+diver's rope down to the flooded passage were tried and dropped (the sheet still has them). What hangs is stored upside down (`--flip`):
+
+```bash
+P=art/prompts; L=/tmp/cistern; mkdir -p $L/props $L/decals
+tools/gen_image.py art/cistern/sheet.png --prompt "$(cat $P/cistern.txt $P/style-common.txt)" --ref art/style/anchor.png --ref art/camp/camp-1.png --ref art/chamber/pasts-2.png --size 1536x1024 -n 2   # sheet-2 kept
+python3 tools/slice_frames.py art/cistern/sheet-2.png $L --pixel 1 --filter box --anchor bottom whole:8
+tools/assemble_props.py $L/whole $L/props/new - bucket-chain=1.9 well-bucket=1.9 - - drowned-one=0.9 sunken-things=0.5 - --flip bucket-chain --flip well-bucket --mute bucket-chain=0.7,0.75 --mute well-bucket=0.7,0.75 --mute drowned-one=0.7,1.4 --mute sunken-things=0.6,0.95
+tools/assemble_props.py $L/whole $L/decals/new - - - - - - - tide-mark=0.172 --mute tide-mark=0.6,0.7
+```
+
 Each sheet is then restyled and appended as the Rift Lord's. After appending, the running game keeps the old index: `(setf *decal-atlas* nil
 *prop-atlas* nil)` before rebuilding the room.
 

@@ -223,6 +223,10 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
             for angle = (* i (/ #.(* 2 (float pi 0f0)) n))
             for r = (* (getf (prop-kind name) :radius) (+ 0.94 (* 0.12 (mod (* i 0.37) 1.0))))
             do (add-prop thing (v+ point (vec (* r (cos angle)) 0 (* r (sin angle)))) 0 drips))))
+  ;; What hangs on the end of it (a chain's bucket), a prop of its own.
+  (let ((ends (getf (prop-kind name) :ends)))
+    (when ends
+      (add-prop ends (v- point (vec 0 (getf (prop-kind name) :height) 0)) 0 drips)))
   ;; A row (boots by a wall): each of its things a prop of its own, side by side along the nearest wall, from
   ;; the left as one facing it sees them. As one picture the row swung round as the player walked by.
   (let ((row (getf (prop-kind name) :row)))
@@ -260,7 +264,13 @@ A stalactite drips only with DRIPS: never in a block with lava, whose heat would
     ;; A stalactite drips onto the floor under its tip, if there is one (STEP-DRIPS).
     (when (and drips (getf kind :drips))
       (let* ((tip (- (vy point) (getf kind :height)))
-             (floor (floor-below (vx point) tip (vz point))))
+             (floor (let ((floor (floor-below (vx point) tip (vz point))))
+                      ;; Or onto water that lies over it.
+                      (loop for l across *liquids* for b = (liquid-bounds l)
+                            when (and floor (<= (aref b 0) (vx point) (aref b 3)) (<= (aref b 2) (vz point) (aref b 5))
+                                      (< floor (aref b 4) tip))
+                              do (setf floor (aref b 4)))
+                      floor)))
         (when (and floor (< floor tip))
           (vector-push-extend (make-array 6 :element-type 'single-float
                                             :initial-contents (list (vx point) tip (vz point) floor

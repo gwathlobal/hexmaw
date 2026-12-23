@@ -1,0 +1,22 @@
+A sprite sheet of eight things from an old underground cistern, a deep square water tank cut in stone where people once drew water with a winch and bucket, for a 1990s first-person dark fantasy game in the manner of Heretic and Hexen. Long abandoned, wet, rusted, silted. Quiet and a little sad. No monsters, no magic, no blood, no emblems, nothing glowing, NO water drawn anywhere.
+
+REFERENCE IMAGES
+1. The game's style anchor: match its pixel size, palette, dark outlines and hard-edged shading.
+2. An earlier sheet of the same kind: the same scale of detail. Do not copy its pieces.
+3. The game's bucket and dead soldier, for how wood and old bones look. Do not copy its pieces.
+
+THE IMAGE: flat solid magenta (#FF00FF) background. Cyan (#00FFFF) lines one pixel wide separate the cells: FOUR columns and TWO rows, eight cells, every cell the same size. Nothing crosses a cyan line, clear magenta all round each piece. No text, no letters, no cast shadows, no glow or halo round anything.
+
+Row 1.
+1. WINCH, bolted flat on a wall, seen perfectly flat-on from the front, no wall drawn: two rusted iron brackets holding a thick horizontal wooden drum wound with rusted chain, a crank handle on its right end, a toothed wheel with a pawl on its left end. From the middle of the drum one straight chain runs vertically UP to the very top of the cell. The drum in the lower half of the cell.
+2. CHAIN: one single straight vertical length of rusted iron chain hanging from the very top of the cell to the very bottom, chunky oval links alternately seen flat and edge-on, perfectly straight and centred, the same width all the way.
+3. BUCKET ON A CHAIN: the same chunky chain, straight and centred, from the very top of the cell down to an old wooden bucket with rusted hoops and an iron bail, hanging in the bottom third. Perfectly symmetrical left to right.
+4. KNOTTED ROPE, hanging flat against a wall, seen flat-on, no wall drawn: one thick old grey-brown rope hanging straight from the very top of the cell to the very bottom, a big knot in it every hand's breadth to climb by, frayed at its lower end, a little green slime on its lower half. Narrow.
+
+Row 2.
+5. ROPE STAKE, standing on the bottom of the cell: a short thick rusted iron spike driven into the floor, the same rope tied round it in many turns with a big knot, a few loops lying round its foot. Low, wider than tall.
+6. DROWNED ONE, standing on the bottom of the cell: a very old skeleton, bones pale grey-white and slimy green in places, sitting slumped forward in silt, rags of a robe, thin arms round a round grindstone that is tied to its waist with rope. Facing the viewer.
+7. SUNKEN THINGS, standing on the bottom of the cell: a low heap in grey silt: a cracked jug, a broken bucket, a ladle, an old shoe. Wider than tall.
+8. TIDE MARK, on a wall, seen perfectly flat-on, no wall drawn: a long thin horizontal streak of pale crusted lime left by standing water, its top edge nearly straight and level, its lower edge ragged with short uneven runs down, fading into separate specks at both ends. It fills the whole width of the cell and is very low, about eight times as wide as tall, centred. Pale grey-beige, two tones, hard edges, no outline.
+
+Muted colours: rust, old wet wood, grey rope, pale lime, dull bone, slime green only in touches. Each piece must read clearly by its silhouette.

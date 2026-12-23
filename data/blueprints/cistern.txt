@@ -1,6 +1,8 @@
 ; A pool with a way on under the water: a ledge 2 m wide all round, 0.3 m over deep water
 ; filling the storey below, and an underwater doorway at the bottom of the west wall into
 ; a flooded passage. The end of a flooded run; its ledge doorways go on into the dungeon.
+; Water was drawn here once: a bucket hangs on its chain over the pool, and a tide mark runs round the walls where the
+; water stood higher. All of it is on the walls or in the water: the ledge is 2 m.
 cells 3 3
 storeys 2
 tags room cistern
@@ -19,15 +21,22 @@ legend
   m spawn arc-votary|acolyte south 30
   $ pickup floor
   & water, pickup reward
+  D water, prop drowned-one        ; on the bottom (props.lisp)
+  S water, prop sunken-things 30
+  B open, prop bucket-chain        ; from the roof, a bucket on its end
+  1 decal tide-mark 0.95
+  4 wall, decal tide-mark 0.95
+  2 wall, decal moss 0.42 40
+  3 wall, decal seep 1.5 40
 
 plan 0
 ########################
 ########################
 ########################
 #####~~~~~~~~~~~~~~#####
-#####~~~~~~~~~~~~~~#####
+#####~~~~~~~~~~SS~~#####
 u~~~~~~~~~~~~~~~~~~#####
-u~~~~~~~~~~&&~~~~~~#####
+u~~~~~~~~~~&&~~DD~~#####
 u~~~~~~~~~~~~~~~~~~#####
 #####~~~~~~~~~~~~~~#####
 #####~~~~~~~~~~~~~~#####
@@ -36,16 +45,16 @@ u~~~~~~~~~~~~~~~~~~#####
 ########################
 
 plan 1
-#########nnnnnn#########
-#..$$..................#
-#..........ii..........#
+#########nnnnnn###2#####
+3.1$$...............1..3
+4..........ii..........4
 T....              ....T
-#....              ....#
+#....  B           ....#
 w....              ....e
 w....              .mm.e
 w....              ....e
 #....              ....#
 T....              ....T
-#..........mm..........#
-#..................$$..#
-#########ssssss#########
+4..........mm..........4
+2..1...............$$1.#
+#########ssssss##3######

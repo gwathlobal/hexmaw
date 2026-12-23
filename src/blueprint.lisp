@@ -233,6 +233,12 @@ the town leaves for a tame god's room (generate.lisp's ATTACH-SHRINES), which jo
     ("wayside-figure" :height 1.15 :solid 0.25 :material "stone")
     ("drip-bucket" :height 0.45 :leak T)
     ("pale-fungus" :height 0.5)
+    ;; The cistern's: a chain from the roof and the bucket on its end, two pieces, for a strip's cell is 2 m tall at most;
+    ;; and what lies at the bottom.
+    ("bucket-chain" :height 1.9 :hangs T :ends "well-bucket")
+    ("well-bucket" :height 1.9 :hangs T :drips T)
+    ("drowned-one" :height 0.85)
+    ("sunken-things" :height 0.45)
     ("camp-pot" :height 0.5)
     ("water-bowl" :height 0.2)
     ("pack" :height 0.65)
@@ -279,7 +285,8 @@ crackle) from that share of its height up from its foot.")
     "dead-roots" "dead-roots-2" "taken-armour" "taken-wheel" "taken-door"
     "price-board" "jar-shelf" "target" "target-torn" "practice-arms"
     "spear-rack" "cloaks" "watch-horn" "ash-hands" "ash-hands-few" "name-tags"
-    "day-marks" "camp-gear" "arrows-in-wall" "scratched-prayers" "scratched-prayers-2")
+    "day-marks" "camp-gear" "arrows-in-wall" "scratched-prayers" "scratched-prayers-2"
+    "tide-mark")
   "The decals a blueprint's `decal NAME Y` lays on a wall (decals.lisp draws them), in the order of
 their strip (tools/assemble_props.py): moss, a crack, a chain with a manacle, a bronze plaque, a seep
 of damp, a bloody handprint, hanging roots, a scorch mark, the caves' mineral veins and lichen, and the
