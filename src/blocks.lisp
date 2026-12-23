@@ -1090,7 +1090,7 @@ a decal (*THEME-DECALS* comes first), and the props it picks from evenly.")
   "Square of the metres a theme's prop keeps from its block's pickup spots and props.")
 
 (defparameter *level-themes* '((:crypt 1))
-  "The themes a generated level's wings are drawn in, with their weights (*RUN-LEVELS*' :THEMES).")
+  "The themes a generated level's wings are drawn in, with their weights (*RUN-THEMES*, run.lisp).")
 
 (defparameter *unthemed-tags*
   '(:cave :lava :river :river-end :creek :creek-end :ice :ice-gate :frozen-river :frozen-end :town :arena :augury :cache-room :prison :camp :pantheon)

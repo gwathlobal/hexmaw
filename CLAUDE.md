@@ -7231,10 +7231,11 @@ materials as each block is placed (`*themes*`, blocks.lisp, after the block's ow
 `:crypt`, the dungeon as its blueprints draw it; `:temple`, ashlar, white marble, coffers and black
 marble; `:mine`, banded rock shored with timber over a rough floor; `:ossuary`, a catacomb hewn out of tufa
 over grave earth under a cornice of bones; `:wyrm`, the cult of the god of descent, plum slate, its
-torches serpent sconces burning green; and `:maw`, the boss level's alone, where the Maw, the hunger at the
+torches serpent sconces burning green; and `:maw`, the last level's, where the Maw, the hunger at the
 bottom of the world that magic comes from, has drunk the offerings' blood into the stone and is eating the
-world from its edges. A run's level gives its themes and weights (`:themes` in
-`*run-levels*`, `*level-themes*`, a generator setting a save keeps); off a run it is the crypt alone.
+world from its edges. A run's level takes its themes and weights from its depth (`*run-themes*`, run.lisp, laid over
+each level by `run-levels`, the settlement's too; `*level-themes*`, a generator setting a save keeps): crypt and temple on level 1, mine and
+ossuary with them on 2, the wyrm too on 3, and on 4 crypt, mine, ossuary and wyrm 1 each and the maw 3; off a run it is the crypt alone.
 
 - **Wings.** The first block's theme is drawn from the seed; every doorway carries its block's on
   (`connector-theme`), and the block attached there takes it, except where a wing may start: a room
@@ -7285,10 +7286,10 @@ world from its edges. A run's level gives its themes and weights (`:themes` in
   over the stretch of its front that shows (`cornice-fits`: from another cornice's face at an inside corner, its end at
   an outer one), and along a 45° wall the chain of wedges is one stretch along the diagonal, from where it meets
   the straight cornice on either side, so the crowns are whole on every face and break at every corner. Its
-  free ends' skins (`cornice-ends`) leave the wedges alone. On run levels 4 (`:themes ((:maw 1))`).
+  free ends' skins (`cornice-ends`) leave the wedges alone. On a run's level 4, at three times the weight of any other theme there.
 
 To see one: `(setf *level-themes* (list (list :wyrm 1)))`, then `(setf *level* :generated)` and
-`tools/hd reset` (a run's level takes its own from `*run-levels*`).
+`tools/hd reset` (a run's level takes its own from `*run-themes*`).
 
 ### Level sweeps
 

@@ -12,7 +12,7 @@
      :loot (:weapons 1 :first-weapon :spear :enchant-chance 0.0
             :runes 1 :rune-power (10 18) :rune-effects 1 :area-chance 0.0 :authored-chance 0.0
             :scrolls 0 :flasks 2)
-     :skip-scale 1.0 :elite-chance 0.0 :abilities () :themes ((:crypt 1) (:temple 1) (:mine 1) (:ossuary 1) (:wyrm 1))
+     :skip-scale 1.0 :elite-chance 0.0 :abilities ()
      :sight 1.0 :hearing 1.0 :alert 1.0 :pause 1.0 :cooldown 1.0)
     (:rooms 19 :exit "descent" :altar-chance 0.4 :augury-chance 0.6 :starbridge-chance 0.25
      :pool (("imp" 3) ("acolyte" 1) ("knight" 1) ("harpy" 1) ("necromancer" 1) ("ogre" 1) ("gale-wraith" 1)
@@ -20,7 +20,6 @@
      :loot (:weapons 1 :enchant-chance 0.5 :enchant-cost (2 3) :enchant-effects 1
             :runes 2 :rune-power (16 28) :rune-effects 2 :area-chance 0.3 :authored-chance 0.35
             :scrolls 1 :flasks 3)
-     :themes ((:crypt 1) (:temple 1) (:mine 1) (:ossuary 1) (:wyrm 1))
      :skip-scale 0.75 :elite-chance 0.12 :abilities (:firestorm :flank-leap :rime-field :shield-charge)
      :sight 1.15 :hearing 1.3 :alert 1.3 :pause 0.85 :cooldown 0.9)
     (:rooms 22 :exit "arena" :altar-chance 0.4 :starbridge-chance 0.25
@@ -29,7 +28,6 @@
      :loot (:weapons 2 :enchant-chance 0.8 :enchant-cost (3 6) :enchant-effects 2
             :runes 2 :rune-power (24 40) :rune-effects 3 :area-chance 0.5 :authored-chance 0.5
             :scrolls 1 :flasks 4)
-     :themes ((:maw 1))
      :skip-scale 0.5 :elite-chance 0.2 :abilities (:firestorm :flank-leap :rime-field :shield-charge :blizzard :static-recoil)
      :sight 1.3 :hearing 1.6 :alert 1.6 :pause 0.7 :cooldown 0.8))
   "A run's levels, first to last. :ROOMS is how many rooms the generator aims for, and :EXIT
@@ -57,7 +55,17 @@ how far a creature notices the player, :ALERT how long it hunts after, :PAUSE it
 attack and :COOLDOWN its abilities' cooldowns, and :ABILITIES names the abilities its monsters
 may use besides their first ones (LEVEL-ABILITY-P: the acolyte's :FIRESTORM, the pack imp's
 :FLANK-LEAP, the rime hag's :RIME-FIELD and :BLIZZARD, the knight's :SHIELD-CHARGE, the arc
-votary's :STATIC-RECOIL). A key left out keeps the variable, or 1.")
+votary's :STATIC-RECOIL). A key left out keeps the variable, or 1. Its themes go by its depth in the
+run instead (*RUN-THEMES*).")
+
+(defparameter *run-themes*
+  '(((:crypt 1) (:temple 1))
+    ((:crypt 1) (:temple 1) (:mine 1) (:ossuary 1))
+    ((:crypt 1) (:temple 1) (:mine 1) (:ossuary 1) (:wyrm 1))
+    ((:crypt 1) (:mine 1) (:ossuary 1) (:wyrm 1) (:maw 3)))
+  "The themes a run's levels are drawn in, with their weights (*LEVEL-THEMES*, blocks.lisp), by depth:
+the first level's, the second's and so on, whichever of them the settlement is. Leave a theme out
+rather than give it 0. RUN-LEVELS lays each over its level as :THEMES, the last for any deeper.")
 
 (defparameter *settlement-level*
   '(:core "town" :rooms 6 :exit NIL :min-wing 3 :altar-chance NIL :augury-chance NIL :loot (:weapons 0 :runes 1 :scrolls 0 :flasks 1)
@@ -132,11 +140,14 @@ it borrows its :POOL without them.")
 (defun run-levels ()
   "The run's levels, first to last: *RUN-LEVELS* with *SETTLEMENT-LEVEL* at its depth, as hard as
 the level after it (or the last), whose keys it doesn't give itself, but the kinds that debut on
-the last level (*LAST-LEVEL-KINDS*)."
+the last level (*LAST-LEVEL-KINDS*). Each has its depth's :THEMES (*RUN-THEMES*)."
   (let ((at (min (1- (settlement-depth (current-run-seed))) (length *run-levels*))))
-    (append (subseq *run-levels* 0 at)
-            (list (append *settlement-level* (settlement-keys (nth (min at (1- (length *run-levels*))) *run-levels*))))
-            (nthcdr at *run-levels*))))
+    (loop for level in (append (subseq *run-levels* 0 at)
+                               (list (append *settlement-level*
+                                             (settlement-keys (nth (min at (1- (length *run-levels*))) *run-levels*))))
+                               (nthcdr at *run-levels*))
+          for depth from 0
+          collect (list* :themes (nth (min depth (1- (length *run-themes*))) *run-themes*) level))))
 
 (defun run-length () (length (run-levels)))
 
