@@ -499,8 +499,9 @@ a little for a lobe grown to meet its neighbour (MAKE-LOBES in its shader)."
   "Bite CONNECTOR's sealed doorway, on its room side: two or three bites of the void of uneven sizes
 (*EATEN-DOORWAY-BITES*, *EATEN-DOORWAY-SCALES*) scattered over it and the wall round it, stone left between
 them and under them (*EATEN-DOORWAY-SILL*): eaten, but plainly no way through. *EATEN-DOORWAY-CHANCE* of the
-maw theme's sealed doorways; none within *MAW-BITE-SPACING* of a bite already there."
-  (let* ((at (connector-location connector))
+maw theme's sealed doorways; none within *MAW-BITE-SPACING* of a bite already there. True if it was bitten."
+  (let* ((before (length *maw-bites*))
+         (at (connector-location connector))
          (out (ecase (connector-direction connector)
                 (:north (vec 0 0 -1)) (:south (vec 0 0 1)) (:west (vec -1 0 0)) (:east (vec 1 0 0))))
          (across (vec (- (vz out)) 0 (vx out)))
@@ -546,7 +547,8 @@ maw theme's sealed doorways; none within *MAW-BITE-SPACING* of a bite already th
                                   (vector-push-extend (list (vx p) (- (+ (vy at) middle) (* 0.5 size)) (vz p)
                                                             (- (vx out)) (- (vz out)) (float (point-roll at (+ 71 i)) 0f0) scale)
                                                       *maw-bites*))
-                                (return)))))))))
+                                (return)))))))
+    (< before (length *maw-bites*))))
 
 (define-shader-entity maw-bite-pool (lit-entity renderable listener)
   ((count :initform 0 :reader pool-count :documentation "Vertices.")

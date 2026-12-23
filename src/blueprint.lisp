@@ -1861,8 +1861,9 @@ plinth, the cornice and pilasters the opening leaves out, which go in with its p
           (loop for (dir face p width depth y1 material) in plug-pilasters
                 for under = (cdr (assoc-if (lambda (q) (and (eq (first q) dir) (near (second q) face) (near (third q) p) (near (sixth q) y1)))
                                            rested))
+                ;; Named apart from the plug's other trim: a doorway the Maw has bitten leaves it out.
                 do (let ((plug (lambda (prefix material solid &rest coords)
-                                 (apply plug-box dir prefix material solid coords))))
+                                 (apply plug-box dir (format NIL "~apilaster_" prefix) material solid coords))))
                      (dress-box plug dir face depth (- p (/ width 2)) (+ p (/ width 2)) base (+ base (or under y1)) material T)
                      (pilaster-base plug dir face p width depth)))
           (loop for pilaster in pilasters
@@ -2927,7 +2928,7 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                   (top (+ base (third (connector-kind kind)))))
                              (if (and (< base sill) (or (<= y1 (+ sill 1e-3)) (<= (- top 1e-3) y0)))
                                  ;; Under a window's sill or over its top the wall stays, and its trim with it.
-                                 (box prefix material solid x0 y0 z0 x1 y1 z1)
+                                 (box (subseq prefix 0 (search "pilaster_" prefix)) material solid x0 y0 z0 x1 y1 z1)
                                  (push (list (format NIL "~aplug_~a.~3,'0d" prefix suffix (incf n)) material solid x0 y0 z0 x1 y1 z1)
                                        boxes))))))))
         (values (nreverse boxes) (nreverse empties)

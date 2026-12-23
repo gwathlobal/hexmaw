@@ -1032,7 +1032,8 @@ room, turned its end into the wall seen along it), 45° walls too, or, squeezed 
   under `*maw-bite-least*` (0.7) of its size. **Eaten doorways** (`eat-doorway`, from `seal-connector` in a
   maw block): `*eaten-doorway-chance*` (60) of its sealed doors and narrow doorways get one bite over a
   `*eaten-doorway-sill*` (0.75 m) of wall, within the doorway's width (`maw-bite-reach`), so none reads as a
-  way through to jump into. Measured staring into one, GPU 4.3 ms a frame against 3.9 looking away. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
+  way through to jump into. Its plug's pilaster is left out then (`pilaster_plug_` pieces, `connector-plug`'s
+  second argument): it stood across the hole. Measured staring into one, GPU 4.3 ms a frame against 3.9 looking away. Over run seeds 1 to 30 a level has 9.3 decals (0 to 20; before the fit test), 1.2 tapestries, 1.8 reliefs
   and 10.7 props (`tools/levelcheck --json`'s `decals`, `tapestries`, `reliefs`, `props`). The caves
   have none: their plans are `tools/cave_plans.py`'s. Decals in an unlit corridor barely show: put them by a torch, or make them bold.
 - `src/windows.lisp` (after phantoms.lisp): windows between blocks. A blueprint's `door window` on a border wall

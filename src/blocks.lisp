@@ -18,7 +18,8 @@
 ;;;    "_" (connector_narrow_north) gives its kind, else it's a door.
 ;;;  - Meshes named "plug_<rest>" fill the doorway of connector_<rest>. They're left out
 ;;;    when the block is placed, and SEAL-CONNECTOR puts them in to shut it. "deco_plug_<rest>"
-;;;    is a piece of the plug drawn only (a dressed wall's plinth across the doorway).
+;;;    is a piece of the plug drawn only (a dressed wall's plinth across the doorway), and
+;;;    "[deco_]pilaster_plug_<rest>" its pilaster, left out where the Maw has bitten the wall.
 ;;;  - Empties named "spawn_<monster>" place a monster facing the empty's -Z ("spawn_skip30_<monster>":
 ;;;    with a 30% chance of none), and empties named "torch_<anything>" a torch whose flame
 ;;;    stands there (ADD-TORCH), empties named "exit_<anything>" a way off the level
@@ -229,6 +230,10 @@ of :NAME :KIND :POSITION :DIRECTION :STOREY and :PLUGS, the pieces that shut it.
                                      ;; A plug's trim, drawn only (a plinth).
                                      ((prefixp "deco_plug_" name)
                                       (push (cons (subseq name (length "deco_plug_")) piece) plugs))
+                                     ;; Its pilaster and the pilaster's foot, which a bitten doorway leaves out.
+                                     ((or (prefixp "pilaster_plug_" name) (prefixp "deco_pilaster_plug_" name))
+                                      (push (cons (subseq name (+ (search "plug_" name) (length "plug_"))) (list* :pilaster T piece))
+                                            plugs))
                                      ;; Band a tall hanging stands in front of, put back where it is left out.
                                      ((prefixp "deco_bandgap_" name)
                                       (push piece band-gaps))
@@ -752,7 +757,7 @@ under this one with no break. FRONT and BACK are its tread's edges' middles, in 
    (storey :initarg :storey :reader connector-storey :documentation "The block's storey it is on.")
    (block-name :initarg :block-name :reader connector-block)
    (plug :initarg :plug :initform NIL :reader connector-plug
-         :documentation "A function of a container that enters the plug, or NIL.")
+         :documentation "A function of a container that enters the plug, or NIL. A true second argument leaves out its pilaster.")
    (portal :initarg :portal :initform NIL :reader connector-portal
            :documentation "The portal in its doorway, which sealing it removes.")
    (strata :initarg :strata :initform NIL :reader connector-strata
@@ -1941,14 +1946,15 @@ carry it on either way."
                                                       :kind (getf c :kind) :storey (getf c :storey) :portal portal
                                                       :strata strata :theme theme
                                                       :plug (when plugs
-                                                              (lambda (container)
+                                                              (lambda (container &optional bare)
                                                                 ;; Sealed later, but still part of this block's map,
                                                                 ;; in its rock.
                                                                 (let ((*map-block* map-block)
                                                                       (*block-strata* strata) (*block-look* look)
                                                                       (*block-theme* themes))
                                                                   (dolist (piece plugs)
-                                                                    (enter-piece piece container #'world rotation))))))
+                                                                    (unless (and bare (getf piece :pilaster))
+                                                                      (enter-piece piece container #'world rotation)))))))
                                        *level-doorways*))))))
           ;; The boss's lair: its doorway shuts behind the player (boss.lisp).
           (when (member :arena (getf def :tags))
@@ -1987,11 +1993,12 @@ portal already fills it."
 goes through. A block without a plug gets a wall outside it instead, which sticks into
 the next grid cell."
   (drop-portal connector)
-  ;; In the maw's blocks a sealed doorway may be bitten away onto the void (decals.lisp's EAT-DOORWAY).
-  (when (and (eq (connector-theme connector) :maw) (themed-block-p (connector-block connector)))
-    (eat-doorway connector))
   (if (connector-plug connector)
-      (funcall (connector-plug connector) container)
+      (funcall (connector-plug connector) container
+               ;; In the maw's blocks a sealed doorway may be bitten away onto the void (decals.lisp's
+               ;; EAT-DOORWAY), and has no pilaster then: it stood across the hole, cutting it in two.
+               (and (eq (connector-theme connector) :maw) (themed-block-p (connector-block connector))
+                    (eat-doorway connector)))
       (multiple-value-bind (width height) (connector-size (connector-kind connector))
         (v:warn :hexmaw "~a has no plug; walling it off outside the block." connector)
         (let* ((position (connector-location connector))
