@@ -9,6 +9,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## December 26, 2026 v0.3.0
 
+- The game builds on SBCL 2.6 again (the Windows and macOS releases'): the allocation-free mix callback in `src/patches.lisp` redefined cl-mixed's `virtual-mix` with another argument type, which it refuses. It is a callback of our own now (`mix-virtual-segment`), given to each segment as it is made.
+
 - The Winter Crone's arena has no snow in mid-air: its upper storey left the floor in round the ice columns, in the cut corners and under the icicles.
 - The Mother Root's arena likewise has no slabs of cave floor in mid-air, under its hanging rock, in its cut corners and by its spurs.
 - The Rift Lord's arena is dressed: dead knights, a face and arms set in its pillars, walls and floor where his rifts put them down, brass masks, skulls and bones, and over the far end the old cult's emblem carved in bare stone, the crown of fangs in a black sun 5.4 m across, lit as its wall is (`*wall-lit-hangings*`) by four torches on the far pillars' backs (`art/lair/`, `relief-black-sun`; the string course breaks wider for it, `*hanging-half-widths*`). None of it is solid. Its east pillars stand a metre in, as far from their wall as the west ones.

@@ -69,9 +69,11 @@
 ;;; wrapped its body in a RESTART-CASE, whose restart is made on the heap (16 more). This takes the
 ;;; segment's address as an integer, as cl-mixed's object table keys it, and catches an error in
 ;;; the mix with HANDLER-CASE: logged, and the mix reports failure (cl-mixed's handed the error to
-;;; the debugger, which in the mixing thread stopped all sound for good). A segment made after this
-;;; loads uses it; Harmony's server starts after the game is loaded.
-(cffi:defcallback org.shirakumo.fraf.mixed::virtual-mix :int ((segment :size))
+;;; the debugger, which in the mixing thread stopped all sound for good). A callback of our own, which
+;;; each segment made after this loads is given in place of the library's: SBCL 2.6 (the Windows and
+;;; macOS builds') refuses to define a callback again with other argument types. Harmony's server
+;;; starts after the game is loaded.
+(cffi:defcallback mix-virtual-segment :int ((segment :size))
   (handler-case
       (let ((object (gethash segment org.shirakumo.fraf.mixed::*c-object-table*)))
         (when object
@@ -80,6 +82,11 @@
     (error (e)
       (v:error :hexmaw "Error mixing ~a: ~a" (gethash segment org.shirakumo.fraf.mixed::*c-object-table*) e)
       0)))
+
+(defmethod initialize-instance :around ((segment org.shirakumo.fraf.mixed:virtual) &key)
+  (prog1 (call-next-method)
+    (setf (org.shirakumo.fraf.mixed.cffi:direct-segment-mix (mixed:handle segment))
+          (cffi:callback mix-virtual-segment))))
 
 ;;; extensions/vorbis.lisp: the decoder was handed the buffer's address through cl-vorbis's
 ;;; function, boxed. The same call, made in place.
