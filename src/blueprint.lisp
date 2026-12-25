@@ -1464,6 +1464,10 @@ then its rail and four legs."
                      collect (piece u in top (+ u l) (+ in l) *toppled-legs*)
                      collect (piece u (- h in l) top (+ u l) (- h in) *toppled-legs*)))))))
 
+(defparameter *diagonal-trim-box* 1.5
+  "The tallest box, in metres, in a 45° wall's own cell that the band and cornice still run over (a dais
+running on to the wall).")
+
 (defun dress-plan (blueprint plan box &optional plug-box)
   "Add the trim BLUEPRINT's dress lines ask for (*DRESS-FEATURES*) to storey PLAN, through BOX
 (BLUEPRINT-GEOMETRY's). Each face of a wall, pillar or lintel that a plain floor cell
@@ -2736,7 +2740,12 @@ box or pit edge in them) get one. None for water, whose plug reaches down a stor
                                                             (4 (incf px1 e) (incf pz1 e)))
                                                           (box (format NIL "~awedge_~d_" prefix cut) material NIL
                                                                px0 y0* pz0 px1 y1* pz1 cut)))))
-                                               (when (every (lambda (a) (member (first a) '(:diagonal :floor :open))) actions)
+                                               ;; A low box in its open half (a dais running on to the
+                                               ;; wall) leaves the trim over it.
+                                               (when (every (lambda (a)
+                                                              (or (member (first a) '(:diagonal :floor :open))
+                                                                  (and (eq (first a) :box) (realp (third a)) (<= (third a) *diagonal-trim-box*))))
+                                                            actions)
                                                  (let ((band (find "band" (dress blueprint) :key #'first :test #'string-equal))
                                                        (cornice (find "cornice" (dress blueprint) :key #'first :test #'string-equal))
                                                        (wedge-top (min cap (+ base y1))))

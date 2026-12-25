@@ -14,6 +14,8 @@ dress cornice frieze
 legend
   ! door window                ; a window spot: opens only onto a neighbour's, else wall (windows.lisp)
   D box 0 0.4 dais               ; the apse's dais
+  { diagonal / wall, box 0 0.4 dais   ; the apse's 45° walls, the dais running on to them
+  } diagonal \ wall, box 0 0.4 dais
   A box 0 0.4 dais, box 0.4 1.1 cult-altar, pickup reward   ; the cult's altar, 2 m: its carved skulls fall whole on it
   E box 0 0.4 dais, spawn acolyte|necromancer south
   b prop brazier
@@ -24,11 +26,11 @@ legend
 
 plan 0
 ########################
-#########//DD\\#########
-#######//DDDDDD\\#######
-#####//DDDAAAADDD\\#####
-###//DDDDDDEEDDDDDD\\###
-#//DDDDDDDDDDDDDDDDDD\\#
+#########{{DD}}#########
+#######{{DDDDDD}}#######
+#####{{DDDAAAADDD}}#####
+###{{DDDDDDEEDDDDDD}}###
+#{{DDDDDDDDDDDDDDDDDD}}#
 #....b............b....#
 T......................T
 #..pppppp......pppppp..#

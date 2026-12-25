@@ -190,6 +190,8 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+- The apse hall's dais runs on to its 45° walls: it stopped at the half-metre squares the walls cut through, a notch of bare floor in each. A blueprint's 45° wall may hold a low box in its open half (`diagonal / wall, box 0 0.4 dais`) and keep its cornice and band (`*diagonal-trim-box*`).
+
 - Every faction's cache room is dressed, and each cache stands on a carved pedestal of its faction's (new strip textures `pedestal-warden`, `pedestal-ash`, `pedestal-company`, on a 0.3 m step so the room's plinth trim doesn't wrap the pedestal's foot). The Temple's and the Company's rooms: plinth and frieze cornice, their banners (`banner temple`, `banner market`), a runner, urns and amphorae or barrels, crates and sacks, bones and decals.
 
 - The Deepwardens' cache rooms are dressed: plinth and frieze cornice, their banners by the doorway (`banner yard`), a mosaic runner, a step round the plinth (the first room), barrels, crates, sacks, skulls and wall decals.
