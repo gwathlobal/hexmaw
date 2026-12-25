@@ -3,6 +3,25 @@
 What changed in each version, for players. A version's entry is written when it is
 released; the first one comes with the first public build.
 
+## December 26, 2026 v0.3.0
+
+- Saves from earlier versions won't load. They show greyed out in Load game, where you can delete them.
+- The dungeon looks far richer. Rooms and corridors have carved trim, statues, reliefs, tapestries, candles, bones and furniture, and caves have glowing mushrooms, crystals and stalactites.
+- Parts of a level now have their own look: crypt, temple, mine, catacomb and the slate halls of the Wyrm. On the last level, the Maw is eating through the walls.
+- New rooms: tall shafts and caverns several storeys high, a galleried hall, and chambers that aren't square. Common rooms now come in several versions, such as a storeroom, a prison cell or the scene of a last stand.
+- Some rooms now look into each other through barred or glass windows. You can shoot through the bars.
+- Urns, crates and barrels break when hit.
+- Almost every boss has an arena of its own, furnished to suit it. The town's quarters and the factions' camps are furnished too.
+- The Spellforge screen now uses pictures instead of most of its text, and each rune has its own picture everywhere in the game.
+- The Spellforge is now a great carved maw that notices you as you approach. Forging, enchanting and unweaving each play a scene, which any key or click skips. In the town, it stands chained in the temple's vault.
+- Music is quieter by default, so you can hear the fight over it. If you had changed the volume, your level is kept.
+- Monsters turn before they walk, instead of gliding backwards.
+- Melee monsters can now hit you when you stand on a block they can't climb.
+- Fewer small hitches during play.
+- Fixed level changes getting slower the longer you played.
+- Fixed bloodroots drinking blood from another bloodroot's roots, even across the level.
+- Fixed the ogre's hands and maul showing through its back.
+
 ## December 11, 2026 v0.2.1
 
 - Fixed the game stopping as it started on computers with NVIDIA graphics cards.

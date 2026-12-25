@@ -1,7 +1,14 @@
 # Internal changelog
 
 Every change worth recording, internal ones included: an entry in the commit that earns it,
-under `## Unreleased`
+under `## Unreleased`, given its date and version when a release is cut. The changelog
+players get is `CHANGELOG.md`, drafted from this one at each release and approved before it
+ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
+
+## Unreleased
+
+## December 26, 2026 v0.3.0
+
 - The Winter Crone's arena has no snow in mid-air: its upper storey left the floor in round the ice columns, in the cut corners and under the icicles.
 - The Mother Root's arena likewise has no slabs of cave floor in mid-air, under its hanging rock, in its cut corners and by its spurs.
 - The Rift Lord's arena is dressed: dead knights, a face and arms set in its pillars, walls and floor where his rifts put them down, brass masks, skulls and bones, and over the far end the old cult's emblem carved in bare stone, the crown of fangs in a black sun 5.4 m across, lit as its wall is (`*wall-lit-hangings*`) by four torches on the far pillars' backs (`art/lair/`, `relief-black-sun`; the string course breaks wider for it, `*hanging-half-widths*`). None of it is solid. Its east pillars stand a metre in, as far from their wall as the west ones.
@@ -177,7 +184,6 @@ under `## Unreleased`
 - The river bend's inner bank ends in a 45° rock corner, 2 m across, rather than a square one.
 
 - No water drips from the stalactites of a block with lava (the lava caves and rivers): they still hang there, dry.
-, given its date and version when a release is cut. The changelog
 - Fix: lava under a 45-degree shore's floor half lost its whole surface, a hole down to the pit floor, since a liquid with a solid just over its middle was taken for one flooded to its ceiling (`add-liquid`). Only a solid starting at its top counts now: five lava boxes on one level got theirs back.
 - The ice hall is dressed: a plinth and carved cornice, tapestries, glowing ice crystals in two corners, icicles hanging over the ice, frozen remains on it, frost and cracks on the walls. A blueprint's `prop` of a hanging kind (an icicle) now hangs from the ceiling.
 - A sealed lava or frozen river doorway ends in teeth of rock across the river instead of the lava running flat into the wall: its plug brings a slab and 45-degree wedges (`wedge_<n>_plug_`, `river-plug-teeth`). The jagged river plans keep the row by each river doorway plain, so every one gets all three teeth.
@@ -185,10 +191,8 @@ under `## Unreleased`
 - The chapel's and treasury's altar stones are teal marble and the treasury's plinth stair stone, not the pale dressed stone that read as plaster.
 - The Deepwardens' pedestals stand on a stair-stone step and are topped with its grey slabs, and the Ashen Temple's are topped with red-brown block: the pale dressed stone read as plaster.
 - The Free Company's cache pedestal is carved oak like the others' carved stone: its shield and coin were painted red and gold.
-players get is `CHANGELOG.md`, drafted from this one at each release and approved before it
-ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
-## Unreleased
+- `*save-version*` is 7: the changed and new blocks lay every level out anew (0 of 40 levels matched 0.2.1's), so a 0.2.x run would only be refused as changed once picked. Now Load game greys it out from the start.
 
 - The apse hall's dais runs on to its 45° walls: it stopped at the half-metre squares the walls cut through, a notch of bare floor in each. A blueprint's 45° wall may hold a low box in its open half (`diagonal / wall, box 0 0.4 dais`) and keep its cornice and band (`*diagonal-trim-box*`).
 
