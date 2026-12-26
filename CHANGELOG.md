@@ -3,6 +3,10 @@
 What changed in each version, for players. A version's entry is written when it is
 released; the first one comes with the first public build.
 
+## December 26, 2026 v0.3.1
+
+- Fixed the stonework jumping or changing around carved panels in walls, such as false doors, reliefs and the arch of the way down.
+
 ## December 26, 2026 v0.3.0
 
 - Saves from earlier versions won't load. They show greyed out in Load game, where you can delete them.

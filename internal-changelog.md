@@ -7,6 +7,9 @@ ships ("Releases" in CLAUDE.md). The history before this file is in `git log`.
 
 ## Unreleased
 
+## December 26, 2026 v0.3.1
+
+- The release's Linux install note says sound also goes straight through ALSA with no sound server, as it has since 0.2.0.
 - The wall round a carved panel (the shrine's false door, the reliefs, the arch of the way down) runs on from the wall beside it on every storey and in every theme. The panels had their wall's stone baked in and repeat every 5 m, a storey, where walls repeat every 4, so on most storeys the courses jumped at the panel's edges, and in the temple, mine, ossuary and wyrm themes the false door and the arch brought a 4 m slab of the crypt's wall. The panels are keyed now (`tools/make_texture.py --panel`), and the greybox shader draws the block's own wall round the picture (`*panel-surfaces*`, `panel-textures`). `relief-door-maw`, the same door on the maw's wall, is gone.
 
 ## December 26, 2026 v0.3.0
