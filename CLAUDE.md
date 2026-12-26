@@ -4748,8 +4748,14 @@ A face can also be a **panel**, one picture on a wall: `descent-arch`, the way o
 the `descent` block (a blueprint's `wall descent-arch`), a stone arch with its stair falling away
 into black, as in the loading splash. It is generated alone on magenta
 (`art/prompts/descent-door.txt`, the splash and `wall-stone-1` as references), and `--panel` scales
-it to 2.8 m wide and stands it on `wall-stone` in a texture 4 × 5 m. So it only fits a wall one
-storey tall, standing on a floor, across a whole cell (it is centred where the cell's middle
+it to 2.8 m wide in a texture 4 × 5 m, see-through round the picture. There the greybox shader draws
+the wall the panel is set in, its surface's third texture (`*panel-surfaces*`, greybox.lisp), laid as any
+wall is; `panel-textures` (blocks.lisp) makes that the block's own wall, by its look and theme
+(`dressed-material`), so one panel does for every theme and its wall runs on from the wall beside it on
+every storey. (Stone baked in behind the picture didn't: walls repeat every 4 m and a panel every 5, so
+they met on one storey in four, and only in one theme. A block whose blueprint remaps `wall` itself would
+still get plain wall round a panel; none does.) `--on` is only the wall behind it while `--contrast` is
+worked out. It fits a wall one storey tall, standing on a floor, across a whole cell (it is centred where the cell's middle
 falls, x or z of 2 mod 4): 5 m is the storey, so it stays put on any storey, and the cell keeps it centred
 whichever way the block is turned. It is a picture: there is nothing behind it.
 
@@ -4757,6 +4763,8 @@ whichever way the block is turned. It is a picture: there is nothing behind it.
 tools/gen_image.py art/descent/door.png --prompt-file art/prompts/descent-door.txt --ref art/splash/loading-2.png --ref art/textures/wall-stone-1.png --size 1024x1024 -n 3
 tools/make_texture.py art/descent/door-1.png data/textures/descent-arch --metres 4 --panel 2.8 --on data/textures/wall-stone.png --period 5 --contrast 1.2 --palette art/style/palette.txt
 ```
+
+(The arch shipped is an earlier make of it, keyed: made again it comes out a shade off, 1.5 of 255 on average.)
 
 The **reliefs** are panels too: a horned skull over a shelf (`relief-skull`), a faded mural of a
 procession to the Maw (`relief-mural`), the Wyrm's eye in its coils (`relief-eye`), all standing 0.4 m up on a room's plinth (`--lift`) and under
@@ -4928,7 +4936,6 @@ red $S/maw-gutter-src.png $S/maw-gutter-src.png
 tools/make_texture.py $S/maw-gutter-src.png data/textures/maw-gutter --metres 2 --contrast 1.3 $P
 tools/make_maw_tread.py
 tools/make_maw_carvings.py
-tools/make_texture.py art/relief/door-1.png data/textures/relief-door-maw --metres 4 --panel 2.2 --on data/textures/maw-wall.png --period 5 $P
 python3 -c "
 import sys; sys.path.insert(0,'tools'); import numpy as np; from PIL import Image
 from pixelart import adjust_tone, quantize_to_palette, read_palette
@@ -7276,10 +7283,9 @@ ossuary with them on 2, the wyrm too on 3, and on 4 crypt, mine, ossuary and wyr
   crypt's sarcophagi recoloured with their carving (`maw-sarcophagus-side`, `-lid`), a free-standing pillar's carved
   base and capital the same way, in the pillar's stones' colour (`maw-column-base-skull` and the rest; the plain ones,
   a capital's steps, every top and the cornice's underside `maw-dressed-stone`, the dressed stone recoloured), the hall's old mosaic of the
-  Maw on its flags (`maw-medallion`, `-corner`: the medallion's recipe over `data/textures/maw-floor.png`, the corner's by `tools/shift_medallion.py`), the shrine's false
-  door on its wall (`relief-door-maw`), flags with bloodied
+  Maw on its flags (`maw-medallion`, `-corner`: the medallion's recipe over `data/textures/maw-floor.png`, the corner's by `tools/shift_medallion.py`), flags with bloodied
   joints and gutters where the blueprints lay their inlaid bands; no reliefs (their pictures are carved in the
-  plain wall's stone, and a relief wall rolled plain takes the theme's wall, `piece-material`); crown sconces
+  dungeon's own stone, and a relief wall rolled plain takes the theme's wall, `piece-material`); crown sconces
   (`*theme-torches*`); the Maw's bites in 20% of its theme spots and its eaten doorways (src/decals.lisp). Its
   cornice is crowns of fangs in panels under a band of runes that glow (`*ember-textures*`), 1 m tall, a
   **fitted texture** (`*fitted-textures*`, greybox.lisp): each piece carries its place along itself (a `uv`

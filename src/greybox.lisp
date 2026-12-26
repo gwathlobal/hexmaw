@@ -208,8 +208,6 @@ toward the whiteout's in one."
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw maw-dressed-stone) image #p"textures/maw-dressed-stone.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
-(define-asset (hexmaw relief-door-maw) image #p"textures/relief-door-maw.png"
-  :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw maw-pillar) image #p"textures/maw-pillar.png"
   :min-filter :nearest :mag-filter :nearest :wrapping :repeat)
 (define-asset (hexmaw wyrm-pillar) image #p"textures/wyrm-pillar.png"
@@ -263,8 +261,10 @@ toward the whiteout's in one."
     ;; the banks of frozen ponds are snow on their sides too).
     (:ice-rock ice-rock ice-rock ice-rock)
     (:snow snow snow ice-rock)
-    ;; A wall with the way down painted on it, 4 m by 5 m so it stays in the middle of a
-    ;; cell's wall on any storey: a storey-tall wall across a cell, standing on its floor.
+    ;; Panels (*PANEL-SURFACES*): a wall with one picture on it, see-through round it, where the
+    ;; wall it is set in shows, its third texture (a block's own: blocks.lisp's PANEL-TEXTURES).
+    ;; The way down, 4 m by 5 m so it stays in the middle of a cell's wall on any storey: a
+    ;; storey-tall wall across a cell, standing on its floor.
     (:descent-arch descent-arch wall-stone wall-stone)
     ;; Reliefs, panels as the descent's arch is, but standing on a room's 0.4 m plinth: a horned
     ;; skull, a false door, a faded mural and the Wyrm's eye in its coils, each under 3.4 m, so
@@ -372,11 +372,10 @@ toward the whiteout's in one."
     ;; (on the flags, a metre across, the flight read as one slope).
     (:maw-stair maw-pillar maw-tread maw-floor-dark)
     ;; What the maw keeps of the dungeon, in its stone: the hall's old mosaic of the Maw on its bloodied
-    ;; flags, the crypt's sarcophagi recoloured, carving and all, the shrine's false door on its wall.
+    ;; flags, the crypt's sarcophagi recoloured, carving and all.
     (:maw-medallion maw-wall maw-medallion ceiling-stone)
     (:maw-medallion-corner maw-wall maw-medallion-corner ceiling-stone)
     (:maw-sarcophagus maw-sarcophagus-side maw-sarcophagus-lid maw-sarcophagus-side)
-    (:maw-relief-door relief-door-maw maw-wall maw-wall)
     ;; The high quarter's carved column bases and capitals, recoloured as the sarcophagi are,
     ;; and the plain dressed stone of their tops and of the plain ones (on the flags, joints ran across a
     ;; base's top anyhow).
@@ -404,6 +403,16 @@ toward the whiteout's in one."
     ;; place, and the chamber's middle, `spiral`); and the same moved 2 m both ways.
     (:wyrm-spiral wyrm-wall wyrm-spiral ceiling-stone)
     (:wyrm-spiral-corner wyrm-wall wyrm-spiral-corner ceiling-stone)))
+
+;; A wall's texture repeats every 4 m and a storey is 5 m, so a panel can't bring its own stone: it met
+;; the wall beside it only on one storey in four. The picture is keyed out of its background instead
+;; (tools/make_texture.py's --panel), and the greybox shader draws the wall there as the wall beside it.
+(defparameter *panel-surfaces* '(:descent-arch :relief-skull :relief-door :relief-mural :relief-eye :relief-eye-wyrm)
+  "Surfaces whose side is a picture set in a wall, see-through round it: the wall is their third texture.")
+
+(defun panel-surface-p (name)
+  "True if surface NAME (a keyword, or a material's name) is one of *PANEL-SURFACES*."
+  (and (member name *panel-surfaces* :test #'string-equal) T))
 
 ;; A footing is how a surface holds what stands on it. A solid drawn with a surface named
 ;; here carries its footing (MAKE-SOLID), and whatever stands on it moves as Hexen's ice
@@ -850,7 +859,7 @@ out vec4 color;
 // 0° and 45°, so the direction is snapped to the nearest 45°: N comes from screen-space
 // derivatives, and its slight noise, times a world position 100 m out, would scatter the
 // texture by texels from one pixel to the next.
-vec3 face_texel(sampler2D tex, vec3 p, vec3 n){
+vec4 face_texel(sampler2D tex, vec3 p, vec3 n){
   vec2 st;
   if(fit_walls == 2){
     // A floor carried on over its slab's edge (*EDGED-FLOORS*).
@@ -879,7 +888,7 @@ vec3 face_texel(sampler2D tex, vec3 p, vec3 n){
       st = vec2(dot(p.xz, t), p.y);
     }
   }
-  return texture(tex, st * texels_per_metre / vec2(textureSize(tex, 0))).rgb;
+  return texture(tex, st * texels_per_metre / vec2(textureSize(tex, 0)));
 }
 
 void main(){
@@ -900,9 +909,12 @@ void main(){
   float line = 1.0 - smoothstep(0.0, 0.02, d);
   vec3 own = vec3(0.0);
   if(textured != 0){
-    vec3 tex = (n.y <= 0.5) ? face_texel(side_texture, v_world_position, face)
-             : (face.y > 0.0) ? face_texel(top_texture, v_world_position, face)
-             : face_texel(bottom_texture, v_world_position, face);
+    vec4 texel = (n.y <= 0.5) ? face_texel(side_texture, v_world_position, face)
+               : (face.y > 0.0) ? face_texel(top_texture, v_world_position, face)
+               : face_texel(bottom_texture, v_world_position, face);
+    // Round a panel's picture, the wall it is set in (*PANEL-SURFACES*).
+    if(n.y <= 0.5 && texel.a < 0.5) texel = face_texel(bottom_texture, v_world_position, face);
+    vec3 tex = texel.rgb;
     color.rgb *= tex;
     line = 0.0;
     // Embers (an *EMBER-TEXTURES* texture's bright reds and oranges) glow on their own, fogged as lamp light,

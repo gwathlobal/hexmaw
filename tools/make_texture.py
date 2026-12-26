@@ -25,8 +25,11 @@ repeated under it: the cult altar's, over a 0.4 m dais.
 
 A panel (--panel W --on TEXTURE) is one picture on a wall, W metres wide, such as a doorway,
 drawn on a magenta background: it is cropped to what isn't magenta, scaled to that width,
-keyed and stood on the bottom middle of a texture --metres wide and --period tall, over the
-wall TEXTURE repeated as it would lie there, its rows and columns starting at the bottom left.
+keyed and stood on the bottom middle of a texture --metres wide and --period tall, see-through
+round it: there the game draws the wall the panel is set in, at the wall's own height (the greybox
+shader; a wall's texture repeats every 4 m and a storey is 5 m, so stone baked in behind the picture
+met the wall beside it on one storey in four, and only in one theme). TEXTURE, a wall it hangs on, lies
+behind it only while the last steps below are worked out, since --contrast spreads about the mean.
 Walls lie on the world's grid and rows start at y = 0, so it stays in place on a wall whose
 middle is a cell's as long as --metres is the cell's size and --period divides the storey height.
 --lift M stands it M metres up instead, on a room's plinth (the reliefs: 0.4).
@@ -137,7 +140,8 @@ def make_strip(src, args):
 
 
 def make_panel(src, args):
-    """The panel texture of SRC, a picture drawn on magenta, as --panel describes."""
+    """The panel texture of SRC, a picture drawn on magenta, over its wall, and where the picture is
+    solid (an L mask), as --panel describes."""
     picture = src.convert("RGBA")
     px = picture.load()
     for x in range(picture.width):
@@ -162,8 +166,11 @@ def make_panel(src, args):
         for y in range(size[1] - wall.height, -wall.height, -wall.height):
             tex.paste(wall, (x, y))
     lift = round(args.lift * PIXELS_PER_METRE)
-    tex.paste(rgb, ((size[0] - width) // 2, size[1] - tall - lift), solid)
-    return tex
+    at = ((size[0] - width) // 2, size[1] - tall - lift)
+    tex.paste(rgb, at, solid)
+    mask = Image.new("L", size, 0)
+    mask.paste(solid, at)
+    return tex, mask
 
 
 def frame_of(lead):
@@ -386,7 +393,7 @@ def main():
     ap.add_argument("--strip", type=float, default=0, help="metres tall: the source is a strip on magenta")
     ap.add_argument("--period", type=float, default=1.0, help="metres tall a strip's or panel's texture is (default 1)")
     ap.add_argument("--panel", type=float, default=0, help="metres wide: the source is a picture on magenta")
-    ap.add_argument("--on", help="the wall texture a panel stands on")
+    ap.add_argument("--on", help="a wall texture the panel hangs on, behind it while its tone is worked out")
     ap.add_argument("--lift", type=float, default=0, help="metres up a panel or strip stands (default 0: on the floor)")
     ap.add_argument("--brightness", type=float, default=1.0, help="factor every colour is scaled by (default 1)")
     ap.add_argument("--contrast", type=float, default=1.0,
@@ -417,7 +424,13 @@ def main():
         print(f"{out}: {tex.size[0]} x {tex.size[1]} px")
         return
     if args.strip or args.panel:
-        tex = finish(make_panel(src, args) if args.panel else make_strip(src, args), args)
+        if args.panel:
+            tex, mask = make_panel(src, args)
+            tex = finish(tex, args).convert("RGBA")
+            tex.putalpha(mask)
+            tex = Image.composite(tex, Image.new("RGBA", tex.size, (0, 0, 0, 0)), mask)
+        else:
+            tex = finish(make_strip(src, args), args)
         out = Path(args.out).with_suffix(".png")
         out.parent.mkdir(parents=True, exist_ok=True)
         tex.save(out)

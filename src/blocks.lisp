@@ -1046,7 +1046,7 @@ two of them seldom look alike. The generator and a save know only NAME."
           ("ceiling" . "maw-dark") ("coffers" . "maw-dark") ("pillar" . "maw-pillar") ("beam" . "maw-pillar")
           ("stone" . "maw-stone") ("rib" . "maw-stone") ("stair" . "maw-stair") ("dais" . "maw-dark") ("platform" . "maw-dark") ("marble" . "maw-dark")
           ("marble-white" . "maw-pillar") ("marble-black" . "maw-dark") ("spiral" . "maw-floor")
-          ;; No reliefs: their pictures are carved in the plain wall's stone.
+          ;; No reliefs: their pictures are carved in the dungeon's own stone.
           ("relief" . "maw-wall")
           ;; The facades built inside the dungeon, of its wall; the rest of the dungeon's own in its stone.
           ("ashlar" . "maw-wall") ("sarcophagus" . "maw-sarcophagus")
@@ -1057,7 +1057,7 @@ two of them seldom look alike. The generator and a save know only NAME."
           ("column-cap-demon" . "maw-column-cap-demon") ("column-cap-gargoyle" . "maw-column-cap-gargoyle")
           ;; The chapel's nave, cut into the rock: bare rock stood beside the maw's wall.
           ("rock" . "maw-wall") ("medallion" . "maw-medallion")
-          ("medallion-corner" . "maw-medallion-corner") ("relief-door" . "maw-relief-door")
+          ("medallion-corner" . "maw-medallion-corner")
           ;; Landings and floors paved in a stair's material (PIECE-MATERIAL).
           ("stair-floor" . "maw-floor")))
   "Each theme's name and the (FROM . TO) materials it draws in a block placed in it. :CRYPT, the
@@ -1151,13 +1151,27 @@ a design as well as a material, so `look storm lancet-flame lancet-storm` hangs 
 the flame's would be."
   (or (cdr (assoc design *block-look* :test #'string-equal)) design))
 
+(defun dressed-material (name)
+  "What material NAME is drawn in, in the block being placed: by its look (*BLOCK-LOOK*), then its theme
+(*BLOCK-THEME*), or NAME."
+  (flet ((drawn (from to) (or (cdr (assoc from to :test #'string-equal)) from)))
+    (drawn (drawn name *block-look*) *block-theme*)))
+
+(defun panel-textures (material)
+  "MATERIAL's textures (SURFACE-TEXTURES); a panel's (greybox.lisp's *PANEL-SURFACES*) with the wall of
+the block being placed for the wall it is set in, so its stone runs on from the wall beside it, whatever
+the theme and storey."
+  (let ((textures (surface-textures material)))
+    (if (panel-surface-p material)
+        (let ((wall (first (surface-textures (dressed-material "wall")))))
+          (list (first textures) wall wall))
+        textures)))
+
 (defun piece-material (piece world)
   "The material PIECE is drawn in: its own, or what its block's look (*BLOCK-LOOK*) draws for it; but a
 `relief` wall's is rolled from where it is placed, a relief (*RELIEFS*) or, on a generated level, plain
 wall more than half the time; and its rock is banded rock (`rock-strata`) while *BLOCK-STRATA* is true."
-  (let ((material (let* ((m (getf piece :material))
-                         (m (or (cdr (assoc m *block-look* :test #'string-equal)) m)))
-                    (or (cdr (assoc m *block-theme* :test #'string-equal)) m))))
+  (let ((material (dressed-material (getf piece :material))))
     (when (and *block-strata* (string-equal material "rock"))
       (setf material "rock-strata"))
     ;; A stair's material on a box deeper than a tread both ways (TREAD-PIECE-P) (a landing, an aisle paved in it, the
@@ -1174,7 +1188,7 @@ wall more than half the time; and its rock is banded rock (`rock-strata`) while 
         (let ((at (funcall world (tlocation (getf piece :transform)))))
           (if (and (eq *level* :generated) (<= *relief-chance* (point-roll at 0)))
               ;; Plain wall, in the theme's wall: it was plain wall-stone in every theme.
-              (or (cdr (assoc "wall" *block-theme* :test #'string-equal)) "wall")
+              (dressed-material "wall")
               (nth (mod (point-roll at 7) (length *reliefs*)) *reliefs*)))
         material)))
 
@@ -1503,7 +1517,7 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
          (sized (if (prefixp "deco_lip_" (getf piece :name))
                     (sized-lip-piece piece world rotation)
                     (and (getf piece :mesh) (taller-cornice-piece piece material))))
-         (textures (surface-textures material))
+         (textures (panel-textures material))
          ;; A floor runs on over its edges (greybox.lisp's *EDGED-FLOORS*), unless its top is laid some way
          ;; of its own, or lies under the slab of the storey over it.
          (edge (and textures (getf piece :mesh)
@@ -1528,9 +1542,7 @@ CONTAINER (or its batch, while a level is built), and add its solid to *SOLIDS*.
                    :cut (if (= 0 cut) 0 (turn-cut cut (q* rotation (trotation tf)))))
     ;; A block read before batching existed (*BLOCKS* outlives reloads) has no :MESH.
     (if (and *block-batches* (getf piece :mesh))
-        (batch-piece (flet ((dressed (from)
-                              (flet ((drawn (from to) (or (cdr (assoc from to :test #'string-equal)) from)))
-                                (surface-textures (drawn (drawn from *block-look*) *block-theme*)))))
+        (batch-piece (flet ((dressed (from) (surface-textures (dressed-material from))))
                        (let ((piece (if (getf piece :kerb)
                                         (list* :kerb-textures (dressed "stone") (or sized piece))
                                         (or sized piece))))
